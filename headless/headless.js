@@ -511,7 +511,8 @@ function jitterParam(p, base, rng){
   return +(+v).toFixed(4);
 }
 /* job level variety knobs, all off by default so existing seeds render exactly as before:
-   jitter (default JITTER), extraPool + extraMin/extraMax (extra finishers drawn after the bonus) */
+   jitter (default JITTER), extraPool + extraMin/extraMax (extra finishers drawn after the bonus),
+   extraStrength [lo, hi] (fraction of each param's range, default [0.12, 0.55]) */
 let curJitter = JITTER;
 function applyRecipe(seed, forceFamily, opts = {}){
   curJitter = opts.jitter ?? JITTER;
@@ -600,7 +601,8 @@ function applyRecipe(seed, forceFamily, opts = {}){
       const e = state.chain.find(x=>x.id===id);
       const def = fxDef(id);
       e.on = true;
-      const strength = 0.12 + rng()*0.43;
+      const [sLo, sHi] = opts.extraStrength || [0.12, 0.55];
+      const strength = sLo + rng()*(sHi - sLo);
       for(const p of def.params){
         if(p.type==='color'||p.type==='select'){ e.params[p.k]=p.def; continue; }
         let v = p.min + (strength*(0.7+rng()*0.6))*(p.max-p.min);
