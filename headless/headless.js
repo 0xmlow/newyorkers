@@ -166,6 +166,8 @@ let renderW = 4, renderH = 4;
 let work = [null,null];
 let prevA = null, prevB = null;
 let curImg = null;
+let curSeq = null;   /* item.seq: an existing animation as frames; each GIF frame moshes its own source frame */
+function seqFrame(ph){ if(curSeq) uploadSource(curSeq[Math.floor(ph*curSeq.length) % curSeq.length]); }
 
 const state = {
   seed: 'MLOW-HEADLESS',
@@ -464,10 +466,11 @@ function quantizeFrames(frames, w, h, maxColors){
 
 function captureLoopFrames(w, h, frames){
   refreshSample();
-  for(let k=0; k<frames*2; k++){ const ph = k/frames % 1; setPhaseParams(ph); render(ph); }
+  for(let k=0; k<frames*2; k++){ const ph = k/frames % 1; seqFrame(ph); setPhaseParams(ph); render(ph); }
   const out = [];
   const buf = new Uint8Array(w*h*4);
   for(let k=0; k<frames; k++){
+    seqFrame(k/frames);
     setPhaseParams(k/frames);
     render(k/frames);
     gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
@@ -629,6 +632,7 @@ function loadImage(p){
   });
 }
 function stillPNG(w, h, ph){
+  seqFrame(ph);
   setPhaseParams(ph);
   render(ph);
   const buf = new Uint8Array(w*h*4);
@@ -670,7 +674,8 @@ async function main(){
   for(const item of job.items){
     if(already.has(item.token)){ skipped++; continue; }
     try{
-      const img = await loadImage(item.src);
+      curSeq = item.seq ? await Promise.all(item.seq.map(loadImage)) : null;
+      const img = curSeq ? curSeq[0] : await loadImage(item.src);
       curImg = img;
       srcW = img.naturalWidth; srcH = img.naturalHeight;
       const [w, h] = fitSize(maxDim);
@@ -681,7 +686,11 @@ async function main(){
          job.stillOnly skips the GIF (about 20MB each) when only a frame is wanted */
       const seed = 'MLOW-NY-' + item.token + '-' + (job.seedTag || 'GLITCH-V2');
       const r = applyRecipe(seed, item.family, job);
-      const {family, bonus, extras, frames, delayCs, maxColors, arcPow, brandMode} = r;
+      let {family, bonus, extras, frames, delayCs, maxColors, arcPow, brandMode} = r;
+      if(curSeq){   /* the loop runs at the animation's own length, not the family's */
+        frames = curSeq.length; delayCs = item.seqDelayCs || delayCs;
+        state.loopSec = frames*delayCs/100;
+      }
 
       const base = item.token + ' ' + item.name;
       if(!job.stillOnly){
@@ -704,7 +713,7 @@ async function main(){
         bonus, extras, loopSec: state.loopSec, frames, w, h, delayCs,
         fps: +(100/delayCs).toFixed(1), maxColors,
         arc: family.arc || 'burst', arcPow, brandMode,
-        src: item.src,
+        src: item.src, seq: item.seq ? item.seq.length : undefined,
         gif: job.stillOnly ? null : 'gifs/' + base + '.gif',
         still: 'stills/' + base + '.png', stillPhase: item.stillPhase ?? job.stillPhase ?? 0.72,
         chain: state.chain.filter(e=>e.on).map(e=>({id:e.id, params:e.params})),
