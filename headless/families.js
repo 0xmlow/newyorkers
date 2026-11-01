@@ -96,6 +96,61 @@ const FAMILIES = [
     ] },
 ];
 
+/* Hokusai day 2026-11-01: the tide families. Only picked by name (forceFamily), so the
+   random pick over FAMILIES, and every seed rendered before today, stays exactly as it was. */
+const TIDE_FAMILIES = [
+
+  /* the great wave through the frame: warp rolls, pixels sort into spray, lens fringe */
+  { key: 'TIDAL_TEAR', name: 'Tidal Tear', tag: 'The tide came in sideways.',
+    frames: [16, 20], delayCs: [8, 9], maxColors: [120, 170], arc: 'burst', arcPow: [1.4, 2.4],
+    fx: [
+      ['wave',      { amp: {a:0.004, b:0.07}, freq: {pick:[4,6,9]}, cyc: 1, vert: {pick:[0,0,1]} }],
+      ['pixelsort', { th: {a:0.85, b:0.45}, len: {a:0.02, b:0.32}, dir: {pick:[0,1,2]}, breath: 0.5 }],
+      ['chroma',    { amt: {a:0.003, b:0.03}, pulse: 0.6, barrel: 0.1 }],
+      ['scan',      { count: 260, amt: 0.16, spd: 1 }],
+    ] },
+
+  /* undertow: rows ripple, highlights melt down the frame, the mosh drags it under */
+  { key: 'UNDERTOW', name: 'Undertow', tag: 'It pulled the whole block under and gave it back.',
+    frames: [16, 20], delayCs: [8, 10], maxColors: [120, 170], arc: 'ramp', arcPow: [1.3, 2.2],
+    fx: [
+      ['ripple',   { amp: {a:0.004, b:0.11}, rows: {pick:[60,90,140]}, cyc: 1, ramp: 0.5 }],
+      ['smear',    { th: 0.6, len: {a:0.01, b:0.26}, ang: {pick:[0.25,0.75]} }],
+      ['mosh',     { amt: {a:0.02, b:0.5}, cells: 24, drift: {a:0.04, b:0.5}, spd: 12, esc: 0 }],
+      ['rgbshift', { amt: {a:0.002, b:0.014}, ang: 0, pulse: 0.5 }],
+    ] },
+
+  /* spray caught in a prism: the frame splits into spectra, slices cut through, bloom */
+  { key: 'PRISM_SURGE', name: 'Prism Surge', tag: 'Every colour hit the seawall at once.',
+    frames: [14, 18], delayCs: [8, 10], maxColors: [130, 180], arc: 'burst', arcPow: [1.5, 2.6],
+    fx: [
+      ['adjust', { hue: 0, spin: 0, sat: 1.2, bri: 1.05, con: 1.15 }],
+      ['slices', { bands: 28, prob: {a:0.04, b:0.45}, mag: {a:0.01, b:0.12}, spd: 9 }],
+      ['prism',  { spread: {a:0.05, b:0.9}, axis: {pick:[0,0.5,1]}, cyc: 1 }],
+      ['glow',   { th: 0.62, rad: 3, amt: {a:0.2, b:0.7} }],
+    ] },
+
+  /* the window over the water breaks: shards drift, jpeg crush, sorted streaks */
+  { key: 'SEAGLASS', name: 'Sea Glass', tag: 'The window broke and the sea kept the pieces.',
+    frames: [16, 20], delayCs: [8, 9], maxColors: [110, 160], arc: 'burst', arcPow: [1.6, 2.8],
+    fx: [
+      ['shatter',   { cells: {pick:[8,12,16]}, amt: {a:0.02, b:0.5}, spd: 6, esc: 0 }],
+      ['jpeg',      { crush: {a:0.04, b:0.5}, block: 1 }],
+      ['pixelsort', { th: {a:0.9, b:0.6}, len: {a:0.01, b:0.18}, dir: {pick:[0,3]}, breath: 0.4 }],
+      ['rgbshift',  { amt: {a:0.002, b:0.018}, ang: 0.25, pulse: 0.6 }],
+    ] },
+
+  /* high water: the whole frame wobbles like it is under a foot of harbour, fringe, vignette */
+  { key: 'HIGH_WATER', name: 'High Water', tag: 'The street stayed, the water moved in.',
+    frames: [18, 22], delayCs: [8, 9], maxColors: [130, 180], arc: 'ramp', arcPow: [1.2, 2.0],
+    fx: [
+      ['wobble',   { amp: {a:0.02, b:0.35}, kx: {pick:[1,2]}, ky: {pick:[2,3]} }],
+      ['wave',     { amp: {a:0.002, b:0.035}, freq: {pick:[10,14,20]}, cyc: 2, vert: 1 }],
+      ['chroma',   { amt: {a:0.002, b:0.02}, pulse: 0.5, barrel: 0.15 }],
+      ['vignette', { amt: 0.4, round: 0.5, soft: 0.5 }],
+    ] },
+];
+
 /* pool of light finisher effects a token can gain as a seeded bonus */
 const BONUS_POOL = ['rgbshift', 'noise', 'scan', 'vignette', 'interlace', 'ripple'];
 
