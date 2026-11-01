@@ -520,7 +520,7 @@ let curJitter = JITTER;
 function applyRecipe(seed, forceFamily, opts = {}){
   curJitter = opts.jitter ?? JITTER;
   const rng = mulberry32(strHash(seed));
-  const family = FAMILIES.find(f=>f.key===forceFamily) || FAMILIES[Math.floor(rng()*FAMILIES.length)];
+  const family = FAMILIES.find(f=>f.key===forceFamily) || (typeof TIDE_FAMILIES!=='undefined' && TIDE_FAMILIES.find(f=>f.key===forceFamily)) || FAMILIES[Math.floor(rng()*FAMILIES.length)];
   resetChain();
   state.seed = seed;
   arcSpecs = [];
