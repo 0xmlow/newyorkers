@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>THE LOST AND FOUND · NEW YORKERS by MLow</title>
+<meta name="description" content="A walkable museum of things New York got rid of and has not stopped discussing. Ten chambers, none of them a room.">
+<style>
+@font-face{font-family:Skyline;src:url(assets/fonts/N3W-Skyline.otf) format('opentype');font-display:swap}
+@font-face{font-family:Archivo;src:url(assets/fonts/Archivo.ttf) format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url(assets/fonts/JetBrainsMono.ttf) format('truetype');font-weight:100 800;font-display:swap}
+@font-face{font-family:'Permanent Marker';src:url(assets/fonts/PermanentMarker.ttf) format('truetype');font-display:swap}
+html,body{margin:0;height:100%;background:#0d0d0d;color:#f0f4f8;font-family:Archivo,"Helvetica Neue",Helvetica,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#stage,#stage canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .28s}#fade.on{opacity:1}
+#plate{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#0d0d0d url(assets/poster.jpg) center/cover;transition:opacity .6s}
+#plate:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,.72))}
+#plate>*{position:relative}#plate.off{opacity:0;pointer-events:none}
+#plate img{width:min(34vw,170px);filter:drop-shadow(0 4px 18px rgba(0,0,0,.6))}
+#plate h1{font:400 clamp(40px,9.5vw,128px)/.95 Skyline,Archivo,sans-serif;letter-spacing:0;margin:.25em 0 .3em;text-shadow:0 4px 30px rgba(0,0,0,.7)}
+#plate p{max-width:34em;margin:0 1.2em 1.3em;font-size:clamp(14px,1.7vw,19px);line-height:1.45;opacity:.92}
+#go{font:700 17px/1 Archivo,"Helvetica Neue",Helvetica,sans-serif;letter-spacing:.14em;padding:18px 44px;border:0;border-radius:2px;background:#2962ff;color:#fff;cursor:pointer}
+#go:hover{background:#fff;color:#0d0d0d}
+#plate small{display:block;margin-top:1.3em;opacity:.7;font-size:12px;letter-spacing:.08em}
+#card{position:fixed;left:22px;bottom:22px;max-width:min(460px,78vw);z-index:5;pointer-events:none;opacity:0}
+#card.on{animation:card 9s ease forwards}@keyframes card{0%{opacity:0;transform:translateY(8px)}8%,78%{opacity:1;transform:none}100%{opacity:.0}}
+#name{font:800 clamp(22px,3.4vw,40px)/1 Archivo,"Helvetica Neue",Helvetica,sans-serif;letter-spacing:-.01em;text-transform:uppercase;text-shadow:0 2px 14px #000}
+#lost{margin-top:8px;font-size:14px;line-height:1.4;opacity:.92;text-shadow:0 1px 8px #000}
+#kick{margin-top:6px;font:16px/1.35 'Permanent Marker',Archivo,sans-serif;color:#f0f4f8;text-shadow:0 1px 8px #000}
+#say{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:6;background:rgba(13,13,13,.86);border-left:4px solid #2962ff;padding:12px 18px;font-size:15px;line-height:1.4;max-width:min(560px,84vw);opacity:0;transition:opacity .3s;pointer-events:none}#say.on{opacity:1}
+#top{position:fixed;right:16px;top:14px;z-index:7;display:flex;gap:10px;align-items:center;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.1em}
+#eggs{background:rgba(13,13,13,.7);padding:8px 10px}
+#menu{background:rgba(13,13,13,.7);color:#fff;border:1px solid rgba(255,255,255,.35);padding:7px 12px;font:700 12px/1 Archivo,"Helvetica Neue",Helvetica,sans-serif;letter-spacing:.1em;cursor:pointer}
+#rooms{position:fixed;right:16px;top:52px;z-index:8;display:none;flex-direction:column;background:rgba(13,13,13,.94);min-width:250px}#rooms.on{display:flex}
+#rooms button{background:none;border:0;border-bottom:1px solid rgba(255,255,255,.12);color:#fff;text-align:left;padding:11px 14px;font:600 13px/1.2 Archivo,"Helvetica Neue",Helvetica,sans-serif;text-transform:uppercase;letter-spacing:.06em;cursor:pointer}#rooms button:hover{background:#2962ff}
+#dot{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:rgba(255,255,255,.75);z-index:4;pointer-events:none}
+#hint{position:fixed;right:16px;bottom:16px;z-index:5;font-size:11px;letter-spacing:.08em;opacity:.6;text-align:right;pointer-events:none}
+body.shot #top,body.shot #dot,body.shot #hint,body.shot #card,body.shot #say{display:none}
+#plate small.ph{display:none}
+@media (pointer:coarse){#dot,#hint{display:none}#plate small.ph{display:block}}
+</style></head><body>
+<div id="stage"></div><div id="dot"></div><div id="fade"></div>
+<div id="card"><div id="name"></div><div id="lost"></div><div id="kick"></div></div>
+<div id="say"></div>
+<div id="top"><span id="eggs"></span><button id="menu">CHAMBERS</button></div><div id="rooms"></div>
+<div id="hint">WASD WALK · MOUSE LOOK · CLICK THINGS · H THE TOKEN · N NEXT</div>
+<div id="plate"><img src="assets/logo.png" alt="N3W YORKERS"><h1>THE LOST<br>AND FOUND</h1>
+<p>A museum of things New York got rid of and has not stopped discussing. Ten chambers, none of them a room. Walk up the walls. Thirty things to find.</p>
+<button id="go">ENTER</button><small class="ph">LEFT THUMB WALKS · RIGHT THUMB LOOKS · TAP THINGS</small><small>NEW YORKERS BY MLOW</small></div>
+<script src="assets/data.js?v=@@V@@"></script>
+<script type="module" src="assets/gallery.js?v=@@V@@"></script>
+</body></html>
