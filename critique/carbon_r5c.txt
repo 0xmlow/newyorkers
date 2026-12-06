@@ -1,0 +1,297 @@
+Gemini said
+
+Note: lighting.js, walkers.js, and places.js did not come through as new text attachments in this turn (only geometry.js and materials.js were attached)
+, so I am reading your Round 2 values from those two files, the new renders, and the Round 1 baseline for the other three
+.   
+geometry.js.txt
++ 4
+
+Round 1 Audit: What Helped, What Hurt, What Did Nothing
+
+What Helped:
+
+Atmospheric haze and sky desaturation: r5c_river_day.jpg and the profile day render took a massive leap forward
+. Lower Manhattan now sits in believable aerial perspective instead of looking like toy blocks against royal blue paint
+.   
+r5c_sheet.jpg
++ 2
+
+Finer masonry courses and deeper archRing: Shrinking STONE (cMax 0.95, bMax 2.4, joint 2.0) and deepening archRing(o, 0.75, 0.5, ...) gave the Gothic openings real carved stone thickness in r5c_tower_day.jpg
+.   
+r5c_tower_day.jpg
++ 2
+
+Thinner stays and darker wire ropes: Dropping STAY_R to 0.028 and darkening M.susp (0x8c8474) and M.stay (0x80796b) stopped the rigging from reading like heavy scaffolding across the arches
+.   
+r5c_tower_day.jpg
++ 2
+
+Plank normal scale and narrower boards: Raising PLANKS to 32 and M.wood.normalScale to (1.2, 1.2) gave the boardwalk real timber bite
+.   
+r5c_promenade_day.jpg
++ 1
+
+What Hurt:
+
+Tucking forearm_L/R on the wrong rig / missing the left walker: In r5c_promenade_day.jpg and r5c_promenade_night.jpg, the centre walker in the leather jacket has stiff, inward-bowed arms with a black diagonal shading/clipping streak across his grey hoodie, while the walker on the left in the scarf still has open upturned palms (and the man in the glossy red jacket looks dipped in wet plastic)
+.   
+r5c_promenade_day.jpg
++ 1
+
+Negative Z placement of the Negative-Face archRing: In geometry.js, archRing depth grew from 0.25 to 0.5, and for fz > 0 it protrudes +0.5 m from TD/2, whereas for fz < 0 hm.position.z stayed at -TD/2 - 0.25
+. That buried half of the Manhattan-facing arch ring inside the tower wall, leaving only a 0.25 m lip facing the tower and promenade cameras
+.   
+geometry.js.txt
++ 2
+
+What Did Nothing:
+
+Skyline GLOW reduction without editing FAC_EMIS: Lowering GLOW in materials.js to { dusk: 0.45, night: 1.25 } left FAC_EMIS untouched
+. Because ACES Filmic still maps 1.25 emissive rectangles against a 0.004 sky to bright white, r5c_river_night.jpg and r5c_promenade_night.jpg still show harsh binary QR-code checkerboards and solid glowing ground-floor white bands (bbShop)
+.   
+materials.js.txt
++ 2
+
+Water reflections in Dusk and Night, and DUMBO Night: In r5c_river_dusk.jpg and r5c_river_night.jpg, the East River still shows long, unbroken vertical mirror streaks, and in the bottom-right sheet panel Empire Stores is still a blown-out glowing white box at night
+.   
+r5c_sheet.jpg
++ 2
+
+Promenade lamp posts: Shrinking the bare sphere from 0.3 to 0.2 without adding a cast-iron cap or cage left r5c_promenade_day.jpg with a yellow ping-pong ball on a stick and r5c_promenade_night.jpg with a blinding white bloom orb
+.   
+r5c_promenade_day.jpg
++ 2
+
+Ranked Top 8 Fixes for Round 3
+
+Skyline Night & Dusk Binary QR-Code Windows and White Base Stripes
+In r5c_promenade_night.jpg, r5c_river_night.jpg, and r5c_river_dusk.jpg, every skyscraper is a sharp, high-contrast pixel grid of 100% lit rectangular blocks with a continuous glowing white ribbon along the ground floor
+. In materials.js, FAC_EMIS was left unchanged from Round 1 (bbFrac = (0.04 + 0.30 * bbh2) * (0.3 + 1.3 * bbFl) and bbShop * 0.5), and GLOW is { day: 0.0, dusk: 0.45, night: 1.25 }
+.   
+r5c_river_dusk.jpg
++ 3
+
+File & Target: materials.js, FAC_EMIS and GLOW
+.   
+materials.js.txt
+
+Exact Change: Set GLOW to { day: 0.0, dusk: 0.25, night: 0.65 }. Replace FAC_EMIS with interior room falloff, blinds, sparse upper-tower occupancy, and broken-up storefronts:
+
+JavaScript
+var FAC_EMIS = [
+  'float bbFl = bbH(vec2(bbCell.y * 1.31, bbh * 17.0 + bbh4 * 5.0));',
+  'float bbTopFade = smoothstep(bbTop + 8.0, bbTop - 45.0, bbWP.y);',
+  'float bbFrac = (0.015 + 0.13 * bbh2) * (0.15 + 0.85 * bbFl * bbFl) * (0.35 + 0.65 * bbTopFade);',
+  'float bbLit = mix(step(bbCh, bbFrac), clamp(bbFrac, 0.0, 1.0), bbFar);',
+  'float bbRoom = (0.25 + 0.75 * smoothstep(0.15, 0.75, bbFr.y)) * (0.45 + 0.55 * bbN(bbFc * vec2(2.3, 1.1)));',
+  'float bbBlind = step(0.68, bbH(bbCell + 3.1)) * step(0.52, bbFr.y) * (1.0 - bbFar);',
+  'vec3 bbLc = bbH(bbCell * 1.7 + 3.0) > 0.32 ? vec3(1.0, 0.70, 0.40) : vec3(0.58, 0.68, 0.82);',
+  'float bbShopLit = bbShop * (1.0 - bbRoof) * 0.22 * step(0.55, bbh3) * step(0.35, bbH(vec2(floor(bbM.x * 0.25), bbh * 19.0)));',
+  'totalEmissiveRadiance *= bbLc * (bbLit * bbWin * bbRoom * (1.0 - 0.75 * bbBlind) * (0.35 + 0.65 * bbH(bbCell + 7.7)) + bbShopLit);'
+].join('\n');
+
+
+Promenade Walkers: Upturned Palms, Hoodie Artifact, and Plastic Jackets
+In r5c_promenade_day.jpg and r5c_promenade_night.jpg, the left man in the scarf still walks with upturned palms, the centre man in the leather jacket has a dark diagonal shadow/mesh tear across his hoodie stomach, and the red jacket in front of him has glossy plastic highlights
+. Why the left walker kept upturned palms: Tripo rigs vary bone naming (forearm_L vs lowerarm_L or LeftForeArm), and rotating forearm around the character forward axis (0, 0, 1) bends the elbow across the stomach (causing the hoodie clip) instead of pronating the forearm around its own bone-length axis!   
+r5c_promenade_day.jpg
++ 1
+
+File & Target: walkers.js, fixMat, dropArms, and BB.walkerDraw
+.   
+walkers.js
+
+Exact Change:
+
+Remove your 0.2 rad forearm forward-axis bend so the centre walker stops clipping his hoodie. Instead, twist the forearm around its local bone vector (handPos in forearm space, usually (0, 1, 0)) to pronate the palm downward without moving the wrist into the coat, and match both forearm and lowerarm names:
+
+JavaScript
+root.traverse(function(b){
+  if (!b.isBone || !/^(forearm|lowerarm)_[LR]$/i.test(b.name)) return;
+  var child = b.children[0];
+  var twistAxis = child ? child.position.clone().normalize() : new THREE.Vector3(0, 1, 0);
+  if (twistAxis.lengthSq() < 1e-4) twistAxis.set(0, 1, 0);
+  var sign = /_L$/i.test(b.name) ? 1 : -1;
+  var qTwist = new THREE.Quaternion().setFromAxisAngle(twistAxis, sign * 0.75);
+  clip.tracks.forEach(function(tr){
+    if (tr.name !== b.name + '.quaternion') return;
+    var k = new THREE.Quaternion();
+    for (var i = 0; i < tr.values.length; i += 4){
+      k.fromArray(tr.values, i).multiply(qTwist);
+      k.toArray(tr.values, i);
+    }
+  });
+});
+
+
+Set ARM_DROP to 0.48 (safe from coat clipping).
+
+In fixMat(m), force m.roughness = 0.88; m.metalness = 0.0; m.envMapIntensity = 0.85; m.flatShading = false; and if m.normalMap, set m.normalScale.set(0.5, 0.5) to kill the shiny plastic red coat and harsh facial normal creases.
+
+In BB.walkerDraw, set p.hide = p.d2 < 64; (8 m clearance Ñ keeps the crowd dense while pushing the closest uncanny face out of portrait range).
+
+Promenade Bare Ping-Pong Lamps and Night Fireball Bloom
+In r5c_promenade_day.jpg, the lamp at x = -2.45 is an unframed cream ball balanced on a grey stick; in r5c_promenade_night.jpg, that same globe explodes into a huge white glare spot
+.   
+r5c_promenade_day.jpg
++ 1
+
+File & Target: geometry.js (lampPoleL / lampHeadL block) and lighting.js (PRESETS.dusk and PRESETS.night)
+.   
+lighting.js
++ 1
+
+Exact Change:
+
+In lighting.js, change PRESETS.dusk.lamp to 1.4, PRESETS.night.lamp to 2.6, PRESETS.night.bloomS to 0.16, and PRESETS.night.bloomT to 2.5.
+
+In geometry.js, replace the two instanced(...) calls for lampPoleL and lampHeadL with a proper Brooklyn Bridge luminaire (flared cast-iron base post, cup, smaller 0.16 m glass globe, and dark iron cap hood that blocks upward glare):
+
+JavaScript
+var postGeo = THREE.BufferGeometryUtils.mergeGeometries([
+  new THREE.CylinderGeometry(0.14, 0.19, 0.75, 8).translate(0, 0.375, 0),
+  new THREE.CylinderGeometry(0.055, 0.09, 3.05, 8).translate(0, 2.275, 0),
+  new THREE.CylinderGeometry(0.14, 0.06, 0.14, 8).translate(0, 3.82, 0),
+  new THREE.ConeGeometry(0.23, 0.16, 10).translate(0, 4.18, 0),
+  new THREE.SphereGeometry(0.04, 6, 4).translate(0, 4.28, 0)
+]);
+var lampPosL = [], lampGlowL = [];
+for (var lz = -END_Z + 70, li = 0; lz <= END_Z - 70; lz += 29, li++){
+  if (Math.abs(Math.abs(lz) - HALF) < TD/2 + 2) continue;
+  (function(z, x){
+    var y = deckY(z) + PROM_Y + 0.175;
+    lampPosL.push(function(d){ d.position.set(x, y, z); d.rotation.set(0,0,0); d.scale.set(1,1,1); });
+    lampGlowL.push(function(d){ d.position.set(x, y + 4.01, z); d.rotation.set(0,0,0); d.scale.set(1, 1.15, 1); });
+  })(lz, li % 2 ? 2.45 : -2.45);
+}
+instanced(postGeo, M.lamp, lampPosL, G.deck, false);
+instanced(new THREE.SphereGeometry(0.155, 12, 10), M.lampGlow, lampGlowL, G.deck, false);
+
+
+East River Vertical Mirror Streaks at Dusk, Night, and River Day
+In r5c_river_dusk.jpg and r5c_river_night.jpg, skyscraper reflections stretch straight down the water like calm harbour oil because uReflDist barely perturbs ruv.x relative to ruv.y and bbDist damps distortion too fast (1.0 + bbDist * 0.004)
+. Also in r5c_river_day.jpg, the river is still a pale milky sage (water colour too bright)
+.   
+lighting.js
++ 3
+
+File & Target: lighting.js, M.water.onBeforeCompile and PRESETS
+.   
+lighting.js
+
+Exact Change:
+
+In lighting.js inside M.water.onBeforeCompile, change the reflection distortion line float dk = uReflDist / ( 1.0 + bbDist * 0.004 ); ruv += bbWn.xz * dk; to anisotropic horizontal breakup across wave crests:float dk = uReflDist / ( 1.0 + bbDist * 0.0018 ); ruv += vec2( bbWn.x * 1.9, bbWn.z * 0.65 ) * dk;
+
+In lighting.js inside PRESETS:
+
+day: set water to [0.045, 0.075, 0.068], reflI to 0.45, reflBlur to 0.014, reflDist to 0.09, waveAmp to 0.34.
+
+dusk: set reflI to 0.52, reflBlur to 0.015, reflDist to 0.095, waveAmp to 0.32.
+
+night: set reflI to 0.62, reflBlur to 0.016, reflDist to 0.10, waveAmp to 0.32.
+
+DUMBO Park Flatness, Empire Stores Night Blowout, and Lollipop Saplings
+In r5c_dumbo_day.jpg and the bottom row of r5c_sheet.jpg, DUMBO looks like a barren architectural site plan: the trees are tiny 4 m saplings lost against a 21 m warehouse, Empire Stores is a flat red brick box that still blows out into a bright white grid at night, and the waterfront has zero human furniture or rail bars
+.   
+r5c_sheet.jpg
++ 1
+
+File & Target: places.js (Empire Stores & Trees) and geometry.js (quay)
+.   
+places.js
++ 1
+
+Exact Change:
+
+Empire Stores (places.js): In the updater, drop wall.emissiveIntensity to win * 0.14, glassM.emissiveIntensity to 0.04 + dark * 0.45, and in facade(true) change var on = R() < 0.55; to var on = R() < 0.22; and ground-floor lit ? '#ffcf8a' to lit ? '#8a6236'. Add real 3D brick piers along the four facades of Empire Stores so sunlight rakes across vertical relief: inside the bay loop or around root, add 18 vertical BoxGeometry(0.45, FL * NF + 0.6, W + 0.45) piers in new THREE.MeshStandardMaterial({ color: 0x5c271c, roughness: 0.9 }) spaced every 4.1 m along x from -L/2 to L/2.
+
+Park Trees (places.js): Mature Brooklyn Bridge Park honey locusts and oaks are 10 to 15 m tall, not 4 m twigs
+. In the tree spots.forEach loop, change var s = 0.75 + R() * 0.6, th = 4.2 * s; to var s = 1.35 + R() * 0.95, th = 4.4 * s;, and lower crownM.alphaTest in BB.onSeason from 0.2 + (1 - dense) * 0.66 to 0.12 + (1 - dense) * 0.52 so summer/spring crowns actually cast leafy shade on the lawn
+.   
+places.js
++ 1
+
+Quay Mid-Rails (geometry.js): Inside quay(...), right below put(0, 0.1, 0.1, M.rail, 1.2, GROUND_Y + 1.6, false);, add two lower horizontal rail bars so the waterfront fence isn't floating posts:put(0, 0.06, 0.06, M.rail, 1.2, GROUND_Y + 1.15, false);put(0, 0.06, 0.06, M.rail, 1.2, GROUND_Y + 0.70, false);
+
+Tower Gothic Spandrel Flatness, Buried -z Arch Ring, and Crisp CG Edges
+In r5c_tower_day.jpg and r5c_promenade_day.jpg, the upper stone wall between the pointed arches (y = 66 to 78.4) is a dead-flat vertical plane, the arch ring facing the promenade camera (-z side of the Manhattan tower is +z, +z side of Brooklyn, wait: tower camera at z = -180 looks at z = -243, which is the +z face of the -HALF tower, while river looks at +z of +HALF, and fz < 0 on both towers is half-buried at -TD/2 - 0.25 when depth is 0.5!)
+. Furthermore, the real Roebling towers have four deep recessed vertical spandrel lancet panels above the arches under the cornice corbels, which catch strong horizontal shadow in afternoon sun.   
+cameras.js
++ 3
+
+File & Target: geometry.js, archBody and buildTower
+.   
+geometry.js.txt
+
+Exact Change:
+
+Fix the 50% buried -z arch ring in buildTower: change hm.position.z = fz > 0 ? TD/2 : -TD/2 - 0.25; to hm.position.z = fz > 0 ? TD/2 : -TD/2 - 0.50;
+.   
+geometry.js.txt
+
+In archBody(), turn on chamfered stone edges: change { depth: TD, bevelEnabled: false, curveSegments: 4 } to { depth: TD - 0.28, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.12, bevelSegments: 2, curveSegments: 8 } and g.translate(0, 0, -(TD - 0.28)/2); so tower corners catch specular granite rim light
+.   
+geometry.js.txt
+
+Add the Roebling spandrel recesses and vertical corbel dentils on both faces ([-1, 1].forEach(function(fz)) inside buildTower):
+
+JavaScript
+[-18.6, -1.35, 1.35, 18.6].forEach(function(sx){
+  stoneBox(1.8, 9.5, 0.45, M.stoneDark, sx, 72.4, fz * (TD/2 + 0.22), t);
+});
+for (var cx = -19.5; cx <= 19.5; cx += 1.95){
+  stoneBox(0.75, 1.35, 0.55, TRIM, cx, 79.4, fz * (TD/2 + 0.28), t);
+}
+
+
+Promenade Missing Centre Line, Edge Kerbs, and Unbroken Clean Steel Rails
+In r5c_promenade_day.jpg, the boardwalk spans wall-to-wall like a clean garden deck without the iconic painted white pedestrian/bike lane stripe, timber edge kerbs, or vertical picket infill on the railings (currently two thin horizontal bars with 2.6 m gaps you could fall right through)
+.   
+r5c_promenade_day.jpg
++ 1
+
+File & Target: geometry.js, promenade section (strip(-END_Z + 60, END_Z - 60, ...))
+.   
+geometry.js.txt
+
+Exact Change: Right after strip(-END_Z + 60, END_Z - 60, 0, PROM_Y, S.PROMENADE_W, 0.35, M.wood, G.deck);, add the painted centre line, timber wheel kerbs, and intermediate railing pickets (every 0.65 m instead of 2.6 m):
+
+JavaScript
+strip(-END_Z + 60, END_Z - 60, 0, PROM_Y + 0.18, 0.09, 0.012, TRIM, G.deck, false);
+[-1, 1].forEach(function(sx){
+  strip(-END_Z + 60, END_Z - 60, sx * (S.PROMENADE_W/2 - 0.14), PROM_Y + 0.24, 0.18, 0.14, M.wood, G.deck, false);
+  strip(-END_Z + 60, END_Z - 60, sx * (S.PROMENADE_W/2 - 0.05), PROM_Y + 0.38, 0.06, 0.06, M.rail, G.deck, false);
+});
+
+
+And in the railPostL loop right below it, change rz += 2.6 to rz += 0.85 and BoxGeometry(0.08, 1.1, 0.08) to BoxGeometry(0.045, 1.1, 0.045) so the promenade railings read as real historic ironwork in perspective
+.   
+r5c_promenade_day.jpg
++ 1
+
+Tower Caisson Waterline Cutout and Missing Night Ambient Shadow Grounding
+In r5c_river_day.jpg, r5c_river_dusk.jpg, and r5c_river_night.jpg, the Brooklyn tower caisson (51 x 31 m) meets the East River in a razor-sharp horizontal polygon line with zero tidal foam/ripples or dark wet contact shadow, making the 84 m stone tower look pasted onto the water plane
+. Also at night (r5c_river_night.jpg), the 45000 intensity floodlights wash the tower flatly from [230, 24, tz + 70] without upward graze
+.   
+r5c_river_day.jpg
++ 3
+
+File & Target: lighting.js (M.water.onBeforeCompile and floods setup)
+.   
+lighting.js
+
+Exact Change:
+
+In lighting.js inside M.water.onBeforeCompile (inside the <opaque_fragment> injection right before outgoingLight = ... or at the end of the block), darken water reflections and add subtle ambient occlusion right around both tower caissons (x within 28 m, |z| - 243 within 18 m) and shorelines (|z| > 288):
+
+OpenGL Shading Language
+vec2 caissonD = max(abs(vec2(vWWorld.x, abs(vWWorld.z) - 243.0)) - vec2(25.5, 15.5), 0.0);
+float cDist = length(caissonD);
+float cAO = smoothstep(0.0, 14.0, cDist);
+outgoingLight *= 0.42 + 0.58 * cAO;
+
+
+In lighting.js where floods are placed ([[0, 78, tz + sgn * 230], [230, 24, tz + 70]]), move the spotlights closer and lower to the deck/pier level so they graze up the new stone reliefs and spandrel recesses like the real bridge lighting: change positions to [[0, 44, tz + sgn * 95], [90, 18, tz + 45], [-90, 18, tz - 45]], set s.target.position.set(0, 68, tz), and adjust PRESETS.night.flood to 18000 (and PRESETS.dusk.flood to 6500) for 1/r? falloff at half distance
+.   
+lighting.js
