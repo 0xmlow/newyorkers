@@ -194,6 +194,81 @@ function standUp(k: Kit, text: string, fg: string, ex: number, ez: number, eh: n
 }
 const one = new T.Vector3(1, 1, 1), hide = new T.Vector3(0.0001, 0.0001, 0.0001), up = new T.Vector3(0, 1, 0);
 /* 2026-11-25 delacorte entrance pass: one instanced draw of boxes at every [x, y, z]. */
+/* 2026-12-06 (w10): the moon over the Delacorte was a flat white disc in front of the skyline. Now a sphere far behind
+   the towers, its near side painted from the real selenography (the maria at their latitudes and longitudes, Tycho and
+   Copernicus with their rays, Aristarchus the brightest spot, small craters in the highlands), lit from one side as a
+   waxing gibbous with a faint earthshine on the dark limb, and a soft halo of the night haze round it. No moon texture
+   exists in assets/, so it is painted on a canvas. */
+function dcMoonTex() {
+  if (!HAS_DOM) return null;
+  return paintTex(1024, 512, (g, W, H) => {
+    const rnd = X.mulberry(1772), px = W / 360, cx = W / 4, cy = H / 2;   // the near side faces u 0.25, the sphere's +z
+    const at = (lat: number, lon: number): [number, number] => [cx + lon * px, cy - lat * px];
+    g.fillStyle = '#cdc8bd'; g.fillRect(0, 0, W, H);
+    /* highland mottle */
+    for (let i = 0; i < 2600; i++) { const l = 150 + rnd() * 70; g.fillStyle = `rgba(${l},${l - 3},${l - 9},${0.05 + rnd() * 0.08})`; g.beginPath(); g.arc(rnd() * W, rnd() * H, 2 + rnd() * 14, 0, 7); g.fill(); }
+    /* the maria: [lat, lon, radius in degrees, aspect, darkness] */
+    const maria: number[][] = [[33, -16, 17, 1, 1], [28, 17, 10, 1, 1.05], [8.5, 31, 12, 1.3, 1], [17, 59, 8, 1.25, 1.1], [-8, 51, 10, 0.8, 0.9], [-15, 35, 6, 1, 0.9],
+      [18, -57, 22, 0.7, 0.95], [-2, -48, 16, 0.8, 0.9], [36, -52, 12, 1, 0.85], [-21, -17, 11, 1, 0.85], [-24, -39, 7, 1, 0.95], [56, 1, 6, 6, 0.75], [13, 4, 4.5, 1, 0.9], [7, -30, 6, 1.2, 0.8], [-10, -23, 6, 1, 0.8], [-38, 60, 5, 1, 0.7], [-6, 21, 3, 1, 0.7]];
+    g.filter = 'blur(5px)';
+    for (const [la, lo, r, asp, dk] of maria) {
+      const [x, y] = at(la, lo), rx = (r * asp * px) / Math.max(0.35, Math.cos((la * PI) / 180)), ry = r * px;
+      for (let j = 0; j < 9; j++) {
+        const l = 112 - dk * 22 + rnd() * 14;
+        g.fillStyle = `rgba(${l},${l + 1},${l + 4},${0.32})`; g.beginPath();
+        g.ellipse(x + (rnd() - 0.5) * rx * 0.6, y + (rnd() - 0.5) * ry * 0.6, rx * (0.55 + rnd() * 0.5), ry * (0.55 + rnd() * 0.5), rnd() * 0.6, 0, 7); g.fill();
+      }
+    }
+    g.filter = 'none';
+    /* craters: a dark floor, a lit rim on the sun side and a shadowed one away from it */
+    for (let i = 0; i < 520; i++) {
+      const x = rnd() * W, y = H * 0.08 + rnd() * H * 0.84, r = 1 + Math.pow(rnd(), 3) * 9;
+      g.fillStyle = 'rgba(70,68,64,0.18)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(245,242,234,0.28)'; g.lineWidth = Math.max(0.8, r * 0.28); g.beginPath(); g.arc(x, y, r, -2.2, 0.9); g.stroke();
+    }
+    /* the ray craters: Tycho, Copernicus, Kepler, and Aristarchus */
+    const rays = (la: number, lo: number, n: number, len: number, a: number) => {
+      const [x, y] = at(la, lo);
+      g.strokeStyle = `rgba(250,248,240,${a})`;
+      for (let i = 0; i < n; i++) { const t = rnd() * PI * 2, L = len * px * (0.4 + rnd() * 0.6); g.lineWidth = 1 + rnd() * 2.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(t) * L, y + Math.sin(t) * L); g.stroke(); }
+      g.fillStyle = 'rgba(255,253,246,0.95)'; g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill();
+      const halo = g.createRadialGradient(x, y, 0, x, y, 9); halo.addColorStop(0, 'rgba(255,252,244,0.7)'); halo.addColorStop(1, 'rgba(255,252,244,0)'); g.fillStyle = halo; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill();
+    };
+    g.filter = 'blur(1.2px)';
+    rays(-43, -11, 34, 42, 0.16); rays(10, -20, 22, 16, 0.14); rays(8, -38, 14, 10, 0.12); rays(24, -47, 8, 6, 0.1);
+    g.filter = 'none';
+  });
+}
+function dcMoon(k: Kit, pos: T.Vector3, r: number, eye: T.Vector3) {
+  const map = dcMoonTex();
+  const toEye = eye.clone().sub(pos).normalize(), right = new T.Vector3().crossVectors(up, toEye).normalize();
+  const L = toEye.clone().multiplyScalar(0.86).addScaledVector(right, 0.48).addScaledVector(up, 0.1).normalize();   // a waxing gibbous, lit from the west, as it stands in the south of an evening
+  const mat = new T.MeshBasicMaterial({ map, fog: false, transparent: true }), uNight = { value: 1 };
+  mat.color.setRGB(1.25, 1.24, 1.18);
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uMoonL = { value: L }; sh.uniforms.uNight = uNight;
+    sh.vertexShader = 'varying vec3 vMoonN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vMoonN = normalize(mat3(modelMatrix) * normal);');
+    sh.fragmentShader = 'uniform vec3 uMoonL;\nuniform float uNight;\nvarying vec3 vMoonN;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n  float nl = dot(normalize(vMoonN), uMoonL);\n  float lit = smoothstep(-0.04, 0.2, nl) * (0.8 + 0.2 * clamp(nl, 0.0, 1.0));\n  diffuseColor.rgb *= mix(vec3(0.03, 0.035, 0.05), vec3(1.0), lit);\n  diffuseColor.a *= mix(lit * 0.7, 1.0, uNight);');   // by day the sky shows through the dark limb and pales the lit side
+  };
+  mat.customProgramCacheKey = () => 'dcMoon';
+  const moon = new T.Mesh(new T.SphereGeometry(r, 48, 32), mat);
+  moon.position.copy(pos); moon.lookAt(eye); moon.castShadow = false; moon.userData.noAO = true;
+  k.add(moon);
+  if (!HAS_DOM) return moon;
+  /* the halo: the haze lit round the moon, thin over the disc, brightest at its edge, gone at seven moon widths; the towers still cut it */
+  const glow = paintTex(256, 256, (g, W) => {
+    const c = W / 2, gr = g.createRadialGradient(c, c, 0, c, c, c);
+    for (const [s, a] of [[0, 0.14], [0.11, 0.2], [0.145, 0.42], [0.2, 0.2], [0.34, 0.075], [0.6, 0.022], [1, 0]]) gr.addColorStop(s, `rgba(214,224,255,${a})`);
+    g.fillStyle = gr; g.fillRect(0, 0, W, W);
+  });
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false }));
+  halo.scale.setScalar(r * 14); halo.position.copy(pos).addScaledVector(toEye, r * 1.6); k.add(halo);   // in front of the disc, so the haze lies over the dark limb too
+  /* by day the halo goes and the moon pales into the sky, as it does in daylight */
+  const sm = halo.material as T.SpriteMaterial;
+  k.ticks.push(() => { const n = k.o.dynamic ? k.night : 1; sm.opacity = 0.2 + 0.8 * n; uNight.value = n; });
+  return moon;
+}
 /* 2026-11-25: a light shaft fades from its lamp to the floor; one gradient on the cone's v, shared by every beam. */
 let dcShaft: T.Texture | null = null;
 function dcShaftTex() {
@@ -640,7 +715,7 @@ export const delacorte: RoomDef = {
       steel = k.flat(0x3a3e44, 0.7, 0.45), iron = k.flat(0x1a1c20, 0.6, 0.5), grassM = sc(k, DC, 'grass', 3.0, () => X.grass(0x2a3a24, 176), { color: 0x86c060, roughness: 1 }, 0x2a3a24),
       walk = sc(k, DC, 'walk', 1.9, () => X.pavers(0x5a5852, 177), { color: 0xb8b4ac, roughness: 0.85 }, 0x5a5852), rock = k.flat(0x3c3a38, 0, 0.95), castle = sc(k, DC, 'castle', 2.5, () => X.ashlar(0x8a8478, 178, 5), { color: 0xe0d8c8, roughness: 0.85 }, 0x8a8478),
       castleLit = k.flat(0xb8a888, 0, 0.8, { emissive: 0x6a5a3a, emissiveIntensity: 0.5 }), cap = k.flat(0x2a2e34, 0.2, 0.7),
-      warmWin = new T.MeshBasicMaterial({ color: 0xffd890 }), moonM = new T.MeshBasicMaterial({ color: 0xf4f0e0 }),
+      warmWin = new T.MeshBasicMaterial({ color: 0xffd890 }),
       perfM = [0xe63946, 0xf1c40f, 0xe0dcd0, 0x2a9d8f, 0x8a3a8a].map((c) => k.flat(c, 0, 0.8));
     const mounts: Mount[] = [], st: FrameStyle = 'black';
     const CZ = -4, ROWS = 20, R0 = 7.5, RISE = 0.38, ANG = 1.2;
@@ -796,7 +871,7 @@ export const delacorte: RoomDef = {
       });
     }
     /* ---- Turtle Pond behind the stage, fireflies over it, Belvedere Castle on Vista Rock ---- */
-    { const w = k.water({ y: bottom + 0.15, color: 0x0a1a24, w: 90, d: 40, x: 0, z: SZ1 - 22, amp: 0.4 }); const wm = w.material as T.MeshStandardMaterial; wm.metalness = 0.4; wm.roughness = 0.35; wm.envMapIntensity = 0.5; }
+    { const w = k.water({ y: bottom + 0.15, color: 0x0a1a24, w: 90, d: 40, x: 0, z: SZ1 - 22, amp: 0.4 }); w.castShadow = false; /* 2026-12-06 (w10): a water sheet threw its 6.6k triangles into both shadow maps for nothing */ const wm = w.material as T.MeshStandardMaterial; wm.metalness = 0.4; wm.roughness = 0.35; wm.envMapIntensity = 0.5; }
     k.box(160, 0.2, 40, 0, bottom - 0.1, SZ1 - 58, grassM);
     for (const s of [-1, 1]) k.box(40, 0.2, 44, s * 62, bottom - 0.1, SZ1 - 22, grassM);
     /* the bank between the stage and the water, and the far bank rising to the rock */
@@ -814,7 +889,9 @@ export const delacorte: RoomDef = {
     k.point(0, VY + 4, VZ + 9, 0xffd0a0, 260, 30, 1.4); k.point(6, VY + 8, VZ + 6, 0xffc890, 140, 22, 1.4);
     /* the moon, and the trees round the pond and behind the bowl */
     /* 2026-11-25 entrance pass: the moon sits low over the trees left of the castle, inside the entrance view (it was out of frame overhead) */
-    k.sphere(5.4, -30, 30, SZ1 - 110, moonM, 24);
+    /* 2026-12-06 (w10): a lit, painted sphere far behind the skyline (it was a flat disc of 5.4 m at 160 m, in front of the
+       towers), the same place in the entrance view, a little higher so it clears the tower tops, with a halo (dcMoon) */
+    dcMoon(k, v(-118, 112, -364), 11.5, v(0, 3, 26));
     k.point(-30, 30, SZ1 - 100, 0xd8e0ff, 30, 120, 1);
     const trnd = X.mulberry(1722);
     for (let i = 0; i < 26; i++) { const x = -56 + i * 4.5 + (trnd() - 0.5) * 3, z = SZ1 - 30 - trnd() * 22; if ((Math.abs(x) < 16 && z > SZ1 - 46) || i % 3 === 1) continue; /* 2026-11-25: every third dropped for the triangle budget */ k.tree(x, bottom, z, { h: 9 + trnd() * 6, r: 4 + trnd() * 2, seed: 1723 + i, leaf: 0x1e3020 }); }

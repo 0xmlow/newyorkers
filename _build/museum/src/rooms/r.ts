@@ -418,6 +418,12 @@ export const meteuropean: RoomDef = {
       leather = sc(k, R, 'fabric_leather_02', 0.8, () => X.plaster(0x3a2420, 126), { color: 0x6a3a2c, roughness: 0.55 }, 0x2a1a16),
       white = k.flat(0xf4f4f0, 0, 0.9), dark = k.flat(0x1a1c20, 0.5, 0.6),
       scrim = k.glow(0xfffaf0, 0.85), trimM = k.pbr('epTrim', X.plaster(0xf0ece4, 125), 0.5);
+    /* 2026-12-06 (w10): the floor read wet. The scan's roughness map runs 0.02 to 0.2 (mean 0.1), so 0.62 times it was
+       about 0.06, and THE LOOK's finish() then cut big floors by another 0.72: a mirror of the skylights. On the high
+       path (the only one that loads the map) the factor lifts so the parquet lands at about 0.06 to 0.64, mean 0.31:
+       waxed oak with a soft sheen, worn glossier in places. lookFloor keeps finish() from polishing it again. */
+    if (texL && k.o.quality === 'high') oak.roughness = 3.2;
+    oak.envMapIntensity = 0.85; oak.userData.lookFloor = true;
     const benchWood = k.flat(0x2a1c14, 0, 0.5), pedM = sc(k, R, 'marble_01', 1.6, () => X.marble(0xe8e4dc, 0x9a948a, 19), { color: 0xf4f0ea, roughness: 0.35 }, 0x8a8680);
     const busts: number[][] = [];
     const NEXT = ['DUTCH PAINTING  ·  VERMEER', 'REMBRANDT AND HIS CIRCLE', 'NETHERLANDISH  ·  BRUEGEL', 'SPANISH PAINTING  ·  EL GRECO'];
