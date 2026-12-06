@@ -1,0 +1,2480 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Brooklyn Bridge - Three.js Rebuild</title>
+    <style>
+      :root{
+        --bg:#0a0d10; --panel:#12161c; --panel2:#171d25; --line:#26303c;
+        --ink:#e9e6df; --muted:#9aa7b4; --faint:#6b7885;
+        --amber:#e8a33d; --cyan:#5fc9d6; --red:#e0654a;
+        --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+        --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+      }
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.15rem}
+      a{color:var(--cyan)}
+      .wrap{max-width:1280px;margin:0 auto;padding:0 16px 56px}
+
+      /* header */
+      header{border-bottom:1px solid var(--line);background:#0d1116}
+      .head-in{max-width:1280px;margin:0 auto;padding:18px 16px 14px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:baseline}
+      .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+      h1{font-size:clamp(24px,4.2vw,38px);line-height:1.05;margin:2px 0 4px;font-weight:800;letter-spacing:-.01em}
+      .sub{color:var(--muted);font-size:14px;max-width:66ch;margin:0}
+      .src{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
+      .src a{font-size:12px}
+
+      /* pipeline strip */
+      .pipe{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);background:#0d1116}
+      .pipe-in{max-width:1280px;margin:0 auto;padding:0 16px;display:flex;flex-wrap:wrap;align-items:stretch;width:100%}
+      .pipe .step{font-family:var(--mono);font-size:12px;color:var(--muted);padding:9px 10px 9px 0;display:flex;align-items:center;gap:8px}
+      .pipe .step b{color:var(--ink);font-weight:600}
+      .pipe .sep{color:var(--amber);padding:9px 10px 9px 0;display:flex;align-items:center;font-family:var(--mono)}
+
+      /* stage */
+      .stage{position:relative;margin-top:16px;border:1px solid var(--line);background:#0d141b;overflow:hidden}
+      #view{width:100%;height:min(68vh,660px);min-height:380px;display:block;touch-action:none;cursor:grab}
+      #view:active{cursor:grabbing}
+      .hud{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 210px);z-index:2}
+      .hud .grp{display:flex;gap:4px;align-items:center;background:rgba(10,13,16,.80);border:1px solid var(--line);padding:4px 6px;backdrop-filter:blur(6px)}
+      .hud button,.hud select,.hud input[type="date"]{background:transparent;border:1px solid transparent;color:var(--muted);font-family:var(--mono);font-size:11.5px;padding:4px 8px;cursor:pointer;min-height:32px}
+      .hud select,.hud input[type="date"]{color:var(--ink);border-color:var(--line);background:#12171e;border-radius:2px}
+      .hud button[aria-pressed="true"]{background:var(--panel2);color:var(--ink);border-color:var(--amber)}
+      .hud button:hover{color:var(--ink)}
+      .hud .lbl{font-family:var(--mono);font-size:11px;color:var(--faint);padding:0 4px}
+      .hud input[type="range"]{width:108px;accent-color:var(--amber);min-height:28px;cursor:pointer}
+      .hud .tval{font-family:var(--mono);font-size:11.5px;color:var(--ink);min-width:56px;text-align:right}
+
+      .chips{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:5px;align-items:flex-end;z-index:2;pointer-events:none}
+      .chip{font-family:var(--mono);font-size:11px;color:var(--ink);background:rgba(10,13,16,.80);border:1px solid var(--line);padding:5px 8px;backdrop-filter:blur(6px)}
+      .chip span{color:var(--faint)}
+      .chip b{color:var(--amber);font-weight:600}
+
+      .stage-foot{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;pointer-events:none;z-index:2}
+      .readout{font-family:var(--mono);font-size:11.5px;background:rgba(10,13,16,.84);border:1px solid var(--line);padding:7px 11px;color:var(--muted);pointer-events:auto}
+      .readout b{color:var(--cyan);font-weight:600}
+      .compare{display:none;align-items:center;gap:10px;background:rgba(10,13,16,.84);border:1px solid var(--line);padding:5px 12px;pointer-events:auto;font-family:var(--mono);font-size:11px;color:var(--muted)}
+      .compare.on{display:flex}
+      .compare input[type="range"]{width:170px;accent-color:var(--amber);min-height:32px}
+      #err{display:none;position:absolute;inset:auto 10px 56px 10px;background:#3a1710;border:1px solid var(--red);color:#ffd9cf;font-family:var(--mono);font-size:12px;padding:10px 12px;z-index:5;white-space:pre-wrap}
+
+      /* phase stepper */
+      .phases{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+      .phase-btn{text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--ink);padding:10px 12px;cursor:pointer;min-height:64px}
+      .phase-btn .n{font-family:var(--mono);font-size:11px;color:var(--faint);display:block}
+      .phase-btn .t{font-weight:700;font-size:14px;display:block;margin-top:2px}
+      .phase-btn .d{font-size:12px;color:var(--muted);display:block;margin-top:3px;line-height:1.35}
+      .phase-btn[aria-pressed="true"]{border-color:var(--amber);background:var(--panel2)}
+      .phase-btn[aria-pressed="true"] .n{color:var(--amber)}
+      .phase-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+      .btn{background:var(--panel);border:1px solid var(--line);color:var(--ink);font-family:var(--mono);font-size:12px;padding:7px 13px;cursor:pointer;min-height:38px}
+      .btn:hover{border-color:var(--amber)}
+      .btn[aria-pressed="true"]{border-color:var(--cyan);color:var(--cyan)}
+      .btn.primary{background:var(--amber);border-color:var(--amber);color:#171106;font-weight:700}
+
+      /* lower grid */
+      .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:14px;margin-top:22px}
+      .card{background:var(--panel);border:1px solid var(--line);padding:18px}
+      .card h2{font-size:17px;margin:0 0 4px;font-weight:800}
+      .card h3{font-size:13px;margin:18px 0 6px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber);font-weight:600}
+      .card p{color:var(--muted);font-size:14px;line-height:1.55;margin:6px 0}
+      .card p b,.card li b{color:var(--ink)}
+      .formula{font-family:var(--mono);font-size:clamp(15px,2.2vw,18px);background:#0b0f13;border:1px solid var(--line);padding:14px 16px;margin:12px 0;color:var(--ink);overflow-x:auto;white-space:nowrap}
+      .formula .hl{color:var(--cyan)} .formula .ok{color:var(--amber)}
+      table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+      th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+      th{font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:600}
+      td{color:var(--muted)} td b{color:var(--ink)}
+      td.num,th.num{text-align:right;font-family:var(--mono)}
+      .callout{border:1px solid var(--red);background:rgba(224,101,74,.08);padding:12px 14px;margin:12px 0}
+      .callout p{margin:0;color:#e8c9c2}
+      .callout b{color:#ffb59f}
+      .fix{border-color:var(--amber);background:rgba(232,163,61,.07)}
+      .fix p{color:#e8dcc4}.fix b{color:var(--amber)}
+      pre{background:#0b0f13;border:1px solid var(--line);padding:14px;overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.58;color:#cfe3ea;margin:10px 0}
+      pre .c{color:#5f7183} pre .k{color:var(--amber)} pre .s{color:var(--cyan)}
+      .slider-row{display:flex;align-items:center;gap:12px;margin:12px 0 2px;flex-wrap:wrap}
+      .slider-row label{font-family:var(--mono);font-size:12px;color:var(--muted)}
+      .slider-row input[type="range"]{flex:1;min-width:160px;accent-color:var(--cyan);min-height:36px}
+      .slider-out{font-family:var(--mono);font-size:13px;color:var(--ink)}
+      ul.tight{margin:6px 0;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.55}
+      .agent{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+      .agent:last-child{border-bottom:0}
+      .agent .tag{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:4px 8px;height:fit-content;color:var(--cyan);white-space:nowrap}
+      .agent .tag.opus{color:var(--amber)}
+      .agent p{margin:0}
+      .foot{margin-top:22px;color:var(--faint);font-size:12.5px;line-height:1.6}
+      @media (max-width:900px){
+        .grid{grid-template-columns:1fr}
+        .phases{grid-template-columns:1fr 1fr}
+        .phase-btn:last-child{grid-column:1/-1}
+        #view{height:56vh;min-height:320px}
+        .src{margin-left:0;text-align:left}
+        .chips{display:none}
+        .hud{max-width:calc(100% - 20px)}
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="head-in">
+        <div>
+          <div class="kicker">Agent rebuild | Three.js | East River, NYC</div>
+          <h1>Brooklyn Bridge, rebuilt by agents</h1>
+          <p class="sub">The Golden Temple workflow, rerun on a harder subject: 1,902 captured frames become a Gaussian Splat ground truth, then two coding agents rebuild the bridge in Three.js with twin pointed Gothic towers, four catenary main cables, vertical suspenders, planar diagonal stays, raised central promenade, live five-lane traffic, and real New York solar lighting.</p>
+        </div>
+        <div class="src">
+          Original workflow post<br />
+          <a href="https://www.threads.com/@bilawal.ai/post/DgiqPeaiCId" target="_blank" rel="noopener">@bilawal.ai on Threads</a><br />
+          Golden Temple: real vs synthetic
+        </div>
+      </div>
+      <div class="pipe"><div class="pipe-in">
+        <div class="step"><b>1,902 frames</b> captured</div><div class="sep">/</div>
+        <div class="step"><b>Gaussian Splat</b> ground truth</div><div class="sep">/</div>
+        <div class="step"><b>Opus + Neon</b> agent rebuild</div><div class="sep">/</div>
+        <div class="step"><b>Three.js</b> synthetic scene</div><div class="sep">/</div>
+        <div class="step"><b>Side-by-side</b> validation</div>
+      </div></div>
+    </header>
+
+    <div class="wrap">
+      <!-- STAGE -->
+      <section class="stage" aria-label="Interactive 3D Brooklyn Bridge">
+        <canvas id="view"></canvas>
+        <div class="hud">
+          <div class="grp" role="group" aria-label="Lighting presets">
+            <button data-light="day" aria-pressed="false">Day</button>
+            <button data-light="dusk" aria-pressed="true">Dusk</button>
+            <button data-light="night" aria-pressed="false">Night</button>
+          </div>
+          <div class="grp" role="group" aria-label="Date and solar time">
+            <input type="date" id="dateInput" value="2026-06-21" aria-label="Date in New York" />
+            <input type="range" id="timeInput" min="0" max="1439" step="5" value="1165" aria-label="Time of day in New York" />
+            <span class="tval" id="timeVal">19:25</span>
+          </div>
+          <div class="grp" role="group" aria-label="Weather">
+            <span class="lbl">WX</span>
+            <select id="weatherSelect" aria-label="Weather condition">
+              <option value="clear" selected>Clear</option>
+              <option value="cloudy">Cloudy</option>
+              <option value="rain">Rain</option>
+              <option value="snow">Snow</option>
+              <option value="fog">Fog</option>
+            </select>
+          </div>
+          <div class="grp" role="group" aria-label="Camera">
+            <button id="orbitBtn" aria-pressed="false">Auto-orbit</button>
+            <button id="resetBtn">Reset view</button>
+            <button id="promBtn">Promenade</button>
+            <button id="dumboBtn">DUMBO</button>
+          </div>
+        </div>
+        <div class="chips">
+          <div class="chip"><span>main span</span> 486.3 m</div>
+          <div class="chip"><span>towers</span> 84 m | twin Gothic</div>
+          <div class="chip"><span>deck</span> 41.15 m | promenade 44.8 m</div>
+          <div class="chip"><span>sun</span> <b id="sunChip">alt 0 deg</b></div>
+          <div class="chip"><span>rise / set</span> <b id="riseSetChip">05:25 / 20:31</b></div>
+          <div class="chip"><span>season</span> <b id="seasonChip">Summer</b></div>
+        </div>
+        <div id="err" role="alert"></div>
+        <div class="stage-foot">
+          <div class="readout" id="readout">Drag to orbit, scroll to zoom | <b>Phase 4: Agent rebuild</b></div>
+          <div class="compare" id="compareBox">
+            <span>SPLAT</span>
+            <input type="range" id="compareRange" min="0" max="100" value="50" aria-label="Blend between splat ground truth and synthetic rebuild" />
+            <span>SYNTHETIC</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- PHASES -->
+      <nav class="phases" aria-label="Agent phases">
+        <button class="phase-btn" data-phase="1" aria-pressed="false"><span class="n">PHASE 01</span><span class="t">Capture</span><span class="d">1,902 frames swept around the real bridge</span></button>
+        <button class="phase-btn" data-phase="2" aria-pressed="false"><span class="n">PHASE 02</span><span class="t">Splat ground truth</span><span class="d">Frames fused into a Gaussian Splat reference</span></button>
+        <button class="phase-btn" data-phase="3" aria-pressed="false"><span class="n">PHASE 03</span><span class="t">Measure and fit</span><span class="d">Span, tower height, sag, and solving the catenary</span></button>
+        <button class="phase-btn" data-phase="4" aria-pressed="true"><span class="n">PHASE 04</span><span class="t">Agent rebuild</span><span class="d">Opus + Neon write towers, cables, deck, water, DUMBO</span></button>
+        <button class="phase-btn" data-phase="5" aria-pressed="false"><span class="n">PHASE 05</span><span class="t">Side-by-side</span><span class="d">Synthetic scene blended against the splat</span></button>
+      </nav>
+      <div class="phase-actions">
+        <button class="btn primary" id="runBtn">Run all 5 phases</button>
+        <button class="btn" id="suspendBtn" aria-pressed="true">Suspenders: on</button>
+        <button class="btn" id="staysBtn" aria-pressed="true">Diagonal stays: on</button>
+        <button class="btn" id="trafficBtn" aria-pressed="true">Traffic: on</button>
+      </div>
+
+      <div class="grid">
+        <!-- LEFT -->
+        <div class="card" id="phaseCard">
+          <h2 id="phaseTitle">Phase 4: Agent rebuild</h2>
+          <p id="phaseBody">With ground-truth dimensions locked from the reference survey and photos, the scene assembles in dependency order: East River water and waterfronts first, then the coursed granite caissons and twin Gothic towers, the four 40 cm catenary main cables, vertical suspenders and planar diagonal stays, and finally the 10 m stiffening trusses, raised central promenade, five-lane live traffic, Jane's Carousel, and Empire Stores.</p>
+          <h3>Who does what</h3>
+          <div class="agent"><span class="tag opus">OPUS</span><p><b>Structure and math.</b> Owns the hard geometry: tower proportions, twin pointed Gothic arch openings rising 36 m above the roadway, the catenary solve (a = 783.2), suspender layout, and planar stay fans.</p></div>
+          <div class="agent"><span class="tag">NEON</span><p><b>Scene, light, and surface.</b> Owns coursed granite masonry, reflective East River water, real New York solar astronomy (40.706 N, 73.997 W), seasonal foliage, weather systems, five-lane traffic AI, Jane's Carousel, and Empire Stores.</p></div>
+          <h3>Ground-truth build order</h3>
+          <ul class="tight">
+            <li><b>water.js</b>: Dark East River with animated wave normals, solar path reflections, Manhattan skyline (z &lt; 0), Brooklyn/DUMBO (z &gt; 0)</li>
+            <li><b>towers.js</b>: Coursed granite towers at z = +/-243.15 m, height 84 m, wide caissons, twin pointed Gothic arches open to sky</li>
+            <li><b>cables.js</b>: 4 main cables at x = -12.6, -3.9, 3.9, 12.6 m (40 cm dia), vertical suspenders onto trusses, planar diagonal stays</li>
+            <li><b>deck.js</b>: Roadway at y = 41.15 m, 10 m X-braced trusses, raised 5.5 m wooden promenade, lamps, 5-lane dynamic traffic</li>
+          </ul>
+        </div>
+
+        <!-- RIGHT -->
+        <div class="card">
+          <h2>The cable math</h2>
+          <p>A suspension cable hangs in a <b>catenary</b>, not a parabola. The main-span formula:</p>
+          <div class="formula">y = a * cosh(z / a) - a + <span class="hl">84</span> - <span class="hl">38</span>  |  <span class="ok">a = 783.2</span></div>
+          <table>
+            <tr><th>Parameter</th><th>Meaning</th><th class="num">Value</th></tr>
+            <tr><td><b>mainSpan</b></td><td>Tower to tower (z = -243.15 to +243.15)</td><td class="num">486.3 m</td></tr>
+            <tr><td><b>sideSpans</b></td><td>Tower to stone anchorages each side</td><td class="num">280.0 m</td></tr>
+            <tr><td><b>towerY</b></td><td>Main cable saddle height at tower tops</td><td class="num">84.0 m</td></tr>
+            <tr><td><b>sag / midspan</b></td><td>38 m sag from 84 m down to y = 46.0 m</td><td class="num">38.0 m</td></tr>
+            <tr><td><b>deckY</b></td><td>Roadway height above mean high water</td><td class="num">41.15 m</td></tr>
+            <tr><td><b>cables</b></td><td>x = -12.6, -3.9, 3.9, 12.6 m (40 cm dia)</td><td class="num">4</td></tr>
+            <tr><td><b>suspenders</b></td><td>Every 4.6 m, vertical onto each truss</td><td class="num">4 planes</td></tr>
+          </table>
+
+          <div class="callout">
+            <p><b>Why a = 200 fails:</b> sag is determined by the catenary constant. With a = 200, sag = 200 * (cosh(243.15 / 200) - 1) = <b>167.2 m</b>, placing the tower saddles at y = 213 m instead of 84 m.</p>
+          </div>
+          <div class="callout fix">
+            <p><b>Solved constant:</b> solving a * (cosh(243.15 / a) - 1) = 38 yields <b>a = 783.2</b>. Midspan lands at y = 46.0 m, just above the 44.8 m raised promenade, and the cables pass cleanly over the 84 m saddles.</p>
+          </div>
+
+          <h3>Check it yourself</h3>
+          <div class="slider-row">
+            <label for="zRange">z</label>
+            <input type="range" id="zRange" min="-243" max="243" step="1" value="0" />
+            <span class="slider-out" id="zOut">z = 0 m | y = 46.0 m</span>
+          </div>
+          <p style="font-size:12.5px">Drag along the main span. The cyan marker rides the inner cable pair, computed live from y = 783.2 * cosh(z / 783.2) - 783.2 + 46.</p>
+        </div>
+      </div>
+
+      <!-- CODE + NOTES -->
+      <div class="grid">
+        <div class="card">
+          <h2>cables.js (Round 3 photo-matched spec)</h2>
+          <p>Four 40 cm cables positioned to match the Wikimedia reference photos, with suspenders dropping onto the trusses and diagonal stays locked in each cable's vertical plane so the Gothic arches stay unobstructed.</p>
+<pre><span class="c">// Ground truth: main span 486.3 m, side spans 280 m</span>
+<span class="k">const</span> SPEC = {
+  MAIN_SPAN: <span class="s">486.3</span>, SIDE_SPAN: <span class="s">280</span>,
+  DECK_Y: <span class="s">41.15</span>, PROMENADE_Y: <span class="s">44.8</span>,
+  TOWER_Y: <span class="s">84</span>, SAG: <span class="s">38</span>, CAT_A: <span class="s">783.2</span>,
+  CABLE_X: [<span class="s">-12.6, -3.9, 3.9, 12.6</span>],
+  CABLE_R: <span class="s">0.20</span> <span class="c">// 40 cm diameter</span>
+};
+
+<span class="k">function</span> catenaryY(z) {
+  <span class="k">return</span> SPEC.CAT_A * Math.cosh(z / SPEC.CAT_A)
+       - SPEC.CAT_A + SPEC.TOWER_Y - SPEC.SAG;
+}
+
+<span class="c">// Stays share x = cx with their cable plane</span>
+<span class="c">// so they never curtain the twin Gothic arches</span></pre>
+        </div>
+
+        <div class="card">
+          <h2>Real vs synthetic validation</h2>
+          <p>Every geometric fix in this rebuild was checked against the four reference photos and ground-truth engineering survey. <b>Phase 5</b> overlays the sampled point-cloud splat against the rebuilt meshes.</p>
+          <h3>Key corrections applied</h3>
+          <ul class="tight">
+            <li><b>Twin pointed Gothic arches:</b> True extruded pointed lancet openings rising 36 m above the 41.15 m roadway, framed by stepped granite buttresses and overhanging cornices.</li>
+            <li><b>Photo-accurate cable planes:</b> Cables moved to x = -12.6, -3.9, 3.9, 12.6 m (40 cm diameter), with vertical suspenders and in-plane diagonal stays leaving the arches completely clear.</li>
+            <li><b>Raised central promenade:</b> 5.5 m wide timber walkway elevated at y = 44.8 m above the five traffic lanes, passing between the inner cables at midspan.</li>
+            <li><b>Brooklyn waterfront landmarks:</b> Jane's Carousel rotating inside Jean Nouvel's glass pavilion in Brooklyn Bridge Park, and Empire Stores (home of Cecconi's) in red brick along Water Street.</li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="foot">Brooklyn Bridge ground truth: main span 486.3 m, side spans 280 m, width 25.9 m, deck 41.15 m above water, tower tops 84 m, pointed Gothic arches 36 m above roadway, catenary a = 783.2 (sag 38 m). Solar ephemeris computed for 40.706 N, 73.997 W (America/New_York).</p>
+    </div>
+
+    <!--
+      NOTE: The attached original.html was truncated inside its base64 three.js bundle.
+      This lightweight ES module shim loads Three.js r170 so the file opens directly.
+      To run 100% offline with your bundled three.js, replace the 5-line module script
+      below with your original <script src="data:application/javascript;base64,..."></script>.
+    -->
+    <script type="module">
+      import * as THREE_MOD from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+      window.THREE = THREE_MOD;
+      window.dispatchEvent(new Event('three-ready'));
+    </script>
+
+    <script>
+      (function () {
+        function showErr(msg) {
+          var el = document.getElementById('err');
+          if (!el) return;
+          el.style.display = 'block';
+          el.textContent = msg;
+        }
+        window.addEventListener('error', function (e) {
+          showErr('Runtime error: ' + (e.message || e));
+        });
+
+        function boot() {
+          if (!window.THREE) {
+            showErr('Three.js failed to load. Check network access or embed your offline three.js bundle.');
+            return;
+          }
+          try {
+            initScene(window.THREE);
+          } catch (err) {
+            showErr('Scene init error: ' + (err && err.stack ? err.stack : err));
+          }
+        }
+
+        if (window.THREE) {
+          boot();
+        } else {
+          window.addEventListener('three-ready', boot, { once: true });
+        }
+
+        function initScene(THREE) {
+          // =========================================================================
+          // 1. GROUND TRUTH SPEC (BRIEF.md + Round 3 photo-matched cable ruling)
+          // =========================================================================
+          const SPEC = {
+            MAIN_SPAN: 486.3,
+            HALF_SPAN: 243.15,
+            SIDE_SPAN: 280.0,
+            ANCHOR_Z: 243.15 + 280.0, // 523.15
+            APPROACH_END: 760.0,
+            DECK_W: 25.9,
+            DECK_Y: 41.15,
+            PROM_Y: 44.8,
+            PROM_W: 5.5,
+            TRUSS_BOT: 38.5,
+            TRUSS_TOP: 48.2, // ~9.7 m deep
+            TOWER_Y: 84.0,
+            ARCH_SPRING_Y: 63.0,
+            ARCH_APEX_Y: 77.15, // 36 m above roadway (41.15 + 36)
+            SAG: 38.0,
+            CAT_A: 783.2,
+            CABLE_X: [-12.6, -3.9, 3.9, 12.6],
+            CABLE_R: 0.21, // ~40 cm diameter
+            SUSP_STEP: 4.6,
+            LAT: 40.706,
+            LON: -73.997,
+            BRIDGE_BEARING: 123.0 // deg clockwise from N: Manhattan (-Z) to Brooklyn (+Z)
+          };
+
+          function catenaryMainY(z) {
+            return SPEC.CAT_A * Math.cosh(z / SPEC.CAT_A) - SPEC.CAT_A + SPEC.TOWER_Y - SPEC.SAG;
+          }
+
+          function catenarySideY(absZ) {
+            // Smooth catenary from tower top (z = 243.15, y = 84) down to anchorage (z = 523.15, y = 26)
+            const t = (absZ - SPEC.HALF_SPAN) / SPEC.SIDE_SPAN;
+            const linear = SPEC.TOWER_Y * (1 - t) + 26.5 * t;
+            const sag = 11.5 * 4 * t * (1 - t);
+            return linear - sag;
+          }
+
+          function cableYAtZ(z) {
+            const az = Math.abs(z);
+            if (az <= SPEC.HALF_SPAN) return catenaryMainY(z);
+            return catenarySideY(Math.min(az, SPEC.ANCHOR_Z));
+          }
+
+          // =========================================================================
+          // 2. RENDERER, SCENE, CAMERA
+          // =========================================================================
+          const canvas = document.getElementById('view');
+          const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.05;
+          if ('outputColorSpace' in renderer && THREE.SRGBColorSpace) {
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+          }
+
+          const scene = new THREE.Scene();
+          const fog = new THREE.FogExp2(0x1b2633, 0.00042);
+          scene.fog = fog;
+
+          const camera = new THREE.PerspectiveCamera(42, 16 / 9, 1.0, 5200);
+
+          // Classic river three-quarter view: both towers, twin pointed arches open against sky,
+          // raised promenade, cable sag, Manhattan skyline behind, Jane's Carousel & Empire Stores on Brooklyn shore
+          const CAM_DEFAULT = {
+            target: new THREE.Vector3(0, 53, 18),
+            spherical: { radius: 525, phi: 1.44, theta: 0.30 }
+          };
+          const camState = {
+            target: CAM_DEFAULT.target.clone(),
+            radius: CAM_DEFAULT.spherical.radius,
+            phi: CAM_DEFAULT.spherical.phi,
+            theta: CAM_DEFAULT.spherical.theta,
+            autoOrbit: false,
+            goal: null
+          };
+
+          function applyCamera() {
+            const r = camState.radius;
+            const sp = Math.sin(camState.phi);
+            camera.position.set(
+              camState.target.x + r * sp * Math.sin(camState.theta),
+              Math.max(4.5, camState.target.y + r * Math.cos(camState.phi)),
+              camState.target.z + r * sp * Math.cos(camState.theta)
+            );
+            camera.lookAt(camState.target);
+          }
+          applyCamera();
+
+          function flyTo(targetVec, radius, phi, theta) {
+            camState.goal = { target: targetVec.clone(), radius, phi, theta };
+            camState.autoOrbit = false;
+            document.getElementById('orbitBtn').setAttribute('aria-pressed', 'false');
+          }
+
+          function resize() {
+            const rect = canvas.getBoundingClientRect();
+            const w = Math.max(1, Math.floor(rect.width));
+            const h = Math.max(1, Math.floor(rect.height));
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+          }
+          resize();
+          window.addEventListener('resize', resize);
+
+          // Pointer orbit / pan / zoom
+          let dragging = false, panning = false, lastX = 0, lastY = 0;
+          canvas.addEventListener('pointerdown', (e) => {
+            dragging = true;
+            panning = (e.button === 2 || e.shiftKey);
+            lastX = e.clientX;
+            lastY = e.clientY;
+            camState.goal = null;
+            canvas.setPointerCapture(e.pointerId);
+          });
+          canvas.addEventListener('pointermove', (e) => {
+            if (!dragging) return;
+            const dx = e.clientX - lastX;
+            const dy = e.clientY - lastY;
+            lastX = e.clientX;
+            lastY = e.clientY;
+            if (panning) {
+              const scale = camState.radius * 0.0012;
+              const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+              const up = new THREE.Vector3(0, 1, 0);
+              camState.target.addScaledVector(right, -dx * scale);
+              camState.target.addScaledVector(up, dy * scale);
+              camState.target.y = Math.max(5, Math.min(140, camState.target.y));
+            } else {
+              camState.theta -= dx * 0.0052;
+              camState.phi = Math.max(0.18, Math.min(1.54, camState.phi - dy * 0.0045));
+            }
+          });
+          canvas.addEventListener('pointerup', () => { dragging = false; panning = false; });
+          canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+          canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            camState.goal = null;
+            camState.radius = Math.max(45, Math.min(1400, camState.radius * (1 + Math.sign(e.deltaY) * 0.08)));
+          }, { passive: false });
+
+          // =========================================================================
+          // 3. PROCEDURAL TEXTURES (Coursed Granite, Timber Promenade, Brick, Windows)
+          // =========================================================================
+          function setSRGB(tex) {
+            if ('colorSpace' in tex && THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+          }
+
+          function makeGraniteTextures() {
+            const w = 512, h = 512;
+            const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h;
+            const ctx = cCol.getContext('2d');
+            const cBump = document.createElement('canvas'); cBump.width = w; cBump.height = h;
+            const bctx = cBump.getContext('2d');
+
+            ctx.fillStyle = '#4f4a43';
+            ctx.fillRect(0, 0, w, h);
+            bctx.fillStyle = '#242424';
+            bctx.fillRect(0, 0, w, h);
+
+            let seed = 4219;
+            function rnd() {
+              seed = (seed * 1664525 + 1013904223) >>> 0;
+              return seed / 4294967296;
+            }
+
+            const rows = 16;
+            const rowH = h / rows;
+            for (let r = 0; r < rows; r++) {
+              const y = r * rowH;
+              const cols = 6 + (r % 2);
+              const offset = (r % 2) * (w / cols) * 0.5;
+              let x = -offset;
+              while (x < w) {
+                const bw = (w / cols) * (0.78 + rnd() * 0.44);
+                // Authentic Brooklyn Bridge Rosendale/Maine granite tones: warm gray, buff, cool ash
+                const base = 122 + (rnd() - 0.5) * 34;
+                const warm = (rnd() - 0.42) * 18;
+                const cr = Math.min(255, Math.max(0, Math.round(base + warm)));
+                const cg = Math.min(255, Math.max(0, Math.round(base + warm * 0.55 - 2)));
+                const cb = Math.min(255, Math.max(0, Math.round(base - warm * 0.35 - 9)));
+
+                ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
+                ctx.fillRect(x + 2, y + 2, bw - 3, rowH - 3);
+
+                // Subtle chisel bevel highlight at top of each ashlar block
+                ctx.fillStyle = 'rgba(255,248,235,0.09)';
+                ctx.fillRect(x + 2, y + 2, bw - 3, 3);
+                ctx.fillStyle = 'rgba(20,18,16,0.16)';
+                ctx.fillRect(x + 2, y + rowH - 4, bw - 3, 3);
+
+                // Granular speckles
+                for (let s = 0; s < 16; s++) {
+                  const sx = x + 3 + rnd() * Math.max(1, bw - 6);
+                  const sy = y + 3 + rnd() * Math.max(1, rowH - 6);
+                  const sv = rnd() > 0.5 ? 'rgba(255,250,240,0.08)' : 'rgba(25,22,18,0.12)';
+                  ctx.fillStyle = sv;
+                  ctx.fillRect(sx, sy, 2 + rnd() * 3, 2);
+                }
+
+                // Bump map block elevation
+                const bv = Math.round(145 + (rnd() - 0.5) * 65);
+                bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+                bctx.fillRect(x + 2, y + 2, bw - 3, rowH - 3);
+                x += bw;
+              }
+            }
+
+            const map = setSRGB(new THREE.CanvasTexture(cCol));
+            map.wrapS = map.wrapT = THREE.RepeatWrapping;
+            map.repeat.set(3, 6);
+            map.anisotropy = 8;
+
+            const bumpMap = new THREE.CanvasTexture(cBump);
+            bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+            bumpMap.repeat.set(3, 6);
+            bumpMap.anisotropy = 8;
+
+            return { map, bumpMap };
+          }
+
+          function makePromenadeTexture() {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#5a4d41';
+            ctx.fillRect(0, 0, 256, 512);
+            for (let y = 0; y < 512; y += 8) {
+              const shade = 74 + Math.sin(y * 0.7) * 9 + ((y * 17) % 13);
+              ctx.fillStyle = `rgb(${shade + 14},${shade + 4},${shade - 6})`;
+              ctx.fillRect(0, y, 256, 7);
+              ctx.fillStyle = 'rgba(18,14,10,0.45)';
+              ctx.fillRect(0, y + 7, 256, 1);
+            }
+            // Center white pedestrian divider line
+            ctx.fillStyle = 'rgba(232,230,222,0.72)';
+            ctx.fillRect(124, 0, 8, 512);
+            const tex = setSRGB(new THREE.CanvasTexture(c));
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(1, 70);
+            tex.anisotropy = 8;
+            return tex;
+          }
+
+          function makeBrickTexture() {
+            const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#6c3528';
+            ctx.fillRect(0, 0, 512, 512);
+            // Brick courses
+            for (let y = 0; y < 512; y += 8) {
+              const off = ((y / 8) % 2) * 12;
+              for (let x = -off; x < 512; x += 24) {
+                const v = ((x * 13 + y * 7) % 29) - 14;
+                ctx.fillStyle = `rgb(${124 + v},${58 + Math.round(v * 0.5)},${44 + Math.round(v * 0.4)})`;
+                ctx.fillRect(x + 1, y + 1, 22, 6);
+              }
+            }
+            // Arched industrial warehouse windows (Empire Stores style)
+            const cols = 6, rows = 5;
+            const cw = 512 / cols, rh = 512 / rows;
+            for (let r = 0; r < rows; r++) {
+              for (let col = 0; col < cols; col++) {
+                const wx = col * cw + cw * 0.24;
+                const wy = r * rh + rh * 0.22;
+                const ww = cw * 0.52;
+                const wh = rh * 0.62;
+                ctx.fillStyle = r === rows - 1 ? '#d8a662' : '#252d36';
+                ctx.beginPath();
+                ctx.arc(wx + ww / 2, wy + ww / 2, ww / 2, Math.PI, 0);
+                ctx.lineTo(wx + ww, wy + wh);
+                ctx.lineTo(wx, wy + wh);
+                ctx.closePath();
+                ctx.fill();
+                // Mullions
+                ctx.strokeStyle = '#3b241d';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(wx, wy + ww / 2, ww, wh - ww / 2);
+              }
+            }
+            const tex = setSRGB(new THREE.CanvasTexture(c));
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(3, 1);
+            tex.anisotropy = 4;
+            return tex;
+          }
+
+          function makeSkylineTexture() {
+            const c = document.createElement('canvas'); c.width = 256; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#182028';
+            ctx.fillRect(0, 0, 256, 512);
+            let s = 9187;
+            const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+            for (let y = 6; y < 508; y += 12) {
+              for (let x = 6; x < 250; x += 14) {
+                const lit = rnd();
+                if (lit > 0.58) {
+                  const warm = rnd() > 0.35;
+                  ctx.fillStyle = warm ? 'rgba(255,222,158,0.92)' : 'rgba(182,216,245,0.85)';
+                  ctx.fillRect(x, y, 8, 6);
+                } else {
+                  ctx.fillStyle = 'rgba(42,56,72,0.7)';
+                  ctx.fillRect(x, y, 8, 6);
+                }
+              }
+            }
+            const tex = setSRGB(new THREE.CanvasTexture(c));
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            return tex;
+          }
+
+          const graniteTex = makeGraniteTextures();
+          const promTex = makePromenadeTexture();
+          const brickTex = makeBrickTexture();
+          const winTex = makeSkylineTexture();
+
+          // =========================================================================
+          // 4. LIGHTING & SKY DOME (Driven by real NYC solar ephemeris)
+          // =========================================================================
+          const sunLight = new THREE.DirectionalLight(0xffeedd, 2.8);
+          sunLight.castShadow = true;
+          sunLight.shadow.mapSize.set(2048, 2048);
+          sunLight.shadow.camera.near = 60;
+          sunLight.shadow.camera.far = 1600;
+          const sc = 420;
+          sunLight.shadow.camera.left = -sc;
+          sunLight.shadow.camera.right = sc;
+          sunLight.shadow.camera.top = sc;
+          sunLight.shadow.camera.bottom = -sc;
+          sunLight.shadow.bias = -0.0004;
+          scene.add(sunLight);
+
+          const hemiLight = new THREE.HemisphereLight(0x88b4dc, 0x24303a, 0.75);
+          scene.add(hemiLight);
+
+          const moonLight = new THREE.DirectionalLight(0x6e8cb8, 0.35);
+          moonLight.position.set(-200, 260, -180);
+          scene.add(moonLight);
+
+          // Procedural Sky Dome Shader
+          const skyUniforms = {
+            uSunDir: { value: new THREE.Vector3(0.4, 0.3, -0.8).normalize() },
+            uZenith: { value: new THREE.Color(0x163864) },
+            uHorizon: { value: new THREE.Color(0xc87d52) },
+            uSunColor: { value: new THREE.Color(0xffd28c) },
+            uOvercast: { value: 0.0 },
+            uNight: { value: 0.0 }
+          };
+          const skyGeo = new THREE.SphereGeometry(3200, 32, 20);
+          const skyMat = new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            depthWrite: false,
+            fog: false,
+            uniforms: skyUniforms,
+            vertexShader: `
+              varying vec3 vWorldDir;
+              void main() {
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWorldDir = normalize(wp.xyz);
+                gl_Position = projectionMatrix * viewMatrix * wp;
+              }
+            `,
+            fragmentShader: `
+              uniform vec3 uSunDir;
+              uniform vec3 uZenith;
+              uniform vec3 uHorizon;
+              uniform vec3 uSunColor;
+              uniform float uOvercast;
+              uniform float uNight;
+              varying vec3 vWorldDir;
+
+              float hash(vec3 p) {
+                p = fract(p * 0.3183099 + 0.1);
+                p *= 17.0;
+                return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+              }
+
+              void main() {
+                vec3 d = normalize(vWorldDir);
+                float h = clamp(d.y, 0.0, 1.0);
+                vec3 col = mix(uHorizon, uZenith, pow(h, 0.55));
+
+                float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
+                float halo = pow(sunDot, 8.0) * 0.32 * (1.0 - uOvercast * 0.85) * (1.0 - uNight);
+                float disc = smoothstep(0.9992, 0.9997, sunDot) * (1.0 - uOvercast) * (1.0 - uNight);
+                col += uSunColor * (halo + disc * 2.2);
+
+                // Subtle stars at night when clear
+                if (uNight > 0.15 && h > 0.05) {
+                  vec3 cell = floor(d * 260.0);
+                  float st = hash(cell);
+                  float star = smoothstep(0.9965, 0.9995, st) * uNight * (1.0 - uOvercast) * smoothstep(0.05, 0.35, h);
+                  col += vec3(0.85, 0.91, 1.0) * star * 1.1;
+                }
+
+                // Overcast cloud veil
+                vec3 cloudCol = mix(vec3(0.11, 0.14, 0.18), vec3(0.56, 0.60, 0.64), 1.0 - uNight * 0.85);
+                col = mix(col, cloudCol, uOvercast * 0.72);
+
+                gl_FragColor = vec4(col, 1.0);
+              }
+            `
+          });
+          const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+          scene.add(skyMesh);
+
+          // =========================================================================
+          // 5. MODULE GROUPS (for Phase 4 sequential build + Phase 5 splat blend)
+          // =========================================================================
+          const syntheticRoot = new THREE.Group();
+          scene.add(syntheticRoot);
+
+          const modWater = new THREE.Group();
+          const modTowers = new THREE.Group();
+          const modCables = new THREE.Group();
+          const modSuspenders = new THREE.Group();
+          const modStays = new THREE.Group();
+          const modDeck = new THREE.Group();
+          const modTraffic = new THREE.Group();
+          const modLandmarks = new THREE.Group();
+          const modMeasures = new THREE.Group();
+          const modCapture = new THREE.Group();
+
+          syntheticRoot.add(modWater, modTowers, modCables, modSuspenders, modStays, modDeck, modTraffic, modLandmarks);
+          scene.add(modMeasures, modCapture);
+
+          const snowMeshes = [];
+          const treeCanopies = [];
+          const lampMats = [];
+          const windowMats = [];
+          const emissiveWarmMats = [];
+
+          // =========================================================================
+          // 6. WATER.JS: Dark East River with Animated Waves & Reflections
+          // =========================================================================
+          const waterUniforms = {
+            uTime: { value: 0 },
+            uSunDir: { value: skyUniforms.uSunDir.value.clone() },
+            uSunColor: { value: new THREE.Color(0xffd28c) },
+            uSkyHorizon: { value: new THREE.Color(0x6e8aa8) },
+            uSkyZenith: { value: new THREE.Color(0x18324d) },
+            uDeepColor: { value: new THREE.Color(0x09161e) },
+            uShallowColor: { value: new THREE.Color(0x132a34) },
+            uFogColor: { value: fog.color.clone() },
+            uFogDensity: { value: fog.density },
+            uNight: { value: 0.0 },
+            uOvercast: { value: 0.0 }
+          };
+
+          const waterGeo = new THREE.PlaneGeometry(3600, 3600, 1, 1);
+          waterGeo.rotateX(-Math.PI / 2);
+          const waterMat = new THREE.ShaderMaterial({
+            uniforms: waterUniforms,
+            vertexShader: `
+              varying vec3 vWorldPos;
+              void main() {
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWorldPos = wp.xyz;
+                gl_Position = projectionMatrix * viewMatrix * wp;
+              }
+            `,
+            fragmentShader: `
+              uniform float uTime;
+              uniform vec3 uSunDir;
+              uniform vec3 uSunColor;
+              uniform vec3 uSkyHorizon;
+              uniform vec3 uSkyZenith;
+              uniform vec3 uDeepColor;
+              uniform vec3 uShallowColor;
+              uniform vec3 uFogColor;
+              uniform float uFogDensity;
+              uniform float uNight;
+              uniform float uOvercast;
+              varying vec3 vWorldPos;
+
+              float wave(vec2 p, vec2 dir, float freq, float speed) {
+                return sin(dot(p, dir) * freq + uTime * speed);
+              }
+
+              void main() {
+                vec2 p = vWorldPos.xz;
+                float eps = 0.35;
+                float h0 = wave(p, vec2(0.8, 0.6), 0.14, 1.2) * 0.35
+                         + wave(p, vec2(-0.4, 0.92), 0.29, 1.7) * 0.22
+                         + wave(p, vec2(0.95, -0.3), 0.52, 2.3) * 0.12
+                         + wave(p, vec2(-0.7, -0.7), 0.95, 2.9) * 0.06;
+                float hx = wave(p + vec2(eps, 0.0), vec2(0.8, 0.6), 0.14, 1.2) * 0.35
+                         + wave(p + vec2(eps, 0.0), vec2(-0.4, 0.92), 0.29, 1.7) * 0.22
+                         + wave(p + vec2(eps, 0.0), vec2(0.95, -0.3), 0.52, 2.3) * 0.12;
+                float hz = wave(p + vec2(0.0, eps), vec2(0.8, 0.6), 0.14, 1.2) * 0.35
+                         + wave(p + vec2(0.0, eps), vec2(-0.4, 0.92), 0.29, 1.7) * 0.22
+                         + wave(p + vec2(0.0, eps), vec2(0.95, -0.3), 0.52, 2.3) * 0.12;
+
+                vec3 N = normalize(vec3((h0 - hx) * 0.32, 1.0, (h0 - hz) * 0.32));
+                vec3 V = normalize(cameraPosition - vWorldPos);
+                vec3 R = reflect(-V, N);
+
+                float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+                fresnel = clamp(0.06 + 0.72 * fresnel, 0.0, 0.85);
+
+                vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, clamp(R.y * 1.4, 0.0, 1.0));
+                vec3 baseWater = mix(uDeepColor, uShallowColor, 0.35 + 0.25 * h0);
+
+                // Subtle tower reflection shadow bands in water near z = +/-243
+                float nearTower = exp(-pow((abs(p.y) - 243.15) * 0.045, 2.0)) * exp(-pow(p.x * 0.032, 2.0));
+                skyRefl *= (1.0 - nearTower * 0.45);
+
+                vec3 col = mix(baseWater, skyRefl, fresnel);
+
+                // Controlled solar specular glitter (no blown-out cone)
+                vec3 L = normalize(uSunDir);
+                vec3 H = normalize(L + V);
+                float spec = pow(max(dot(N, H), 0.0), 140.0) * 1.35 + pow(max(dot(N, H), 0.0), 28.0) * 0.16;
+                float sunVis = smoothstep(-0.04, 0.08, L.y) * (1.0 - uOvercast * 0.82);
+                col += uSunColor * spec * sunVis;
+
+                // Subtle warm city reflection shimmer at night
+                if (uNight > 0.1) {
+                  float cityShimmer = (sin(p.x * 0.18 + uTime * 2.0) * 0.5 + 0.5) * exp(-abs(p.y + 420.0) * 0.0025);
+                  col += vec3(0.95, 0.68, 0.35) * cityShimmer * 0.11 * uNight * fresnel;
+                }
+
+                // Exponential fog match
+                float dist = length(cameraPosition - vWorldPos);
+                float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+                col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+                gl_FragColor = vec4(col, 1.0);
+              }
+            `
+          });
+          const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+          waterMesh.position.y = 0;
+          modWater.add(waterMesh);
+
+          // =========================================================================
+          // 7. TOWERS.JS: Coursed Granite Towers with Twin Pointed Gothic Arches
+          // =========================================================================
+          const graniteMat = new THREE.MeshStandardMaterial({
+            map: graniteTex.map,
+            bumpMap: graniteTex.bumpMap,
+            bumpScale: 0.32,
+            roughness: 0.86,
+            metalness: 0.04,
+            color: 0xd4ccbe
+          });
+          const graniteDarkMat = new THREE.MeshStandardMaterial({
+            map: graniteTex.map,
+            bumpMap: graniteTex.bumpMap,
+            bumpScale: 0.35,
+            roughness: 0.90,
+            metalness: 0.04,
+            color: 0x9e978b
+          });
+          const wetStoneMat = new THREE.MeshStandardMaterial({
+            map: graniteTex.map,
+            roughness: 0.42,
+            metalness: 0.08,
+            color: 0x514d46
+          });
+          const saddleMat = new THREE.MeshStandardMaterial({
+            color: 0x2d3238,
+            roughness: 0.55,
+            metalness: 0.72
+          });
+          const snowMat = new THREE.MeshStandardMaterial({
+            color: 0xeef3f8,
+            roughness: 0.85,
+            metalness: 0.02
+          });
+
+          function addSnowCap(parent, w, h, d, x, y, z) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), snowMat);
+            m.position.set(x, y, z);
+            m.visible = false;
+            parent.add(m);
+            snowMeshes.push(m);
+            return m;
+          }
+
+          function createPointedArchHole(cx, halfW, baseY, springY, apexY) {
+            const hole = new THREE.Path();
+            hole.moveTo(cx - halfW, baseY);
+            hole.lineTo(cx - halfW, springY);
+            // Left Gothic pointed curve
+            hole.quadraticCurveTo(cx - halfW * 0.95, springY + (apexY - springY) * 0.58, cx, apexY);
+            // Right Gothic pointed curve
+            hole.quadraticCurveTo(cx + halfW * 0.95, springY + (apexY - springY) * 0.58, cx + halfW, springY);
+            hole.lineTo(cx + halfW, baseY);
+            hole.closePath();
+            return hole;
+          }
+
+          const flags = [];
+          function makeUSFlagTexture() {
+            const c = document.createElement('canvas'); c.width = 128; c.height = 72;
+            const ctx = c.getContext('2d');
+            for (let i = 0; i < 13; i++) {
+              ctx.fillStyle = i % 2 === 0 ? '#b22234' : '#f2f2f2';
+              ctx.fillRect(0, (i * 72) / 13, 128, 72 / 13 + 0.5);
+            }
+            ctx.fillStyle = '#243568';
+            ctx.fillRect(0, 0, 52, 39);
+            ctx.fillStyle = '#ffffff';
+            for (let r = 0; r < 5; r++) {
+              for (let col = 0; col < 6; col++) {
+                ctx.fillRect(5 + col * 8, 4 + r * 7, 2.5, 2.5);
+              }
+            }
+            return setSRGB(new THREE.CanvasTexture(c));
+          }
+          const flagTex = makeUSFlagTexture();
+
+          function buildTower(zPos) {
+            const g = new THREE.Group();
+            g.position.set(0, 0, zPos);
+
+            // 1. Wide submerged/waterline caisson base (44 m x 17.5 m)
+            const caisson = new THREE.Mesh(new THREE.BoxGeometry(44.0, 12.0, 17.5), wetStoneMat);
+            caisson.position.y = -3.5;
+            caisson.receiveShadow = true;
+            g.add(caisson);
+
+            // Stepped granite lower plinth (waterline y=2.5 up to roadway y=41.15)
+            const plinth1 = new THREE.Mesh(new THREE.BoxGeometry(41.5, 16.0, 15.6), graniteDarkMat);
+            plinth1.position.y = 10.5;
+            plinth1.castShadow = true; plinth1.receiveShadow = true;
+            g.add(plinth1);
+
+            const plinth2 = new THREE.Mesh(new THREE.BoxGeometry(38.2, 23.0, 13.6), graniteMat);
+            plinth2.position.y = 29.65;
+            plinth2.castShadow = true; plinth2.receiveShadow = true;
+            g.add(plinth2);
+
+            // Massive lower buttress piers projecting on all 4 faces below roadway
+            const lowerButtressX = [-16.6, -4.1, 4.1, 16.6];
+            for (const bx of lowerButtressX) {
+              const bw = Math.abs(bx) > 10 ? 5.6 : 4.2;
+              const b = new THREE.Mesh(new THREE.BoxGeometry(bw, 39.2, 16.2), graniteMat);
+              b.position.set(bx, 21.5, 0);
+              b.castShadow = true; b.receiveShadow = true;
+              g.add(b);
+            }
+
+            // Roadway belt course / projecting ledge at y = 40.8
+            const beltRoad = new THREE.Mesh(new THREE.BoxGeometry(40.4, 2.2, 16.8), graniteDarkMat);
+            beltRoad.position.y = 40.6;
+            beltRoad.castShadow = true; beltRoad.receiveShadow = true;
+            g.add(beltRoad);
+
+            // 2. Upper Gothic Tower body (y = 41.15 to 81.8) with TWIN POINTED GOTHIC ARCHES
+            // Arches: x = -12.1 to -4.1 (center -8.1, width 8.0 m) and x = +4.1 to +12.1 (center +8.1, width 8.0 m)
+            // Apex at y = 77.15 (36 m above roadway 41.15)
+            const upperShape = new THREE.Shape();
+            const uw = 16.8;
+            upperShape.moveTo(-uw, SPEC.DECK_Y);
+            upperShape.lineTo(uw, SPEC.DECK_Y);
+            upperShape.lineTo(uw, 81.8);
+            upperShape.lineTo(-uw, 81.8);
+            upperShape.closePath();
+
+            // Two tall pointed Gothic roadway arches
+            upperShape.holes.push(createPointedArchHole(-8.1, 3.95, SPEC.DECK_Y - 0.1, SPEC.ARCH_SPRING_Y, SPEC.ARCH_APEX_Y));
+            upperShape.holes.push(createPointedArchHole(8.1, 3.95, SPEC.DECK_Y - 0.1, SPEC.ARCH_SPRING_Y, SPEC.ARCH_APEX_Y));
+            // Central pedestrian promenade Gothic portal through center pier
+            upperShape.holes.push(createPointedArchHole(0, 2.55, SPEC.PROM_Y - 0.1, SPEC.PROM_Y + 4.4, SPEC.PROM_Y + 7.2));
+
+            const extrudeDepth = 9.0;
+            const upperGeo = new THREE.ExtrudeGeometry(upperShape, {
+              depth: extrudeDepth,
+              bevelEnabled: true,
+              bevelThickness: 0.25,
+              bevelSize: 0.2,
+              bevelSegments: 2,
+              curveSegments: 20
+            });
+            upperGeo.translate(0, 0, -extrudeDepth / 2);
+
+            // Scale UVs so granite courses read at proper architectural scale
+            const uv = upperGeo.attributes.uv;
+            for (let i = 0; i < uv.count; i++) {
+              uv.setXY(i, uv.getX(i) * 0.045, uv.getY(i) * 0.045);
+            }
+            uv.needsUpdate = true;
+
+            const upperMesh = new THREE.Mesh(upperGeo, graniteMat);
+            upperMesh.castShadow = true;
+            upperMesh.receiveShadow = true;
+            g.add(upperMesh);
+
+            // Stepped vertical Gothic buttresses flanking the arches (on outer piers and center pier)
+            const buttressSpecs = [
+              { x: -14.8, w: 4.6, d: 11.4 },
+              { x: 0.0,   w: 4.4, d: 11.2 },
+              { x: 14.8,  w: 4.6, d: 11.4 }
+            ];
+            for (const bs of buttressSpecs) {
+              // Lower half of upper buttress
+              const bm1 = new THREE.Mesh(new THREE.BoxGeometry(bs.w, 22.0, bs.d), graniteMat);
+              bm1.position.set(bs.x, 52.2, 0);
+              bm1.castShadow = true; bm1.receiveShadow = true;
+              g.add(bm1);
+              // Upper tapered buttress
+              const bm2 = new THREE.Mesh(new THREE.BoxGeometry(bs.w * 0.88, 18.8, bs.d * 0.90), graniteMat);
+              bm2.position.set(bs.x, 72.4, 0);
+              bm2.castShadow = true; bm2.receiveShadow = true;
+              g.add(bm2);
+            }
+
+            // Horizontal cornice molding & parapet cap at tower top (y = 81.6 to 84.0)
+            const frieze = new THREE.Mesh(new THREE.BoxGeometry(35.6, 1.3, 11.6), graniteDarkMat);
+            frieze.position.y = 81.9;
+            frieze.castShadow = true; frieze.receiveShadow = true;
+            g.add(frieze);
+
+            const cornice = new THREE.Mesh(new THREE.BoxGeometry(37.4, 1.35, 13.0), graniteMat);
+            cornice.position.y = 83.2;
+            cornice.castShadow = true; cornice.receiveShadow = true;
+            g.add(cornice);
+
+            addSnowCap(g, 37.5, 0.45, 13.1, 0, 84.05, 0);
+
+            // Four cast-iron cable saddles at SPEC.CABLE_X on tower top
+            for (const cx of SPEC.CABLE_X) {
+              const saddle = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 6.2), saddleMat);
+              saddle.position.set(cx, 84.1, 0);
+              saddle.castShadow = true;
+              g.add(saddle);
+            }
+
+            // Flagpole & US flag at tower crown
+            const pole = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.10, 0.14, 13.5, 8),
+              new THREE.MeshStandardMaterial({ color: 0xcfd6dc, metalness: 0.7, roughness: 0.35 })
+            );
+            pole.position.set(0, 90.6, 0);
+            g.add(pole);
+
+            const flagGeo = new THREE.PlaneGeometry(6.8, 3.8, 12, 4);
+            flagGeo.translate(3.4, 0, 0);
+            const flagMesh = new THREE.Mesh(
+              flagGeo,
+              new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.75 })
+            );
+            flagMesh.position.set(0, 95.1, 0);
+            g.add(flagMesh);
+            flags.push(flagMesh);
+
+            return g;
+          }
+
+          modTowers.add(buildTower(-SPEC.HALF_SPAN));
+          modTowers.add(buildTower(SPEC.HALF_SPAN));
+
+          // Massive stone cable anchorages at z = +/-523.15
+          function buildAnchorage(zPos) {
+            const g = new THREE.Group();
+            g.position.set(0, 0, zPos);
+            const body = new THREE.Mesh(new THREE.BoxGeometry(36.0, 39.5, 42.0), graniteDarkMat);
+            body.position.y = 19.75;
+            body.castShadow = true; body.receiveShadow = true;
+            g.add(body);
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(37.6, 2.2, 43.6), graniteMat);
+            cap.position.y = 39.8;
+            g.add(cap);
+            addSnowCap(g, 37.8, 0.5, 43.8, 0, 41.0, 0);
+            return g;
+          }
+          modTowers.add(buildAnchorage(-SPEC.ANCHOR_Z));
+          modTowers.add(buildAnchorage(SPEC.ANCHOR_Z));
+
+          // =========================================================================
+          // 8. CABLES.JS: 4 Main Cables (x = -12.6, -3.9, 3.9, 12.6), Suspenders, Stays
+          // =========================================================================
+          const cableMat = new THREE.MeshStandardMaterial({
+            color: 0x3b4046,
+            roughness: 0.52,
+            metalness: 0.65
+          });
+          const suspMat = new THREE.MeshStandardMaterial({
+            color: 0x454c54,
+            roughness: 0.58,
+            metalness: 0.58
+          });
+          const stayMat = new THREE.MeshStandardMaterial({
+            color: 0x2f353c,
+            roughness: 0.62,
+            metalness: 0.55
+          });
+
+          // 4 main cables: main span (128 points) + both 280 m side spans
+          for (const cx of SPEC.CABLE_X) {
+            // Main span
+            const mainPts = [];
+            for (let i = 0; i < 128; i++) {
+              const z = -SPEC.HALF_SPAN + (SPEC.MAIN_SPAN * i) / 127;
+              mainPts.push(new THREE.Vector3(cx, catenaryMainY(z), z));
+            }
+            const mainGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mainPts), 128, SPEC.CABLE_R, 10, false);
+            const mainMesh = new THREE.Mesh(mainGeo, cableMat);
+            mainMesh.castShadow = true;
+            modCables.add(mainMesh);
+
+            // Manhattan side span (-523.15 to -243.15)
+            const manPts = [];
+            for (let i = 0; i <= 48; i++) {
+              const z = -SPEC.ANCHOR_Z + (SPEC.SIDE_SPAN * i) / 48;
+              manPts.push(new THREE.Vector3(cx, catenarySideY(Math.abs(z)), z));
+            }
+            modCables.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(manPts), 48, SPEC.CABLE_R, 8, false), cableMat));
+
+            // Brooklyn side span (+243.15 to +523.15)
+            const bkPts = [];
+            for (let i = 0; i <= 48; i++) {
+              const z = SPEC.HALF_SPAN + (SPEC.SIDE_SPAN * i) / 48;
+              bkPts.push(new THREE.Vector3(cx, catenarySideY(Math.abs(z)), z));
+            }
+            modCables.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bkPts), 48, SPEC.CABLE_R, 8, false), cableMat));
+          }
+
+          // Vertical suspenders (InstancedMesh) dropping straight onto trusses under each cable
+          const suspMatrices = [];
+          const tmpM = new THREE.Matrix4();
+          const tmpPos = new THREE.Vector3();
+          const tmpQuat = new THREE.Quaternion();
+          const tmpScale = new THREE.Vector3();
+          const upVec = new THREE.Vector3(0, 1, 0);
+
+          for (const cx of SPEC.CABLE_X) {
+            // Main span suspenders every 4.6 m
+            for (let z = -SPEC.HALF_SPAN + 6; z <= SPEC.HALF_SPAN - 6; z += SPEC.SUSP_STEP) {
+              const yTop = catenaryMainY(z);
+              const yBot = SPEC.DECK_Y + 0.5;
+              const h = yTop - yBot;
+              if (h > 0.6) {
+                tmpPos.set(cx, yBot + h * 0.5, z);
+                tmpQuat.identity();
+                tmpScale.set(1, h, 1);
+                tmpM.compose(tmpPos, tmpQuat, tmpScale);
+                suspMatrices.push(tmpM.clone());
+              }
+            }
+            // Side span suspenders (where cable is above deck)
+            for (const dir of [-1, 1]) {
+              for (let d = 6; d < SPEC.SIDE_SPAN - 12; d += SPEC.SUSP_STEP) {
+                const z = dir * (SPEC.HALF_SPAN + d);
+                const yTop = catenarySideY(Math.abs(z));
+                const yBot = SPEC.DECK_Y + 0.5;
+                if (yTop > yBot + 1.0) {
+                  const h = yTop - yBot;
+                  tmpPos.set(cx, yBot + h * 0.5, z);
+                  tmpQuat.identity();
+                  tmpScale.set(1, h, 1);
+                  tmpM.compose(tmpPos, tmpQuat, tmpScale);
+                  suspMatrices.push(tmpM.clone());
+                }
+              }
+            }
+          }
+          const suspGeo = new THREE.CylinderGeometry(0.055, 0.055, 1, 5);
+          const suspInst = new THREE.InstancedMesh(suspGeo, suspMat, suspMatrices.length);
+          suspMatrices.forEach((m, i) => suspInst.setMatrixAt(i, m));
+          suspInst.instanceMatrix.needsUpdate = true;
+          modSuspenders.add(suspInst);
+
+          // Diagonal stays: strictly in the vertical plane x = cx of each cable!
+          // Never cross or curtain the Gothic arches.
+          const stayMatrices = [];
+          const pA = new THREE.Vector3();
+          const pB = new THREE.Vector3();
+          const dirV = new THREE.Vector3();
+
+          function addStay(x, y1, z1, y2, z2) {
+            pA.set(x, y1, z1);
+            pB.set(x, y2, z2);
+            dirV.subVectors(pB, pA);
+            const len = dirV.length();
+            tmpPos.copy(pA).addScaledVector(dirV, 0.5);
+            tmpQuat.setFromUnitVectors(upVec, dirV.clone().normalize());
+            tmpScale.set(1, len, 1);
+            tmpM.compose(tmpPos, tmpQuat, tmpScale);
+            stayMatrices.push(tmpM.clone());
+          }
+
+          for (const cx of SPEC.CABLE_X) {
+            for (const tz of [-SPEC.HALF_SPAN, SPEC.HALF_SPAN]) {
+              const inward = -Math.sign(tz);
+              // Fan toward main span (12 stays per cable plane per tower)
+              for (let k = 1; k <= 12; k++) {
+                const dist = 12 + k * 10.5;
+                const yStart = SPEC.TOWER_Y - 1.2 - k * 0.22;
+                addStay(cx, yStart, tz + inward * 4.2, SPEC.DECK_Y + 1.2, tz + inward * dist);
+              }
+              // Fan toward side span (10 stays per cable plane per tower)
+              for (let k = 1; k <= 10; k++) {
+                const dist = 12 + k * 10.2;
+                const yStart = SPEC.TOWER_Y - 1.2 - k * 0.22;
+                addStay(cx, yStart, tz - inward * 4.2, SPEC.DECK_Y + 1.2, tz - inward * dist);
+              }
+            }
+          }
+          const stayGeo = new THREE.CylinderGeometry(0.038, 0.038, 1, 5);
+          const stayInst = new THREE.InstancedMesh(stayGeo, stayMat, stayMatrices.length);
+          stayMatrices.forEach((m, i) => stayInst.setMatrixAt(i, m));
+          stayInst.instanceMatrix.needsUpdate = true;
+          modStays.add(stayInst);
+
+          // Live catenary z-slider marker
+          const markerGroup = new THREE.Group();
+          const markerRing = new THREE.Mesh(
+            new THREE.SphereGeometry(1.4, 16, 12),
+            new THREE.MeshBasicMaterial({ color: 0x5fc9d6 })
+          );
+          markerGroup.add(markerRing);
+          markerGroup.position.set(3.9, catenaryMainY(0), 0);
+          modCables.add(markerGroup);
+
+          // =========================================================================
+          // 9. DECK.JS: Roadway (y=41.15), 10 m X-braced Trusses, Raised Promenade, Lamps
+          // =========================================================================
+          const totalBridgeLen = SPEC.APPROACH_END * 2; // 1520 m visible deck + approaches
+          const spanLen = SPEC.ANCHOR_Z * 2; // 1046.3 m suspended section
+
+          const asphaltMat = new THREE.MeshStandardMaterial({
+            color: 0x262a2f,
+            roughness: 0.85,
+            metalness: 0.06
+          });
+          const steelMat = new THREE.MeshStandardMaterial({
+            color: 0x4b5158,
+            roughness: 0.58,
+            metalness: 0.62
+          });
+          const steelDarkMat = new THREE.MeshStandardMaterial({
+            color: 0x30363d,
+            roughness: 0.64,
+            metalness: 0.6
+          });
+          const promMat = new THREE.MeshStandardMaterial({
+            map: promTex,
+            roughness: 0.88,
+            metalness: 0.04
+          });
+
+          // Main roadway slab (y = 41.15, width 25.9 m)
+          const roadDeck = new THREE.Mesh(new THREE.BoxGeometry(SPEC.DECK_W, 1.3, totalBridgeLen), asphaltMat);
+          roadDeck.position.set(0, SPEC.DECK_Y - 0.65, 0);
+          roadDeck.receiveShadow = true;
+          roadDeck.castShadow = true;
+          modDeck.add(roadDeck);
+
+          // Lower structural belly girder beneath roadway
+          const belly = new THREE.Mesh(new THREE.BoxGeometry(SPEC.DECK_W - 0.6, 2.2, spanLen), steelDarkMat);
+          belly.position.set(0, SPEC.TRUSS_BOT + 1.1, 0);
+          modDeck.add(belly);
+
+          // Raised central wooden promenade (5.5 m wide, y = 44.8 m, clearly above traffic!)
+          const promSlab = new THREE.Mesh(new THREE.BoxGeometry(SPEC.PROM_W, 0.55, spanLen + 80), promMat);
+          promSlab.position.set(0, SPEC.PROM_Y, 0);
+          promSlab.castShadow = true; promSlab.receiveShadow = true;
+          modDeck.add(promSlab);
+
+          // Promenade steel support stringers & side safety fences/railings
+          for (const sx of [-SPEC.PROM_W / 2, SPEC.PROM_W / 2]) {
+            const railTop = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, spanLen + 80), steelMat);
+            railTop.position.set(sx, SPEC.PROM_Y + 1.45, 0);
+            modDeck.add(railTop);
+
+            const railMid = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, spanLen + 80), steelMat);
+            railMid.position.set(sx, SPEC.PROM_Y + 0.78, 0);
+            modDeck.add(railMid);
+
+            const curb = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.45, spanLen + 80), steelDarkMat);
+            curb.position.set(sx, SPEC.PROM_Y + 0.25, 0);
+            modDeck.add(curb);
+          }
+
+          // Lane markings on the 5 traffic lanes
+          const stripeMat = new THREE.MeshBasicMaterial({ color: 0xc9c4b4 });
+          for (const lx of [-9.3, -6.9, 7.3, 9.7]) {
+            const st = new THREE.Mesh(new THREE.PlaneGeometry(0.16, totalBridgeLen), stripeMat);
+            st.rotation.x = -Math.PI / 2;
+            st.position.set(lx, SPEC.DECK_Y + 0.03, 0);
+            modDeck.add(st);
+          }
+
+          // 4 Parallel Stiffening Trusses (~9.7 m deep, under each cable plane x = -12.6, -3.9, 3.9, 12.6)
+          const trussH = SPEC.TRUSS_TOP - SPEC.TRUSS_BOT; // 9.7 m
+          const trussMidY = (SPEC.TRUSS_TOP + SPEC.TRUSS_BOT) * 0.5;
+          for (const tx of SPEC.CABLE_X) {
+            const topChord = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, spanLen), steelMat);
+            topChord.position.set(tx, SPEC.TRUSS_TOP, 0);
+            modDeck.add(topChord);
+
+            const botChord = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, spanLen), steelDarkMat);
+            botChord.position.set(tx, SPEC.TRUSS_BOT, 0);
+            modDeck.add(botChord);
+          }
+
+          // Instanced vertical posts and X-bracing diagonals in all 4 trusses
+          const trussPostMatrices = [];
+          const trussDiagMatrices = [];
+          const bayStep = 9.2;
+          const diagLen = Math.hypot(bayStep, trussH);
+          const diagAngle = Math.atan2(bayStep, trussH);
+
+          for (const tx of SPEC.CABLE_X) {
+            for (let z = -SPEC.ANCHOR_Z + bayStep; z <= SPEC.ANCHOR_Z - bayStep; z += bayStep) {
+              // Skip inside tower stone cores
+              if (Math.abs(Math.abs(z) - SPEC.HALF_SPAN) < 6.5) continue;
+
+              // Vertical post
+              tmpPos.set(tx, trussMidY, z);
+              tmpQuat.identity();
+              tmpScale.set(1, trussH, 1);
+              tmpM.compose(tmpPos, tmpQuat, tmpScale);
+              trussPostMatrices.push(tmpM.clone());
+
+              // X-bracing diagonals
+              const zMid = z + bayStep * 0.5;
+              if (Math.abs(Math.abs(zMid) - SPEC.HALF_SPAN) < 7.5 || zMid > SPEC.ANCHOR_Z - bayStep) continue;
+
+              tmpPos.set(tx, trussMidY, zMid);
+              tmpQuat.setFromAxisAngle(new THREE.Vector3(1, 0, 0), diagAngle);
+              tmpScale.set(1, diagLen, 1);
+              tmpM.compose(tmpPos, tmpQuat, tmpScale);
+              trussDiagMatrices.push(tmpM.clone());
+
+              tmpQuat.setFromAxisAngle(new THREE.Vector3(1, 0, 0), -diagAngle);
+              tmpM.compose(tmpPos, tmpQuat, tmpScale);
+              trussDiagMatrices.push(tmpM.clone());
+            }
+          }
+
+          const postInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 1, 0.28), steelMat, trussPostMatrices.length);
+          trussPostMatrices.forEach((m, i) => postInst.setMatrixAt(i, m));
+          postInst.instanceMatrix.needsUpdate = true;
+          modDeck.add(postInst);
+
+          const diagInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, 1, 0.18), steelDarkMat, trussDiagMatrices.length);
+          trussDiagMatrices.forEach((m, i) => diagInst.setMatrixAt(i, m));
+          diagInst.instanceMatrix.needsUpdate = true;
+          modDeck.add(diagInst);
+
+          // Stone masonry viaduct approaches beyond anchorages (z < -523 and z > +523)
+          for (const dir of [-1, 1]) {
+            const appLen = SPEC.APPROACH_END - SPEC.ANCHOR_Z;
+            const app = new THREE.Mesh(new THREE.BoxGeometry(SPEC.DECK_W + 1.2, 39.5, appLen), graniteDarkMat);
+            app.position.set(0, 20.0, dir * (SPEC.ANCHOR_Z + appLen * 0.5));
+            app.receiveShadow = true;
+            modDeck.add(app);
+          }
+
+          // Vintage promenade lamp posts
+          const lampBulbMat = new THREE.MeshStandardMaterial({
+            color: 0xffe8b5,
+            emissive: 0xffb84d,
+            emissiveIntensity: 0.2,
+            roughness: 0.3
+          });
+          lampMats.push(lampBulbMat);
+
+          const lampPostGeo = new THREE.CylinderGeometry(0.08, 0.11, 3.8, 6);
+          const lampBulbGeo = new THREE.SphereGeometry(0.28, 8, 6);
+          const lampPositions = [];
+          for (let z = -SPEC.ANCHOR_Z + 18; z <= SPEC.ANCHOR_Z - 18; z += 28) {
+            if (Math.abs(Math.abs(z) - SPEC.HALF_SPAN) < 10) continue;
+            lampPositions.push([-SPEC.PROM_W * 0.5 - 0.15, SPEC.PROM_Y + 1.9, z]);
+            lampPositions.push([SPEC.PROM_W * 0.5 + 0.15, SPEC.PROM_Y + 1.9, z]);
+          }
+          const lampPostsInst = new THREE.InstancedMesh(lampPostGeo, steelDarkMat, lampPositions.length);
+          const lampBulbsInst = new THREE.InstancedMesh(lampBulbGeo, lampBulbMat, lampPositions.length);
+          lampPositions.forEach((p, i) => {
+            tmpM.makeTranslation(p[0], p[1], p[2]);
+            lampPostsInst.setMatrixAt(i, tmpM);
+            tmpM.makeTranslation(p[0], p[1] + 2.0, p[2]);
+            lampBulbsInst.setMatrixAt(i, tmpM);
+          });
+          lampPostsInst.instanceMatrix.needsUpdate = true;
+          lampBulbsInst.instanceMatrix.needsUpdate = true;
+          modDeck.add(lampPostsInst, lampBulbsInst);
+
+          // =========================================================================
+          // 10. SHORELINES, SKYLINES, JANE'S CAROUSEL, EMPIRE STORES (CECCONI'S)
+          // =========================================================================
+          const groundMat = new THREE.MeshStandardMaterial({ color: 0x2d3a2c, roughness: 0.95 });
+          const pierMat = new THREE.MeshStandardMaterial({ color: 0x565a5e, roughness: 0.88 });
+
+          // Manhattan shore (z < -470)
+          const manShore = new THREE.Mesh(new THREE.BoxGeometry(1600, 5.0, 900), pierMat);
+          manShore.position.set(0, 0.8, -920);
+          manShore.receiveShadow = true;
+          modWater.add(manShore);
+          addSnowCap(modWater, 1600, 0.35, 900, 0, 3.45, -920);
+
+          // Brooklyn / DUMBO / Brooklyn Bridge Park shore (z > 290)
+          const bkShore = new THREE.Mesh(new THREE.BoxGeometry(1600, 5.0, 950), groundMat);
+          bkShore.position.set(0, 0.8, 780);
+          bkShore.receiveShadow = true;
+          modWater.add(bkShore);
+          addSnowCap(modWater, 1600, 0.35, 950, 0, 3.45, 780);
+
+          // Brooklyn Bridge Park waterfront promenade deck (jutting out to z = 295 on +X upstream side)
+          const parkPier = new THREE.Mesh(new THREE.BoxGeometry(240, 3.8, 120), pierMat);
+          parkPier.position.set(115, 1.4, 340);
+          parkPier.receiveShadow = true;
+          modLandmarks.add(parkPier);
+          addSnowCap(modLandmarks, 240, 0.3, 120, 115, 3.45, 340);
+
+          // --- JANE'S CAROUSEL (Jean Nouvel glass pavilion in Brooklyn Bridge Park, upstream of bridge) ---
+          const carouselGroup = new THREE.Group();
+          carouselGroup.position.set(66, 3.3, 316);
+          modLandmarks.add(carouselGroup);
+
+          // Concrete base plinth
+          const carBase = new THREE.Mesh(new THREE.BoxGeometry(24, 1.1, 24), pierMat);
+          carBase.position.y = 0.55;
+          carouselGroup.add(carBase);
+
+          // Iconic Jean Nouvel acrylic/glass pavilion cube
+          const glassMat = new THREE.MeshStandardMaterial({
+            color: 0xd9eef7,
+            transparent: true,
+            opacity: 0.32,
+            roughness: 0.08,
+            metalness: 0.25,
+            side: THREE.DoubleSide
+          });
+          const carGlass = new THREE.Mesh(new THREE.BoxGeometry(22.4, 9.6, 22.4), glassMat);
+          carGlass.position.y = 5.9;
+          carouselGroup.add(carGlass);
+
+          // Thin pavilion corner mullions & flat overhanging roof slab
+          const roofMat = new THREE.MeshStandardMaterial({ color: 0xe6e8ea, roughness: 0.45, metalness: 0.2 });
+          const carRoof = new THREE.Mesh(new THREE.BoxGeometry(24.6, 1.0, 24.6), roofMat);
+          carRoof.position.y = 11.1;
+          carRoof.castShadow = true;
+          carouselGroup.add(carRoof);
+          addSnowCap(carouselGroup, 24.7, 0.35, 24.7, 0, 11.75, 0);
+
+          for (const sx of [-11.2, 11.2]) {
+            for (const sz of [-11.2, 11.2]) {
+              const col = new THREE.Mesh(new THREE.BoxGeometry(0.35, 9.8, 0.35), steelMat);
+              col.position.set(sx, 5.9, sz);
+              carouselGroup.add(col);
+            }
+          }
+
+          // Rotating carousel interior + warm canopy lights + bobbing horses
+          const carouselRotor = new THREE.Group();
+          carouselRotor.position.y = 1.25;
+          carouselGroup.add(carouselRotor);
+
+          const carFloor = new THREE.Mesh(
+            new THREE.CylinderGeometry(7.8, 8.0, 0.45, 24),
+            new THREE.MeshStandardMaterial({ color: 0x7c4a2d, roughness: 0.7 })
+          );
+          carouselRotor.add(carFloor);
+
+          const carCenter = new THREE.Mesh(
+            new THREE.CylinderGeometry(1.6, 1.8, 6.2, 16),
+            new THREE.MeshStandardMaterial({ color: 0xd4a44a, roughness: 0.4, metalness: 0.35 })
+          );
+          carCenter.position.y = 3.2;
+          carouselRotor.add(carCenter);
+
+          const carCanopyMat = new THREE.MeshStandardMaterial({
+            color: 0xf4dfba,
+            emissive: 0xffb347,
+            emissiveIntensity: 0.45,
+            roughness: 0.5
+          });
+          emissiveWarmMats.push(carCanopyMat);
+          const carCanopy = new THREE.Mesh(new THREE.ConeGeometry(8.2, 2.6, 24), carCanopyMat);
+          carCanopy.position.y = 7.2;
+          carouselRotor.add(carCanopy);
+
+          // Carousel horses on brass poles
+          const carouselHorses = [];
+          const horseColors = [0xf5efe6, 0x8b5a2b, 0x3b2d26, 0xd9c29c, 0xa84a32];
+          for (let i = 0; i < 12; i++) {
+            const ang = (i / 12) * Math.PI * 2;
+            const r = 5.6;
+            const pole = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.06, 0.06, 6.0, 6),
+              new THREE.MeshStandardMaterial({ color: 0xd9b35c, metalness: 0.8, roughness: 0.25 })
+            );
+            pole.position.set(Math.cos(ang) * r, 3.1, Math.sin(ang) * r);
+            carouselRotor.add(pole);
+
+            const horse = new THREE.Mesh(
+              new THREE.BoxGeometry(0.65, 0.95, 1.65),
+              new THREE.MeshStandardMaterial({ color: horseColors[i % horseColors.length], roughness: 0.6 })
+            );
+            horse.position.set(Math.cos(ang) * r, 2.2, Math.sin(ang) * r);
+            horse.rotation.y = -ang;
+            horse.userData.phase = i * 0.9;
+            carouselRotor.add(horse);
+            carouselHorses.push(horse);
+          }
+
+          // Warm interior point light for Jane's Carousel
+          const carLight = new THREE.PointLight(0xffb85c, 22, 55, 1.6);
+          carLight.position.set(66, 8.2, 316);
+          modLandmarks.add(carLight);
+
+          // --- EMPIRE STORES (55 Water Street red-brick warehouse & Cecconi's) ---
+          const empireGroup = new THREE.Group();
+          empireGroup.position.set(102, 3.3, 392);
+          modLandmarks.add(empireGroup);
+
+          const brickMat = new THREE.MeshStandardMaterial({
+            map: brickTex,
+            roughness: 0.86,
+            metalness: 0.04
+          });
+          // Main 5-story brick wings flanking the central glass atrium
+          const empWest = new THREE.Mesh(new THREE.BoxGeometry(58, 22, 34), brickMat);
+          empWest.position.set(-22, 11, 0);
+          empWest.castShadow = true; empWest.receiveShadow = true;
+          empireGroup.add(empWest);
+
+          const empEast = new THREE.Mesh(new THREE.BoxGeometry(52, 22, 34), brickMat);
+          empEast.position.set(36, 11, 0);
+          empEast.castShadow = true; empEast.receiveShadow = true;
+          empireGroup.add(empEast);
+
+          // Modern glass rooftop addition & central atrium
+          const empGlass = new THREE.Mesh(
+            new THREE.BoxGeometry(114, 5.5, 24),
+            new THREE.MeshStandardMaterial({ color: 0x3b4d5e, roughness: 0.2, metalness: 0.6 })
+          );
+          empGlass.position.set(6, 24.75, 2);
+          empireGroup.add(empGlass);
+          addSnowCap(empireGroup, 114.5, 0.4, 24.5, 6, 27.7, 2);
+
+          // Cecconi's warm-lit waterfront ground-floor terrace facing the river (-Z side of Empire Stores)
+          const cecconiGlowMat = new THREE.MeshStandardMaterial({
+            color: 0xffd599,
+            emissive: 0xffa63d,
+            emissiveIntensity: 0.55,
+            roughness: 0.4
+          });
+          emissiveWarmMats.push(cecconiGlowMat);
+          const cecconiFront = new THREE.Mesh(new THREE.BoxGeometry(42, 4.2, 1.2), cecconiGlowMat);
+          cecconiFront.position.set(-20, 2.4, -17.3);
+          empireGroup.add(cecconiFront);
+
+          const cecconiCanopy = new THREE.Mesh(
+            new THREE.BoxGeometry(44, 0.35, 6.5),
+            new THREE.MeshStandardMaterial({ color: 0x26292d, roughness: 0.7 })
+          );
+          cecconiCanopy.position.set(-20, 4.6, -20.2);
+          empireGroup.add(cecconiCanopy);
+
+          const cecconiLight = new THREE.PointLight(0xffae4a, 20, 55, 1.5);
+          cecconiLight.position.set(82, 7.0, 368);
+          modLandmarks.add(cecconiLight);
+
+          // --- BROOKLYN BRIDGE PARK SEASONAL TREES ---
+          const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3d3026, roughness: 0.95 });
+          let treeSeed = 31415;
+          const trnd = () => ((treeSeed = (treeSeed * 1664525 + 1013904223) >>> 0) / 4294967296);
+
+          function addParkTree(x, z, scale) {
+            const tg = new THREE.Group();
+            tg.position.set(x, 3.3, z);
+            const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * scale, 0.48 * scale, 5.5 * scale, 6), trunkMat);
+            trunk.position.y = 2.75 * scale;
+            tg.add(trunk);
+
+            // Bare winter branches
+            for (let b = 0; b < 3; b++) {
+              const br = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.18 * scale, 3.0 * scale, 5), trunkMat);
+              br.position.set(0, 4.8 * scale, 0);
+              br.rotation.z = 0.55;
+              br.rotation.y = (b * Math.PI * 2) / 3 + trnd() * 0.4;
+              tg.add(br);
+            }
+
+            const canopyMat = new THREE.MeshStandardMaterial({ color: 0x3a6b35, roughness: 0.9 });
+            const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(3.4 * scale, 1), canopyMat);
+            canopy.position.y = 6.8 * scale;
+            canopy.scale.set(1.1, 0.85, 1.1);
+            canopy.castShadow = true;
+            canopy.userData.colorSeed = trnd();
+            tg.add(canopy);
+            treeCanopies.push(canopy);
+            modLandmarks.add(tg);
+          }
+
+          // Place trees along Brooklyn Bridge Park (avoiding bridge roadway, carousel, Empire Stores)
+          for (let i = 0; i < 42; i++) {
+            const side = i < 26 ? 1 : -1;
+            const tx = side > 0 ? 34 + trnd() * 190 : -(34 + trnd() * 180);
+            const tz = 305 + trnd() * 140;
+            // Keep clear of Jane's Carousel and Empire Stores footprints
+            if (Math.hypot(tx - 66, tz - 316) < 22) continue;
+            if (tx > 45 && tx < 168 && tz > 365 && tz < 420) continue;
+            addParkTree(tx, tz, 0.85 + trnd() * 0.65);
+          }
+
+          // --- MANHATTAN SKYLINE (z < 0) ---
+          const manTowerMat = new THREE.MeshStandardMaterial({
+            color: 0x33404f,
+            map: winTex,
+            emissive: 0xffd292,
+            emissiveMap: winTex,
+            emissiveIntensity: 0.12,
+            roughness: 0.42,
+            metalness: 0.48
+          });
+          windowMats.push(manTowerMat);
+
+          const manGlassMat = new THREE.MeshStandardMaterial({
+            color: 0x5b7690,
+            roughness: 0.18,
+            metalness: 0.72,
+            emissive: 0x9ec4e8,
+            emissiveIntensity: 0.06
+          });
+          windowMats.push(manGlassMat);
+
+          // One World Trade Center (iconic tapered glass tower + spire at Financial District)
+          const wtcGroup = new THREE.Group();
+          wtcGroup.position.set(-220, 3.0, -960);
+          const wtcBase = new THREE.Mesh(new THREE.BoxGeometry(58, 52, 58), manTowerMat);
+          wtcBase.position.y = 26;
+          wtcGroup.add(wtcBase);
+          const wtcShaft = new THREE.Mesh(new THREE.CylinderGeometry(24, 34, 360, 8), manGlassMat);
+          wtcShaft.position.y = 232;
+          wtcGroup.add(wtcShaft);
+          const wtcSpire = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 2.8, 124, 8), steelMat);
+          wtcSpire.position.y = 474;
+          wtcGroup.add(wtcSpire);
+          modWater.add(wtcGroup);
+
+          // Lower Manhattan dense skyscraper cluster
+          let citySeed = 2026;
+          const crnd = () => ((citySeed = (citySeed * 1664525 + 1013904223) >>> 0) / 4294967296);
+          for (let i = 0; i < 68; i++) {
+            const bx = (crnd() - 0.5) * 1080;
+            const bz = -565 - crnd() * 520;
+            if (Math.abs(bx) < 34 && bz > -780) continue; // Keep bridge approach clear
+            const bw = 24 + crnd() * 38;
+            const bd = 24 + crnd() * 38;
+            const distCenter = Math.abs(bx + 110) / 560;
+            const bh = (85 + crnd() * 215) * (1.15 - distCenter * 0.55);
+            const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), i % 4 === 0 ? manGlassMat : manTowerMat);
+            b.position.set(bx, 3 + bh * 0.5, bz);
+            modWater.add(b);
+          }
+
+          // Low-rise Brooklyn & DUMBO loft buildings (z > 420)
+          const bkLoftMat = new THREE.MeshStandardMaterial({
+            color: 0x6b564a,
+            map: winTex,
+            emissive: 0xffc97a,
+            emissiveMap: winTex,
+            emissiveIntensity: 0.1,
+            roughness: 0.82
+          });
+          windowMats.push(bkLoftMat);
+
+          for (let i = 0; i < 55; i++) {
+            const bx = (crnd() - 0.5) * 1020;
+            const bz = 445 + crnd() * 440;
+            if (Math.abs(bx) < 32 && bz < 760) continue; // Keep Brooklyn approach clear
+            const bw = 22 + crnd() * 36;
+            const bd = 22 + crnd() * 32;
+            const bh = 18 + crnd() * 42 + (bz > 650 ? crnd() * 38 : 0);
+            const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), i % 3 === 0 ? brickMat : bkLoftMat);
+            b.position.set(bx, 3 + bh * 0.5, bz);
+            modWater.add(b);
+          }
+
+          // =========================================================================
+          // 11. DYNAMIC 5-LANE TRAFFIC (Varied vehicles, headway, time-of-day density)
+          // =========================================================================
+          const LANES = [
+            { x: -10.5, dir:  1, baseSpeed: 19.0 }, // Brooklyn-bound slow/van
+            { x:  -8.1, dir:  1, baseSpeed: 23.0 }, // Brooklyn-bound mid
+            { x:  -5.7, dir:  1, baseSpeed: 26.5 }, // Brooklyn-bound fast
+            { x:   6.0, dir: -1, baseSpeed: 25.5 }, // Manhattan-bound fast
+            { x:   8.6, dir: -1, baseSpeed: 20.5 }  // Manhattan-bound slow
+          ];
+
+          const CAR_COLORS = [0x1c2128, 0xd8dce0, 0x3b4856, 0x8b2626, 0x243b5c, 0x6b727a, 0x2f4b3e, 0xc7ccd1];
+          const headLightMat = new THREE.MeshBasicMaterial({ color: 0xfff4d4 });
+          const tailLightMat = new THREE.MeshBasicMaterial({ color: 0xff2618 });
+          const taxiSignMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+          const wheelMat = new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.9 });
+          const cabinGlassMat = new THREE.MeshStandardMaterial({ color: 0x1e2b36, roughness: 0.15, metalness: 0.7 });
+
+          function buildVehicleMesh(type) {
+            const g = new THREE.Group();
+            let len = 4.6, w = 1.9, h = 1.45, color = CAR_COLORS[Math.floor(Math.random() * CAR_COLORS.length)];
+            if (type === 'taxi') { color = 0xf2b705; len = 4.7; h = 1.5; }
+            else if (type === 'suv') { len = 5.0; w = 2.05; h = 1.85; }
+            else if (type === 'van') { len = 6.2; w = 2.15; h = 2.45; color = Math.random() > 0.4 ? 0xe5e7ea : 0x3d4b59; }
+
+            const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.35 });
+            if (type === 'van') {
+              const box = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.78, len), bodyMat);
+              box.position.y = h * 0.39 + 0.35;
+              g.add(box);
+            } else {
+              const lower = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.48, len), bodyMat);
+              lower.position.y = h * 0.24 + 0.35;
+              g.add(lower);
+              const cabin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.86, h * 0.42, len * 0.54), cabinGlassMat);
+              cabin.position.set(0, h * 0.68 + 0.32, -0.15);
+              g.add(cabin);
+            }
+
+            if (type === 'taxi') {
+              const sign = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.28), taxiSignMat);
+              sign.position.set(0, h + 0.24, 0.05);
+              g.add(sign);
+            }
+
+            // Headlights (+Z front in local space) and Tail lights (-Z rear)
+            const lights = new THREE.Group();
+            for (const sx of [-w * 0.34, w * 0.34]) {
+              const hl = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.20, 0.10), headLightMat);
+              hl.position.set(sx, 0.72, len * 0.5 + 0.02);
+              lights.add(hl);
+              const tl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.20, 0.10), tailLightMat);
+              tl.position.set(sx, 0.76, -len * 0.5 - 0.02);
+              lights.add(tl);
+            }
+            g.add(lights);
+
+            // Subtle wheels
+            for (const wx of [-w * 0.46, w * 0.46]) {
+              for (const wz of [-len * 0.32, len * 0.32]) {
+                const wh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.55, 0.55), wheelMat);
+                wh.position.set(wx, 0.30, wz);
+                g.add(wh);
+              }
+            }
+
+            return { mesh: g, lights, length: len };
+          }
+
+          const vehiclesByLane = LANES.map(() => []);
+          const MAX_CARS_PER_LANE = 26;
+          const ROAD_Z_LIMIT = 720;
+
+          LANES.forEach((lane, laneIdx) => {
+            for (let i = 0; i < MAX_CARS_PER_LANE; i++) {
+              const r = Math.random();
+              const type = r < 0.26 ? 'taxi' : r < 0.52 ? 'suv' : r < 0.66 ? 'van' : 'sedan';
+              const built = buildVehicleMesh(type);
+              const z = -ROAD_Z_LIMIT + (i / MAX_CARS_PER_LANE) * (ROAD_Z_LIMIT * 2) + (Math.random() - 0.5) * 12;
+              built.mesh.position.set(lane.x, SPEC.DECK_Y, z);
+              built.mesh.rotation.y = lane.dir > 0 ? 0 : Math.PI;
+              modTraffic.add(built.mesh);
+              vehiclesByLane[laneIdx].push({
+                mesh: built.mesh,
+                lights: built.lights,
+                length: built.length,
+                z,
+                speed: lane.baseSpeed * (0.85 + Math.random() * 0.28),
+                desiredSpeed: lane.baseSpeed * (0.82 + Math.random() * 0.34),
+                slotRank: i / MAX_CARS_PER_LANE
+              });
+            }
+          });
+
+          function trafficDensityForHour(hr) {
+            // Morning rush (7-9:30), midday moderate, evening rush (16:30-19:30), sparse late night
+            const morning = Math.exp(-Math.pow((hr - 8.3) / 1.6, 2));
+            const evening = Math.exp(-Math.pow((hr - 17.8) / 1.9, 2));
+            const midday = (hr > 9.5 && hr < 16.5) ? 0.62 : 0.0;
+            const night = 0.22;
+            return Math.min(1.0, Math.max(night, midday, 0.96 * morning, 1.0 * evening));
+          }
+
+          function updateTraffic(dt, hour, lightsOn) {
+            if (!modTraffic.visible) return;
+            const density = trafficDensityForHour(hour);
+            const span = ROAD_Z_LIMIT * 2;
+
+            LANES.forEach((lane, li) => {
+              const list = vehiclesByLane[li];
+              // Active cars based on time-of-day density
+              const active = [];
+              for (let i = 0; i < list.length; i++) {
+                const v = list[i];
+                const isOn = v.slotRank < density;
+                v.mesh.visible = isOn;
+                v.lights.visible = lightsOn;
+                if (isOn) active.push(v);
+              }
+              if (active.length === 0) return;
+
+              // Sort along travel direction so each car checks the car immediately ahead
+              active.sort((a, b) => (a.z - b.z) * lane.dir);
+
+              for (let i = 0; i < active.length; i++) {
+                const v = active[i];
+                const ahead = active[(i + 1) % active.length];
+                let gap = (ahead.z - v.z) * lane.dir;
+                if (gap <= 0) gap += span;
+                const clearDist = gap - (v.length + ahead.length) * 0.5;
+                const safeDist = 11.0 + v.speed * 0.65;
+
+                if (clearDist < safeDist) {
+                  const targetV = Math.max(2.0, ahead.speed * Math.max(0.1, clearDist / safeDist));
+                  v.speed += (targetV - v.speed) * Math.min(1, dt * 4.5);
+                } else {
+                  v.speed += (v.desiredSpeed - v.speed) * Math.min(1, dt * 1.4);
+                }
+
+                v.z += lane.dir * v.speed * dt;
+                if (v.z > ROAD_Z_LIMIT) v.z -= span;
+                if (v.z < -ROAD_Z_LIMIT) v.z += span;
+                v.mesh.position.z = v.z;
+              }
+            });
+          }
+
+          // =========================================================================
+          // 12. WEATHER PARTICLES (Rain & Snow)
+          // =========================================================================
+          const precipCount = 2600;
+          const precipPos = new Float32Array(precipCount * 3);
+          for (let i = 0; i < precipCount; i++) {
+            precipPos[i * 3]     = (Math.random() - 0.5) * 620;
+            precipPos[i * 3 + 1] = Math.random() * 190;
+            precipPos[i * 3 + 2] = (Math.random() - 0.5) * 900;
+          }
+          const precipGeo = new THREE.BufferGeometry();
+          precipGeo.setAttribute('position', new THREE.BufferAttribute(precipPos, 3));
+          const precipMat = new THREE.PointsMaterial({
+            color: 0xd8e6f2,
+            size: 1.5,
+            transparent: true,
+            opacity: 0.72,
+            depthWrite: false
+          });
+          const precipPoints = new THREE.Points(precipGeo, precipMat);
+          precipPoints.visible = false;
+          scene.add(precipPoints);
+
+          // =========================================================================
+          // 13. PHASE 1 (Capture), PHASE 2/5 (Splat Point Cloud), PHASE 3 (Measures)
+          // =========================================================================
+          // Phase 1: Camera capture ring around the bridge
+          const capPts = [];
+          for (let i = 0; i <= 72; i++) {
+            const a = (i / 72) * Math.PI * 2;
+            capPts.push(new THREE.Vector3(Math.cos(a) * 290, 72 + Math.sin(a * 3) * 14, Math.sin(a) * 410));
+          }
+          const capRing = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(capPts),
+            new THREE.LineBasicMaterial({ color: 0xe8a33d, transparent: true, opacity: 0.75 })
+          );
+          modCapture.add(capRing);
+          const capDrone = new THREE.Mesh(
+            new THREE.ConeGeometry(4.5, 9, 4),
+            new THREE.MeshBasicMaterial({ color: 0x5fc9d6, wireframe: true })
+          );
+          modCapture.add(capDrone);
+          modCapture.visible = false;
+
+          // Phase 3: Dimension measurement guides (486.3 m span, 84 m towers, 38 m sag)
+          function addMeasureLine(a, b, hex) {
+            const line = new THREE.Line(
+              new THREE.BufferGeometry().setFromPoints([a, b]),
+              new THREE.LineBasicMaterial({ color: hex })
+            );
+            modMeasures.add(line);
+          }
+          addMeasureLine(new THREE.Vector3(0, 92, -SPEC.HALF_SPAN), new THREE.Vector3(0, 92, SPEC.HALF_SPAN), 0x5fc9d6);
+          addMeasureLine(new THREE.Vector3(22, 0, SPEC.HALF_SPAN), new THREE.Vector3(22, SPEC.TOWER_Y, SPEC.HALF_SPAN), 0xe8a33d);
+          addMeasureLine(new THREE.Vector3(3.9, SPEC.TOWER_Y, 0), new THREE.Vector3(3.9, SPEC.TOWER_Y - SPEC.SAG, 0), 0xe0654a);
+          modMeasures.visible = false;
+
+          // Phase 2 & 5: Sampled Gaussian Splat point cloud from exact bridge geometry
+          const splatPos = [];
+          const splatCol = [];
+          function pushSplat(x, y, z, r, g, b) {
+            splatPos.push(x + (Math.random() - 0.5) * 0.7, y + (Math.random() - 0.5) * 0.7, z + (Math.random() - 0.5) * 0.7);
+            splatCol.push(r, g, b);
+          }
+          // Sample towers (leaving twin pointed arches open!)
+          for (const tz of [-SPEC.HALF_SPAN, SPEC.HALF_SPAN]) {
+            for (let i = 0; i < 4200; i++) {
+              const x = (Math.random() - 0.5) * 35;
+              const y = Math.random() * SPEC.TOWER_Y;
+              const z = tz + (Math.random() - 0.5) * 11;
+              // Skip pointed arch openings
+              if (y > SPEC.DECK_Y && y < SPEC.ARCH_APEX_Y) {
+                const ax = Math.abs(Math.abs(x) - 8.1);
+                const archHalf = y < SPEC.ARCH_SPRING_Y ? 3.95 : 3.95 * (1 - Math.pow((y - SPEC.ARCH_SPRING_Y) / (SPEC.ARCH_APEX_Y - SPEC.ARCH_SPRING_Y), 1.6));
+                if (ax < archHalf) continue;
+              }
+              const s = 0.65 + Math.random() * 0.22;
+              pushSplat(x, y, z, s, s * 0.96, s * 0.88);
+            }
+          }
+          // Sample 4 main cables
+          for (const cx of SPEC.CABLE_X) {
+            for (let z = -SPEC.ANCHOR_Z; z <= SPEC.ANCHOR_Z; z += 1.6) {
+              pushSplat(cx, cableYAtZ(z), z, 0.32, 0.36, 0.42);
+            }
+          }
+          // Sample deck & promenade
+          for (let i = 0; i < 6500; i++) {
+            const z = (Math.random() - 0.5) * SPEC.ANCHOR_Z * 2;
+            const isProm = Math.random() < 0.25;
+            if (isProm) {
+              pushSplat((Math.random() - 0.5) * SPEC.PROM_W, SPEC.PROM_Y, z, 0.58, 0.50, 0.42);
+            } else {
+              pushSplat((Math.random() - 0.5) * SPEC.DECK_W, SPEC.DECK_Y, z, 0.28, 0.31, 0.35);
+            }
+          }
+          const splatGeo = new THREE.BufferGeometry();
+          splatGeo.setAttribute('position', new THREE.Float32BufferAttribute(splatPos, 3));
+          splatGeo.setAttribute('color', new THREE.Float32BufferAttribute(splatCol, 3));
+          const splatMat = new THREE.PointsMaterial({
+            size: 2.1,
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.9,
+            depthWrite: false
+          });
+          const splatCloud = new THREE.Points(splatGeo, splatMat);
+          splatCloud.visible = false;
+          scene.add(splatCloud);
+
+          // =========================================================================
+          // 14. REAL NEW YORK SOLAR ASTRONOMY, SEASONS, AND WEATHER ENGINE
+          // =========================================================================
+          function isNewYorkDST(year, month, day) {
+            // US DST: 2nd Sunday in March to 1st Sunday in November
+            if (month < 3 || month > 11) return false;
+            if (month > 3 && month < 11) return true;
+            const dow = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+            if (month === 3) {
+              const firstSun = 1 + ((7 - new Date(Date.UTC(year, 2, 1)).getUTCDay()) % 7);
+              return day >= firstSun + 7;
+            }
+            const firstSunNov = 1 + ((7 - new Date(Date.UTC(year, 10, 1)).getUTCDay()) % 7);
+            return day < firstSunNov;
+          }
+
+          function computeSunNYC(dateStr, localMinutes) {
+            const parts = dateStr.split('-').map(Number);
+            const year = parts[0] || 2026, month = parts[1] || 6, day = parts[2] || 21;
+            const dst = isNewYorkDST(year, month, day);
+            const tzOffset = dst ? -4 : -5; // hours from UTC
+
+            const startOfYear = Date.UTC(year, 0, 1);
+            const curDay = Date.UTC(year, month - 1, day);
+            const dayOfYear = Math.floor((curDay - startOfYear) / 86400000) + 1;
+
+            const DEG = Math.PI / 180;
+            const RAD = 180 / Math.PI;
+            const hourUTC = localMinutes / 60 - tzOffset;
+            const gamma = (2 * Math.PI / 365) * (dayOfYear - 1 + (hourUTC - 12) / 24);
+
+            const eqTime = 229.18 * (
+              0.000075
+              + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma)
+              - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma)
+            );
+            const decl = 0.006918
+              - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma)
+              - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma)
+              - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+
+            const latR = SPEC.LAT * DEG;
+            const tst = localMinutes + eqTime + 4 * SPEC.LON - 60 * tzOffset;
+            const haDeg = tst / 4 - 180;
+            const haR = haDeg * DEG;
+
+            const sinAlt = Math.sin(latR) * Math.sin(decl) + Math.cos(latR) * Math.cos(decl) * Math.cos(haR);
+            const altR = Math.asin(Math.max(-1, Math.min(1, sinAlt)));
+
+            const cosAz = (Math.sin(decl) - Math.sin(latR) * Math.sin(altR)) / Math.max(1e-5, Math.cos(latR) * Math.cos(altR));
+            let azR = Math.acos(Math.max(-1, Math.min(1, cosAz)));
+            if (haDeg > 0) azR = 2 * Math.PI - azR;
+
+            // Accurate sunrise & sunset (90.833 deg zenith accounting for refraction + solar disc)
+            const cosHA0 = (Math.cos(90.833 * DEG) / (Math.cos(latR) * Math.cos(decl))) - Math.tan(latR) * Math.tan(decl);
+            const ha0Deg = Math.acos(Math.max(-1, Math.min(1, cosHA0))) * RAD;
+            const solarNoonMin = 720 - 4 * SPEC.LON - eqTime + 60 * tzOffset;
+            const sunriseMin = solarNoonMin - 4 * ha0Deg;
+            const sunsetMin = solarNoonMin + 4 * ha0Deg;
+
+            // Convert compass azimuth/altitude to scene XYZ (+Z = 123 deg ESE, +X = 33 deg NNE)
+            const bearingR = SPEC.BRIDGE_BEARING * DEG;
+            const sx = Math.cos(altR) * Math.sin(bearingR - azR);
+            const sy = Math.sin(altR);
+            const sz = Math.cos(altR) * Math.cos(bearingR - azR);
+
+            return {
+              dir: new THREE.Vector3(sx, sy, sz).normalize(),
+              altDeg: altR * RAD,
+              azDeg: azR * RAD,
+              sunriseMin,
+              sunsetMin,
+              solarNoonMin,
+              month,
+              tzLabel: dst ? 'EDT' : 'EST'
+            };
+          }
+
+          function fmtMin(m) {
+            const mm = ((Math.round(m) % 1440) + 1440) % 1440;
+            const h = Math.floor(mm / 60);
+            const mn = mm % 60;
+            return String(h).padStart(2, '0') + ':' + String(mn).padStart(2, '0');
+          }
+
+          function getSeason(month) {
+            if (month === 12 || month <= 2) return 'Winter';
+            if (month <= 5) return 'Spring';
+            if (month <= 8) return 'Summer';
+            return 'Autumn';
+          }
+
+          const state = {
+            dateStr: document.getElementById('dateInput').value,
+            minutes: Number(document.getElementById('timeInput').value),
+            weather: document.getElementById('weatherSelect').value,
+            phase: 4,
+            buildProgress: 1.0,
+            runningAll: false,
+            lightsOn: false
+          };
+
+          function applyEnvironment() {
+            const sun = computeSunNYC(state.dateStr, state.minutes);
+            const season = getSeason(sun.month);
+            const alt = sun.altDeg;
+
+            // UI readouts
+            document.getElementById('timeVal').textContent = fmtMin(state.minutes);
+            document.getElementById('sunChip').textContent = `alt ${alt.toFixed(1)} deg | az ${Math.round(sun.azDeg)} deg`;
+            document.getElementById('riseSetChip').textContent = `${fmtMin(sun.sunriseMin)} / ${fmtMin(sun.sunsetMin)} ${sun.tzLabel}`;
+            document.getElementById('seasonChip').textContent = season;
+
+            // Day/dusk/night blend factors from real solar altitude
+            const dayF = THREE.MathUtils.smoothstep(alt, -4, 14);
+            const duskF = Math.exp(-Math.pow((alt - 2.0) / 7.5, 2));
+            const nightF = 1.0 - THREE.MathUtils.smoothstep(alt, -10, 4);
+
+            const wx = state.weather;
+            const overcast = wx === 'cloudy' ? 0.78 : wx === 'rain' ? 0.88 : wx === 'snow' ? 0.82 : wx === 'fog' ? 0.70 : 0.0;
+
+            // Sky palette
+            const zenithDay = new THREE.Color(0x1f5ca8);
+            const zenithDusk = new THREE.Color(0x1b2c4e);
+            const zenithNight = new THREE.Color(0x050912);
+            const horDay = new THREE.Color(0x9ec4e2);
+            const horDusk = new THREE.Color(0xe07b42);
+            const horNight = new THREE.Color(0x111a28);
+
+            const zenith = zenithNight.clone().lerp(zenithDay, dayF).lerp(zenithDusk, duskF * 0.65);
+            const horizon = horNight.clone().lerp(horDay, dayF).lerp(horDusk, duskF * 0.85);
+            if (overcast > 0) {
+              const grayH = new THREE.Color(0x7c8691).multiplyScalar(0.22 + 0.78 * dayF);
+              const grayZ = new THREE.Color(0x525c67).multiplyScalar(0.20 + 0.80 * dayF);
+              horizon.lerp(grayH, overcast * 0.75);
+              zenith.lerp(grayZ, overcast * 0.75);
+            }
+
+            const sunCol = new THREE.Color(0xff9b4a).lerp(new THREE.Color(0xfff5e4), THREE.MathUtils.smoothstep(alt, 2, 22));
+            skyUniforms.uSunDir.value.copy(sun.dir);
+            skyUniforms.uZenith.value.copy(zenith);
+            skyUniforms.uHorizon.value.copy(horizon);
+            skyUniforms.uSunColor.value.copy(sunCol);
+            skyUniforms.uOvercast.value = overcast;
+            skyUniforms.uNight.value = nightF;
+
+            // Direct sun & ambient lights
+            sunLight.position.copy(sun.dir).multiplyScalar(680);
+            sunLight.color.copy(sunCol);
+            sunLight.intensity = Math.max(0.0, dayF * 3.1 * (1.0 - overcast * 0.68));
+            hemiLight.color.copy(horizon);
+            hemiLight.groundColor.setHex(nightF > 0.5 ? 0x0c131c : 0x2f3438);
+            hemiLight.intensity = 0.24 + dayF * 0.78;
+            moonLight.intensity = nightF * 0.42 * (1 - overcast * 0.6);
+
+            // Fog density by weather
+            fog.color.copy(horizon);
+            fog.density = wx === 'fog' ? 0.00145 : wx === 'rain' ? 0.00072 : wx === 'snow' ? 0.00085 : wx === 'cloudy' ? 0.00048 : 0.00032;
+
+            // Water shader uniforms
+            waterUniforms.uSunDir.value.copy(sun.dir);
+            waterUniforms.uSunColor.value.copy(sunCol);
+            waterUniforms.uSkyHorizon.value.copy(horizon);
+            waterUniforms.uSkyZenith.value.copy(zenith);
+            waterUniforms.uFogColor.value.copy(fog.color);
+            waterUniforms.uFogDensity.value = fog.density;
+            waterUniforms.uNight.value = nightF;
+            waterUniforms.uOvercast.value = overcast;
+
+            // Road wetness in rain
+            asphaltMat.roughness = wx === 'rain' ? 0.28 : 0.85;
+            asphaltMat.metalness = wx === 'rain' ? 0.25 : 0.06;
+
+            // Night / dusk lamps, windows, headlights
+            const lightsOn = alt < 6.5 || wx === 'rain' || wx === 'fog' || wx === 'snow';
+            state.lightsOn = lightsOn;
+            const lampGlow = lightsOn ? (0.45 + nightF * 1.45) : 0.05;
+            lampMats.forEach(m => { m.emissiveIntensity = lampGlow; });
+            windowMats.forEach(m => { m.emissiveIntensity = 0.06 + nightF * 0.85; });
+            emissiveWarmMats.forEach(m => { m.emissiveIntensity = 0.22 + nightF * 0.95; });
+            carLight.intensity = 8 + nightF * 28;
+            cecconiLight.intensity = 6 + nightF * 26;
+
+            // Seasonal foliage & snow cover
+            const isWinter = season === 'Winter';
+            const showSnow = isWinter || wx === 'snow';
+            snowMeshes.forEach(m => { m.visible = showSnow; });
+            groundMat.color.setHex(showSnow ? 0x8f9aa4 : season === 'Autumn' ? 0x4b422b : 0x2e422c);
+
+            treeCanopies.forEach(c => {
+              if (isWinter) {
+                c.visible = false; // Bare winter trees
+              } else {
+                c.visible = true;
+                const s = c.userData.colorSeed;
+                if (season === 'Summer') {
+                  c.material.color.setHSL(0.30 + s * 0.06, 0.42, 0.22 + s * 0.08);
+                } else if (season === 'Spring') {
+                  c.material.color.setHSL(s > 0.82 ? 0.93 : 0.26 + s * 0.07, 0.52, 0.36 + s * 0.14);
+                } else {
+                  // Autumn: crimson, burnt orange, gold
+                  c.material.color.setHSL(0.03 + s * 0.11, 0.72, 0.34 + s * 0.14);
+                }
+              }
+            });
+
+            // Weather precipitation
+            if (wx === 'rain') {
+              precipPoints.visible = true;
+              precipMat.color.setHex(0xb8cde0);
+              precipMat.size = 1.1;
+              precipMat.opacity = 0.52;
+            } else if (wx === 'snow') {
+              precipPoints.visible = true;
+              precipMat.color.setHex(0xf2f7fc);
+              precipMat.size = 2.6;
+              precipMat.opacity = 0.86;
+            } else {
+              precipPoints.visible = false;
+            }
+          }
+
+          // =========================================================================
+          // 15. PHASES & UI CONTROLS
+          // =========================================================================
+          const PHASE_COPY = {
+            1: {
+              title: 'Phase 1: Capture',
+              body: '1,902 frames are swept along a multi-altitude flight path circling both stone towers, the main span cables, and the DUMBO waterfront to cover every arch face and truss bay.'
+            },
+            2: {
+              title: 'Phase 2: Splat ground truth',
+              body: 'Captured frames are fused into a 3D Gaussian Splat point cloud. Every proportion - tower width, pointed Gothic arch height, cable sag, and deck elevation - is now locked as measurable ground truth.'
+            },
+            3: {
+              title: 'Phase 3: Measure and fit',
+              body: 'Opus extracts hard constraints from the splat: main span 486.3 m, towers 84 m, deck 41.15 m, and sag 38 m, solving the catenary constant to a = 783.2 so midspan sits cleanly above the raised promenade.'
+            },
+            4: {
+              title: 'Phase 4: Agent rebuild',
+              body: 'Opus and Neon assemble the bridge in dependency order: East River water and skylines, coursed granite caissons and twin Gothic towers, 40 cm main cables, vertical suspenders, planar diagonal stays, trusses, promenade, traffic, Jane\'s Carousel, and Empire Stores.'
+            },
+            5: {
+              title: 'Phase 5: Side-by-side',
+              body: 'Drag the SPLAT to SYNTHETIC blend slider on the stage to compare the sampled ground-truth point cloud directly against the rebuilt Three.js bridge geometry.'
+            }
+          };
+
+          let suspEnabled = true;
+          let staysEnabled = true;
+          let trafficEnabled = true;
+
+          function setPhase(p) {
+            state.phase = p;
+            document.querySelectorAll('.phase-btn').forEach(b => {
+              b.setAttribute('aria-pressed', String(Number(b.dataset.phase) === p));
+            });
+            document.getElementById('phaseTitle').textContent = PHASE_COPY[p].title;
+            document.getElementById('phaseBody').textContent = PHASE_COPY[p].body;
+            document.getElementById('readout').innerHTML = `Drag to orbit, scroll to zoom | <b>${PHASE_COPY[p].title}</b>`;
+
+            const compareBox = document.getElementById('compareBox');
+            compareBox.classList.toggle('on', p === 5);
+
+            modCapture.visible = (p === 1);
+            modMeasures.visible = (p === 3);
+
+            if (p === 2) {
+              splatCloud.visible = true;
+              splatMat.opacity = 0.92;
+              syntheticRoot.visible = false;
+            } else if (p === 5) {
+              splatCloud.visible = true;
+              syntheticRoot.visible = true;
+              applyCompareBlend(Number(document.getElementById('compareRange').value));
+            } else {
+              splatCloud.visible = false;
+              syntheticRoot.visible = true;
+              if (p === 4) {
+                state.buildProgress = 0.0;
+              } else {
+                state.buildProgress = 1.0;
+                applyBuildOrder(1.0);
+              }
+            }
+          }
+
+          function applyBuildOrder(t) {
+            modWater.visible = true;
+            modTowers.visible = t >= 0.15;
+            modCables.visible = t >= 0.35;
+            modSuspenders.visible = (t >= 0.52) && suspEnabled;
+            modStays.visible = (t >= 0.65) && staysEnabled;
+            modDeck.visible = t >= 0.78;
+            modLandmarks.visible = t >= 0.85;
+            modTraffic.visible = (t >= 0.92) && trafficEnabled;
+          }
+
+          function applyCompareBlend(val) {
+            const f = val / 100;
+            splatMat.opacity = Math.max(0.05, 1.0 - f * 0.95);
+            syntheticRoot.visible = f > 0.04;
+            modWater.visible = true;
+            modTowers.visible = f > 0.12;
+            modCables.visible = f > 0.25;
+            modSuspenders.visible = (f > 0.35) && suspEnabled;
+            modStays.visible = (f > 0.40) && staysEnabled;
+            modDeck.visible = f > 0.45;
+            modLandmarks.visible = f > 0.55;
+            modTraffic.visible = (f > 0.60) && trafficEnabled;
+          }
+
+          // Lighting preset buttons jump time to real solar noon / sunset / night for current date
+          document.querySelectorAll('[data-light]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const mode = btn.dataset.light;
+              document.querySelectorAll('[data-light]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+              const sun = computeSunNYC(state.dateStr, 720);
+              if (mode === 'day') state.minutes = Math.round(sun.solarNoonMin + 95);
+              else if (mode === 'dusk') state.minutes = Math.round(sun.sunsetMin - 38);
+              else state.minutes = 22 * 60 + 30;
+              document.getElementById('timeInput').value = state.minutes;
+              applyEnvironment();
+            });
+          });
+
+          document.getElementById('dateInput').addEventListener('change', (e) => {
+            state.dateStr = e.target.value;
+            applyEnvironment();
+          });
+          document.getElementById('timeInput').addEventListener('input', (e) => {
+            state.minutes = Number(e.target.value);
+            document.querySelectorAll('[data-light]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+            applyEnvironment();
+          });
+          document.getElementById('weatherSelect').addEventListener('change', (e) => {
+            state.weather = e.target.value;
+            applyEnvironment();
+          });
+
+          document.getElementById('orbitBtn').addEventListener('click', (e) => {
+            camState.autoOrbit = !camState.autoOrbit;
+            e.target.setAttribute('aria-pressed', String(camState.autoOrbit));
+          });
+          document.getElementById('resetBtn').addEventListener('click', () => {
+            flyTo(CAM_DEFAULT.target, CAM_DEFAULT.spherical.radius, CAM_DEFAULT.spherical.phi, CAM_DEFAULT.spherical.theta);
+          });
+          document.getElementById('promBtn').addEventListener('click', () => {
+            flyTo(new THREE.Vector3(0, 56, -80), 210, 1.50, 0.04);
+          });
+          document.getElementById('dumboBtn').addEventListener('click', () => {
+            flyTo(new THREE.Vector3(76, 14, 345), 140, 1.32, 0.72);
+          });
+
+          document.querySelectorAll('.phase-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              state.runningAll = false;
+              setPhase(Number(btn.dataset.phase));
+            });
+          });
+          document.getElementById('compareRange').addEventListener('input', (e) => {
+            if (state.phase === 5) applyCompareBlend(Number(e.target.value));
+          });
+
+          document.getElementById('runBtn').addEventListener('click', () => {
+            state.runningAll = true;
+            let p = 1;
+            setPhase(p);
+            const step = () => {
+              if (!state.runningAll) return;
+              p++;
+              if (p <= 5) {
+                setPhase(p);
+                setTimeout(step, 3400);
+              } else {
+                state.runningAll = false;
+              }
+            };
+            setTimeout(step, 3400);
+          });
+
+          document.getElementById('suspendBtn').addEventListener('click', (e) => {
+            suspEnabled = !suspEnabled;
+            e.target.setAttribute('aria-pressed', String(suspEnabled));
+            e.target.textContent = 'Suspenders: ' + (suspEnabled ? 'on' : 'off');
+            modSuspenders.visible = suspEnabled && state.buildProgress >= 0.52;
+          });
+          document.getElementById('staysBtn').addEventListener('click', (e) => {
+            staysEnabled = !staysEnabled;
+            e.target.setAttribute('aria-pressed', String(staysEnabled));
+            e.target.textContent = 'Diagonal stays: ' + (staysEnabled ? 'on' : 'off');
+            modStays.visible = staysEnabled && state.buildProgress >= 0.65;
+          });
+          document.getElementById('trafficBtn').addEventListener('click', (e) => {
+            trafficEnabled = !trafficEnabled;
+            e.target.setAttribute('aria-pressed', String(trafficEnabled));
+            e.target.textContent = 'Traffic: ' + (trafficEnabled ? 'on' : 'off');
+            modTraffic.visible = trafficEnabled && state.buildProgress >= 0.92;
+          });
+
+          // Live catenary check slider
+          const zRange = document.getElementById('zRange');
+          const zOut = document.getElementById('zOut');
+          zRange.addEventListener('input', () => {
+            const z = Number(zRange.value);
+            const y = catenaryMainY(z);
+            zOut.textContent = `z = ${z} m | y = ${y.toFixed(1)} m`;
+            markerGroup.position.set(3.9, y, z);
+          });
+
+          // Initialize at golden-hour dusk on June 21
+          applyEnvironment();
+          applyBuildOrder(1.0);
+
+          // =========================================================================
+          // 16. ANIMATION LOOP
+          // =========================================================================
+          const clock = new THREE.Clock();
+          function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(0.05, clock.getDelta());
+            const t = clock.elapsedTime;
+
+            waterUniforms.uTime.value = t;
+
+            // Sequential build animation in Phase 4
+            if (state.phase === 4 && state.buildProgress < 1.0) {
+              state.buildProgress = Math.min(1.0, state.buildProgress + dt * 0.38);
+              applyBuildOrder(state.buildProgress);
+            }
+
+            // Phase 1 capture drone sweep
+            if (modCapture.visible) {
+              const a = t * 0.45;
+              capDrone.position.set(Math.cos(a) * 290, 72 + Math.sin(a * 3) * 14, Math.sin(a) * 410);
+              capDrone.lookAt(0, 52, 0);
+            }
+
+            // Smooth camera transitions & optional auto-orbit
+            if (camState.goal) {
+              const k = Math.min(1, dt * 4.2);
+              camState.target.lerp(camState.goal.target, k);
+              camState.radius += (camState.goal.radius - camState.radius) * k;
+              camState.phi += (camState.goal.phi - camState.phi) * k;
+              camState.theta += (camState.goal.theta - camState.theta) * k;
+              if (camState.target.distanceTo(camState.goal.target) < 0.4 && Math.abs(camState.radius - camState.goal.radius) < 0.8) {
+                camState.goal = null;
+              }
+            } else if (camState.autoOrbit && !dragging) {
+              camState.theta += dt * 0.085;
+            }
+            applyCamera();
+
+            // Wave US flags on both towers
+            for (let f = 0; f < flags.length; f++) {
+              const pos = flags[f].geometry.attributes.position;
+              for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                pos.setZ(i, Math.sin(x * 1.15 - t * 5.2 + f) * (x * 0.075));
+              }
+              pos.needsUpdate = true;
+            }
+
+            // Rotate Jane's Carousel & bob horses
+            carouselRotor.rotation.y = t * 0.35;
+            for (let i = 0; i < carouselHorses.length; i++) {
+              const h = carouselHorses[i];
+              h.position.y = 2.15 + Math.sin(t * 2.6 + h.userData.phase) * 0.38;
+            }
+
+            // Update 5-lane traffic
+            updateTraffic(dt, state.minutes / 60, state.lightsOn);
+
+            // Update rain / snow particles
+            if (precipPoints.visible) {
+              const arr = precipGeo.attributes.position.array;
+              const isRain = state.weather === 'rain';
+              const fallSpeed = isRain ? 95 : 14;
+              for (let i = 0; i < precipCount; i++) {
+                const idx = i * 3;
+                arr[idx + 1] -= fallSpeed * dt;
+                if (!isRain) {
+                  arr[idx] += Math.sin(t + i) * 3.5 * dt;
+                }
+                if (arr[idx + 1] < 0) arr[idx + 1] = 190;
+              }
+              precipGeo.attributes.position.needsUpdate = true;
+            }
+
+            renderer.render(scene, camera);
+          }
+
+          animate();
+        }
+      })();
+    </script>
+  </body>
+</html>

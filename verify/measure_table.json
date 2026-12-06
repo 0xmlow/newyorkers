@@ -1,0 +1,202 @@
+[
+ {
+  "name": "tower masonry top (m)",
+  "built": "83.45",
+  "truth": "84.3",
+  "pct": "-1.0%",
+  "flag": "ok",
+  "note": "brief: 82.9 to 84.3"
+ },
+ {
+  "name": "tower top vs 82.9",
+  "built": "83.45",
+  "truth": "82.9",
+  "pct": "0.7%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "saddle (cable) top y",
+  "built": "84",
+  "truth": "84",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "tower across @water (m)",
+  "built": "42.93",
+  "truth": "42.7",
+  "pct": "0.5%",
+  "flag": "ok",
+  "note": "geometry.js header, not in brief"
+ },
+ {
+  "name": "tower along @water (m)",
+  "built": "17.94",
+  "truth": "18",
+  "pct": "-0.3%",
+  "flag": "ok",
+  "note": "geometry.js header"
+ },
+ {
+  "name": "tower across @road (m)",
+  "built": "42",
+  "truth": "41.5",
+  "pct": "1.2%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "tower along @road (m)",
+  "built": "16.3",
+  "truth": "16.2",
+  "pct": "0.6%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "arch 1 opening width",
+  "built": "10.3",
+  "truth": "10.3",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": "HAER 33.75 ft"
+ },
+ {
+  "name": "arch 2 opening width",
+  "built": "10.3",
+  "truth": "10.3",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": "HAER 33.75 ft"
+ },
+ {
+  "name": "arch 1 apex above road",
+  "built": "36",
+  "truth": "36",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "arch 2 apex above road",
+  "built": "36",
+  "truth": "36",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "roadway y midspan",
+  "built": "41.03",
+  "truth": "41.15",
+  "pct": "-0.3%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "roadway y at tower",
+  "built": "41",
+  "truth": "41.15",
+  "pct": "-0.4%",
+  "flag": "ok",
+  "note": "brief gives centre only; real deck crowns ~1.5 m at centre"
+ },
+ {
+  "name": "deck width",
+  "built": "25.9",
+  "truth": "25.9",
+  "pct": "-0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "truss depth (outer, chord to chord)",
+  "built": "10",
+  "truth": "10",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "promenade width",
+  "built": "5.5",
+  "truth": "5.5",
+  "pct": "-0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "promenade above traffic",
+  "built": "5.5",
+  "truth": "5.5",
+  "pct": "-0.1%",
+  "flag": "ok",
+  "note": "brief has no number; real ~18 ft (5.5 m)"
+ },
+ {
+  "name": "deck underside clearance",
+  "built": "38.7",
+  "truth": "38.7",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "main span tower to tower",
+  "built": "486",
+  "truth": "486.3",
+  "pct": "-0.1%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "side span (tower to anchorage centre)",
+  "built": "280",
+  "truth": "280",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "total length (deck ends)",
+  "built": "1833.92",
+  "truth": "1833.7",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "cable y at tower",
+  "built": "84.19",
+  "truth": "84",
+  "pct": "0.2%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "cable y at midspan",
+  "built": "46",
+  "truth": "46",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "main cable sag",
+  "built": "38.19",
+  "truth": "38",
+  "pct": "0.5%",
+  "flag": "ok",
+  "note": ""
+ },
+ {
+  "name": "cable diameter",
+  "built": "0.4",
+  "truth": "0.4",
+  "pct": "0.0%",
+  "flag": "ok",
+  "note": "brief: TubeGeometry r 0.6 vs real 40 cm dia"
+ }
+]

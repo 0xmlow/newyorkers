@@ -1,0 +1,127 @@
+{
+ "towerTopAll": 90.1,
+ "towerMasonryTop": 83.44999694824219,
+ "saddleTop": 83.84500122070312,
+ "towerMinY": -1.5,
+ "towerAcrossWater": 42.933352987034226,
+ "towerAlongWater": 17.94446068128474,
+ "caissonAcross": 51,
+ "caissonAlong": 31,
+ "towerAcrossRoad": 42,
+ "towerAlongRoad": 16.299999237060547,
+ "towerAcrossTop": 41.20000076293948,
+ "towerAlongTop": 16.299999237060604,
+ "acrossHitsRoad": [
+  -21,
+  -20.6,
+  -20.6,
+  -13.75,
+  -3.45,
+  3.45,
+  13.75,
+  20.6,
+  20.6,
+  21
+ ],
+ "openings": [
+  {
+   "x0": -13.7,
+   "x1": -3.5,
+   "w": 10.3
+  },
+  {
+   "x0": 3.5,
+   "x1": 13.7,
+   "w": 10.3
+  }
+ ],
+ "archApex": [
+  77,
+  77
+ ],
+ "archSill": [
+  38.7,
+  38.7
+ ],
+ "roadY_mid": 41.02999877929685,
+ "deckUnderside_mid": 38.70000002384186,
+ "promTop_mid": 46.52499999701977,
+ "roadY_nearTower": 42.9099996984005,
+ "roadY_fn": {
+  "mid": 41,
+  "tower": 41,
+  "anch": 33.4
+ },
+ "deckWidth": 25.899999618530288,
+ "promWidth": 5.499999999999972,
+ "trussTop": 48.70000076293945,
+ "trussBot": 38.70000002384183,
+ "tubeCount": 12,
+ "mainCableCount": 4,
+ "cableX": [
+  -12.6,
+  -3.9,
+  3.9,
+  12.6
+ ],
+ "cableRadius": 0.2,
+ "cableY_mid": 46,
+ "cableY_tower": 84.19153594970703,
+ "cableEnds": [
+  [
+   84,
+   -243
+  ],
+  [
+   84,
+   243
+  ]
+ ],
+ "cableDiamMeasured": 0.40000137411806236,
+ "sideCables": [
+  [
+   -243,
+   -504.85,
+   35.2
+  ],
+  [
+   243,
+   504.85,
+   35.2
+  ]
+ ],
+ "towerZ": [
+  -243,
+  243
+ ],
+ "deckZ": [
+  -916.9599580365627,
+  916.9599580365627
+ ],
+ "anchFront": 502.8500061035156,
+ "stayCount": 352,
+ "suspCount": 512,
+ "spec": {
+  "TOWER_DIST": 486,
+  "HALF": 243,
+  "SAG": 38,
+  "TOWER_Y": 84,
+  "DECK_Y": 41,
+  "A": 783.2,
+  "CABLE_X": [
+   -12.6,
+   -3.9,
+   3.9,
+   12.6
+  ],
+  "SIDE_SPAN": 280,
+  "TOTAL_LEN": 1833.7,
+  "WIDTH": 25.9,
+  "PROMENADE_W": 5.5,
+  "TRUSS_DEPTH": 10,
+  "ARCH_ABOVE_ROAD": 36,
+  "SUSP_STEP": 4.6,
+  "SUSP_R": 0.08,
+  "CABLE_R": 0.2
+ }
+}

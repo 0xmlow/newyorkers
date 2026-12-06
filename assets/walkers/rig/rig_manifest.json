@@ -1,0 +1,522 @@
+{
+ "w1": {
+  "name": "w1",
+  "kind": "walker",
+  "height_m": 1.8,
+  "tris_before": 29778,
+  "tris": 3000,
+  "kb": 248,
+  "bones": [
+   "root",
+   "hips",
+   "spine",
+   "chest",
+   "neck",
+   "head",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "upperarm_L",
+   "forearm_L",
+   "upperarm_R",
+   "forearm_R"
+  ],
+  "weights": "bone heat",
+  "clips": {
+   "walk": {
+    "speed": 0.925,
+    "step": 0.555
+   },
+   "idle": {
+    "length": 4.0
+   }
+  },
+  "floor_dips_fixed": {
+   "walk": [
+    0.0,
+    0
+   ],
+   "idle": [
+    -0.0062,
+    42
+   ]
+  },
+  "walk_check": {
+   "min_sole_z": -0.0,
+   "max_slip": 0.0002
+  },
+  "arms": {
+   "L": "free swing",
+   "R": "free swing"
+  },
+  "landmarks": {
+   "legs_part_below": 0.37,
+   "armpit": 0.61,
+   "neck_line": 0.85
+  },
+  "lite_file": "w1_lite.glb",
+  "lite_tris": 800,
+  "lite_kb": 113,
+  "file": "w1.glb",
+  "has_legs": true,
+  "walk_speed": 0.925
+ },
+ "w2": {
+  "name": "w2",
+  "kind": "walker",
+  "height_m": 1.68,
+  "tris_before": 29586,
+  "tris": 3000,
+  "kb": 239,
+  "bones": [
+   "root",
+   "hips",
+   "spine",
+   "chest",
+   "neck",
+   "head",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "upperarm_L",
+   "forearm_L",
+   "upperarm_R",
+   "forearm_R"
+  ],
+  "weights": "bone heat",
+  "clips": {
+   "walk": {
+    "speed": 0.477,
+    "step": 0.286
+   },
+   "idle": {
+    "length": 4.0
+   }
+  },
+  "floor_dips_fixed": {
+   "walk": [
+    -0.0039,
+    4
+   ],
+   "idle": [
+    -0.0048,
+    32
+   ]
+  },
+  "walk_check": {
+   "min_sole_z": -0.0,
+   "max_slip": 0.0002
+  },
+  "arms": {
+   "L": "free swing",
+   "R": "free swing"
+  },
+  "landmarks": {
+   "legs_part_below": 0.22,
+   "armpit": 0.55,
+   "neck_line": 0.85
+  },
+  "lite_file": "w2_lite.glb",
+  "lite_tris": 800,
+  "lite_kb": 110,
+  "file": "w2.glb",
+  "has_legs": true,
+  "walk_speed": 0.477
+ },
+ "w3": {
+  "name": "w3",
+  "kind": "walker",
+  "height_m": 1.74,
+  "tris_before": 28360,
+  "tris": 3000,
+  "kb": 247,
+  "bones": [
+   "root",
+   "hips",
+   "spine",
+   "chest",
+   "neck",
+   "head",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "upperarm_L",
+   "forearm_L",
+   "upperarm_R",
+   "forearm_R"
+  ],
+  "weights": "bone heat",
+  "clips": {
+   "walk": {
+    "speed": 0.6,
+    "step": 0.36
+   },
+   "idle": {
+    "length": 4.0
+   }
+  },
+  "floor_dips_fixed": {
+   "walk": [
+    -0.0034,
+    4
+   ],
+   "idle": [
+    -0.0069,
+    36
+   ]
+  },
+  "walk_check": {
+   "min_sole_z": -0.0,
+   "max_slip": 0.0002
+  },
+  "arms": {
+   "L": "free swing",
+   "R": "free swing"
+  },
+  "landmarks": {
+   "legs_part_below": 0.26,
+   "armpit": 0.62,
+   "neck_line": 0.85
+  },
+  "lite_file": "w3_lite.glb",
+  "lite_tris": 800,
+  "lite_kb": 113,
+  "file": "w3.glb",
+  "has_legs": true,
+  "walk_speed": 0.6
+ },
+ "w4": {
+  "name": "w4",
+  "kind": "walker",
+  "height_m": 1.64,
+  "tris_before": 29042,
+  "tris": 3000,
+  "kb": 256,
+  "bones": [
+   "root",
+   "hips",
+   "spine",
+   "chest",
+   "neck",
+   "head",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "upperarm_L",
+   "forearm_L",
+   "upperarm_R",
+   "forearm_R"
+  ],
+  "weights": "bone heat",
+  "clips": {
+   "walk": {
+    "speed": 0.566,
+    "step": 0.339
+   },
+   "idle": {
+    "length": 4.0
+   }
+  },
+  "floor_dips_fixed": {
+   "walk": [
+    -0.001,
+    0
+   ],
+   "idle": [
+    -0.0075,
+    42
+   ]
+  },
+  "walk_check": {
+   "min_sole_z": -0.0,
+   "max_slip": 0.0001
+  },
+  "arms": {
+   "L": "free swing",
+   "R": "free swing"
+  },
+  "landmarks": {
+   "legs_part_below": 0.26,
+   "armpit": 0.59,
+   "neck_line": 0.85
+  },
+  "lite_file": "w4_lite.glb",
+  "lite_tris": 800,
+  "lite_kb": 118,
+  "file": "w4.glb",
+  "has_legs": true,
+  "walk_speed": 0.566
+ },
+ "w5": {
+  "name": "w5",
+  "kind": "walker",
+  "height_m": 1.7,
+  "tris_before": 29050,
+  "tris": 3000,
+  "kb": 246,
+  "bones": [
+   "root",
+   "hips",
+   "spine",
+   "chest",
+   "neck",
+   "head",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "upperarm_L",
+   "forearm_L",
+   "upperarm_R",
+   "forearm_R"
+  ],
+  "weights": "bone heat",
+  "clips": {
+   "walk": {
+    "speed": 0.873,
+    "step": 0.524
+   },
+   "idle": {
+    "length": 4.0
+   }
+  },
+  "floor_dips_fixed": {
+   "walk": [
+    -0.003,
+    1
+   ],
+   "idle": [
+    -0.0045,
+    30
+   ]
+  },
+  "walk_check": {
+   "min_sole_z": -0.0,
+   "max_slip": 0.0001
+  },
+  "arms": {
+   "L": "free swing",
+   "R": "free swing"
+  },
+  "landmarks": {
+   "legs_part_below": 0.37,
+   "armpit": 0.55,
+   "neck_line": 0.85
+  },
+  "lite_file": "w5_lite.glb",
+  "lite_tris": 800,
+  "lite_kb": 112,
+  "file": "w5.glb",
+  "has_legs": true,
+  "walk_speed": 0.873
+ },
+ "w6": {
+  "name": "w6",
+  "kind": "walker",
+  "height_m": 1.78,
+  "tris_before": 28668,
+  "tris": 3000,
+  "kb": 260,
+  "bones": [
+   "root",
+   "hips",
+   "spine",
+   "chest",
+   "neck",
+   "head",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "upperarm_L",
+   "forearm_L",
+   "upperarm_R",
+   "forearm_R"
+  ],
+  "weights": "bone heat",
+  "clips": {
+   "walk": {
+    "speed": 1.023,
+    "step": 0.614
+   },
+   "idle": {
+    "length": 4.0
+   }
+  },
+  "floor_dips_fixed": {
+   "walk": [
+    -0.0032,
+    2
+   ],
+   "idle": [
+    -0.0056,
+    36
+   ]
+  },
+  "walk_check": {
+   "min_sole_z": -0.0,
+   "max_slip": 0.0003
+  },
+  "arms": {
+   "L": "free swing",
+   "R": "free swing"
+  },
+  "landmarks": {
+   "legs_part_below": 0.41,
+   "armpit": 0.59,
+   "neck_line": 0.85
+  },
+  "lite_file": "w6_lite.glb",
+  "lite_tris": 800,
+  "lite_kb": 118,
+  "file": "w6.glb",
+  "has_legs": true,
+  "walk_speed": 1.023
+ },
+ "w7": {
+  "name": "w7",
+  "kind": "walker",
+  "height_m": 1.62,
+  "tris_before": 28590,
+  "tris": 3000,
+  "kb": 240,
+  "bones": [
+   "root",
+   "hips",
+   "spine",
+   "chest",
+   "neck",
+   "head",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "upperarm_L",
+   "forearm_L",
+   "upperarm_R",
+   "forearm_R"
+  ],
+  "weights": "bone heat",
+  "clips": {
+   "walk": {
+    "speed": 0.633,
+    "step": 0.38
+   },
+   "idle": {
+    "length": 4.0
+   }
+  },
+  "floor_dips_fixed": {
+   "walk": [
+    -0.0026,
+    2
+   ],
+   "idle": [
+    -0.0043,
+    30
+   ]
+  },
+  "walk_check": {
+   "min_sole_z": -0.0,
+   "max_slip": 0.0002
+  },
+  "arms": {
+   "L": "free swing",
+   "R": "free swing"
+  },
+  "landmarks": {
+   "legs_part_below": 0.29,
+   "armpit": 0.61,
+   "neck_line": 0.85
+  },
+  "lite_file": "w7_lite.glb",
+  "lite_tris": 800,
+  "lite_kb": 110,
+  "file": "w7.glb",
+  "has_legs": true,
+  "walk_speed": 0.633
+ },
+ "w8": {
+  "name": "w8",
+  "kind": "walker",
+  "height_m": 1.82,
+  "tris_before": 29640,
+  "tris": 3000,
+  "kb": 250,
+  "bones": [
+   "root",
+   "hips",
+   "spine",
+   "chest",
+   "neck",
+   "head",
+   "thigh_L",
+   "shin_L",
+   "foot_L",
+   "thigh_R",
+   "shin_R",
+   "foot_R",
+   "upperarm_L",
+   "forearm_L",
+   "upperarm_R",
+   "forearm_R"
+  ],
+  "weights": "bone heat",
+  "clips": {
+   "walk": {
+    "speed": 0.963,
+    "step": 0.578
+   },
+   "idle": {
+    "length": 4.0
+   }
+  },
+  "floor_dips_fixed": {
+   "walk": [
+    -0.001,
+    0
+   ],
+   "idle": [
+    -0.0057,
+    34
+   ]
+  },
+  "walk_check": {
+   "min_sole_z": -0.0,
+   "max_slip": 0.0001
+  },
+  "arms": {
+   "L": "free swing",
+   "R": "free swing"
+  },
+  "landmarks": {
+   "legs_part_below": 0.38,
+   "armpit": 0.62,
+   "neck_line": 0.85
+  },
+  "lite_file": "w8_lite.glb",
+  "lite_tris": 800,
+  "lite_kb": 113,
+  "file": "w8.glb",
+  "has_legs": true,
+  "walk_speed": 0.963
+ }
+}

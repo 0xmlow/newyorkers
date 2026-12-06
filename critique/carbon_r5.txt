@@ -1,0 +1,80 @@
+Gemini said
+
+Promenade Pedestrians Uncanny Poses and Harsh Shading
+In the full size promenade day frame and the bottom row dusk and night renders, the foreground walkers stand in a robotic open palm gesture with dark, overly contrasted facial shadows that immediately break photorealism
+. In walkers.js, the constant ARM_DROP defaults to 0.42 radians on upperarm_L and upperarm_R, which leaves the forearms and upturned palms sticking forward
+. Increase ARM_DROP to 0.62 and extend the dropArms loop to also rotate forearm_L and forearm_R inward by 0.35 radians, plus hand_L and hand_R by 0.55 radians around their local twist axis so the palms face the thighs
+. In fixMat inside walkers.js, raise envMapIntensity from 0.6 to 1.15 and lower roughness from 0.82 to 0.68 so indirect sky light fills the eye sockets
+. Also in walkers.js inside BB.walkerDraw, increase the camera clearance check p.d2 < 36 to p.d2 < 121 (an 11 metre radius instead of 6 metres) so low poly heads never fill the foreground of the 25 degree telephoto lens
+.   
+r5b_sheet.jpg
++ 3
+
+Flat Tower Masonry Courses and Overscaled Blocks
+In the tower closeup and promenade day renders, the Gothic towers read as flat, wallpapered slabs with huge, toy like stone blocks and sharp 90 degree polygon edges
+. In materials.js, STONE calls buildAshlar with cMin 0.48, cMax 1.25, bMin 0.9, bMax 2.9, and joint 2.4
+. Change STONE to cMin 0.38, cMax 0.72, bMin 0.75, bMax 1.85, joint 1.5, and nStrength 9.5 (up from 7.5), and in M.stone lower normalScale from 1.35 to 1.05 so the mortar lines stop looking like dark trenches
+. In geometry.js, archBody extrudes a completely flat z face of depth TD (16.3 m) with bevelEnabled: false
+. Enable bevelEnabled: true with bevelThickness 0.18, bevelSize 0.15, and bevelSegments 2 on archBody
+. In buildTower inside geometry.js, increase archRing extrusion depth from 0.25 to 0.65 metres and width m from 0.55 to 0.85 metres so the pointed arches cast deep historical stone shadows along z, and add two recessed vertical spandrel panels (each 2.2 m wide along x, 11.0 m tall from y 65.5 to y 76.5, recessed 0.45 m inward from z plus and minus 8.15) above the arches
+.   
+r5_promenade_day.jpg
++ 3
+
+Artificial Cobalt Day Sky, Hard Cutout Clouds, and Missing Horizon Haze
+Across the top row day, middle row DUMBO day, bottom left profile, and tower closeup renders, the daytime sky is an oversaturated royal blue with crisp, sticker like cumulus edges and razor sharp distant skyscrapers
+. In lighting.js inside PRESETS.day, zenith is [0.010, 0.060, 0.50], horizon is [0.30, 0.48, 0.80], fogD is 0.000062, haze is 0.05, and expo is 0.62
+. Change zenith to [0.045, 0.125, 0.34], horizon to [0.44, 0.54, 0.66], fog to [0.56, 0.63, 0.72], fogD to 0.00024, hazeMul from 1.0 to 2.2, haze to 0.11, hemiI from 0.12 to 0.32, and expo to 0.78 so shadowed park lawns and DUMBO streets lift out of pure black
+. In lighting.js inside skyMat.fragmentShader, soften the cloud density cutoff from smoothstep(thr, thr + 0.045, c) to smoothstep(thr - 0.04, thr + 0.18, c) and change PRESETS.day.cloudLit from [1.45, 1.43, 1.40] to [1.12, 1.11, 1.10]
+.   
+r5b_sheet.jpg
++ 3
+
+East River Mirror Smoothness and Swell Scale
+In the top row river views, the middle row DUMBO views, and the bottom left profile frame, the East River reads like calm pond glass with broad, slow sinusoids and crisp vertical building reflections rather than a choppy tidal strait
+. In lighting.js inside PRESETS, waterRough is 0.14 (day and dusk) and 0.12 (night), reflI is 0.75 to 1.0, reflBlur is 0.004 to 0.005, reflDist is 0.03 to 0.045, and waveAmp is 0.13 to 0.17
+. Change waterRough to 0.28 (day), 0.25 (dusk), and 0.22 (night); lower reflI to 0.48 (day), 0.55 (dusk), and 0.68 (night); raise reflBlur to 0.014, reflDist to 0.095, and waveAmp to 0.38 across all three presets; and darken PRESETS.day.water from 0x4d5636 to [0.06, 0.09, 0.08]
+. In lighting.js inside M.water.onBeforeCompile, change the three normal map octave divisors from 97.0, 61.0, 29.0, and 8.3 to 34.0, 23.0, 9.5, and 2.6 for tight harbour chop
+. In geometry.js inside the BB.updaters water loop, reduce vertex swell amplitude from 0.55 to 0.18 and increase spatial frequencies from 0.011 and 0.014 to 0.045 and 0.058 so the shoreline stops heaving 1.1 metres up and down against the granite quay
+.   
+r5b_sheet.jpg
++ 3
+
+Promenade Globe Lamps Blowing Out and Missing Lantern Cages
+In the bottom row promenade dusk and night frames and the full size promenade day view, the walkway lights are bare 0.6 metre yellow spheres (SphereGeometry(0.3, 10, 8)) on plain cylinders that bloom into blinding fireballs at night
+. In lighting.js inside PRESETS, lamp is 3.5 (dusk) and 9.0 (night), while bloomT is 2.2 (dusk) and 1.5 (night) and bloomS is 0.25 and 0.34
+. Lower lamp to 1.6 (dusk) and 3.2 (night), lower bloomS to 0.14 (dusk) and 0.18 (night), raise bloomT to 2.4 at night, and in materials.js change M.lampGlow emissive from 0xffa63e to 0xffb86b
+. In geometry.js where lampPoleL and lampHeadL are built (around z every 29 m at x plus and minus 2.45), shrink the glass globe from SphereGeometry(0.3, 10, 8) to SphereGeometry(0.17, 12, 10) at y + 3.85, shorten the pole cylinder from 4.2 m to 3.65 m, and add a merged cast iron lantern assembly in M.lamp per post: a flared base cup (cylinder radius 0.08 to 0.16, height 0.14 m at y + 3.68) and a conical cap (radius 0.22, height 0.18 m at y + 4.06)
+.   
+r5b_sheet.jpg
++ 4
+
+DUMBO Park Sterile Lawn, Boxy Empire Stores, and Bare Waterfront
+In the full size DUMBO day render and the middle row contact sheet frames, the Brooklyn waterfront looks like an architectural maquette: Empire Stores is a plain red box glowing uniformly at night, the park is flat green paint with tiny stick trees, and the cove seawall lacks safety railings
+. In places.js inside the Empire Stores updater, lower wall.emissiveIntensity from win * 0.55 to win * 0.22, and in facade(true) lower window lit probability from R() < 0.55 to R() < 0.28 with varied warm dimmer fills so it stops turning into a solid white grid at night
+. In places.js on the Empire Stores mesh, recess the ground floor arches by building the first 4.1 m storey (y from 3.2 to 7.3) 0.45 m narrower in local z, and add projecting vertical brick piers (0.45 m wide along local x, 0.28 m proud in local z, height 20.5 m) every 4.0 m along the river facade
+. For Jane's Carousel in places.js, lower acrylic opacity from 0.16 to 0.09 and envMapIntensity from 1.6 to 0.95, and add four interior steel corner columns (0.38 by 0.38 m, height 8.8 m at local x and z plus and minus 9.2 m)
+. Along the Brooklyn quay in geometry.js (z = 300 from x = -220 to x = 55, and x = 55 from z = 300 to z = 450, ground y = 3.2), add two horizontal galvanized rail bars (BoxGeometry 0.05 by 0.05 m at y = 3.75 and y = 4.15) connecting qPostL, plus 18 instanced timber park benches (2.2 m long, 0.65 m deep, 0.8 m tall at z = 303.5)
+.   
+r5b_sheet.jpg
++ 3
+
+Skyline Window Grid Moire and Checkerboard Night Emissive
+In the dusk and night frames of the river and promenade views, the Manhattan skyscrapers display harsh, binary black and white pixel checkerboards with uniform floor occupancy
+. In materials.js, the updater sets GLOW to { day: 0.0, dusk: 0.7, night: 2.0 } on M.bld and 0.8 times that on M.bld2, while FAC_EMIS uses a hard binary step(bbCh, bbFrac)
+. Change GLOW in materials.js to { day: 0.0, dusk: 0.32, night: 0.78 }
+. In FAC_EMIS inside materials.js, lower bbFrac from (0.04 + 0.30 * bbh2) * (0.3 + 1.3 * bbFl) to (0.02 + 0.16 * bbh2) * (0.2 + 0.9 * bbFl) * smoothstep(bbTop + 10.0, 12.0, bbWP.y) so upper floors taper off naturally, and multiply totalEmissiveRadiance by (0.35 + 0.65 * bbN(bbFc * vec2(2.0, 1.0))) to simulate interior room depth and blinds rather than flat white rectangles
+.   
+r5b_sheet.jpg
++ 1
+
+Thick Wire Ropes and Flat Unshadowed Promenade Planks
+In the tower closeup and full size promenade day renders, the vertical suspenders and diagonal stays form heavy grey bars that clutter the Gothic arches and skyline, and the boardwalk lacks a centre divider and edge kerbs
+. In core.js inside BB.SPEC, reduce SUSP_R from 0.08 to 0.038 (a 7.6 cm rope instead of a 16 cm pipe)
+. In geometry.js, reduce STAY_R from 0.035 to 0.024
+. In materials.js, darken M.susp color from 0xa89f8c to 0x6e685f with roughness 0.78, and M.stay color from 0x9c9381 to 0x635e56 with roughness 0.78 so they stop catching bright specular sky fill
+. On the promenade in materials.js, increase PLANKS from 28 to 34 across the 4 m tile, widen gap from py < 1.6 to py < 2.2, and raise M.wood.normalScale from (0.9, 0.9) to (1.45, 1.45)
+. Finally, in geometry.js along the promenade (strip from -END_Z + 60 to END_Z - 60 at PROM_Y 5.35, surface y = 46.525 on the main span), add two longitudinal timber wheel kerbs (w 0.18 m, h 0.14 m at x plus and minus 2.62 m, yOff PROM_Y + 0.24, material M.wood) and a painted pedestrian/historical divider strip (w 0.09 m, h 0.008 m at x = 0, yOff PROM_Y + 0.18, material M.stoneTrim)
+.   
+r5_promenade_day.jpg
++ 4
