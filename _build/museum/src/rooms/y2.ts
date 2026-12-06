@@ -1195,7 +1195,17 @@ export const kings: RoomDef = {
     for (const s of [-1, 1]) { const b = k.bar(v(s * 6.2, 1.0, S0), v(s * 6.2, RISE + 1.0, S1), 0.08, 0.08, gilt); void b; for (let i = 0; i <= 12; i++) { const u = i / 12; k.cyl(0.03, 0.95, s * 6.2, u * RISE + 0.5, S0 - u * (S0 - S1), gilt, 0.03, 6); } }
     /* 2026-11-24 (wave 7c): the landing mirror in a real carved frame (Poly Haven CC0), not a gilt square */
     k.box(4.9, 7.4, 0.12, 0, RISE + 4.75, Z1 + 0.42, mirror);
-    many(k, 'kingsfoyer/ph_ornate_mirror_01', { height: 8.8 }, [[0, RISE + 0.35, Z1 + 0.62, 0]]);
+    /* 2026-12-06 (w10): the scan's glass is a perfect white mirror (base 0.85, metal 1, rough under 0.06 in its ARM map).
+       On the high path THE LOOK's room probe, baked at the spawn and scaled up to 3.5 in this dark foyer, filled it with a
+       sharp, blocky chandelier that crossed the bloom threshold: a white blowout at the end of the first view. Only the
+       glass texels (metal over 0.85, rough under 0.12; the gilt frame is 0.29 and up) become aged silvering: darker,
+       warm, softened. Nothing else in the model or the engine changes. */
+    many(k, 'kingsfoyer/ph_ornate_mirror_01', { height: 8.8 }, [[0, RISE + 0.35, Z1 + 0.62, 0]], (h) => h.traverse((o) => {
+      const me = o as T.Mesh; if (!me.isMesh) return;
+      const old = me.material as T.MeshStandardMaterial, m = old.clone(); me.material = m;
+      m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  if (metalnessFactor > 0.85 && roughnessFactor < 0.12) { roughnessFactor = 0.27; diffuseColor.rgb *= vec3(0.34, 0.30, 0.235); }'); };
+      m.customProgramCacheKey = () => 'kingsAgedMirror';
+    }));
     // sofas along the walls under the frames, vases on pink marble pedestals, palms in the ticket lobby
     many(k, 'kingsfoyer/ph_sofa_02', { length: 0.82 }, [-1, 1].flatMap((s) => [0.25, -5.25, -16.25, -21.75].map((z) => [s * 12.85, 0, z, s < 0 ? PI / 2 : -PI / 2])));
     for (const s of [-1, 1]) for (const z of [0.25, -5.25, -16.25, -21.75]) k.keepOut.push({ x: s * 12.85, z, r: 1.0 });
