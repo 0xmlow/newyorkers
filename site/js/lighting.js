@@ -218,10 +218,10 @@
   [-BB.SPEC.HALF, BB.SPEC.HALF].forEach(function(tz){
     /* far away and narrow so the faces wash evenly (no hot pool on the deck); one on the arch face, one on the river side */
     var sgn = tz < 0 ? 1 : -1;
-    [[0, 78, tz + sgn * 230], [230, 24, tz + 70]].forEach(function(p){
+    [[0, 44, tz + sgn * 95], [90, 18, tz + 45], [-90, 18, tz - 45]].forEach(function(p){   /* round 6 (Carbon r5c): closer and lower so they graze up the stone */
       var s = new THREE.SpotLight(0xffd2a0, 0, 0, 0.2, 0.9, 2);
       s.position.set(p[0], p[1], p[2]);
-      s.target.position.set(0, 56, tz);
+      s.target.position.set(0, 66, tz);
       scene.add(s); scene.add(s.target); floods.push(s);
     });
   });
@@ -315,8 +315,8 @@
         '  vec3 bbBody = outgoingLight * ( 1.0 - bbF * 0.85 );',
         '  if ( uReflOn > 0.5 ) {',
         '    vec2 ruv = vReflCoord.xy / vReflCoord.w;',
-        '    float dk = uReflDist / ( 1.0 + bbDist * 0.004 );',
-        '    ruv += bbWn.xz * dk;',
+        '    float dk = uReflDist / ( 1.0 + bbDist * 0.0022 );',
+        '    ruv += vec2( bbWn.x * 1.6, bbWn.z * 0.9 ) * dk;   /* round 6: break the long mirror streaks across the crests */',
         '    float bl = uReflBlur * ( 1.0 + bbDist * 0.0012 );',
         '    vec3 rc = texture2D( tRefl, ruv ).rgb * 0.24;',
         '    rc += texture2D( tRefl, ruv + vec2( 0.0,  1.0 ) * bl ).rgb * 0.17;',
@@ -338,6 +338,9 @@
         '    float gS = pow( gD, 1400.0 ) * 60.0 + pow( gD, 160.0 ) * 1.6 + pow( max( dot( reflect( -gV, vec3( 0.0, 1.0, 0.0 ) ), uGlitDir ), 0.0 ), 40.0 ) * 0.25;',
         '    outgoingLight += uGlitCol * gS * uGlit;',
         '  }',
+        /* round 6 (Carbon r5c): wet dark water hugging both caissons (51 x 31 m at z = +-243), so the towers sit in the river */
+        '  vec2 cD = max( abs( vec2( vWWorld.x, abs( vWWorld.z ) - 243.0 ) ) - vec2( 25.5, 15.5 ), 0.0 );',
+        '  outgoingLight *= 0.5 + 0.5 * smoothstep( 0.0, 12.0, length( cD ) );',
         '}',
         '#include <opaque_fragment>'].join('\n'));
   };
@@ -467,7 +470,7 @@
       fog: C(0.52, 0.60, 0.72), fogSun: C(0.80, 0.80, 0.78), fogD: 0.00012, hazeH: 70, hazeMul: 1.7, haze: 0.085,
       cloud: 0.78, cloudA: 1.0, cloudLit: C(1.25, 1.24, 1.22), cloudShade: C(0.50, 0.55, 0.66), stars: 0, belt: C(0, 0, 0),
       hemiSky: 0xbcd4f0, hemiGround: 0x2a3034, hemiI: 0.24, envI: 0.45,
-      water: 0x4d5636, waterEnv: 0.0, waterRough: 0.20, reflI: 0.60, reflTint: C(0.74, 0.76, 0.50), reflBlur: 0.009, reflDist: 0.065, waveAmp: 0.26,
+      water: 0x4d5636, waterEnv: 0.0, waterRough: 0.22, reflI: 0.50, reflTint: C(0.74, 0.76, 0.50), reflBlur: 0.012, reflDist: 0.08, waveAmp: 0.30,
       expo: 0.70, lamp: 0, windows: 0, flood: 0, bloomS: 0.10, bloomT: 4.0, bloomR: 0.5
     },
     dusk: {
@@ -476,8 +479,8 @@
       fog: C(0.22, 0.24, 0.31), fogSun: C(1.10, 0.58, 0.28), fogD: 0.00013, hazeH: 55, hazeMul: 2.0, haze: 0.07,
       cloud: 0.5, cloudLit: C(0.95, 0.55, 0.50), cloudShade: C(0.20, 0.17, 0.25), stars: 0, belt: C(0.17, 0.08, 0.10),
       hemiSky: 0x8a90b8, hemiGround: 0x1a1a20, hemiI: 0.2, envI: 0.9,
-      water: 0x1c2218, waterEnv: 0.0, waterRough: 0.19, reflI: 0.64, reflTint: C(0.85, 0.9, 0.8), reflBlur: 0.008, reflDist: 0.05, waveAmp: 0.20,
-      expo: 1.0, lamp: 2.4, windows: 0.5, flood: 15000, bloomS: 0.18, bloomT: 2.2, bloomR: 0.5
+      water: 0x1c2218, waterEnv: 0.0, waterRough: 0.21, reflI: 0.56, reflTint: C(0.85, 0.9, 0.8), reflBlur: 0.012, reflDist: 0.08, waveAmp: 0.28,
+      expo: 1.0, lamp: 1.8, windows: 0.5, flood: 3500, bloomS: 0.18, bloomT: 2.2, bloomR: 0.5
     },
     night: {
       sunAz: -60, sunEl: 38, sun: C(0.62, 0.72, 0.95), sunI: 0.3, disc: 6, discSize: 0.99995, glow: 0.05, sunPow: 12,
@@ -485,8 +488,8 @@
       fog: C(0.040, 0.040, 0.050), fogSun: C(0.05, 0.06, 0.08), fogD: 0.00016, hazeH: 60, hazeMul: 2.0, haze: 0.12,
       cloud: 0.35, cloudLit: C(0.06, 0.05, 0.05), cloudShade: C(0.025, 0.025, 0.03), stars: 0.35, belt: C(0, 0, 0),
       hemiSky: 0x3a4a6a, hemiGround: 0x16120e, hemiI: 0.22, envI: 1.0,
-      water: 0x080c0a, waterEnv: 0.0, waterRough: 0.17, reflI: 0.85, reflBlur: 0.008, reflDist: 0.055, waveAmp: 0.20,
-      expo: 1.55, lamp: 5.5, windows: 1.3, flood: 45000, bloomS: 0.22, bloomT: 2.0, bloomR: 0.45
+      water: 0x080c0a, waterEnv: 0.0, waterRough: 0.19, reflI: 0.70, reflBlur: 0.012, reflDist: 0.085, waveAmp: 0.28,
+      expo: 1.55, lamp: 5.0, windows: 1.3, flood: 11000, bloomS: 0.18, bloomT: 2.1, bloomR: 0.45
     }
   };
   function setC(col, a){ col.setRGB(a[0], a[1], a[2]); }

@@ -168,11 +168,11 @@
           var top = h - (f + 1) * fh;
           if (f === 0){
             /* ground floor: tall round headed storefront */
-            x.fillStyle = lit ? '#ffcf8a' : '#1d2224';
+            x.fillStyle = lit ? '#b8834c' : '#1d2224';
             x.beginPath(); x.moveTo(22, h - 4); x.lineTo(22, top + fh * 0.42); x.arc(64, top + fh * 0.42, 42, Math.PI, 0); x.lineTo(106, h - 4); x.closePath(); x.fill();
             if (!lit){ x.strokeStyle = '#2c3a33'; x.lineWidth = 3; x.stroke(); x.fillStyle = '#2c3a33'; x.fillRect(62, top + fh * 0.2, 4, fh * 0.8); }
           } else {
-            var on = R() < 0.35;
+            var on = R() < 0.22;
             x.fillStyle = lit ? (on ? '#ffd9a0' : '#000') : '#23292b';
             x.fillRect(40, top + fh * 0.22, 48, fh * 0.6);
             if (!lit){
@@ -199,6 +199,7 @@
       }
       return g;
     }
+    var pierM = new THREE.MeshStandardMaterial({ color: 0x5c271c, roughness: 0.9 });
     for (var i = 0; i < bays; i++){
       var h = FL * NF + 0.6 + (i % 3) * 0.7 - (i === 3 ? 0.9 : 0);
       var depth = i === 3 ? W * 0.45 : W;
@@ -208,6 +209,11 @@
       /* stepped brick parapet cap */
       var cap = new THREE.Mesh(new THREE.BoxGeometry(bl - 0.1, 0.45, depth + 0.3), new THREE.MeshStandardMaterial({ color: 0x5a281d, roughness: 0.9 }));
       cap.position.set(m.position.x, h + 0.2, zoff); cap.castShadow = true; root.add(cap);
+      /* round 6 (Carbon r5c): brick piers every bay on the long faces, so low sun rakes across real relief */
+      for (var px_ = -bl/2 + 0.2; px_ <= bl/2 - 0.1; px_ += 4.1) [-1, 1].forEach(function(sz){
+        var pier = new THREE.Mesh(new THREE.BoxGeometry(0.5, h - 0.4, 0.3), pierM);
+        pier.position.set(m.position.x + px_, (h - 0.4) / 2, zoff + sz * (depth / 2 + 0.13)); pier.castShadow = pier.receiveShadow = true; root.add(pier);
+      });
     }
     /* rooftop glass addition (Time Out Market and the roof terrace) */
     var glassM = noDefines(new THREE.MeshStandardMaterial({ color: 0x1b2328, roughness: 0.08, metalness: 0.4, emissive: 0xffc98a, emissiveIntensity: 0 }));
@@ -233,8 +239,8 @@
     tom.position.set(L/2 - bl * 1.4, FL * NF + 5.4, -W * 0.12 + W * 0.275 + 0.05); root.add(tom);
     BB.updaters.push(function(){
       var win = BB.sky ? BB.sky.windows : 0, dark = BB.sky ? Math.min(1, Math.max(0, (BB.sky.lamp - 1) / 6)) : 0;
-      wall.emissiveIntensity = win * 0.35;   /* round 5: was 1.4, blew the warehouse out to a white block at night */
-      glassM.emissiveIntensity = 0.05 + dark * 1.4;
+      wall.emissiveIntensity = win * 0.18;   /* round 5: was 1.4, blew the warehouse out to a white block at night */
+      glassM.emissiveIntensity = 0.04 + dark * 0.6;
       [cec, es, tom].forEach(function(s){ s.material.emissiveIntensity = 0.05 + dark * 0.7; });
     });
     BB.places.empireStores = root;
@@ -277,7 +283,7 @@
     trunks.castShadow = crowns.castShadow = true; trunks.receiveShadow = crowns.receiveShadow = true;
     var dm = new THREE.Object3D(), tone = [];
     spots.forEach(function(p, k){
-      var s = 0.75 + R() * 0.6, th = 4.2 * s;
+      var s = 1.25 + R() * 0.8, th = 4.4 * s;   /* round 6 (Carbon r5c): park trees 10 to 14 m, not saplings */
       dm.position.set(p[0], GY, p[1]); dm.rotation.set(0, R() * 6.28, 0);
       dm.scale.set(s, th, s); dm.updateMatrix(); trunks.setMatrixAt(k, dm.matrix);
       dm.scale.set(s, s, s); dm.updateMatrix(); crowns.setMatrixAt(k, dm.matrix);
@@ -290,7 +296,7 @@
     BB.onSeason = function(s, weather){
       if (!s) return;
       var dense = Math.max(s.leaf, s.autumn * 0.85);
-      crownM.alphaTest = 0.2 + (1 - dense) * 0.66;           /* 0.2 full leaf, 0.86 bare twigs */
+      crownM.alphaTest = 0.14 + (1 - dense) * 0.6;           /* 0.2 full leaf, 0.86 bare twigs */
       tone.forEach(function(t, k){
         c.copy(summer).lerp(spring, s.spring);
         c.multiplyScalar(0.8 + t.v * 0.4);

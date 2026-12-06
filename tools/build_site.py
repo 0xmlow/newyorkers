@@ -2,7 +2,7 @@
 Only what the page loads at run time: index.html and js/. Stills for the site page go in site/shots/ from the latest round."""
 import os, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROUND = sys.argv[1] if len(sys.argv) > 1 else "r5c"
+ROUND = sys.argv[1] if len(sys.argv) > 1 else "r6"
 OUT = os.path.join(ROOT, "site")
 if os.path.isdir(OUT): shutil.rmtree(OUT)
 os.makedirs(os.path.join(OUT, "js")); os.makedirs(os.path.join(OUT, "shots"))

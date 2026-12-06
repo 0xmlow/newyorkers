@@ -232,6 +232,8 @@
     put(0, GROUND_Y + 3, QUAY_T, M.stoneDark, QUAY_T/2, (GROUND_Y - 3)/2, true);
     put(0, 0.6, QUAY_T + 0.6, TRIM, QUAY_T/2 - 0.3, GROUND_Y + 0.3, true);
     put(0, 0.1, 0.1, M.rail, 1.2, GROUND_Y + 1.6, false);
+    put(0, 0.06, 0.06, M.rail, 1.2, GROUND_Y + 1.15, false);   /* round 6: two lower rails so the quay fence is a fence */
+    put(0, 0.06, 0.06, M.rail, 1.2, GROUND_Y + 0.70, false);
     var lo = Math.max(a0, -640), hi = Math.min(a1, 640);
     for (var u = lo + 2; u <= hi - 2; u += 5.5){
       if (axis === 'x' && Math.abs(u) < 22) continue;
@@ -463,8 +465,9 @@
       s.lineTo(o[1], OPEN_Y0);
     });
     s.lineTo(TW/2, OPEN_Y0); s.lineTo(TW/2, BODY_TOP); s.lineTo(-TW/2, BODY_TOP); s.lineTo(-TW/2, OPEN_Y0);
-    var g = new THREE.ExtrudeGeometry(s, { depth: TD, bevelEnabled: false, curveSegments: 4 });
-    g.translate(0, 0, -TD/2);
+    /* round 6 (Carbon r5c): chamfered arrises so the edges catch light; bevelOffset keeps the outline, depth stays TD */
+    var g = new THREE.ExtrudeGeometry(s, { depth: TD - 0.2, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelOffset: -0.1, bevelSegments: 2, curveSegments: 8 });
+    g.translate(0, 0, -(TD - 0.2)/2);
     return BB.worldUV(g, 0.1);
   }
   /* arch ring: a thin voussoir band round the opening, jamb to jamb, flush detail rather than a heavy hood */
@@ -535,7 +538,7 @@
       });
       OPEN.forEach(function(o){
         var hm = new THREE.Mesh(archRing(o, 0.75, 0.5, SPRING - 0.01), TRIM);   /* round 5b: deeper, wider voussoir ring so the arch reads carved */
-        hm.position.z = fz > 0 ? TD/2 : -TD/2 - 0.25;
+        hm.position.z = fz > 0 ? TD/2 : -TD/2 - 0.5;   /* the offset is the ring depth: at 0.25 the 5b ring sat half inside the wall (Carbon, r5c) */
         hm.castShadow = true; hm.receiveShadow = true; t.add(hm);
       });
     });
@@ -545,6 +548,21 @@
       [-1, 1].forEach(function(cz){
         stoneBox(0.3, 78 - OPEN_Y0, 1.6, M.stone, fx_*(TW/2 + 0.15), (78 + OPEN_Y0)/2, cz*(TD/2 - 0.8), t);
       });
+    });
+    /* round 6 (Carbon r5c): above the arches the wall was a dead flat plane. A tall recessed panel over each leg (dark stone
+       set back inside a dressed frame) and a corbel table under the cornice, on both arch faces and the two ends */
+    [-1, 1].forEach(function(fz){
+      [-17.2, 0, 17.2].forEach(function(px){
+        var pw = 2.4, y0 = 67.0, y1 = 76.6, zf = fz * (TD/2 + 0.02);
+        stoneBox(pw, y1 - y0, 0.04, M.stoneDark, px, (y0 + y1)/2, zf, t);
+        [-1, 1].forEach(function(sx){ stoneBox(0.35, y1 - y0 + 0.7, 0.3, TRIM, px + sx * (pw/2 + 0.175), (y0 + y1)/2, fz * (TD/2 + 0.15), t); });
+        stoneBox(pw + 0.7, 0.35, 0.3, TRIM, px, y1 + 0.175, fz * (TD/2 + 0.15), t);
+        stoneBox(pw + 0.7, 0.35, 0.3, TRIM, px, y0 - 0.175, fz * (TD/2 + 0.15), t);
+      });
+      for (var cxx = -19.5; cxx <= 19.51; cxx += 1.95) stoneBox(0.7, 1.05, 0.55, TRIM, cxx, 79.4, fz * (TD/2 + 0.28), t);
+    });
+    [-1, 1].forEach(function(fx_){
+      for (var czz = -7.8; czz <= 7.81; czz += 1.95) stoneBox(0.55, 1.05, 0.7, TRIM, fx_ * (TW/2 + 0.28), 79.4, czz, t);
     });
     /* string course, corbel band, cornice, parapet */
     stoneBox(TW + 1.4, 0.9, TD + 1.4, TRIM, 0, 78.4, 0, t);
@@ -798,12 +816,20 @@
     if (Math.abs(Math.abs(lz) - HALF) < TD/2 + 2) continue;
     (function(z, x){
       var y = deckY(z) + PROM_Y;
-      lampPoleL.push(function(d){ d.position.set(x, y + 1.9, z); d.rotation.set(0,0,0); d.scale.set(1,1,1); });
-      lampHeadL.push(function(d){ d.position.set(x, y + 3.95, z); d.rotation.set(0,0,0); d.scale.set(1,1,1); });
+      lampPoleL.push(function(d){ d.position.set(x, y + 0.17, z); d.rotation.set(0,0,0); d.scale.set(1,1,1); });
+      lampHeadL.push(function(d){ d.position.set(x, y + 4.18, z); d.rotation.set(0,0,0); d.scale.set(1, 1.15, 1); });
     })(lz, li % 2 ? 2.45 : -2.45);
   }
-  instanced(new THREE.CylinderGeometry(0.06, 0.1, 3.8, 6), M.lamp, lampPoleL, G.deck, false);
-  instanced(new THREE.SphereGeometry(0.2, 10, 8), M.lampGlow, lampHeadL, G.deck, false);
+  /* round 6 (Carbon r5c): a cast iron luminaire, not a ball on a stick: flared base, post, cup under the globe, a hood over it */
+  var lampPost = THREE.BufferGeometryUtils.mergeGeometries([
+    new THREE.CylinderGeometry(0.14, 0.19, 0.75, 8).translate(0, 0.375, 0),
+    new THREE.CylinderGeometry(0.055, 0.09, 3.05, 8).translate(0, 2.275, 0),
+    new THREE.CylinderGeometry(0.14, 0.06, 0.14, 8).translate(0, 3.87, 0),
+    new THREE.ConeGeometry(0.23, 0.16, 10).translate(0, 4.4, 0),
+    new THREE.SphereGeometry(0.04, 6, 4).translate(0, 4.5, 0)
+  ]);
+  instanced(lampPost, M.lamp, lampPoleL, G.deck, false);
+  instanced(new THREE.SphereGeometry(0.16, 12, 10), M.lampGlow, lampHeadL, G.deck, false);
 
   /* approaches: masonry piers and parapets from the anchorages down to street level */
   var pierL = [];

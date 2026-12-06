@@ -16,7 +16,8 @@
   function b64(s){ var bin = atob(s), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
   function parse(s){ return new Promise(function(res, rej){ loader.parse(b64(s), '', res, rej); }); }
   function fixMat(m){
-    m = m.clone(); m.metalness = 0; m.roughness = 0.72; m.envMapIntensity = 1.0;   /* round 5b (Carbon): was 0.82 / 0.6, coats read flat and grey */
+    m = m.clone(); m.metalness = 0; m.roughness = 0.85; m.envMapIntensity = 0.85;   /* round 6 (Carbon r5c): 0.72 made the red jacket wet plastic */
+    if (m.normalMap) m.normalScale.set(0.5, 0.5);
     if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 4; }
     return m;
   }
@@ -26,7 +27,7 @@
      the body once, in the clip itself: every upper arm quaternion key is premultiplied by a rotation about the
      figure's forward axis expressed in the arm's parent space at rest. Done on the keys (not per frame), so nothing
      accumulates when a frame is posed twice. The side sign is measured: the drop that lowers the hand wins. */
-  var ARM_DROP = Number(BB.Q.armdrop || 0.42), FORE_TUCK = Number(BB.Q.fore == null ? 0.2 : BB.Q.fore);
+  var ARM_DROP = Number(BB.Q.armdrop || 0.42), FORE_TUCK = Number(BB.Q.fore == null ? 0 : BB.Q.fore), FORE_TWIST = Number(BB.Q.twist == null ? 0.75 : BB.Q.twist);
   function dropArms(root, clip){
     root.updateMatrixWorld(true);
     var rq = new THREE.Quaternion(); root.getWorldQuaternion(rq); rq.invert();
@@ -49,6 +50,15 @@
     /* round 5b: the rig has no hand bones, so palms forward cannot be twisted out. Instead tuck each forearm a little
        toward the coat (Carbon's note: the hands floated wide of the body). The test point is one bone length along
        the forearm's own y axis; the sign that brings it nearest the body's centre line wins. */
+    /* round 6 (Carbon r5c): the 5b tuck bent the elbows across the stomach. Instead each forearm turns about its own length
+       (bone y), left and right opposite, which rolls the palms toward the thighs without moving the wrist into the coat */
+    if (FORE_TWIST) ['forearm_L', 'forearm_R'].forEach(function(n){
+      var qt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (/_L$/.test(n) ? 1 : -1) * FORE_TWIST), k = new THREE.Quaternion();
+      clip.tracks.forEach(function(tr){
+        if (tr.name !== n + '.quaternion') return;
+        for (var i = 0; i < tr.values.length; i += 4){ k.fromArray(tr.values, i).multiply(qt); k.toArray(tr.values, i); }
+      });
+    });
     if (!FORE_TUCK) return;
     var inv = new THREE.Matrix4();
     ['forearm_L', 'forearm_R'].forEach(function(n){

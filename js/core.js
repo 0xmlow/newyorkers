@@ -9,7 +9,7 @@
 
   /* URL params: ?cam=river|tower|profile  ?preset=day|dusk|night  ?shot=1 (still frame for the harness) */
   var q = new URLSearchParams(location.search);
-  BB.Q = { cam: q.get('cam'), preset: q.get('preset'), shot: q.get('shot') === '1', armdrop: q.get('armdrop'), fore: q.get('fore') };
+  BB.Q = { cam: q.get('cam'), preset: q.get('preset'), shot: q.get('shot') === '1', armdrop: q.get('armdrop'), fore: q.get('fore'), twist: q.get('twist') };
   if (BB.Q.shot) document.documentElement.classList.add('shot');
 
   /* ============ spec constants (ground truth, brief) ============ */

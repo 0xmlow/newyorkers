@@ -513,10 +513,16 @@
   ].join('\n');
   var FAC_EMIS = [
     'float bbFl = bbH(vec2(bbCell.y * 1.31, bbh * 17.0 + bbh4 * 5.0));',
-    'float bbFrac = (0.04 + 0.30 * bbh2) * (0.3 + 1.3 * bbFl);',
+    /* round 6 (Carbon r5c): fewer lit rooms, fewer still near the top, light falling off into the room, some blinds half down,
+       storefronts lit in runs instead of one white ribbon */
+    'float bbTopFade = smoothstep(bbTop + 8.0, bbTop - 45.0, bbWP.y);',
+    'float bbFrac = (0.03 + 0.22 * bbh2) * (0.2 + 1.0 * bbFl * bbFl) * (0.4 + 0.6 * bbTopFade);',
     'float bbLit = mix(step(bbCh, bbFrac), clamp(bbFrac, 0.0, 1.0), bbFar);',
-    'vec3 bbLc = bbH(bbCell * 1.7 + 3.0) > 0.28 ? vec3(1.0, 0.74, 0.46) : vec3(0.62, 0.70, 0.80);',
-    'totalEmissiveRadiance *= bbLc * (bbLit * bbWin * (0.6 + 0.8 * bbH(bbCell + 7.7)) + bbShop * (1.0 - bbRoof) * 0.5 * step(0.4, bbh3));'
+    'float bbRoom = (0.3 + 0.7 * smoothstep(0.15, 0.75, bbFr.y)) * (0.5 + 0.5 * bbN(bbFc * vec2(2.3, 1.1)));',
+    'float bbBlind = step(0.68, bbH(bbCell + 3.1)) * step(0.52, bbFr.y) * (1.0 - bbFar);',
+    'vec3 bbLc = bbH(bbCell * 1.7 + 3.0) > 0.30 ? vec3(1.0, 0.72, 0.43) : vec3(0.60, 0.69, 0.81);',
+    'float bbShopLit = bbShop * (1.0 - bbRoof) * 0.28 * step(0.5, bbh3) * step(0.35, bbH(vec2(floor(bbFc.x * 0.25), bbh * 19.0)));',
+    'totalEmissiveRadiance *= bbLc * (bbLit * bbWin * bbRoom * (1.0 - 0.75 * bbBlind) * (0.45 + 0.75 * bbH(bbCell + 7.7)) + bbShopLit);'
   ].join('\n');
   var ROOF = [
     'vec3 bbRc = bbh4 < 0.35 ? vec3(0.05, 0.05, 0.05) : (bbh4 < 0.65 ? vec3(0.17, 0.16, 0.14) : (bbh4 < 0.88 ? vec3(0.42, 0.42, 0.40) : vec3(0.07, 0.10, 0.06)));',
@@ -591,7 +597,7 @@
   M.glass = new THREE.MeshStandardMaterial({ color: 0x15191d, roughness: 0.08, metalness: 0.2 });
 
   /* window glow follows the light preset (lighting.js sets BB.preset) */
-  var GLOW = { day: 0.0, dusk: 0.45, night: 1.25 };   /* round 5b (Carbon): skyline windows were a lit grid */
+  var GLOW = { day: 0.0, dusk: 0.35, night: 1.05 };   /* round 6 (Carbon r5c): 1.25 still mapped to white checkerboards */
   BB.updaters.push(function(){
     var g = GLOW[BB.preset]; if (g === undefined) g = 1.0;
     M.bld.emissiveIntensity = g; M.bld2.emissiveIntensity = g * 0.8;
