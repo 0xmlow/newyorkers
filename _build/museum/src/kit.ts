@@ -2193,15 +2193,31 @@ export class Kit {
         }
       }
     });
+    /* A texture with no picture behind it (a render target, as on Bow Bridge's Magritte easel, or a data texture) makes
+       GLTFExporter throw "Invalid image type" and the whole room fails to export (MoNY mint, 2026-12-08). Take such maps
+       off for the export only and put them back after; the GLB carries the mesh with its plain material. */
+    const isPic = (im: unknown) => (typeof HTMLImageElement !== 'undefined' && im instanceof HTMLImageElement) || (typeof HTMLCanvasElement !== 'undefined' && im instanceof HTMLCanvasElement)
+      || (typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap) || (typeof OffscreenCanvas !== 'undefined' && im instanceof OffscreenCanvas);
+    const parked: [Record<string, unknown>, string, T.Texture][] = [];
+    this.scene.traverse((o) => {
+      const mats = (o as T.Mesh).material;
+      for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+        const rec = m as unknown as Record<string, unknown>;
+        for (const [key, v] of Object.entries(rec)) {
+          if (v instanceof T.Texture && ((v as T.Texture & { isRenderTargetTexture?: boolean }).isRenderTargetTexture || !isPic(v.image))) { parked.push([rec, key, v]); rec[key] = null; }
+        }
+      }
+    });
+    const restore = () => { for (const [rec, key, v] of parked) rec[key] = v; };
     const exporter = new GLTFExporter();
-    return new Promise((res, rej) => {
+    return new Promise<Blob>((res, rej) => {
       exporter.parse(
         this.scene,
         (out) => (out ? res(new Blob([out as ArrayBuffer], { type: 'model/gltf-binary' })) : rej(new Error('GLTFExporter returned nothing (renderer memory)'))),
         (err) => rej(err),
         { binary: true, onlyVisible: true, maxTextureSize, includeCustomExtensions: false },
       );
-    });
+    }).finally(restore);
   }
   /* The current frame as a PNG. Render, then read back in the same tick. */
   /* Render a poster. A hidden pane can leave the canvas at zero size, so render at 1600 by 900 when the canvas is too small. */
