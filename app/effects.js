@@ -11,6 +11,7 @@ varying vec2 v_uv;
 uniform sampler2D u_tex;
 uniform sampler2D u_prev;
 uniform sampler2D u_ov;
+uniform sampler2D u_plate;
 uniform vec2 u_res;
 uniform float u_t;
 uniform float u_seed;
@@ -442,6 +443,96 @@ void main(){
   gl_FragColor = vec4(c,1.0);
 }`},
 
+{id:'databend', name:'DATABEND 🧬', stage:2, params:[
+  {k:'bands',label:'bands',min:4,max:120,step:1,def:28,int:true,r:[10,60]},
+  {k:'amt',label:'amount',min:0,max:1,step:0.01,def:0.3,r:[0.15,0.6]},
+  {k:'stuck',label:'stuck rows',min:0,max:1,step:0.01,def:0.3,r:[0,0.6]},
+  {k:'chan',label:'channel rot',min:0,max:1,step:0.01,def:0.5,r:[0,1]},
+  {k:'spd',label:'speed',min:1,max:30,step:1,def:10,int:true,r:[4,16]},
+], frag:`
+uniform float p_bands, p_amt, p_stuck, p_chan, p_spd;
+void main(){
+  float tt = floor(u_t*p_spd);
+  float band = floor(v_uv.y*p_bands);
+  float r = h2(vec2(band, tt));
+  vec2 uv = v_uv;
+  vec3 col;
+  if(r < p_amt){
+    uv.x = fract(uv.x + (h2(vec2(band+7.0, tt))-0.5)*0.9);
+    if(h2(vec2(band+13.0, tt)) < p_stuck) uv.y = (band+0.5)/p_bands;
+    col = texture2D(u_tex, uv).rgb;
+    float k = h2(vec2(band+29.0, tt));
+    if(k < p_chan*0.33) col = col.gbr;
+    else if(k < p_chan*0.66) col = col.brg;
+    else if(k < p_chan) col = vec3(col.r, fract(col.g+0.5), col.b);
+  } else {
+    col = texture2D(u_tex, uv).rgb;
+  }
+  gl_FragColor = vec4(col,1.0);
+}`},
+
+{id:'macro', name:'MACROBLOCK 🧱', stage:2, params:[
+  {k:'size',label:'block px',min:4,max:64,step:1,def:12,int:true,r:[6,24]},
+  {k:'amt',label:'amount',min:0,max:1,step:0.01,def:0.4,r:[0.2,0.75]},
+  {k:'chroma',label:'chroma slip',min:0,max:1,step:0.01,def:0.5,r:[0.1,1]},
+  {k:'spd',label:'speed',min:1,max:30,step:1,def:8,int:true,r:[3,14]},
+], frag:`
+uniform float p_size, p_amt, p_chroma, p_spd;
+void main(){
+  float tt = floor(u_t*p_spd);
+  vec2 big = floor(v_uv*4.0);
+  float lvl = floor(h2(vec2(big.x + big.y*17.0, tt))*3.0);
+  float px = p_size * pow(2.0, lvl);
+  vec2 cell = floor(v_uv*u_res/px);
+  float r = h2(cell + vec2(tt, lvl*3.0));
+  vec3 col = texture2D(u_tex, v_uv).rgb;
+  if(r < p_amt){
+    vec2 c0 = (cell+0.5)*px/u_res;
+    vec3 flt = texture2D(u_tex, c0).rgb;
+    vec2 f = fract(v_uv*u_res/px);
+    float bx = floor(h2(cell+3.0)*4.0), by = floor(h2(cell+5.0)*4.0);
+    float basis = cos(3.14159*bx*f.x)*cos(3.14159*by*f.y);
+    vec3 chroma = texture2D(u_tex, c0 + vec2(p_chroma*0.05*(h2(cell+9.0)-0.5), 0.0)).rgb;
+    col = vec3(flt.r, chroma.g, flt.b) + basis*0.12*(lum(col)-lum(flt)+0.25);
+  }
+  gl_FragColor = vec4(clamp(col,0.0,1.0),1.0);
+}`},
+
+{id:'dcbleed', name:'JPEG BLEED 🩸', stage:2, params:[
+  {k:'rows',label:'rows',min:4,max:160,step:1,def:40,int:true,r:[16,90]},
+  {k:'amt',label:'amount',min:0,max:1,step:0.01,def:0.3,r:[0.12,0.6]},
+  {k:'hue',label:'color error',min:0,max:1,step:0.01,def:0.5,r:[0.2,1]},
+  {k:'shift',label:'slip',min:0,max:1,step:0.01,def:0.4,r:[0,0.9]},
+  {k:'spd',label:'speed',min:1,max:30,step:1,def:8,int:true,r:[3,14]},
+], frag:`
+uniform float p_rows, p_amt, p_hue, p_shift, p_spd;
+void main(){
+  float tt = floor(u_t*p_spd);
+  float row = floor(v_uv.y*p_rows);
+  float start = h2(vec2(row, tt));
+  float hit = step(h2(vec2(row+41.0, tt)), p_amt) * step(start, v_uv.x);
+  vec2 uv = v_uv;
+  uv.x = fract(uv.x + hit*p_shift*0.2*(h2(vec2(row+3.0,tt))-0.5));
+  vec3 col = texture2D(u_tex, uv).rgb;
+  vec3 bad = hueShift(col, (h2(vec2(row+11.0,tt))-0.5)*TAU*p_hue) + (h2(vec2(row+17.0,tt))-0.5)*0.5*p_hue;
+  gl_FragColor = vec4(clamp(mix(col, bad, hit),0.0,1.0),1.0);
+}`},
+
+{id:'lumadisp', name:'LUMA DISPLACE 🫨', stage:2, params:[
+  {k:'amt',label:'amount',min:0,max:1,step:0.01,def:0.25,r:[0.1,0.6]},
+  {k:'ang',label:'angle',min:0,max:1,step:0.01,def:0,r:[0,1]},
+  {k:'spin',label:'spins',min:0,max:3,step:1,def:1,int:true,r:[0,2]},
+  {k:'steps',label:'steps',min:1,max:16,step:1,def:1,int:true,r:[1,8]},
+], frag:`
+uniform float p_amt, p_ang, p_spin, p_steps;
+void main(){
+  float l = lum(texture2D(u_tex, v_uv).rgb);
+  if(p_steps > 1.5) l = floor(l*p_steps)/p_steps;
+  float a = (p_ang + u_t*floor(p_spin+0.5))*TAU;
+  vec2 uv = v_uv + vec2(cos(a), sin(a))*(l-0.5)*p_amt*0.5;
+  gl_FragColor = texture2D(u_tex, mirr(uv));
+}`},
+
 /* ============ TEXTURE (stage 3) ============ */
 
 {id:'rgbshift', name:'RGB SHIFT 🔴🟢🔵', stage:3, params:[
@@ -676,6 +767,71 @@ void main(){
   vec3 pr = hueShift(texture2D(u_prev, clamp(c+0.5,0.0,1.0)).rgb, p_hue*0.4);
   vec3 col = mix(cur, max(cur, pr*p_amt), 0.95);
   gl_FragColor = vec4(col,1.0);
+}`},
+
+{id:'plate', name:'NOISE PLATE 📡', stage:3, prev:true, params:[
+  {k:'mode',label:'mode',type:'select',options:['SCREEN','ADD','MULTIPLY','DIFFERENCE','OVERLAY','DISPLACE','HARD CUT','PLATE MOSH','HUE DRIVE'],def:0},
+  {k:'amt',label:'amount',min:0,max:1,step:0.01,def:0.6,r:[0.3,0.9]},
+  {k:'scale',label:'plate scale',min:0.25,max:4,step:0.01,def:1,r:[0.6,2]},
+  {k:'scroll',label:'scroll',min:0,max:4,step:1,def:0,int:true,r:[0,2]},
+  {k:'thr',label:'threshold',min:0,max:1,step:0.01,def:0.5,r:[0.3,0.7]},
+  {k:'mono',label:'mono',min:0,max:1,step:0.01,def:0,r:[0,1]},
+], frag:`
+uniform float p_mode, p_amt, p_scale, p_scroll, p_thr, p_mono;
+vec3 blendOv(vec3 a, vec3 b){ return mix(2.0*a*b, 1.0-2.0*(1.0-a)*(1.0-b), step(0.5,a)); }
+void main(){
+  vec2 puv = fract((v_uv-0.5)*p_scale + 0.5 + vec2(0.0, u_t*floor(p_scroll+0.5)));
+  vec3 n = texture2D(u_plate, puv).rgb;
+  n = mix(n, vec3(lum(n)), p_mono);
+  float nl = lum(n);
+  vec3 c = texture2D(u_tex, v_uv).rgb;
+  vec3 o = c;
+  int m = int(p_mode+0.5);
+  if(m==0) o = 1.0-(1.0-c)*(1.0-n);
+  else if(m==1) o = c+n;
+  else if(m==2) o = c*n*1.6;
+  else if(m==3) o = abs(c-n);
+  else if(m==4) o = blendOv(c,n);
+  else if(m==5) o = texture2D(u_tex, mirr(v_uv + (n.rg-0.5)*0.35)).rgb;
+  else if(m==6) o = mix(c, n, step(p_thr, nl));
+  else if(m==7) o = mix(c, texture2D(u_prev, fract(v_uv + (n.rg-0.5)*0.08)).rgb, step(p_thr, nl));
+  else o = hueShift(c, (nl-0.5)*TAU);
+  gl_FragColor = vec4(clamp(mix(c, o, p_amt),0.0,1.0),1.0);
+}`},
+
+{id:'tracking', name:'TRACKING ERROR 🎚️📼', stage:3, params:[
+  {k:'roll',label:'rolls',min:0,max:4,step:1,def:1,int:true,r:[0,2]},
+  {k:'bar',label:'bar size',min:0.01,max:0.4,step:0.01,def:0.1,r:[0.04,0.2]},
+  {k:'skew',label:'skew',min:0,max:1,step:0.01,def:0.2,r:[0.05,0.5]},
+  {k:'noise',label:'jitter',min:0,max:1,step:0.01,def:0.4,r:[0.1,0.8]},
+], frag:`
+uniform float p_roll, p_bar, p_skew, p_noise;
+void main(){
+  vec2 uv = v_uv;
+  float ph = fract(u_t*floor(p_roll+0.5));
+  uv.y = fract(uv.y + ph);
+  float barY = fract(1.0 - ph);
+  float d = abs(v_uv.y - barY); d = min(d, 1.0-d);
+  float bar = smoothstep(p_bar, 0.0, d);
+  float jit = (h2(vec2(floor(v_uv.y*u_res.y), floor(u_t*24.0)))-0.5)*p_noise*0.04*(0.3+bar);
+  uv.x = fract(uv.x + bar*p_skew*(0.5+0.5*sin(v_uv.y*90.0+u_t*TAU*3.0)) + jit);
+  vec3 col = texture2D(u_tex, uv).rgb;
+  col = mix(col, vec3(lum(col))*0.6 + h2(v_uv*u_res+floor(u_t*30.0))*0.4, bar*0.75);
+  gl_FragColor = vec4(col,1.0);
+}`},
+
+{id:'slitscan', name:'SLIT SCAN ⏳', stage:3, prev:true, params:[
+  {k:'amt',label:'hold',min:0,max:1,step:0.01,def:0.8,r:[0.5,0.95]},
+  {k:'dir',label:'slits',type:'select',options:['ROWS','COLUMNS'],def:0},
+  {k:'bands',label:'bands',min:2,max:200,step:1,def:40,int:true,r:[8,120]},
+], frag:`
+uniform float p_amt, p_dir, p_bands;
+void main(){
+  vec4 cur = texture2D(u_tex, v_uv), old = texture2D(u_prev, v_uv);
+  float g = mix(v_uv.y, v_uv.x, step(0.5, p_dir));
+  g = floor(g*p_bands)/p_bands;
+  float lag = fract(g + u_t);
+  gl_FragColor = mix(cur, old, clamp(p_amt*smoothstep(0.0, 1.0, lag), 0.0, 0.97));
 }`},
 
 /* ============ COLOR (stage 4) ============ */
@@ -996,6 +1152,22 @@ void main(){
     if(ch==0.0) q.r = fract(q.r+flip); else if(ch==1.0) q.g = fract(q.g+flip); else q.b = fract(q.b+flip);
   }
   gl_FragColor = vec4(q,1.0);
+}`},
+
+{id:'bitshift', name:'BIT SHIFT 🔢', stage:4, params:[
+  {k:'r',label:'red bits',min:0,max:7,step:1,def:2,int:true,r:[0,5]},
+  {k:'g',label:'green bits',min:0,max:7,step:1,def:0,int:true,r:[0,5]},
+  {k:'b',label:'blue bits',min:0,max:7,step:1,def:3,int:true,r:[0,5]},
+  {k:'mix',label:'mix',min:0,max:1,step:0.01,def:0.8,r:[0.4,1]},
+  {k:'pulse',label:'pulse',min:0,max:1,step:0.01,def:0,r:[0,0.8]},
+], frag:`
+uniform float p_r, p_g, p_b, p_mix, p_pulse;
+void main(){
+  vec3 c = texture2D(u_tex, v_uv).rgb;
+  vec3 k = pow(vec3(2.0), floor(vec3(p_r,p_g,p_b)+0.5));
+  vec3 s = mod(floor(c*255.0)*k, 256.0)/255.0;
+  float m = p_mix * mix(1.0, 0.5+0.5*sin(u_t*TAU), p_pulse);
+  gl_FragColor = vec4(mix(c, s, m),1.0);
 }`},
 
 /* ============ FINISH (stage 5) ============ */

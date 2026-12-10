@@ -24,6 +24,18 @@ node headless/build-metadata.mjs --manifest /abs/OUT_DIR/manifest.jsonl --out /a
 - One `manifest.jsonl` line recording seed, family, full effect chain and params
 - One `metadata/<token>.json` variant metadata file after step 3
 
+## Zones: mosh part of a piece
+
+Give an item a mask and its chain lands on that part of the picture only.
+
+- `mask`: a white on black PNG, or a cut out with alpha. `subject_mask <image> <out.png>` from the glitch skills (`photomosh-glitch/scripts/subject_mask.swift`, the Mac's Vision model) writes one per piece; add `--split` for one mask per object.
+- `zone`: `"in"` (default, mosh the masked part) or `"out"` (mosh everything else).
+- `zoneFx`: optional list of effect ids. Only those are zoned; the rest hit the whole frame.
+- `zoneFeather`: edge softness in mask pixels (default is the mask width over 250; 0 for a hard edge).
+- `plate`: optional still image for the NOISE PLATE effect to read.
+
+Items without a mask render exactly as before.
+
 ## Determinism
 
 Seed is `MLOW-NY-<token>-GLITCH-V1`. The seed picks the glitch family (1 of 10 in `families.js`), jitters every tuned param by up to ±20%, and rolls a 30% chance of one bonus finisher effect. Rerunning a token reproduces the identical GIF. Bump the `-V1` suffix in headless.js to cut a fresh generation for every token.

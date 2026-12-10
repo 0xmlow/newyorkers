@@ -86,6 +86,29 @@ Images (load a whole folder), video files, or the webcam. The chain does not car
 
 Everything autosaves as you work and comes back on launch. SAVE ALL exports a portable settings file; presets save individually and travel as JSON.
 
+## Zones 🎯 glitch part of the piece
+
+A zone is a soft selection of the frame. Every effect in the rack carries a chip: ▣ whole frame, ◉ inside the zone, ◎ outside it. Or set CHAIN LANDS to send the whole chain inside or outside at once (that survives MOSH, HYPER and presets). Each image keeps its own zone; exports use it as is.
+
+- 🎯 SUBJECT learns the background from the frame's border and keeps what is left. Good on a clear figure against a ground, a guess on a full bleed painting.
+- 🪄 WAND (W) click an object: it grows through like colours and stops at edges. Click again to add, alt click to remove. TOLERANCE sets how far it grows.
+- 🌗 TONE click a colour to take it everywhere in the frame.
+- 🖌 BRUSH (B), ▭ BOX, ◯ OVAL. Alt erases or cuts out.
+- ⬇ MASK loads a white on black PNG or a cut out with alpha. The sharpest object masks come from `subject_mask` in the glitch skills (the Mac's own Vision model): `subject_mask piece.png mask.png`, then ⬇ MASK.
+- INVERT, CLEAR, 👁 SHOW, FEATHER, and ZONES ON to bypass without losing the selection.
+
+The zone lives in frame space, so run geometry effects (kaleido, polar, tile) after the zoned ones, or zone them too.
+
+## Noise plates 📡
+
+A plate is any image, animated GIF or video loaded beside the source. The Noise Project loops by Patrick Amadon are CC0 and are what this was built for. LOAD PLATES takes many files at once; pick one from the list. With no file loaded a built in block static stands in.
+
+- The NOISE PLATE effect reads the plate nine ways: screen, add, multiply, difference, overlay, displace, hard cut, plate mosh (the plate decides where the last frame smears through) and hue drive.
+- PLATE GATES lets zoned effects show only where the plate is bright (plate only), or only inside the zone and where the plate is bright (zone × plate). GATE LEVEL and GATE SOFT set the cut.
+- GIF plates are locked to the loop (PLATE LOOPS per loop), so exports still close on themselves. Video plates free run.
+
+Also new in V3: DATABEND, MACROBLOCK, JPEG BLEED, LUMA DISPLACE, TRACKING ERROR, SLIT SCAN, BIT SHIFT. Sixty eight effects in all.
+
 ## Secrets 🤫
 
 The eye is watching. A few things worth typing, clicking, or entering as a seed. One of them is a number that matters.

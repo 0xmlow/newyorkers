@@ -85,6 +85,8 @@
   .fx-head .mini{background:none; border:none; color:var(--dim); padding:1px 3px; font-size:11px; cursor:pointer;}
   .fx-head .mini:hover{color:var(--txt);}
   .fx-head .mini.locked{color:var(--pink);}
+  .fx-head .mini.zoned{color:var(--acid);}
+  #zstatus{color:var(--lightblue);}
   .fx-body{padding:2px 10px 10px; border-top:1px solid var(--divider); display:none;}
   .fx.on .fx-body{display:block;}
   .prow{display:flex; align-items:center; gap:8px; margin-top:7px;}
@@ -196,7 +198,7 @@
 <div id="app">
   <header>
     <img id="logo" alt="MLOW" title="MLOW">
-    <h1>MOSH LAB</h1><span class="sub" id="subline">GLITCH INSTRUMENT · V2</span>
+    <h1>MOSH LAB</h1><span class="sub" id="subline">GLITCH INSTRUMENT · V3</span>
     <span class="spacer"></span>
     <span class="sub">SEED</span>
     <input type="text" id="seed" spellcheck="false">
@@ -211,7 +213,7 @@
 
   <div id="fxcol">
     <div class="gardenbg"></div>
-    <div class="colhead">EFFECT RACK · top runs first · 🔒 survives mosh</div>
+    <div class="colhead">EFFECT RACK · top runs first · 🔒 survives mosh · ▣◉◎ zone</div>
     <div id="fxlist"></div>
     <div class="footnote">the eye is watching 👁️</div>
   </div>
@@ -275,6 +277,57 @@
       <input type="file" id="vfile" accept="video/*" style="display:none">
       <select id="filelist"></select>
       <div class="hint">drag and drop works. load a whole set of images and run one chain across all of them.</div>
+    </div>
+
+    <div class="sideblock" id="zoneblock">
+      <div class="colhead">ZONES 🎯 glitch part of the piece</div>
+      <div class="row">
+        <button id="zsubject" class="hot" title="find the subject and select it">🎯 SUBJECT</button>
+        <button id="zwand" title="click an object to select it (W)">🪄 WAND</button>
+        <button id="ztone" title="click a colour to select it everywhere">🌗 TONE</button>
+      </div>
+      <div class="row">
+        <button id="zbrush" title="paint the zone (B)">🖌 BRUSH</button>
+        <button id="zbox" title="drag a box">▭ BOX</button>
+        <button id="zoval" title="drag an oval">◯ OVAL</button>
+      </div>
+      <div class="row">
+        <button id="zinvert" title="swap inside and outside">INVERT</button>
+        <button id="zclear">CLEAR</button>
+        <button id="zshow" title="show the zone over the picture">👁 SHOW</button>
+      </div>
+      <div class="prow"><label>tolerance</label><input type="range" id="ztol" min="4" max="120" step="1" value="30"><span class="val" id="ztolv">30</span></div>
+      <div class="prow"><label>brush</label><input type="range" id="zbrush_px" min="4" max="200" step="1" value="36"><span class="val" id="zbrush_pxv">36</span></div>
+      <div class="prow"><label>feather</label><input type="range" id="zfeather" min="0" max="40" step="1" value="4"><span class="val" id="zfeatherv">4</span></div>
+      <div class="prow"><label>chain lands</label>
+        <select id="zall" style="flex:1">
+          <option value="0">per effect (▣ ◉ ◎ in the rack)</option>
+          <option value="1">everything inside the zone</option>
+          <option value="2">everything outside the zone</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="zon" title="switch every zone off without losing it">ZONES ON</button>
+        <button id="zload" title="load a black and white mask or a cut out PNG">⬇ MASK</button>
+        <button id="zsave" title="save this zone as a PNG">⬆ MASK</button>
+      </div>
+      <input type="file" id="zfile" accept="image/*" style="display:none">
+      <div class="colhead" style="margin-top:12px">NOISE PLATE 📡 signal from a file</div>
+      <div class="row"><button id="zplatebtn">📡 LOAD PLATES</button></div>
+      <input type="file" id="zplatefile" accept="image/*,video/*" multiple style="display:none">
+      <select id="zplates" style="width:100%"><option value="-1">built in static</option></select>
+      <div class="prow"><label>plate gates</label>
+        <select id="zgate" style="flex:1">
+          <option value="0">nothing</option>
+          <option value="1">zoned effects: plate only</option>
+          <option value="2">zoned effects: zone × plate</option>
+        </select>
+      </div>
+      <div class="prow"><label>gate level</label><input type="range" id="zthr" min="0" max="1" step="0.01" value="0.5"><span class="val" id="zthrv">0.50</span></div>
+      <div class="prow"><label>gate soft</label><input type="range" id="zsoft" min="0" max="0.5" step="0.01" value="0.15"><span class="val" id="zsoftv">0.15</span></div>
+      <div class="prow"><label>plate loops</label><input type="range" id="zrate" min="1" max="4" step="1" value="1"><span class="val" id="zratev">1</span></div>
+      <div class="hint" id="zstatus">no zone yet: effects land on the whole frame</div>
+      <div class="hint">select a zone, then cycle an effect's chip in the rack: ▣ whole frame, ◉ inside, ◎ outside. click adds, alt click removes. a plate is any image, GIF or video; the NOISE PLATE effect blends or bends with it, and the gate lets a glitch show only where the plate is bright. each image keeps its own zone.</div>
     </div>
 
     <div class="sideblock">
@@ -342,6 +395,7 @@
 <script src="effects.js"></script>
 <script src="overlays.js"></script>
 <script src="app.js"></script>
+<script src="zones.js"></script>
 <script src="casino.js"></script>
 </body>
 </html>

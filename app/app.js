@@ -152,7 +152,7 @@ function makeFBO(w,h){
 /* ---------- state ---------- */
 let srcTex = null, srcW = 4, srcH = 4;
 let renderW = 4, renderH = 4;
-let work = [null,null];
+let work = [null,null,null];   // three, so a zoned effect can blend its output back over its input
 let prevA = null, prevB = null;
 let images = [];
 let curImage = -1;
@@ -171,7 +171,7 @@ const state = {
   garden: false,
   unlocked317: false,
   chain: EFFECTS.map(fx => ({
-    id: fx.id, on: false, lock: false,
+    id: fx.id, on: false, lock: false, region: 0,   // region: 0 whole frame, 1 inside the zone, 2 outside it
     params: Object.fromEntries(fx.params.map(p => [p.k, p.def])),
   })),
 };
@@ -223,7 +223,7 @@ function allocTargets(w,h){
   for(const t of work) if(t){ gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }
   if(prevA){ gl.deleteTexture(prevA.tex); gl.deleteFramebuffer(prevA.fb); }
   if(prevB){ gl.deleteTexture(prevB.tex); gl.deleteFramebuffer(prevB.fb); }
-  work = [makeFBO(w,h), makeFBO(w,h)];
+  work = [makeFBO(w,h), makeFBO(w,h), makeFBO(w,h)];
   prevA = makeFBO(w,h); prevB = makeFBO(w,h);
   for(const id in ovLayers){ ovLayers[id].step = -9; ovLayers[id].sig=''; }
 }
@@ -260,6 +260,8 @@ function drawPass(prog, srcT, target, ovTex){
   gl.uniform1i(uloc(prog,'u_prev'), 1);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ovTex || prevA.tex);
   gl.uniform1i(uloc(prog,'u_ov'), 2);
+  gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, window.ZONES ? ZONES.plateTex() : prevA.tex);
+  gl.uniform1i(uloc(prog,'u_plate'), 6);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -297,7 +299,9 @@ function render(ph, bypass){
     refreshSample(false);
   }
   let src = srcTex;
-  let pp = 0;
+  let si = -1;                       // which work buffer holds src; -1 is the untouched source
+  const ZN = window.ZONES;
+  if(ZN) ZN.tick(ph);
   if(!bypass){
     for(const e of state.chain){
       if(!e.on) continue;
@@ -315,10 +319,14 @@ function render(ph, bypass){
         if(p.type === 'color'){ const c = hexToRgb(v); gl.uniform3f(uloc(prog,'p_'+p.k), c[0],c[1],c[2]); }
         else gl.uniform1f(uloc(prog,'p_'+p.k), +v);
       }
-      const target = work[pp];
-      drawPass(prog, src, target, ovTex);
-      src = target.tex;
-      pp = 1-pp;
+      const ti = si===0 ? 1 : 0;
+      drawPass(prog, src, work[ti], ovTex);
+      const reg = ZN ? ZN.regionFor(e) : 0;
+      if(reg){
+        const mi = [0,1,2].find(k=>k!==si && k!==ti);
+        ZN.mix(work[ti].tex, src, work[mi], reg);
+        src = work[mi].tex; si = mi;
+      } else { src = work[ti].tex; si = ti; }
     }
   }
   if(exporting && wmTex){
@@ -330,7 +338,8 @@ function render(ph, bypass){
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, wmTex);
     gl.uniform1i(uloc(wmProg,'u_wm'), 3);
     drawPass(wmProg, src, null);
-  } else drawPass(copyProg, src, null);
+  } else if(ZN && !exporting && ZN.showing()) ZN.drawShow(src);
+  else drawPass(copyProg, src, null);
   drawPass(copyProg, src, prevB);
   const t = prevA; prevA = prevB; prevB = t;
 }
@@ -384,7 +393,11 @@ function buildFxList(){
     const dn = document.createElement('button');
     dn.className='mini'; dn.textContent='▼';
     dn.onclick = ()=>{ if(i<state.chain.length-1){ state.chain.splice(i,1); state.chain.splice(i+1,0,e); buildFxList(); saveSoon(); } };
-    head.append(cb, nm, lock, up, dn);
+    const rg = document.createElement('button');
+    rg.className = 'mini'+(e.region?' zoned':''); rg.textContent = ['▣','◉','◎'][e.region||0];
+    rg.title = 'where this effect lands: ▣ whole frame, ◉ inside the zone, ◎ outside the zone';
+    rg.onclick = ()=>{ e.region = ((e.region||0)+1)%3; buildFxList(); saveSoon(); };
+    head.append(cb, nm, rg, lock, up, dn);
     card.append(head);
     const body = document.createElement('div');
     body.className='fx-body';
@@ -418,6 +431,7 @@ function buildFxList(){
     card.append(body);
     list.append(card);
   }
+  if(window.ZONES) ZONES.status();
 }
 
 /* ---------- mosh ---------- */
@@ -468,11 +482,12 @@ function applyPreset(p){
     for(const par of def.params) e.params[par.k] = par.def;
   }
   const order = [];
-  for(const [id, params] of p.chain){
+  for(const [id, params, region] of p.chain){
     const e = state.chain.find(x=>x.id===id);
     if(!e) continue;
     e.on = true;
     Object.assign(e.params, params);
+    if(region !== undefined) e.region = region|0;
     order.push(e);
   }
   const rest = state.chain.filter(e => !order.includes(e));
@@ -483,7 +498,7 @@ function applyPreset(p){
 }
 function chainToPreset(name){
   return {name, loop: state.loopSec,
-    chain: state.chain.filter(e=>e.on).map(e=>[e.id, {...e.params}])};
+    chain: state.chain.filter(e=>e.on).map(e=>e.region ? [e.id, {...e.params}, e.region] : [e.id, {...e.params}])};
 }
 function buildPresetButtons(){
   const holder = $('presets');
@@ -524,7 +539,8 @@ function serialize(){
   return {
     v:2, seed:state.seed, loopSec:state.loopSec, previewMax:state.previewMax,
     autoLoops:state.autoLoops, garden:state.garden, unlocked317:state.unlocked317,
-    chain: state.chain.map(e=>({id:e.id, on:e.on, lock:e.lock, params:e.params})),
+    chain: state.chain.map(e=>({id:e.id, on:e.on, lock:e.lock, region:e.region||0, params:e.params})),
+    zones: window.ZONES ? ZONES.serialize() : undefined,
     ex: {size:$('exsize').value, fps:$('exfps').value, loops:$('exloops').value},
   };
 }
@@ -542,7 +558,7 @@ function hydrate(s){
         const def = fxDef(se.id);
         if(!def) continue;
         const params = Object.fromEntries(def.params.map(p=>[p.k, se.params && se.params[p.k]!==undefined ? se.params[p.k] : p.def]));
-        rebuilt.push({id:se.id, on:!!se.on, lock:!!se.lock, params});
+        rebuilt.push({id:se.id, on:!!se.on, lock:!!se.lock, region:se.region|0, params});
       }
       for(const e of state.chain) if(!rebuilt.find(x=>x.id===e.id)) rebuilt.push(e);
       state.chain = rebuilt;
@@ -551,6 +567,7 @@ function hydrate(s){
       $('exsize').value = s.ex.size; $('exfps').value = s.ex.fps; $('exloops').value = s.ex.loops;
       $('exfpsv').textContent = s.ex.fps; $('exloopsv').textContent = s.ex.loops;
     }
+    if(s.zones){ if(window.ZONES) ZONES.hydrate(s.zones); else window.__zonesPending = s.zones; }
     if(s.garden) toggleGarden(true, true);
   }catch(e){ console.warn('hydrate failed', e); }
 }
