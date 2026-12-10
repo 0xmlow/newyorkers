@@ -15,6 +15,8 @@ npm start
 
 No build step. The app is plain HTML, CSS, and JavaScript inside `app/`; Electron just gives it a window, a menu, and a Dock icon. You can also open `app/index.html` directly in any Chromium browser and everything works.
 
+On a phone the page stacks: the picture on top, sized to its own shape, the transport under it, one scrolling panel, and a tab bar for SOURCE, EFFECTS, ZONES, PRESETS and EXPORT. The rack has a search box and ON ONLY. Hold ORIG with a finger to see the source, use ERASE in ZONES where a mouse would hold alt, and the fullscreen button falls back to a full page stage where a canvas cannot go fullscreen (iPhone). Photos bigger than the GPU texture limit are shrunk on load.
+
 ## Build a distributable
 
 ```bash
