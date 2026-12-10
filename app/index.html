@@ -189,6 +189,80 @@
   #nyhits .hit{display:block; width:100%; text-align:left; margin-bottom:3px; font-size:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   #nynow a{color:var(--lightblue);}
   #nyfave.on{color:#FF2E63; border-color:#FF2E63;}
+
+  .acts{display:contents;}
+  #mtabs{display:none;}
+  #fxbar{margin-bottom:8px; flex-wrap:nowrap;}
+  #fxbar input{flex:1; width:auto; min-width:0;}
+  #fxbar button{flex:0 0 auto;}
+  #zerase.ghost-on{background:var(--pink); border-color:var(--pink);}
+  /* ---------- phone and narrow tablet: picture on top, one panel at a time, tabs at the bottom ---------- */
+  @media (max-width:820px){
+    html,body{height:100dvh;}
+    body{font-size:13px; -webkit-text-size-adjust:100%;}
+    #app{display:flex; flex-direction:column; height:100dvh;}
+    header{order:0; flex:0 0 auto; flex-wrap:wrap; gap:6px; padding:6px 8px; height:auto;}
+    #logo{height:24px;}
+    header h1{font-size:14px; letter-spacing:2px;}
+    header .sub, header .spacer{display:none;}
+    header input[type=text]{flex:1; width:auto; min-width:0;}
+    .acts{display:flex; gap:4px; width:100%;}
+    .acts button{flex:1 1 0; min-width:0; padding:0 2px; letter-spacing:0; font-size:11px; white-space:nowrap; overflow:hidden;}
+    .acts #backbtn{flex:.6 1 0;}
+    button{min-height:40px; font-size:12px; padding:8px 10px; touch-action:manipulation;}
+    input[type=text], select{font-size:16px; min-height:40px; padding:6px 8px;}
+    #stage{order:1; flex:0 0 auto; overflow:visible;}
+    #canvaswrap{flex:0 0 auto; height:min(40dvh, calc(100vw * var(--car, 1)));}
+    #gl{max-width:100%; max-height:100%;}
+    #transport{padding:6px 8px; gap:6px;}
+    #transport button{flex:0 0 auto;}
+    #scrub{min-width:0; height:28px;}
+    #status{display:none;}
+    #fxcol, #sidecol{order:2; flex:1 1 0; min-height:0; border:0; border-top:1px solid var(--divider); padding:10px 10px 18px; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;}
+    body[data-tab="fx"] #sidecol{display:none;}
+    body:not([data-tab="fx"]) #fxcol{display:none;}
+    body[data-tab="source"] #sidecol .sideblock:not([data-tab="source"]),
+    body[data-tab="zones"] #sidecol .sideblock:not([data-tab="zones"]),
+    body[data-tab="presets"] #sidecol .sideblock:not([data-tab="presets"]),
+    body[data-tab="export"] #sidecol .sideblock:not([data-tab="export"]){display:none;}
+    #mtabs{order:3; flex:0 0 auto; display:flex; background:#0D0D0D; border-top:1px solid #2A3040; padding-bottom:env(safe-area-inset-bottom);}
+    #mtabs button{flex:1 1 0; min-width:0; min-height:50px; border:0; border-radius:0; background:none; color:#8899AA; font-size:17px; line-height:1.15; padding:5px 0 4px; letter-spacing:0;}
+    #mtabs button b{display:block; font-size:9px; letter-spacing:1px; font-weight:700;}
+    #mtabs button.on{color:#F0F4F8; box-shadow:0 2px 0 #2962FF inset; background:#141820;}
+    .colhead{font-size:11px; margin:6px 0 10px;}
+    .hint, .footnote{font-size:12px;}
+    .fx{margin-bottom:8px;}
+    .fx-head{padding:6px 6px 6px 10px; gap:4px;}
+    .fx-head .name{font-size:13px; padding:8px 4px; text-overflow:ellipsis;}
+    .fx-head .mini{min-height:38px; min-width:34px; font-size:16px; padding:0;}
+    .toggle{width:24px; height:24px; border-radius:5px;}
+    .fx-body{padding:4px 12px 14px;}
+    .prow{margin-top:10px; gap:10px;}
+    #fxcol, #sidecol{overflow-x:hidden;}
+    .prow select, .row select{min-width:0;}
+    .prow label{width:84px; font-size:12px;}
+    .prow input[type=range]{height:30px;}
+    .prow .val{width:42px; font-size:12px;}
+    input[type=color]{width:56px; height:36px;}
+    .row{gap:8px; margin-bottom:8px;}
+    #nyhits .hit{font-size:12px;}
+    .presetbtn{margin-bottom:6px;}
+    #toast{top:8px; max-width:92%; width:max-content; white-space:normal; text-align:center; font-size:12px; padding:8px 12px;}
+    /* the mosh machine takes the lower half while it is open */
+    #app:has(#casino.open) #fxcol, #app:has(#casino.open) #sidecol{display:none;}
+    #app:has(#casino.open) #stage{flex:1 1 0; min-height:0; overflow-y:auto; display:flex; flex-direction:column-reverse; justify-content:flex-end;}
+    #app:has(#casino.open) #casino{order:-1; border-top:1px solid var(--divider);}
+    #app:has(#casino.open) #transport{order:0;}
+    #app:has(#casino.open) #canvaswrap{order:1;}
+    .cz-top{flex-wrap:wrap; gap:6px;}
+    .cz-top .spacer{display:none;}
+    .cz-top button{min-height:36px;}
+    .cz-reels{grid-template-columns:1fr 1fr;}
+    #czpull{min-height:64px;}
+    .cz-bottom{flex-direction:column; gap:4px;}
+    .cz-odds{font-size:10px; line-height:1.5;}
+  }
+  @media (max-width:820px) and (hover:none){ button:hover{border-color:var(--divider); color:var(--txt);} button.primary:hover, button.hot:hover, button.ghost-on:hover{color:#fff;} }
   ::-webkit-scrollbar{width:8px;}
   ::-webkit-scrollbar-thumb{background:var(--divider); border-radius:4px;}
   ::-webkit-scrollbar-track{background:transparent;}
@@ -203,18 +277,22 @@
     <span class="sub">SEED</span>
     <input type="text" id="seed" spellcheck="false">
     <button id="reroll" title="new random seed">🎲</button>
+    <div class="acts">
     <button id="moshbtn" class="primary" title="randomize the chain (M)">MOSH 🎛️</button>
     <button id="hyperbtn" class="hot" title="wilder, deeper randomize (H)">HYPER 🌀</button>
     <button id="autobtn" title="re-roll automatically every few loops (A)">AUTO ♻️</button>
     <button id="backbtn" title="undo the last mosh">↩️</button>
     <button id="clearbtn" title="turn every effect off">CLEAN 🧼</button>
     <button id="spinbtn" class="casino" title="the mosh machine (S)">🎰 SPIN</button>
+    </div>
   </header>
 
   <div id="fxcol">
     <div class="gardenbg"></div>
     <div class="colhead">EFFECT RACK · top runs first · 🔒 survives mosh · ▣◉◎ zone</div>
+    <div class="row" id="fxbar"><input id="fxq" type="text" placeholder="find an effect" spellcheck="false" autocomplete="off"><button id="fxon" title="show only the effects that are switched on">ON ONLY</button></div>
     <div id="fxlist"></div>
+    <div class="hint" id="fxnone" style="display:none">no effect matches. clear the search or turn ON ONLY off.</div>
     <div class="footnote">the eye is watching 👁️</div>
   </div>
 
@@ -257,7 +335,7 @@
 
   <div id="sidecol">
     <div class="gardenbg"></div>
-    <div class="sideblock" id="nyblock">
+    <div class="sideblock" id="nyblock" data-tab="source">
       <div class="colhead">NEW YORKERS 👁️ mosh the census</div>
       <div class="row"><input id="nyq" type="text" placeholder="number or name" spellcheck="false" style="flex:1;width:auto"><button id="nygo">LOAD</button></div>
       <div id="nyhits"></div>
@@ -266,7 +344,7 @@
       <div id="nynow" class="hint">pull a New Yorker from the census, or the ones in your wallet, and break it.</div>
     </div>
 
-    <div class="sideblock">
+    <div class="sideblock" data-tab="source">
       <div class="colhead">SOURCE</div>
       <div class="row">
         <button id="loadbtn">🖼️ IMAGES</button>
@@ -279,7 +357,7 @@
       <div class="hint">drag and drop works. load a whole set of images and run one chain across all of them.</div>
     </div>
 
-    <div class="sideblock" id="zoneblock">
+    <div class="sideblock" id="zoneblock" data-tab="zones">
       <div class="colhead">ZONES 🎯 glitch part of the piece</div>
       <div class="row">
         <button id="zsubject" class="hot" title="find the subject and select it">🎯 SUBJECT</button>
@@ -295,6 +373,7 @@
         <button id="zinvert" title="swap inside and outside">INVERT</button>
         <button id="zclear">CLEAR</button>
         <button id="zshow" title="show the zone over the picture">👁 SHOW</button>
+        <button id="zerase" title="the tools remove from the zone instead of adding (same as holding alt)">➖ ERASE</button>
       </div>
       <div class="prow"><label>tolerance</label><input type="range" id="ztol" min="4" max="120" step="1" value="30"><span class="val" id="ztolv">30</span></div>
       <div class="prow"><label>brush</label><input type="range" id="zbrush_px" min="4" max="200" step="1" value="36"><span class="val" id="zbrush_pxv">36</span></div>
@@ -327,10 +406,10 @@
       <div class="prow"><label>gate soft</label><input type="range" id="zsoft" min="0" max="0.5" step="0.01" value="0.15"><span class="val" id="zsoftv">0.15</span></div>
       <div class="prow"><label>plate loops</label><input type="range" id="zrate" min="1" max="4" step="1" value="1"><span class="val" id="zratev">1</span></div>
       <div class="hint" id="zstatus">no zone yet: effects land on the whole frame</div>
-      <div class="hint">select a zone, then cycle an effect's chip in the rack: ▣ whole frame, ◉ inside, ◎ outside. click adds, alt click removes. a plate is any image, GIF or video; the NOISE PLATE effect blends or bends with it, and the gate lets a glitch show only where the plate is bright. each image keeps its own zone.</div>
+      <div class="hint">select a zone, then cycle an effect's chip in the rack: ▣ whole frame, ◉ inside, ◎ outside. click or tap adds; ➖ ERASE (or alt click) removes. a plate is any image, GIF or video; the NOISE PLATE effect blends or bends with it, and the gate lets a glitch show only where the plate is bright. each image keeps its own zone.</div>
     </div>
 
-    <div class="sideblock">
+    <div class="sideblock" data-tab="presets">
       <div class="colhead">LOOP</div>
       <div class="prow"><label>seconds</label><input type="range" id="loopsec" min="0.5" max="8" step="0.1" value="2.5"><span class="val" id="loopsecv">2.5</span></div>
       <div class="prow"><label>preview px</label><input type="range" id="prevres" min="360" max="2048" step="4" value="1024"><span class="val" id="prevresv">1024</span></div>
@@ -338,7 +417,7 @@
       <div class="hint" style="margin-top:2px">auto mosh re-rolls every N loops when ♻️ is on.</div>
     </div>
 
-    <div class="sideblock">
+    <div class="sideblock" data-tab="presets">
       <div class="colhead">PRESETS</div>
       <div id="presets"></div>
       <div class="row" style="margin-top:8px">
@@ -350,7 +429,7 @@
       <div id="userpresets"></div>
     </div>
 
-    <div class="sideblock">
+    <div class="sideblock" data-tab="presets">
       <div class="colhead">SETTINGS</div>
       <div class="row">
         <button id="settingsout">📤 SAVE ALL</button>
@@ -361,7 +440,7 @@
       <div class="hint">everything autosaves as you work: chain, order, params, seed, loop, export prefs. SAVE ALL writes a portable settings file.</div>
     </div>
 
-    <div class="sideblock">
+    <div class="sideblock" data-tab="export">
       <div class="colhead">EXPORT</div>
       <div class="prow"><label>max px</label>
         <select id="exsize" style="flex:1">
@@ -389,6 +468,13 @@
       <div class="hint">gif renders one perfect loop, last frame hands off to the first. mp4 and webm record N loops of live playback.</div>
     </div>
   </div>
+  <nav id="mtabs">
+    <button data-tab="source">🖼️<b>SOURCE</b></button>
+    <button data-tab="fx">🎛️<b>EFFECTS</b></button>
+    <button data-tab="zones">🎯<b>ZONES</b></button>
+    <button data-tab="presets">✨<b>PRESETS</b></button>
+    <button data-tab="export">💾<b>EXPORT</b></button>
+  </nav>
 </div>
 
 <script src="brand-assets.js"></script>
