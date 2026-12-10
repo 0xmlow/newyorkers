@@ -134,6 +134,50 @@ for(const fx of EFFECTS){
   catch(e){ log('shader fail: '+fx.id+' '+e.message); }
 }
 const copyProg = makeProgram(`void main(){ gl_FragColor = texture2D(u_tex, v_uv); }`);
+/* zones, as in app/zones.js: an item can carry a mask so the chain lands on part of the piece.
+   item.mask  a white on black PNG, or a cut out with alpha (subject_mask from the glitch skills writes one)
+   item.zone  'in' (default) or 'out'
+   item.zoneFx  optional list of effect ids; only these are zoned, the rest hit the whole frame
+   item.plate  optional still image the NOISE PLATE effect reads */
+const mixProg = makeProgram(`
+uniform sampler2D u_a; uniform sampler2D u_mask; uniform float u_inv;
+void main(){
+  float m = texture2D(u_mask, v_uv).r;
+  gl_FragColor = mix(texture2D(u_a, v_uv), texture2D(u_tex, v_uv), mix(m, 1.0-m, u_inv));
+}`);
+let zoneTex = null, zoneInv = 0, zoneFx = null, plateTex = null;
+function texFrom(el, keep){
+  const t = keep || gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+async function setZone(item){
+  if(zoneTex){ gl.deleteTexture(zoneTex); zoneTex = null; }
+  if(plateTex){ gl.deleteTexture(plateTex); plateTex = null; }
+  zoneInv = item.zone === 'out' ? 1 : 0;
+  zoneFx = Array.isArray(item.zoneFx) ? new Set(item.zoneFx) : null;
+  if(item.plate) plateTex = texFrom(await loadImage(item.plate));
+  if(!item.mask) return;
+  const img = await loadImage(item.mask);
+  const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+  let alphaVaries = false; for(let i=3;i<d.length;i+=4) if(d[i] < 250){ alphaVaries = true; break; }
+  for(let i=0;i<d.length;i+=4){ const v = alphaVaries ? d[i+3] : Math.round(d[i]*0.299+d[i+1]*0.587+d[i+2]*0.114); d[i] = d[i+1] = d[i+2] = v; d[i+3] = 255; }
+  x.putImageData(id, 0, 0);
+  if(item.zoneFeather !== 0){
+    const f = document.createElement('canvas'); f.width = c.width; f.height = c.height;
+    const fx = f.getContext('2d'); fx.filter = 'blur('+(item.zoneFeather || Math.max(1, Math.round(c.width/250)))+'px)'; fx.drawImage(c, 0, 0);
+    zoneTex = texFrom(f);
+  } else zoneTex = texFrom(c);
+}
 const uniformCache = new Map();
 function uloc(prog, name){
   let m = uniformCache.get(prog);
@@ -163,7 +207,7 @@ function makeFBO(w,h){
 /* ---------- state ---------- */
 let srcTex = null, srcW = 4, srcH = 4;
 let renderW = 4, renderH = 4;
-let work = [null,null];
+let work = [null,null,null];
 let prevA = null, prevB = null;
 let curImg = null;
 let curSeq = null;   /* item.seq: an existing animation as frames; each GIF frame moshes its own source frame */
@@ -218,7 +262,7 @@ function allocTargets(w,h){
   for(const t of work) if(t){ gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }
   if(prevA){ gl.deleteTexture(prevA.tex); gl.deleteFramebuffer(prevA.fb); }
   if(prevB){ gl.deleteTexture(prevB.tex); gl.deleteFramebuffer(prevB.fb); }
-  work = [makeFBO(w,h), makeFBO(w,h)];
+  work = [makeFBO(w,h), makeFBO(w,h), makeFBO(w,h)];
   prevA = makeFBO(w,h); prevB = makeFBO(w,h);
   for(const id in ovLayers){ ovLayers[id].step = -9; ovLayers[id].sig=''; }
 }
@@ -253,6 +297,8 @@ function drawPass(prog, srcT, target, ovTex){
   gl.uniform1i(uloc(prog,'u_prev'), 1);
   gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, ovTex || prevA.tex);
   gl.uniform1i(uloc(prog,'u_ov'), 2);
+  gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, plateTex || prevA.tex);
+  gl.uniform1i(uloc(prog,'u_plate'), 6);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 
@@ -286,7 +332,7 @@ function updateOverlay(e, def, ph){
 function render(ph){
   if(!srcTex) return;
   let src = srcTex;
-  let pp = 0;
+  let si = -1;
   for(const e of state.chain){
     if(!e.on) continue;
     const def = fxDef(e.id);
@@ -303,10 +349,19 @@ function render(ph){
       if(p.type === 'color'){ const c = hexToRgb(v); gl.uniform3f(uloc(prog,'p_'+p.k), c[0],c[1],c[2]); }
       else gl.uniform1f(uloc(prog,'p_'+p.k), +v);
     }
-    const target = work[pp];
-    drawPass(prog, src, target, ovTex);
-    src = target.tex;
-    pp = 1-pp;
+    const ti = si===0 ? 1 : 0;
+    drawPass(prog, src, work[ti], ovTex);
+    if(zoneTex && (!zoneFx || zoneFx.has(e.id))){
+      const mi = [0,1,2].find(k=>k!==si && k!==ti);
+      gl.useProgram(mixProg);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, src);
+      gl.uniform1i(uloc(mixProg,'u_a'), 4);
+      gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, zoneTex);
+      gl.uniform1i(uloc(mixProg,'u_mask'), 5);
+      gl.uniform1f(uloc(mixProg,'u_inv'), zoneInv);
+      drawPass(mixProg, work[ti].tex, work[mi]);
+      src = work[mi].tex; si = mi;
+    } else { src = work[ti].tex; si = ti; }
   }
   drawPass(copyProg, src, null);
   drawPass(copyProg, src, prevB);
@@ -681,6 +736,7 @@ async function main(){
       const [w, h] = fitSize(maxDim);
       if(w !== renderW || h !== renderH) allocTargets(w, h);
       uploadSource(img);
+      await setZone(item);
 
       /* job.seedTag cuts a separate generation without touching the V2 gifts;
          job.stillOnly skips the GIF (about 20MB each) when only a frame is wanted */
