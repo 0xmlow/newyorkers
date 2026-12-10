@@ -263,6 +263,12 @@
     .cz-odds{font-size:10px; line-height:1.5;}
   }
   @media (max-width:820px) and (hover:none){ button:hover{border-color:var(--divider); color:var(--txt);} button.primary:hover, button.hot:hover, button.ghost-on:hover{color:#fff;} }
+  /* ---------- fullscreen stage, for browsers with no fullscreen API on a canvas (iPhone) ---------- */
+  body.stagefull #stage{position:fixed; inset:0; z-index:200; background:var(--bg); display:flex; flex-direction:column;}
+  body.stagefull #casino{display:none !important;}
+  body.stagefull #canvaswrap{height:auto; flex:1 1 0; min-height:0; order:0;}
+  body.stagefull #transport{order:1; padding-bottom:calc(6px + env(safe-area-inset-bottom));}
+  #comparebtn{touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
   ::-webkit-scrollbar{width:8px;}
   ::-webkit-scrollbar-thumb{background:var(--divider); border-radius:4px;}
   ::-webkit-scrollbar-track{background:transparent;}
@@ -332,6 +338,7 @@
       <span id="status">ready</span>
     </div>
   </div>
+
 
   <div id="sidecol">
     <div class="gardenbg"></div>
