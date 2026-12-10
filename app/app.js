@@ -465,7 +465,8 @@ function setTab(t){
   for(const b of document.querySelectorAll('#mtabs button')) b.classList.toggle('on', b.dataset.tab === t);
   try{ localStorage.setItem('moshlab_tab', t); }catch(_){}
 }
-for(const b of document.querySelectorAll('#mtabs button')) b.onclick = ()=>setTab(b.dataset.tab);
+/* the open mosh machine covers the panels on a phone, so choosing a tab puts it away */
+for(const b of document.querySelectorAll('#mtabs button')) b.onclick = ()=>{ if($('casino').classList.contains('open')) $('czclose').click(); setTab(b.dataset.tab); };
 { let t = 'source'; try{ t = localStorage.getItem('moshlab_tab') || t; }catch(_){} setTab(t); }
 
 /* ---------- mosh ---------- */
