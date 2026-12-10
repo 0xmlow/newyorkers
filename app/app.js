@@ -220,6 +220,7 @@ function samplePx(x01, y01){
 function allocTargets(w,h){
   renderW = w; renderH = h;
   canvas.width = w; canvas.height = h;
+  document.documentElement.style.setProperty('--car', (h/w).toFixed(4));   // the phone layout sizes the stage to the picture
   for(const t of work) if(t){ gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }
   if(prevA){ gl.deleteTexture(prevA.tex); gl.deleteFramebuffer(prevA.fb); }
   if(prevB){ gl.deleteTexture(prevB.tex); gl.deleteFramebuffer(prevB.fb); }
@@ -428,11 +429,33 @@ function buildFxList(){
       }
       body.append(row);
     }
+    card.dataset.q = (def.name+' '+e.id).toLowerCase(); card.dataset.on = e.on ? 1 : 0;
     card.append(body);
     list.append(card);
   }
+  filterFx();
   if(window.ZONES) ZONES.status();
 }
+/* the rack is long: find an effect by name, or show only what is switched on */
+let fxOnOnly = false;
+function filterFx(){
+  const q = $('fxq').value.trim().toLowerCase(); let shown = 0;
+  for(const c of $('fxlist').children){
+    const ok = (!q || c.dataset.q.includes(q)) && (!fxOnOnly || c.dataset.on === '1');
+    c.style.display = ok ? '' : 'none'; if(ok) shown++;
+  }
+  $('fxnone').style.display = shown ? 'none' : 'block';
+}
+$('fxq').oninput = filterFx;
+$('fxon').onclick = ()=>{ fxOnOnly = !fxOnOnly; $('fxon').classList.toggle('ghost-on', fxOnOnly); filterFx(); };
+/* phone layout: one panel at a time under the picture */
+function setTab(t){
+  document.body.dataset.tab = t;
+  for(const b of document.querySelectorAll('#mtabs button')) b.classList.toggle('on', b.dataset.tab === t);
+  try{ localStorage.setItem('moshlab_tab', t); }catch(_){}
+}
+for(const b of document.querySelectorAll('#mtabs button')) b.onclick = ()=>setTab(b.dataset.tab);
+{ let t = 'source'; try{ t = localStorage.getItem('moshlab_tab') || t; }catch(_){} setTab(t); }
 
 /* ---------- mosh ---------- */
 function snapshotChain(){ return JSON.parse(JSON.stringify({chain:state.chain, loopSec:state.loopSec})); }
@@ -1093,9 +1116,11 @@ $('backbtn').onclick = ()=>restoreSnapshot(lastChainSnapshot);
 $('clearbtn').onclick = ()=>{ lastChainSnapshot = snapshotChain(); for(const e of state.chain) e.on=false; buildFxList(); saveSoon(); };
 $('playbtn').onclick = ()=>{ playing = !playing; $('playbtn').textContent = playing?'⏸':'▶'; };
 $('scrub').oninput = ()=>{ playing = false; $('playbtn').textContent='▶'; phase = +$('scrub').value/1000; };
-$('comparebtn').onmousedown = ()=>compareHeld=true;
-$('comparebtn').onmouseup = ()=>compareHeld=false;
-$('comparebtn').onmouseleave = ()=>compareHeld=false;
+{ const cb = $('comparebtn');       // pointer events so a finger can hold it too
+  cb.onpointerdown = e=>{ compareHeld = true; try{ cb.setPointerCapture(e.pointerId); }catch(_){} };
+  cb.onpointerup = cb.onpointercancel = cb.onpointerleave = ()=>compareHeld=false;
+  cb.oncontextmenu = e=>e.preventDefault();
+  cb.style.touchAction = 'none'; cb.style.userSelect = cb.style.webkitUserSelect = 'none'; }
 $('fsbtn').onclick = ()=>{ if(document.fullscreenElement) document.exitFullscreen(); else canvas.requestFullscreen(); };
 $('loopsec').oninput = ()=>{ state.loopSec = +$('loopsec').value; $('loopsecv').textContent = state.loopSec.toFixed(1); saveSoon(); };
 $('prevres').oninput = ()=>{ state.previewMax = +$('prevres').value; $('prevresv').textContent = state.previewMax; resizePreview(); saveSoon(); };

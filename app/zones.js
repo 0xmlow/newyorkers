@@ -337,7 +337,7 @@ function drawShow(srcT){
 }
 
 /* ---------- pointer tools ---------- */
-let drag = null;
+let drag = null, erase = false;
 function uvOf(ev){
   const r = canvas.getBoundingClientRect();
   return [Math.min(1, Math.max(0, (ev.clientX-r.left)/r.width)), Math.min(1, Math.max(0, (ev.clientY-r.top)/r.height))];
@@ -345,10 +345,10 @@ function uvOf(ev){
 canvas.addEventListener('pointerdown', ev=>{
   if(!Z.tool) return;
   ev.preventDefault(); syncSource();
-  const [u, v] = uvOf(ev), sub = ev.altKey;
+  const [u, v] = uvOf(ev), sub = ev.altKey || erase;
   if(Z.tool === 'wand') return wand(u, v, sub);
   if(Z.tool === 'tone') return tone(u, v, sub);
-  canvas.setPointerCapture(ev.pointerId);
+  try{ canvas.setPointerCapture(ev.pointerId); }catch(_){}
   drag = {u, v, sub, base: M.slice()};
   if(Z.tool === 'brush') stroke(u, v, u, v, sub);
 });
@@ -369,9 +369,9 @@ function setTool(t){
   for(const id in TOOLS) $(id).classList.toggle('ghost-on', TOOLS[id] === Z.tool);
   canvas.style.cursor = Z.tool ? 'crosshair' : '';
   canvas.style.touchAction = Z.tool ? 'none' : '';
-  const tips = {wand:'🪄 click an object to select it. click again to add, alt click to remove',
-    tone:'🌗 click a colour to select it everywhere. alt click removes it',
-    brush:'🖌 paint the zone. hold alt to erase', box:'▭ drag a box. hold alt to cut one out', oval:'◯ drag an oval. hold alt to cut one out'};
+  const tips = {wand:'🪄 click an object to select it. again adds; ➖ ERASE or alt removes',
+    tone:'🌗 click a colour to select it everywhere. ➖ ERASE or alt removes it',
+    brush:'🖌 paint the zone. ➖ ERASE or alt erases', box:'▭ drag a box. ➖ ERASE or alt cuts one out', oval:'◯ drag an oval. ➖ ERASE or alt cuts one out'};
   if(Z.tool) toast(tips[Z.tool], 2600);
 }
 function status(){
@@ -404,6 +404,7 @@ function paint(){
 function wire(){
   for(const id in TOOLS) $(id).onclick = ()=>setTool(TOOLS[id]);
   $('zsubject').onclick = subject;
+  $('zerase').onclick = ()=>{ erase = !erase; $('zerase').classList.toggle('ghost-on', erase); toast(erase ? '➖ the tools now remove from the zone' : 'the tools add to the zone'); };
   $('zinvert').onclick = invert;
   $('zclear').onclick = ()=>{ clear(); toast('zone cleared'); };
   $('zshow').onclick = ()=>{ Z.show = !Z.show; paint(); };
