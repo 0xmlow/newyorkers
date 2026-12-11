@@ -124,5 +124,53 @@
   ],
   "licence": "CC0",
   "source": "https://polyhaven.com/a/brick_wall_001"
+ },
+ "blue_metal_plate": {
+  "res": "2k",
+  "authors": [
+   "Rob Tuytel"
+  ],
+  "size_m": [
+   2.5,
+   2.5
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/blue_metal_plate"
+ },
+ "granite_tile_03": {
+  "res": "2k",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "size_m": [
+   1.8020000457763672,
+   1.8020000457763672
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/granite_tile_03"
+ },
+ "square_cobblestone": {
+  "res": "2k",
+  "authors": [
+   "S\u01a1n Nguy\u1ec5n"
+  ],
+  "size_m": [
+   2.0,
+   2.0
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/square_cobblestone"
+ },
+ "concrete_pavement": {
+  "res": "2k",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "size_m": [
+   1.8000000715255737,
+   1.8000000715255737
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/concrete_pavement"
  }
 }

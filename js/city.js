@@ -79,6 +79,8 @@
     roads.push({ r: r, hw: hw, off: off, ped: ped });
   });
   BB.roads = roads;
+  /* the unit normal of Fulton's pedestrian blocks: the Row's ridges run parallel to it */
+  roads.some(function(R){ if (R.r.n !== 'Fulton Street' || !R.ped) return false; var P = R.r.p, a = P[0], b = P[P.length - 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; BB.fultonN = [-(b[1] - a[1]) / L, (b[0] - a[0]) / L]; return true; });
   function ribbon(P, hw, off, y, ext){
     var pos = [], uv = [], n = P.length;
     var L = [], acc = 0;
@@ -89,7 +91,7 @@
       var e0 = i === 0 ? ext : ext * 0.5, e1 = i === n - 2 ? ext : ext * 0.5;
       var ax = a[0] - tx * e0 + nx * off, az = a[1] - tz * e0 + nz * off, bx = b[0] + tx * e1 + nx * off, bz = b[1] + tz * e1 + nz * off;
       var q = [[ax + nx * hw, az + nz * hw], [ax - nx * hw, az - nz * hw], [bx - nx * hw, bz - nz * hw], [bx + nx * hw, bz + nz * hw]];
-      [0, 1, 2, 0, 2, 3].forEach(function(k){ pos.push(q[k][0], y, q[k][1]); uv.push(q[k][0], q[k][1]); });
+      [0, 2, 1, 0, 3, 2].forEach(function(k){ pos.push(q[k][0], y, q[k][1]); uv.push(q[k][0], q[k][1]); });   /* counter clockwise seen from above: the old winding faced down, so every street ribbon was culled and the sidewalk slab showed through (audit fix 6) */
     }
     var g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -116,10 +118,17 @@
     return false;
   }
   var kerbGeo = BB.boxGeo(1, 0.16, 0.32);
+  /* kerbs only on named through streets: service lanes and unclassified ways run through the plazas and slips, and
+     kerbing them left loose granite beams lying across open paving (audit fix 2) */
+  var KERBED = { primary: 1, secondary: 1, tertiary: 1, residential: 1 };
+  var nearB = D.buildings.filter(function(b){ var c = BB.centroid(b.p); return b.A > 40 && Math.hypot(c[0], c[1] + 40) < 520; }).map(function(b){
+    var xs = b.p.map(function(p){ return p[0]; }), zs = b.p.map(function(p){ return p[1]; });
+    return { p: b.p, x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), z0: Math.min.apply(null, zs), z1: Math.max.apply(null, zs) }; });
+  function inBuilding(x, z){ for (var i = 0; i < nearB.length; i++){ var b = nearB[i]; if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && BB.inPoly(x, z, b.p)) return true; } return false; }
   roads.forEach(function(R){
     var P = R.r.p;
     BB.put(R.ped ? cob : asp, ribbon(P, R.hw, R.off, R.ped ? 0.012 : 0.008, R.hw), null, G.ground, { noShadow: true });
-    if (R.ped) return;
+    if (R.ped || !KERBED[R.r.t] || !R.r.n || /Slip/.test(R.r.n)) return;
     /* granite kerbs along both edges, broken where another street crosses */
     for (var i = 0; i < P.length - 1; i++){
       var a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); if (l < 0.5) continue;
@@ -129,6 +138,7 @@
           var cx = a[0] + tx * s + nx * (R.off + sd * (R.hw + 0.16)), cz = a[1] + tz * s + nz * (R.off + sd * (R.hw + 0.16));
           if (onAnyRoad(cx, cz, R)) return;
           if (Math.hypot(cx, cz + 40) > 450) return;
+          if (!BB.onLand(cx, cz) || inBuilding(cx, cz)) return;   /* audit: no stray kerbs on piers or inside lots */
           BB.put(M.granite, kerbGeo, BB.mat4(cx, 0.06, cz, ry, 0, 0, 1.8, 1, 1), G.ground);
         });
       }
@@ -142,8 +152,9 @@
   D.roads.forEach(function(r){ if (r.t === 'motorway' && r.br && r.n === 'FDR Drive') fdr.push(r.p.filter(function(p){ return p[0] > -700 && p[0] < 560; })); });
   fdr = fdr.filter(function(p){ return p.length > 1; });
   BB.fdr = fdr; BB.FDR_Y = FDR_Y;
-  var girderMat = M.paint(0x4c5a58, 0.6), paintW = new THREE.MeshStandardMaterial({ color: 0xd8d6cc, roughness: 0.7 }), paintY = new THREE.MeshStandardMaterial({ color: 0xc9a030, roughness: 0.7 });
+  var girderMat = M.paint(0x46524e, 0.95), paintW = new THREE.MeshStandardMaterial({ color: 0xd8d6cc, roughness: 0.7 }), paintY = new THREE.MeshStandardMaterial({ color: 0xc9a030, roughness: 0.7 });
   var deckHW = 6.2;
+  girderMat.envMapIntensity = 0.45;   /* weathered field paint, not gloss: the plate scan's roughness alone read as wet enamel */
   fdr.forEach(function(P, ci){
     BB.put(M.asphalt, ribbon(P, deckHW, 0, FDR_Y, 0.2), null, G.city);
     var under = ribbon(P, deckHW + 0.3, 0, FDR_Y - 0.45, 0.2); under.scale(1, 1, 1);
@@ -198,7 +209,7 @@
   var CLS = {
     brick:  { mat: M.brickA(0xdcc8bc), bay: 2.2, floor: 3.5, win: [0.24, 0.76, 0.3, 0.86], glass: 0.0 },
     brick2: { mat: M.brickD(0xd0bcb0), bay: 2.0, floor: 3.4, win: [0.22, 0.78, 0.3, 0.86], glass: 0.0 },
-    stone:  { mat: BB.pbr('granite_wall', { metal: 0, tint: 0xd6cfc4, scale: 2 }), bay: 1.9, floor: 3.8, win: [0.2, 0.8, 0.28, 0.88], glass: 0.0 },
+    stone:  { mat: BB.pbr('granite_tile_03', { metal: 0, tint: 0xd6cfc4, scale: 1.2 }), bay: 1.9, floor: 3.8, win: [0.2, 0.8, 0.28, 0.88], glass: 0.0 },
     conc:   { mat: BB.pbr('concrete_wall_004', { metal: 0, tint: 0xc8c4bc }), bay: 1.6, floor: 3.7, win: [0.12, 0.88, 0.3, 0.92], glass: 0.0 },
     glass:  { mat: BB.pbr('concrete_wall_004', { metal: 0, tint: 0x8c949c }), bay: 1.55, floor: 4.0, win: [0.04, 0.96, 0.1, 0.97], glass: 1.0 }
   };

@@ -11,7 +11,7 @@
   @font-face{font-family:Skyline;src:url(assets/fonts/N3W-Skyline.woff2) format('woff2');font-display:swap}
   @font-face{font-family:Archivo;src:url(assets/fonts/Archivo.ttf) format('truetype');font-weight:100 900;font-display:swap}
   @font-face{font-family:'JetBrains Mono';src:url(assets/fonts/JetBrainsMono.ttf) format('truetype');font-weight:100 800;font-display:swap}
-  :root{--ink:#080D16;--card:rgba(10,17,26,.82);--line:#24394A;--cloud:#ECE8DD;--slate:#8FA7AB;--blue:#4692C2;--cyan:#61C9E2;--coral:#DC6F57;--acid:#ECC981;
+  :root{--ink:#080D16;--card:rgba(10,17,26,.82);--line:#24394A;--cloud:#ECE8DD;--slate:#8FA7AB;--blue:#4692C2;--cyan:#61C9E2;--coral:#DC6F57;--acid:#9CD4F5;
     --sans:Archivo,"Helvetica Neue",Helvetica,sans-serif;--mono:'JetBrains Mono',Menlo,monospace}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--ink);color:var(--cloud);font-family:var(--sans);-webkit-font-smoothing:antialiased}
@@ -96,7 +96,7 @@
   #eggCard p{margin:6px 0;color:#d8dde6}
   #eggCard .x{float:right;padding:4px 8px}
   #eggN{color:#00E5FF;margin-left:4px}
-  @media (max-width:760px){ #eggCard{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:55%} }
+  @media (max-width:760px){ #eggCard{left:8px;right:8px;width:auto;top:40px;bottom:auto;max-height:calc(58vh - 48px)} }   /* over the scene, never over the controls */
 </style>
 </head>
 <body>
@@ -123,7 +123,7 @@
     <button id="skyLive" aria-pressed="false">Live</button><button id="skyLapse" aria-pressed="false">Time lapse</button><span id="skyInfo"></span>
   </div>
   <div class="grp" role="group" aria-label="View">
-    <button data-cam="fulton">Fulton St</button><button data-cam="pier16">Pier 16</button><button data-cam="aerial">Aerial</button>
+    <button data-cam="fulton">Fulton St</button><button data-cam="pier16">Pier 16</button><button data-cam="aerial">Aerial</button><button data-cam="wall" id="camWall" title="The MLow wheatpaste wall at 250 Water Street">MLow wall</button>
     <button id="orbit" aria-pressed="false">Auto orbit</button><button id="reset">Reset view</button>
     <span id="walkBox"><label for="walk">Walk Pier 16</label><input id="walk" type="range" min="0" max="1000" value="0" /></span>
   </div>

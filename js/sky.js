@@ -11,7 +11,7 @@
 
    The look: lighting.js's day, dusk and night presets are anchors at sun elevations, blended field by field,
    then the weather changes clouds, haze, light and wetness. Day, Dusk and Night buttons jump to real times on
-   the chosen date (13:00, 12 minutes before sunset, sunset plus 3 h).
+   the chosen date (10:20, when December sun runs down Fulton Street; 12 minutes before sunset, sunset plus 3 h).
 
    URL: ?date=2026-07-04&time=20:30&weather=rain   (weather: fair, clear, cloudy, rain, snow, fog)
    Exposes BB.clock { y, m, d, minutes, hour, dow, utc }, BB.sun { az, el, sunrise, sunset, noon },
@@ -221,7 +221,7 @@
   BB.setPreset = function(name){
     if (!P[name]) return;
     var t = sunTimes(state.y, state.m, state.d);
-    state.minutes = name === 'day' ? 13 * 60 : name === 'dusk' ? (t.set || 17 * 60) - 12 : (t.set || 17 * 60) + 180;
+    state.minutes = name === 'day' ? 10 * 60 + 20 : name === 'dusk' ? (t.set || 17 * 60) - 12 : (t.set || 17 * 60) + 180;
     state.live = false; state.lapse = 0;
     BB.preset = name;
     update(true);

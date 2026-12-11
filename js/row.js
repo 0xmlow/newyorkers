@@ -80,30 +80,46 @@
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', [
         '#include <common>', 'varying vec3 vIWP; varying vec3 vIWN; uniform float uDayI;',
         'float iH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
-        'vec3 room(vec3 wp, vec3 nW, out float fres){',
+        /* one room per pane cell. Audit fix 4: by day rooms are dim behind reflective glass (no white paper), every
+           window draws its own dressing (bare, roller blind at its own height and colour, side curtains, venetian
+           slats), shops carry stocked shelves and a counter, and the ceiling light only exists when the room is lit */
+        'vec3 room(vec3 wp, vec3 nW, float lit, out float fres){',
         '  vec3 N = normalize(nW); vec3 up = vec3(0.0, 1.0, 0.0); vec3 T = cross(up, N); T = length(T) < 0.1 ? vec3(1.0, 0.0, 0.0) : normalize(T);',
         '  vec3 Vd = normalize(wp - cameraPosition); fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(-Vd, N), 0.0, 1.0), 5.0);',
         '  vec3 C = ' + cell + ';',
         '  vec2 p = vec2(dot(wp, T), wp.y) / C.xy; vec2 id = floor(p); vec3 ro = vec3(fract(p), 0.0);',
         '  vec3 rd = vec3(dot(Vd, T), Vd.y, dot(Vd, -N)) / C; rd = sign(rd) * max(abs(rd), vec3(1e-4));',
         '  vec3 tt = (step(vec3(0.0), rd) - ro) / rd; float t = min(min(tt.x, tt.y), tt.z); vec3 h = ro + rd * t;',
-        '  float r1 = iH(id + floor(wp.xz * 0.05)), r2 = iH(id.yx + 7.3), r3 = iH(id * 1.7 + 3.1);',
-        '  vec3 wall = mix(vec3(0.62, 0.56, 0.48), vec3(0.42, 0.46, 0.48), r1); wall = mix(wall, vec3(0.70, 0.66, 0.60), step(0.7, r2));',
+        '  vec2 cid = id + floor(wp.xz * 0.05);',
+        '  float r1 = iH(cid), r2 = iH(cid.yx + 7.3), r3 = iH(cid * 1.7 + 3.1), r4 = iH(cid * 2.3 + 11.7), r5 = iH(cid * 0.7 + 5.9);',
+        '  vec3 wall = mix(vec3(0.50, 0.45, 0.38), vec3(0.34, 0.38, 0.40), r1); wall = mix(wall, vec3(0.58, 0.55, 0.50), step(0.7, r2)); wall = mix(wall, vec3(0.42, 0.30, 0.26), step(0.88, r4));',
         '  vec3 col;',
-        '  if (t == tt.z){ col = wall * 0.9; float shelf = step(0.55, r3) * step(0.15, h.y) * step(h.y, 0.75) * step(0.6, fract(h.y * 6.0));',
-        '    col = mix(col, vec3(0.25, 0.18, 0.12), shelf * 0.8); col *= 0.85 + 0.15 * step(0.1, h.x) * step(h.x, 0.9); }',
-        '  else if (t == tt.y){ if (rd.y > 0.0){ col = vec3(0.86, 0.84, 0.80); float lamp = smoothstep(0.18, 0.0, length(h.xz - vec2(0.5, 0.5)) - 0.05); col += vec3(1.6, 1.35, 1.0) * lamp; }',
-        '    else { col = mix(vec3(0.30, 0.20, 0.12), vec3(0.22, 0.22, 0.24), step(0.5, r2)); col *= 0.8 + 0.2 * step(0.5, fract(h.x * 8.0)); } }',
-        '  else { col = wall * 0.75; }',
-        '  col *= mix(1.0, 0.55, h.z);',
-        '  float blind = step(0.62, r2) * step(1.0 - (0.25 + 0.6 * r3), ro.y);',
-        '  col = mix(col, vec3(0.80, 0.76, 0.68) * (0.85 + 0.15 * step(0.5, fract(ro.y * 40.0))), blind);',
+        '  if (t == tt.z){ col = wall * 0.85;',
+        (use === 'shop' ?
+        '    float sh = step(0.12, h.y) * step(h.y, 0.82); float row = floor(h.y * 7.0); float itm = iH(vec2(floor(h.x * (9.0 + 6.0 * r3)), row) + cid); vec3 prod = mix(mix(vec3(0.62, 0.18, 0.14), vec3(0.16, 0.30, 0.46), step(0.33, itm)), mix(vec3(0.82, 0.78, 0.66), vec3(0.20, 0.36, 0.24), step(0.5, fract(itm * 7.0))), step(0.66, itm));'
+        + ' float gap = step(0.18, fract(h.y * 7.0)) * step(0.1, fract(h.x * (9.0 + 6.0 * r3))); col = mix(col, prod * 0.8, sh * gap * step(0.25, r5)); col = mix(col, vec3(0.18, 0.13, 0.09), sh * (1.0 - step(0.18, fract(h.y * 7.0)))); }'
+        :
+        '    float shelf = step(0.55, r3) * step(0.15, h.y) * step(h.y, 0.75) * step(0.6, fract(h.y * 6.0)); col = mix(col, vec3(0.22, 0.16, 0.11), shelf * 0.8);'
+        + ' float art = step(0.5, r4) * step(abs(h.x - 0.3 - 0.4 * r5), 0.14) * step(abs(h.y - 0.55), 0.12); col = mix(col, mix(vec3(0.14, 0.22, 0.36), vec3(0.62, 0.30, 0.22), r1), art); }'),
+        '  else if (t == tt.y){ if (rd.y > 0.0){ col = vec3(0.62, 0.60, 0.57); float lamp = smoothstep(0.16, 0.0, length(h.xz - vec2(0.5, 0.45 + 0.2 * r5)) - 0.04); col += vec3(1.3, 1.1, 0.85) * lamp * clamp(lit * 3.0, 0.0, 1.0); }',
+        '    else { col = mix(vec3(0.26, 0.17, 0.10), vec3(0.20, 0.20, 0.22), step(0.5, r2)); col *= 0.8 + 0.2 * step(0.5, fract(h.x * 8.0)); } }',
+        '  else { col = wall * 0.7; }',
+        (use === 'shop' ?
+        '  float ctr = step(abs(h.z - 0.45 - 0.2 * r3), 0.12) * step(h.y, 0.28) * step(0.3, r4); col = mix(col, vec3(0.20, 0.15, 0.11), ctr * step(t, tt.z));'
+        : ''),
+        '  col *= mix(1.0, 0.5, h.z);',
+        /* window dressing in the plane of the glass */
+        '  vec3 fab = mix(mix(vec3(0.78, 0.74, 0.66), vec3(0.86, 0.86, 0.84), step(0.4, r4)), mix(vec3(0.30, 0.34, 0.30), vec3(0.52, 0.42, 0.32), step(0.5, r1)), step(0.75, r4));',
+        '  float blindH = 0.15 + 0.7 * r3;',
+        '  if (r2 > 0.30 && r2 < 0.58){ float b = step(1.0 - blindH, ro.y); col = mix(col, fab * (0.55 + 0.1 * step(0.5, fract(ro.y * 30.0))), b); }',
+        '  else if (r2 >= 0.58 && r2 < 0.78){ float cw = 0.12 + 0.18 * r5; float c2 = max(step(ro.x, cw), step(1.0 - cw, ro.x)); col = mix(col, fab * (0.45 + 0.12 * sin(ro.x * 60.0)), c2); }',
+        '  else if (r2 >= 0.78 && r2 < 0.9){ float sl = step(0.45, fract(ro.y * 22.0)); col = mix(col, fab * 0.5, sl * step(1.0 - blindH, ro.y)); }',
         '  return col;',
         '}'].join('\n'))
       .replace('#include <emissivemap_fragment>', [
         '#include <emissivemap_fragment>',
-        '{ float fres; vec3 rc = room(vIWP, vIWN, fres); float lit = dot(totalEmissiveRadiance, vec3(0.333));',
-        '  totalEmissiveRadiance = rc * (1.0 - fres) * (uDayI + lit * 1.8) * mix(vec3(1.0), vec3(1.0, 0.82, 0.62), clamp(lit * 2.0, 0.0, 1.0)); }'].join('\n'));
+        '{ float lit = dot(totalEmissiveRadiance, vec3(0.333)); float fres; vec3 rc = room(vIWP, vIWN, lit, fres);',
+        '  totalEmissiveRadiance = rc * (1.0 - fres) * (uDayI + lit * ' + (use === 'shop' ? '0.9' : '0.95') + ') * mix(vec3(1.0), vec3(1.0, 0.76, 0.52), clamp(lit * 2.0, 0.0, 1.0)); }'].join('\n'));
     };
   };
   var glassT = { office: [], home: [], shop: [] };
@@ -120,7 +136,7 @@
     if (prevLight) prevLight(p);
     var hr = BB.clock ? BB.clock.hour : 13, o = BB.occFor(hr), dark = Math.max(0, Math.min(1, (1.2 - p.sunI) / 1.2));
     var dk = Math.pow(dark, 1.4);
-    INT.uDayI.value = 0.06 + 0.3 * Math.min(1, p.sunI / 4);
+    INT.uDayI.value = 0.04 + 0.11 * Math.min(1, p.sunI / 4);   /* rooms dim behind the glass by day (audit: windows read as white paper) */
     ['office', 'home', 'shop'].forEach(function(u, k){ glassT[u].forEach(function(m, i){ m.emissiveIntensity = (o[k] > m.userData.th ? 1 : 0) * (u === 'shop' ? 0.8 + 0.1 * i : 0.4 + 0.1 * i) * dk; }); });
     signs.forEach(function(s){ s.mat.emissiveIntensity = s.lit * dark * (o[2] > 0.3 ? 1 : 0.25); });
   };
@@ -283,7 +299,8 @@
       var street = L > 2.5 && !inBuilding(mx + n[0] * 2.2, mz + n[1] * 2.2, b) && BB.onLand(mx + n[0] * 2.2, mz + n[1] * 2.2);
       edges.push({ a: a, b: c, n: n, L: L, street: street, mx: mx, mz: mz });
     }
-    var main = edges.filter(function(e){ return e.street; }).sort(function(x, y){ return y.L - x.L; })[0] || edges.slice().sort(function(x, y){ return y.L - x.L; })[0];
+    var rank = o.mainDir ? function(e){ return Math.abs(e.n[0] * o.mainDir[0] + e.n[1] * o.mainDir[1]) > 0.8 ? 1000 + e.L : e.L; } : function(e){ return e.L; };
+    var main = edges.filter(function(e){ return e.street; }).sort(function(x, y){ return rank(y) - rank(x); })[0] || edges.slice().sort(function(x, y){ return y.L - x.L; })[0];
     edges.forEach(function(e){
       if (e.street && e.L > 3){
         var bays = Math.max(1, Math.round(e.L / 2.3));
@@ -319,7 +336,9 @@
     var m = main, ux = (m.b[0] - m.a[0]) / m.L, uz = (m.b[1] - m.a[1]) / m.L, inx = -m.n[0], inz = -m.n[1];
     var dmin = 0, dmax = 0, smin = 1e9, smax = -1e9;
     P.forEach(function(p){ var rx = p[0] - m.a[0], rz = p[1] - m.a[1]; var s = rx * ux + rz * uz, d = rx * inx + rz * inz; smin = Math.min(smin, s); smax = Math.max(smax, s); dmax = Math.max(dmax, d); dmin = Math.min(dmin, d); });
-    var depth = dmax - dmin, ridgeY = Math.max(eave + 2.2, H), rise = ridgeY - eave, half = depth / 2, slopeL = Math.hypot(half, rise);
+    /* the ridge sits a common distance behind the street face (o.ridgeD), so neighbouring lots of different depth share one
+       ridge line instead of exposing a sawtooth of gable ends (audit fix 3); anything deeper is a flat tar roof at the eave */
+    var depth = dmax - dmin, ridgeY = Math.max(eave + 2.2, H), rise = ridgeY - eave, half = o.ridgeD ? Math.min(o.ridgeD, depth / 2) : depth / 2, slopeL = Math.hypot(half, rise);
     var ang = Math.atan2(rise, half);
     var Lr = smax - smin;
     function onLot(s, d){ return [m.a[0] + ux * s + inx * d, m.a[1] + uz * s + inz * d]; }
@@ -328,27 +347,38 @@
     [1, -1].forEach(function(sd){
       var c = onLot((smin + smax) / 2, dmin + half - sd * half / 2);
       var g = BB.boxGeo(Lr + 0.3, 0.12, slopeL + 0.35);
-      var mm = new THREE.Matrix4().compose(V(c[0], eave + rise / 2, c[1]), new THREE.Quaternion().setFromEuler(new THREE.Euler(sd * ang, ry, 0, 'YXZ')), V(1, 1, 1));
+      var mm = new THREE.Matrix4().compose(V(c[0], eave + rise / 2, c[1]), new THREE.Quaternion().setFromEuler(new THREE.Euler(-sd * ang, ry, 0, 'YXZ')), V(1, 1, 1));
       BB.put(M.slate, g, mm, GR);
     });
     /* gable end infill above the eave on both ends (brick triangles) */
     [smin, smax].forEach(function(s){
-      var A = onLot(s, dmin), B = onLot(s, dmax), C = onLot(s, dmin + half);
+      var A = onLot(s, dmin), B = onLot(s, dmin + 2 * half), C = onLot(s, dmin + half);
       var pos = [A[0], eave, A[1], B[0], eave, B[1], C[0], ridgeY, C[1]];
       var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos.concat([B[0], eave, B[1], A[0], eave, A[1], C[0], ridgeY, C[1]]), 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, eave, depth, eave, half, ridgeY, depth, eave, 0, eave, half, ridgeY], 2));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute([0, eave, 2 * half, eave, half, ridgeY, 2 * half, eave, 0, eave, half, ridgeY], 2));
       g.computeVertexNormals(); BB.put(mat, g, null, GR);
     });
+    if (depth - 2 * half > 0.3){
+      var F = [onLot(smin, dmin + 2 * half), onLot(smax, dmin + 2 * half), onLot(smax, dmax), onLot(smin, dmax)];
+      BB.put(M.leadRoof, BB.capGeo(F, eave + 0.03), null, GR);
+    }
     /* ridge cap */
     BB.put(M.blackIron, BB.boxGeo(Lr + 0.3, 0.1, 0.22), BB.mat4(mid[0], ridgeY + 0.02, mid[1], ry), GR);
     /* chimneys on the party walls: tall brick stacks with a corbelled cap and clay pots */
-    [smin + 0.5, smax - 0.5].forEach(function(s, k){
+    /* audit fix 3: the 2010 photograph shows tall, wide party wall stacks standing on the street slope, read from the
+       pavement. Each stack is 0.8 m thick (along the street) and 2.6 m deep, centred a third of the way up the front
+       slope, rising 3.4 to 4.4 m above the ridge, with a corbelled band, a stone cap and four clay pots. */
+    [smin + 0.45, smax - 0.45].forEach(function(s, k){
       if (o.chimneys === 0 && k) return;
-      var c = onLot(s, dmin + half + (k ? 1.2 : -1.2)), hh = ridgeY + 2.4 + BB.hash(s, b.id % 97) * 1.2;
-      BB.put(mat, BB.boxGeo(0.7, hh - eave, 1.5), BB.mat4(c[0], (hh + eave) / 2, c[1], ry), GR);
-      BB.put(mat, BB.boxGeo(0.9, 0.25, 1.7), BB.mat4(c[0], hh - 0.3, c[1], ry), GR);
-      BB.put(M.lintel, BB.boxGeo(0.95, 0.1, 1.75), BB.mat4(c[0], hh - 0.12, c[1], ry), GR);
-      [-0.4, 0.4].forEach(function(dd){ var pp = onLot(s, dmin + half + (k ? 1.2 : -1.2) + dd); BB.put(M.brownstone, new THREE.CylinderGeometry(0.13, 0.15, 0.55, 10), BB.mat4(pp[0], hh + 0.2, pp[1], 0), GR); });
+      var dC = dmin + half * 0.62, c = onLot(s, dC), hh = ridgeY + 3.4 + BB.hash(s, b.id % 97) * 1.0;
+      var base = eave + rise * (dC - dmin) / half - 0.4;
+      BB.put(mat, BB.boxGeo(0.8, hh - base, 2.6), BB.mat4(c[0], (hh + base) / 2, c[1], ry), GR);
+      BB.put(mat, BB.boxGeo(0.98, 0.3, 2.78), BB.mat4(c[0], hh - 0.55, c[1], ry), GR);
+      BB.put(mat, BB.boxGeo(0.92, 0.12, 2.72), BB.mat4(c[0], hh - 0.95, c[1], ry), GR);
+      BB.put(M.lintel, BB.boxGeo(1.0, 0.12, 2.8), BB.mat4(c[0], hh - 0.12, c[1], ry), GR);
+      /* lead flashing where the stack meets the slate */
+      BB.put(M.leadRoof, BB.boxGeo(1.0, 0.18, 2.8), BB.mat4(c[0], base + 0.45, c[1], ry), GR);
+      [-0.9, -0.3, 0.3, 0.9].forEach(function(dd, j){ var pp = onLot(s, dC + dd), ph = 0.45 + BB.hash(j + s, b.id % 13) * 0.35; BB.put(M.clayPot, new THREE.CylinderGeometry(0.12, 0.16, ph, 10), BB.mat4(pp[0], hh + ph / 2, pp[1], 0), GR); });
     });
     /* dormers on the street slope, over every other bay */
     if (o.dormers === true && m.slots){
@@ -503,7 +533,7 @@
     var H = b.h || 18.5;
     var southEnd = r[0] === 278084917 || r[0] === 278084881 || r[0] === 278084883;
     var res = historicLot(b, { brick: bricks[i % bricks.length], eave: southEnd ? Math.min(H - 3.6, 14.6) : Math.min(H - 3.6, 14.6), floors: floors4, tenantMain: r[1], use: 'office',
-      trim: SHOP_PAINT[i % SHOP_PAINT.length], mansard: r[0] === 278084917, balconies: r[0] === 278084917, dormers: southEnd && r[0] !== 278084917 });
+      trim: SHOP_PAINT[i % SHOP_PAINT.length], mansard: r[0] === 278084917, balconies: r[0] === 278084917, dormers: southEnd && r[0] !== 278084917, mainDir: BB.fultonN, ridgeD: 7.2 });
     BB.rowLots.push({ id: r[0], addr: b.a || 'Schermerhorn Row (unnumbered in OSM)', h: H, eave: res.eave, ridge: res.ridge, tenant: r[1] && r[1].name });
   });
   /* the interior lot (OSM 278084888, 12.5 m): a lower back building, roof only seen from above */
@@ -536,7 +566,8 @@
       /* the corrugated metal canopy at the first floor line, on iron brackets */
       var cg = BB.boxGeo(L, 0.08, 2.6), ry = -Math.atan2(dz, dx), mx = (a[0] + c[0]) / 2 + n[0] * 1.3, mz = (a[1] + c[1]) / 2 + n[1] * 1.3;
       BB.put(M.tin, cg, BB.mat4(mx, 4.85, mz, ry, 0.12 * (n[1] > 0 ? 1 : 1)), GR);
-      for (var k = 0; k <= bays; k++){ var q = lerp2(a, c, k / bays); BB.put(M.blackIron, BB.lineTube(V(q[0], 3.9, q[1]), V(q[0] + n[0] * 2.4, 4.75, q[1] + n[1] * 2.4), 0.05, 6), null, GR); }
+      /* tie rods hang the canopy from the brick above it, so nothing crosses the sign band below (audit: rods cut THE CINEMAS) */
+      for (var k = 0; k <= bays; k++){ var q = lerp2(a, c, k / bays); BB.put(M.blackIron, BB.lineTube(V(q[0] + n[0] * 0.05, 6.3, q[1] + n[1] * 0.05), V(q[0] + n[0] * 2.45, 4.92, q[1] + n[1] * 2.45), 0.035, 6), null, GR); }
       wallBox(M.trimDark, a, c, eave - 0.5, eave + 0.1, 0.5, 0.15, n);
       mainEdges.push({ a: a, c: c, n: n, L: L, facing: facing });
     }
@@ -602,7 +633,7 @@
     BB.put(M.concrete, BB.capGeo(P, H), null, GR);
   }
   waterLot(278084814, { wall: M.brickB(0xe0c8bc), tenant: { name: 'BOWNE & CO.', sub: '', addr: '211 Water Street', bg: '#2b2118', fg: '#e8d5a6', src: 'handoff s5', signW: 5.6 }, trim: M.trimDark, ww: 1.05 });
-  waterLot(278084818, { wall: BB.pbr('granite_wall', { metal: 0, tint: 0xd8cebe, scale: 1.2 }), cast: true, cornice: M.castIron, frame: M.sash, ww: 1.3,
+  waterLot(278084818, { wall: BB.pbr('granite_tile_03', { metal: 0, tint: 0xd8cebe, scale: 1.0 }), cast: true, cornice: M.castIron, frame: M.sash, ww: 1.3,
     tenant: { name: 'MARITIME CITY', sub: '', addr: '213 Water Street', bg: '#1b2630', fg: '#ece2cc', src: 'handoff s5', signW: 6 },
     trim: M.castIron, banner: ['MARITIME', 'CITY'] });
   /* ============ the other section 5 tenants whose address matches an OSM lot: a sign over the ground floor on the face

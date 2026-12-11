@@ -206,7 +206,7 @@
   scene.add(hemi);
   var sun = new THREE.DirectionalLight(0xffffff, 3);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);   /* frustum follows the camera target, 2 x SHADOW_R across */
+  sun.shadow.mapSize.set(BB.LITE ? 2048 : 4096, BB.LITE ? 2048 : 4096);   /* frustum follows the camera target, 2 x SHADOW_R across */
   var sc = sun.shadow.camera;
   var SHADOW_R = 260; sc.left = -SHADOW_R; sc.right = SHADOW_R; sc.top = SHADOW_R; sc.bottom = -SHADOW_R; sc.near = 10; sc.far = 4200;
   sun.shadow.bias = -0.00015;
@@ -395,7 +395,7 @@
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
     /* ground truth ambient occlusion: contact shadow where walls meet setts, under sills, cornices and hulls */
-    if (THREE.GTAOPass && BB.Q.ao !== '0'){
+    if (THREE.GTAOPass && BB.Q.ao !== '0' && !BB.LITE){
       try {
         var gtao = new THREE.GTAOPass(scene, camera, 4, 4);
         gtao.output = THREE.GTAOPass.OUTPUT.Default;

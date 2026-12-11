@@ -160,7 +160,7 @@
     var flH = ROOF / 4;
     BB.p17 = { x0: x0, x1: x1, z0: z0, z1: z1, roof: ROOF };
     var white = BB.pbr('concrete_wall_004', { metal: 0, tint: 0xe9e8e2, scale: 2 });
-    var zinc = BB.pbr('painted_metal_shutter', { tint: 0xb6bbbe, scale: 2, normalScale: 0.5 });
+    var zinc = BB.MAT.paintSmooth(0xb6bbbe, 0.4);
     /* the building is split into blocks with glass garage door bays at ground level; a slot (passage) cuts through the middle */
     var slotZ = [cz - 4, cz + 4];
     function glassBlock(xa, xb, za, zb, ya, yb, tier){
@@ -222,7 +222,7 @@
     var x0 = Math.min.apply(null, xs) + 0.2, x1 = Math.max.apply(null, xs) - 0.2, z0 = Math.min.apply(null, zs) + 0.2, z1 = Math.max.apply(null, zs) - 0.2;
     var cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0, H = 9.2, RIDGE = b.h || 11.5;
     BB.tin = { x0: x0, x1: x1, z0: z0, z1: z1 };
-    var tin = M.tin, trim = M.trimWhite, ironGreen = BB.pbr('painted_metal_shutter', { tint: 0x5e7a6e, metal: 0, scale: 2, normalScale: 0.5 });
+    var tin = M.tin, trim = M.trimWhite, ironGreen = BB.MAT.paintSmooth(0x5e7a6e, 0.5);
     /* corrugated walls: the ribs run vertically (texture turned a quarter) */
     function corr(w, h){ var g = BB.boxGeo(w, h, 0.18); var uv = g.attributes.uv; for (var k = 0; k < uv.count; k++){ var u = uv.getX(k); uv.setXY(k, uv.getY(k), u); } return g; }
     var flY = [0, 4.6, H];

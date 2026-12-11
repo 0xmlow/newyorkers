@@ -78,7 +78,7 @@
     return { hull: g, transom: tg, edge: edge, deckY: deckY, fl: fl };
   }
   function hullMat(){
-    var m = BB.pbr('rusty_painted_metal', { noDiff: true, metal: 0, normalScale: 0.55 });
+    var m = BB.pbr('blue_metal_plate', { noDiff: true, metal: 0, normalScale: 0.5, ao: 0.8 });   /* smooth plated steel with seams, not corrugated (audit fix 1) */
     m.vertexColors = true; m.roughness = 0.55; m.side = THREE.DoubleSide; return m;
   }
   /* deck plating between the two sheer lines, planks along the ship */

@@ -5,8 +5,10 @@
                 attracted to the passage paints the viaduct's underside, the nearest columns and the setts beneath it,
                 pulled toward midnight navy so the electric lines sit in a void; coverage is 0 elsewhere.
      DRIPS      physical geometry down the column casings beside the passage, never across it, pooling on the setts.
-     WITNESS    one sovereign Open Eye Flower on an iron stem at the threshold, watching Fulton Street: it turns to
-                follow the visitor and blinks when clicked. Two small witnesses each watch one thing.
+     WITNESS    one sovereign Open Eye Flower on a stem at the threshold, watching Fulton Street, and no other flower
+                anywhere (one sovereign, audit fix 7). Unlit paint so street lamps never turn it sepia; a ring of
+                curled 3D petals behind MLow's painted head; a wet eyeball that tracks the visitor on its own, with
+                saccades, ahead of the slow head; bone lids that blink when it is clicked.
      EGGS       NEW YORKERS pieces set at the Seaport (titles, numbers and stories from the census data), the stacked
                 skyline N3W YORKERS logo, THE MARKS prints, die cut stickers, MLow time (4:20) and Pizza Rat.
    Original artwork and logos stay unlit by paint, neutral and aspect correct; paint behaviour lives on architecture. */
@@ -57,8 +59,8 @@
           '#include <color_fragment>',
           '{ float d = length(vFW - uTH); float cov = uCov * smoothstep(uR, uR * 0.3, d);',
           '  float f = field(vFW); float k = f * 12.0, w = fwidth(k);',
-          '  float l = 1.0 - smoothstep(0.6, 1.6, (0.5 - abs(fract(k) - 0.5)) / max(w, 1e-4));',
-          '  float major = 1.0 - smoothstep(1.1, 2.4, (0.5 - abs(fract(k / 5.0) - 0.5)) * 5.0 / max(w, 1e-4));',
+          '  float l = 1.0 - smoothstep(0.35, 1.05, (0.5 - abs(fract(k) - 0.5)) / max(w, 1e-4));',
+          '  float major = 1.0 - smoothstep(0.7, 1.6, (0.5 - abs(fract(k / 5.0) - 0.5)) * 5.0 / max(w, 1e-4));',
           '  float fade = 1.0 - smoothstep(0.25, 0.7, w);',
           '  gLine = clamp(max(l * 0.6 * fade, major * (1.0 - smoothstep(0.6, 1.6, w))), 0.0, 1.0);',
           '  float near = exp(-d / 7.0), vein = smoothstep(0.62, 0.7, fbm(vFW * 0.5 + 9.0));',
@@ -68,7 +70,7 @@
           '  vec3 base = mix(vec3(0.0045, 0.012, 0.045), vec3(0.0012, 0.002, 0.006), 1.0 - near);',
           '  diffuseColor.rgb = mix(base, gCol * 0.6, gLine);',
           '  diffuseColor.a = cov * (0.78 + 0.22 * gLine); if (diffuseColor.a < 0.01) discard; }'].join('\n'))
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = gCol * gLine * (0.12 + 1.05 * uNight);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = gCol * gLine * (0.1 + 0.5 * uNight);   /* audit: lines bloomed thick at night */');
     };
     return m;
   }
@@ -83,7 +85,7 @@
   var near = (BB.fdrCols || []).map(function(c){ return { c: c, d: Math.hypot(c[0] - TH.x, c[1] - TH.z) }; }).filter(function(o){ return o.d < 22; }).sort(function(a, b){ return a.d - b.d; });
   var dripMats = [PAL.cobalt, PAL.navy, PAL.pink, PAL.cyan].map(function(c){ return new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, metalness: 0 }); });
   var dripGeo = (function(){
-    var pts = []; for (var i = 0; i <= 12; i++){ var t = i / 12; pts.push(new THREE.Vector2(0.018 + 0.02 * Math.pow(t, 3) + (t > 0.86 ? 0.035 * Math.sin((t - 0.86) / 0.14 * Math.PI) : 0), -t)); }
+    var pts = []; for (var i = 0; i <= 12; i++){ var t = i / 12; pts.push(new THREE.Vector2(0.032 + 0.03 * Math.pow(t, 3) + (t > 0.84 ? 0.055 * Math.sin((t - 0.84) / 0.16 * Math.PI) : 0), -t)); }   /* 6 to 12 cm runs with a bulb at the foot (audit: hair thin) */
     pts.push(new THREE.Vector2(0.0, -1.0)); return new THREE.LatheGeometry(pts, 8);
   })();
   near.forEach(function(o, ci){
@@ -98,39 +100,86 @@
       var x = c[0] + lx * ca + lz * sa, z = c[1] - lx * sa + lz * ca;
       var dm = new THREE.Mesh(dripGeo, dripMats[k % 4]); dm.position.set(x, h - 0.02, z); dm.scale.set(1, len, 1); dm.castShadow = true; G.add(dm);
       if (len > h - 1.2){
-        var pool = new THREE.Mesh(new THREE.CircleGeometry(0.18 + BB.hash(k, 5) * 0.25, 20), dripMats[k % 4]);
+        var pool = new THREE.Mesh(new THREE.CircleGeometry(0.28 + BB.hash(k, 5) * 0.35, 24), dripMats[k % 4]);
         pool.rotation.x = -Math.PI / 2; pool.position.set(x + (x - c[0]) * 0.4, 0.035, z + (z - c[1]) * 0.4); pool.scale.set(1, 0.7, 1); G.add(pool);
       }
     }
   });
 
   /* ================= 2. the Open Eye Flower ================= */
-  /* MLow's motif sheet (three flowers on transparency) mapped onto a cupped, rippled petal surface; a wet cornea
-     over the painted iris; bone eyelids that close on a click; the head turns to follow the visitor. */
+  /* Built to stay uncanny, botanical and watchful (audit fix 7): every surface that carries paint is unlit, so the
+     sodium of the street lamps can never turn it sepia; MLow's own painted head (his motif sheet) sits in a ring of
+     curled, veined 3D petals graded navy to violet to cobalt and hot pink with bone edges; the centre is a real wet
+     eyeball that tracks the visitor on its own, jumping in saccades well ahead of the slow head; bone lids blink. */
+  var FLW = { tone: 1 };
+  function irisTex(){
+    var c = document.createElement('canvas'); c.width = 1024; c.height = 512; var x = c.getContext('2d'), H = 512, Wd = 1024;
+    x.fillStyle = '#ece6da'; x.fillRect(0, 0, Wd, H);
+    /* veins creeping up from the back of the eye toward the iris */
+    x.strokeStyle = 'rgba(170,40,48,0.45)';
+    for (var i = 0; i < 46; i++){ var u = BB.hash(i, 61) * Wd, y = H * (0.55 + BB.hash(i, 62) * 0.4); x.lineWidth = 0.6 + BB.hash(i, 63) * 1.6; x.beginPath(); x.moveTo(u, y);
+      for (var k = 0; k < 6; k++){ u += (BB.hash(i, k + 70) - 0.5) * 40; y -= H * 0.05 * (0.6 + BB.hash(k, i) * 0.8); x.lineTo(u, y); if (y < H * 0.22) break; } x.stroke(); }
+    /* iris band (the pole of the sphere): radial fibres as meridian stripes, cobalt to cyan, copper flecks at the collarette */
+    for (var u2 = 0; u2 < Wd; u2 += 2){ var h = BB.hash(u2, 64); x.fillStyle = h < 0.45 ? '#1f4fe0' : h < 0.75 ? '#12b8e8' : h < 0.93 ? '#0a2a8a' : '#6f23a8'; x.fillRect(u2, H * 0.06, 2, H * 0.11 * (0.85 + 0.15 * BB.hash(u2, 65))); }
+    for (u2 = 0; u2 < Wd; u2 += 6) if (BB.hash(u2, 66) > 0.7){ x.fillStyle = '#be854c'; x.fillRect(u2, H * 0.066, 4, H * 0.02); }
+    x.fillStyle = '#05091a'; x.fillRect(0, H * 0.165, Wd, H * 0.022);           /* the dark limbal ring */
+    x.fillStyle = '#020306'; x.fillRect(0, 0, Wd, H * 0.062);                   /* pupil */
+    var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+  function petalRing(n, len, wid, z0, tilt, seed, mat){
+    var shape = new THREE.Shape(); shape.moveTo(0, 0);
+    shape.bezierCurveTo(wid * 0.75, len * 0.18, wid * 0.62, len * 0.78, 0, len);
+    shape.bezierCurveTo(-wid * 0.62, len * 0.78, -wid * 0.75, len * 0.18, 0, 0);
+    var C = [new THREE.Color(0x06163a), new THREE.Color(0x6f23a8), new THREE.Color(0x2962ff), new THREE.Color(0xff2e63), new THREE.Color(0xf0f4f8), new THREE.Color(0x00e5ff)];
+    var parts = [];
+    for (var i = 0; i < n; i++){
+      var g = new THREE.ShapeGeometry(shape, 14).toNonIndexed(), p = g.attributes.position, col = [], tipC = (i + seed) % 3 ? C[2] : C[3];
+      for (var k = 0; k < p.count; k++){
+        var px = p.getX(k), py = p.getY(k), t = py / len, hw = Math.max(1e-3, wid * 0.62 * Math.sin(Math.PI * Math.min(0.999, Math.max(0.001, t)))), e = Math.min(1, Math.abs(px) / hw);
+        /* cup forward, curl the tip back, ripple the edge */
+        p.setZ(k, len * (0.42 * t * t - 0.5 * Math.pow(Math.max(0, t - 0.72) / 0.28, 2) * 0.32) + 0.05 * len * Math.sin(px / wid * 9.0) * t * e);
+        p.setX(k, px * (1 - 0.18 * t * t));
+        var c3 = t < 0.5 ? C[0].clone().lerp(C[1], t / 0.5) : C[1].clone().lerp(tipC, (t - 0.5) / 0.5);
+        c3.lerp(C[4], Math.pow(e, 8) * 0.22 * t);                                   /* bone edge */
+        if (Math.abs(px) < wid * 0.035) c3.lerp(C[5], 0.55 * Math.min(1, t * 1.6)); /* the cyan midrib */
+        c3.multiplyScalar(0.12 + 0.5 * Math.pow(t, 0.9));                           /* deep at the throat */
+        col.push(c3.r, c3.g, c3.b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.rotateX(-tilt); g.rotateZ(i / n * Math.PI * 2 + seed * 0.37); g.translate(0, 0, z0);
+      parts.push(g);
+    }
+    var m = new THREE.Mesh(THREE.BufferGeometryUtils.mergeGeometries(parts, false), mat); m.castShadow = true; return m;
+  }
   function flowerHead(idx, W){
+    var head = new THREE.Group();
+    var petalMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    head.add(petalRing(9, W * 0.66, W * 0.24, -0.16 * W, 0.35, 1, petalMat));
+    head.add(petalRing(11, W * 0.54, W * 0.18, -0.1 * W, 0.2, 2, petalMat));
+    /* MLow's painted head, unlit, on a cupped and rippled surface */
     var t = tex('assets/eggs/open_eye_flowers_ref.png'); t.repeat.set(635 / 1905, 1); t.offset.set(idx * 635 / 1905, 0);
-    var H = W * 826 / 635, g = new THREE.PlaneGeometry(W, H, 56, 56), p = g.attributes.position;
+    var Wd = W * 0.56, H = Wd * 826 / 635, g = new THREE.PlaneGeometry(Wd, H, 48, 48), p = g.attributes.position;
     for (var i = 0; i < p.count; i++){
-      var x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y) / (W / 2), a = Math.atan2(y, x);
-      p.setZ(i, 0.42 * (W / 2) * r * r + 0.05 * W * Math.sin(a * 6.0) * r * r - 0.06 * W * Math.exp(-r * r * 30.0));
+      var x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y) / (Wd / 2), a = Math.atan2(y, x);
+      p.setZ(i, 0.36 * (Wd / 2) * r * r + 0.05 * Wd * Math.sin(a * 6.0) * r * r - 0.05 * Wd * Math.exp(-r * r * 30.0));
     }
     g.computeVertexNormals();
-    var mat = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.62, metalness: 0, envMapIntensity: 0.8 });
-    var head = new THREE.Group(), petals = new THREE.Mesh(g, mat); petals.castShadow = true; petals.receiveShadow = true; head.add(petals);
-    /* the eye: painted iris under a wet glass dome, bone lids */
-    var ri = W * 0.105;
-    var cornea = new THREE.Mesh(new THREE.SphereGeometry(ri, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.42),
-      new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, metalness: 0, clearcoat: 1, transparent: true, opacity: 0.16, envMapIntensity: 2.2, depthWrite: false }));
-    cornea.rotation.x = Math.PI / 2; cornea.position.z = -0.06 * W + ri * 0.08; head.add(cornea);
-    /* the lids: two bone shells that meet over the eye; k = 0 open (folded away and hidden), 1 shut */
-    var lidMat = new THREE.MeshStandardMaterial({ color: 0xe6e2d8, roughness: 0.7, side: THREE.DoubleSide });
+    var discMat = new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide });
+    var disc = new THREE.Mesh(g, discMat); disc.castShadow = true; head.add(disc);
+    /* the eyeball: wet, real, and looking at you */
+    var ri = W * 0.105, eyeZ = ri * 0.15;
+    var eyeG = new THREE.SphereGeometry(ri, 48, 32); eyeG.rotateX(Math.PI / 2);
+    var it = irisTex();
+    var eyeMat = new THREE.MeshPhysicalMaterial({ map: it, emissiveMap: it, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
+    var eye = new THREE.Mesh(eyeG, eyeMat); eye.position.z = eyeZ; head.add(eye);
+    /* the lids: two bone shells that meet over the eye; k = 0 open (hidden), 1 shut */
+    var lidMat = new THREE.MeshBasicMaterial({ color: 0xd9d3c6, side: THREE.DoubleSide });
     var lids = [1, -1].map(function(sd){
-      var lid = new THREE.Mesh(new THREE.SphereGeometry(ri * 1.1, 32, 12, 0, Math.PI, 0, Math.PI / 2), lidMat);
-      lid.rotation.z = sd > 0 ? 0 : Math.PI;           /* upper and lower halves of a dome facing +z */
-      lid.rotation.x = Math.PI / 2;
-      var piv = new THREE.Group(); piv.position.z = -0.06 * W; piv.add(lid); piv.userData.sd = sd; head.add(piv); return piv;
+      var lid = new THREE.Mesh(new THREE.SphereGeometry(ri * 1.08, 32, 12, 0, Math.PI, 0, Math.PI / 2), lidMat);
+      lid.rotation.z = sd > 0 ? 0 : Math.PI; lid.rotation.x = Math.PI / 2;
+      var piv = new THREE.Group(); piv.position.z = eyeZ; piv.add(lid); piv.userData.sd = sd; head.add(piv); return piv;
     });
-    head.userData = { lids: lids, blink: 0 };
+    head.userData = { lids: lids, blink: 0, eye: eye, mats: [petalMat, discMat, lidMat] };
     setLids(head, 0);
     return head;
   }
@@ -149,7 +198,7 @@
   leafG.computeVertexNormals();
   var leaf = new THREE.Mesh(leafG, new THREE.MeshStandardMaterial({ color: 0x14261d, roughness: 0.55, side: THREE.DoubleSide })); leaf.position.copy(stemCurve.getPoint(0.42)); leaf.rotation.set(0.3, 0.8, -0.9); leaf.castShadow = true; G.add(leaf);
   var sovereign = flowerHead(0, 3.3); sovereign.position.copy(SOV); G.add(sovereign);
-  var look = new THREE.Quaternion(), tmpO = new THREE.Object3D(), restDir = V(0, 0, -1);
+  var look = new THREE.Quaternion(), tmpO = new THREE.Object3D(), restDir = V(0, 0, -1), eyeTgt = V(0, 0, 0), eyeQ = new THREE.Quaternion(), Z1 = V(0, 0, 1);
   BB.updaters.push(function(t, dt){
     if (!G.visible) return;
     var cam = BB.camera.position;
@@ -160,14 +209,20 @@
     look.copy(tmpO.quaternion);
     sovereign.quaternion.slerp(look, BB.Q.shot ? 1 : Math.min(1, (dt || 0.016) * 1.8));
     var u = sovereign.userData;
+    /* the eye: its own target with saccades, fast, clamped to 40 degrees off the face */
+    var now = BB.Q.shot ? 0 : t;
+    if (!u.sac) u.sac = [0, 0, 0];
+    if (now > (u.nextSac || 0)){ u.nextSac = now + 0.9 + BB.hash(Math.floor(now * 10), 3) * 2.4; u.sac = BB.Q.shot ? [0, 0, 0] : [(BB.hash(now, 1) - 0.5) * 0.9, (BB.hash(now, 2) - 0.5) * 0.5, 0]; }
+    eyeTgt.set(cam.x + u.sac[0], cam.y + u.sac[1], cam.z);
+    sovereign.updateMatrixWorld(true);
+    var lp = sovereign.worldToLocal(eyeTgt.clone()).normalize();
+    if (lp.z < 0.77){ lp.z = 0.77; var r2 = Math.hypot(lp.x, lp.y) || 1; lp.x *= 0.638 / r2; lp.y *= 0.638 / r2; }
+    eyeQ.setFromUnitVectors(Z1, lp);
+    u.eye.quaternion.slerp(eyeQ, BB.Q.shot ? 1 : Math.min(1, (dt || 0.016) * 22));
+    var tone = 1 - 0.22 * CU.uNight.value; u.mats.forEach(function(m, i){ if (i === 2) m.color.setRGB(0.85 * tone, 0.82 * tone, 0.76 * tone); else m.color.setScalar(tone); });
     if (u.blink > 0){ u.blink = Math.max(0, u.blink - (dt || 0.016)); var k = Math.sin(Math.min(1, (0.45 - u.blink) / 0.45) * Math.PI); setLids(sovereign, Math.max(0, k)); }
   });
-  /* two small witnesses: one in a Tin Building window watching the fish market corner, one in Wavertree's maintop
-     watching the harbour mouth */
-  var tin = BB.tin, wit = [];
-  if (tin){ var w1 = flowerHead(1, 0.75); w1.position.set(tin.x0 + 6.5, 5.2, tin.z0 - 0.45); w1.lookAt(tin.x0 - 8, 1.2, tin.z0 - 14); G.add(w1); wit.push(w1); }
-  var wv = BB.ships && BB.ships.wavertree;
-  if (wv && wv.grp){ var w2 = flowerHead(2, 0.7); wv.grp.updateMatrixWorld(true); var wp = wv.grp.localToWorld(V(-wv.len * 0.02 + 0.7, wv.rig * 0.36, 0)); w2.position.copy(wp); w2.lookAt(-140, 20, 260); G.add(w2); wit.push(w2); }
+  var tin = BB.tin;   /* (the two small witness flowers are gone: one sovereign only, audit fix 7) */
 
   /* ================= 3. wheatpaste ================= */
   /* paper on a surface: the print itself is untouched; a thin paper sheet with a faint glue sheen and creases */
@@ -203,11 +258,15 @@
   if (near[0]){ var c0 = near[0].c; paste(D.marks[1].img, D.marks[1].ar, 0.8, c0[0] - 0.49 * Math.cos(c0[2] + Math.PI / 2), 2.1, c0[1] + 0.49 * Math.sin(c0[2] + Math.PI / 2), c0[2] - Math.PI / 2); }
   /* (c) the fish market corner of the Tin Building: The Fish Market Crier and The Fish Market Ghost Shift */
   if (tin){
-    paste(P[950].img, P[950].ar, 2.2, tin.x0 - 0.04, 2.1, tin.z0 + 7, -Math.PI / 2, { margin: 0.06 });
-    paste(P[5019].img, P[5019].ar, 1.6, tin.x0 - 0.04, 1.9, tin.z0 + 10.2, -Math.PI / 2, { margin: 0.05 });
-    BB.prop('rubber_boots', tin.x0 - 0.9, 0, tin.z0 + 7.8, 0.4, { pick: /_dirt/, centre: true, group: G });
-    BB.prop('fishermans_hat', tin.x0 - 1.4, 0.03, tin.z0 + 8.4, 1.1, { group: G });
-    BB.prop('wine_barrel_01', tin.x0 - 1.6, 0, tin.z0 + 6.6, 0.2, { group: G, pick: /^wine_barrel_01(_base|_Lid)?$/ });
+    /* a freestanding plywood board on two timber legs, 0.7 m off the shopfront: paper never floats on glass (audit) */
+    var BX = tin.x0 - 0.75, BZ = tin.z0 + 8.6, board = new THREE.Mesh(BB.boxGeo(0.04, 2.5, 5.2), ply); board.position.set(BX, 1.6, BZ); board.castShadow = board.receiveShadow = true; G.add(board);
+    [-2.3, 2.3].forEach(function(dz){ var leg = new THREE.Mesh(BB.boxGeo(0.09, 2.9, 0.09), M.timber); leg.position.set(BX + 0.07, 1.45, BZ + dz); leg.castShadow = true; G.add(leg);
+      var foot = new THREE.Mesh(BB.boxGeo(0.9, 0.09, 0.09), M.timber); foot.position.set(BX + 0.2, 0.05, BZ + dz); G.add(foot); });
+    paste(P[950].img, P[950].ar, 2.0, BX - 0.025, 1.75, tin.z0 + 7.3, -Math.PI / 2, { margin: 0.06 });
+    paste(P[5019].img, P[5019].ar, 1.5, BX - 0.025, 1.65, tin.z0 + 10.2, -Math.PI / 2, { margin: 0.05 });
+    BB.prop('rubber_boots', tin.x0 - 1.4, 0, tin.z0 + 7.8, 0.4, { pick: /_dirt/, centre: true, group: G });
+    BB.prop('fishermans_hat', tin.x0 - 1.9, 0.03, tin.z0 + 8.4, 1.1, { group: G });
+    BB.prop('wine_barrel_01', tin.x0 - 2.1, 0, tin.z0 + 6.4, 0.2, { group: G, pick: /^wine_barrel_01(_base|_Lid)?$/ });
   }
   /* (d) museum style placards: The Lightship beside Ambrose's gangway, the lighthouse piece beside the lighthouse */
   function placard(p, x, z, ry){
@@ -257,14 +316,14 @@
   var cfMat = new THREE.MeshStandardMaterial({ map: clockFace(), roughness: 0.35, emissive: 0xfff1d6, emissiveIntensity: 0 });
   BB.updaters.push(function(){ cfMat.emissiveIntensity = CU.uNight.value * 0.55; });
   [1, -1].forEach(function(sd){ var f = new THREE.Mesh(new THREE.CircleGeometry(0.46, 48), cfMat); f.position.set(0, 4.05, sd * 0.135); f.rotation.y = sd > 0 ? 0 : Math.PI; clock.add(f);
-    var bez = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 8, 48), M.brass); bez.position.set(0, 4.05, sd * 0.14); clock.add(bez); });
+    var bez = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 8, 48), M.blackIron);   /* black iron bezel: no brass, no mustard */ bez.position.set(0, 4.05, sd * 0.14); clock.add(bez); });
   var finial = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.4, 12), M.ironGreen); finial.position.y = 4.72; clock.add(finial);
   /* Pizza Rat by the granite seat on Fulton: a scanned rat hauling a slice */
   var RAT = V(23.15, 0, -41.1);
   BB.prop('street_rat', RAT.x, 0, RAT.z, -2.2, { s: 1.6, group: G });
   var sliceS = new THREE.Shape(); sliceS.moveTo(0, 0); sliceS.lineTo(0.09, 0.2); sliceS.quadraticCurveTo(0, 0.225, -0.09, 0.2); sliceS.lineTo(0, 0);
   var sliceG = new THREE.ExtrudeGeometry(sliceS, { depth: 0.012, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2 });
-  var slice = new THREE.Mesh(sliceG, [new THREE.MeshStandardMaterial({ color: 0xe8b84a, roughness: 0.6 }), new THREE.MeshStandardMaterial({ color: 0xb87a3a, roughness: 0.8 })]);
+  var slice = new THREE.Mesh(sliceG, [new THREE.MeshStandardMaterial({ color: 0xeadcb4, roughness: 0.55 }), new THREE.MeshStandardMaterial({ color: 0xa8683a, roughness: 0.8 })]);
   slice.rotation.set(-Math.PI / 2 + 0.12, 0, 0.9); slice.position.set(RAT.x + 0.14, 0.03, RAT.z - 0.1); slice.castShadow = true; G.add(slice);
   [[0.03, 0.1], [-0.02, 0.15], [0.01, 0.06]].forEach(function(q){ var pp = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.004, 12), new THREE.MeshStandardMaterial({ color: 0x9a2a1c, roughness: 0.5 })); pp.position.set(q[0], 0, 0.02); slice.add(pp); pp.rotation.x = Math.PI / 2; pp.position.set(q[0], q[1], 0.018); });
 
@@ -296,8 +355,16 @@
     { id: 'ny4614', at: V(wx, 1.75, -151.5), r: 1.0, p: 4614 },
     { id: 'ny3248', at: V(wx, 1.25, -147.2), r: 1.0, p: 3248 },
     { id: 'ny1970', at: V(wx, 1.75, -136.8), r: 1.0, p: 1970 },
-    { id: 'ny3763', at: V(wx, 1.25, -132.6), r: 1.0, p: 3763 }
+    { id: 'ny3763', at: V(wx, 1.25, -132.6), r: 1.0, p: 3763 },
+    { id: 'marks', at: V(wx, 1.35, -156.5), r: 0.7, t: 'THE MARKS', k: 'MLow', img: D.marks[0].img, s: 'Sheets from the MARKS wheatpaste run, the numbered print and HAVE YOU SEEN, pasted up with the rest of the wall. One more is on a column under the FDR at the passage.' },
+    { id: 'sticker', at: stk[0] ? V(stk[0][0] + Math.sin(stk[0][3] + Math.PI) * 0.07, 1.55, stk[0][2] + Math.cos(stk[0][3] + Math.PI) * 0.07) : null, r: 0.35, t: 'Slapped', k: 'NEW YORKERS stickers', img: D.stickers[0].img, s: 'Die cut NEW YORKERS stickers from the Watching Back pack, slapped on the lamp posts along Fulton Street. There is a N3W YORKERS one on the clock post too.' },
+    { id: 'boots', at: tin ? V(tin.x0 - 1.6, 0.4, tin.z0 + 8.0) : null, r: 0.6, t: 'Boots and a hat', k: 'Fulton Fish Market', s: 'Left by the fish market corner of the Tin Building. The Fulton Fish Market worked here from 1822 until it moved to Hunts Point in the Bronx in 2005.' }
   ].filter(function(e){ return e.at; });
+  /* where to look, for the hint line on the card */
+  var HINT = { flower: 'where Fulton runs under the FDR', clock: 'on a post at the foot of Fulton', rat: 'by a granite seat on Fulton', logo: 'on the plywood at 250 Water Street',
+    ny1846: 'on Pier 16, by the lightship', ny2557: 'beside the Titanic lighthouse', ny950: 'at the Tin Building fish market corner', ny5019: 'at the Tin Building fish market corner',
+    ny2229: 'on the Pier 16 shed', ny4614: 'on the 250 Water Street hoarding', ny3248: 'on the 250 Water Street hoarding', ny1970: 'on the 250 Water Street hoarding',
+    ny3763: 'on the 250 Water Street hoarding', marks: 'on the 250 Water Street hoarding', sticker: 'on a Fulton lamp post', boots: 'by the Tin Building' };
   BB.eggs = EGGS;
   var hitMat = new THREE.MeshBasicMaterial({ visible: false }), hits = [];
   EGGS.forEach(function(e){ var s = new THREE.Mesh(new THREE.SphereGeometry(e.r, 10, 8), hitMat); s.position.copy(e.at); s.userData.egg = e; G.add(s); hits.push(s); });
@@ -316,8 +383,9 @@
     if (!card) return;
     var p = e.p ? P[e.p] : null, html = '<button class="x" aria-label="Close">Close</button>';
     if (p){ html += '<img src="' + esc(p.img) + '" alt="">' + '<h4>' + esc(p.t) + '</h4><div class="meta">NEW YORKERS by MLow, No. ' + p.n + ', ' + esc(p.f) + ', era ' + esc(p.era) + '</div><p>' + esc(p.story) + '</p>'; }
-    else { if (e.id === 'logo') html += '<img src="' + esc(D.logo) + '" alt="" class="sq">'; html += '<h4>' + esc(e.t) + '</h4><div class="meta">' + esc(e.k) + '</div><p>' + esc(e.s) + '</p>'; }
-    html += '<div class="meta">Egg ' + BB.eggCount() + ' of ' + EGGS.length + ' found. Art layer, not part of the site record.</div>';
+    else { if (e.id === 'logo') html += '<img src="' + esc(D.logo) + '" alt="" class="sq">'; else if (e.img) html += '<img src="' + esc(e.img) + '" alt="" class="sq">'; html += '<h4>' + esc(e.t) + '</h4><div class="meta">' + esc(e.k) + '</div><p>' + esc(e.s) + '</p>'; }
+    var next = EGGS.filter(function(x){ return !found[x.id]; })[0];
+    html += '<div class="meta">Egg ' + BB.eggCount() + ' of ' + EGGS.length + ' found.' + (next ? ' Next: look ' + esc(HINT[next.id] || 'around') + '.' : ' All found.') + ' Art layer, not part of the site record.</div>';
     card.innerHTML = html; card.classList.add('on');
     card.querySelector('.x').onclick = function(){ card.classList.remove('on'); };
   }
@@ -329,6 +397,11 @@
     var r = el.getBoundingClientRect(); rc.setFromCamera(new THREE.Vector2((ev.clientX - r.left) / r.width * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), BB.camera);
     var h = rc.intersectObjects(hits, false)[0]; if (!h) return;
     var e = h.object.userData.egg;
+    /* no clicking through walls (audit fix 10): anything solid nearer than the egg's own surface blocks it */
+    rc.far = Math.max(0.1, h.distance + e.r * 0.6);
+    var block = rc.intersectObjects([BB.G.city, BB.G.row, BB.G.piers, BB.G.ships], true).filter(function(b){ return b.object.visible && b.object.material && !b.object.material.transparent; })[0];
+    rc.far = Infinity;
+    if (block && block.distance < h.distance + e.r * 0.6 - 0.05 && block.distance < e.at.distanceTo(BB.camera.position) - e.r) return;
     if (e.id === 'flower') sovereign.userData.blink = 0.45;
     BB.showEgg(e.id);
   });

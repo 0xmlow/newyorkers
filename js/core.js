@@ -15,6 +15,11 @@
   var q = new URLSearchParams(location.search);
   BB.Q = { cam: q.get('cam'), preset: q.get('preset'), shot: q.get('shot') === '1', labels: q.get('labels'), phase: q.get('phase'), ao: q.get('ao'), eggs: q.get('eggs') };
   if (BB.Q.shot) document.documentElement.classList.add('shot');
+  /* phone tier (audit fix 9): a touch device with a small screen, or ?tier=lite, gets 1k textures, a 2048 shadow map,
+     no GTAO and a 1.25 pixel ratio cap; ?tier=full forces the desktop build anywhere */
+  var tierQ = q.get('tier'), small = Math.min(screen.width || 9999, screen.height || 9999) < 820, coarse = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  BB.LITE = tierQ === 'lite' || (tierQ !== 'full' && small && coarse);
+  if (BB.LITE) document.documentElement.classList.add('lite');
 
   var FT = BB.FT = 0.3048;
   /* ============ ground truth (handoff section 4), feet converted to metres ============ */
@@ -41,7 +46,7 @@
   /* ============ renderer / scene / camera ============ */
   var canvas = BB.canvas = document.getElementById('view');
   var renderer = BB.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, preserveDrawingBuffer: BB.Q.shot, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, BB.LITE ? 1.25 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
