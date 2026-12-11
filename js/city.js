@@ -71,7 +71,8 @@
     var hw = HW[r.t], off = 0;
     if (r.n === 'South Street'){ hw = (S.SOUTH_W - S.SOUTH_STRIP) / 2; off = S.SOUTH_STRIP / 2; }
     if (r.n === 'Peck Slip' || r.n === 'Burling Slip') hw = 9;   /* the slips are wide and plaza like */
-    if (r.t === 'pedestrian' && r.n === 'Fulton Street') hw = 8;
+    if (r.t === 'pedestrian' && r.n === 'Fulton Street') hw = 9.6;   /* building face to building face: Belgian block wall to wall */
+    if (r.n === 'Front Street' && r.t === 'pedestrian') hw = 7;
     var ped = r.t === 'pedestrian' || r.n === 'Burling Slip';
     var far = r.p.every(function(p){ return Math.hypot(p[0], p[1] + 40) > 650; });
     if (far) return;
@@ -174,6 +175,7 @@
         [-1, 1].forEach(function(sd){
           var cx = bx + nx * sd * (deckHW - 1.4), cz = bz + nz * sd * (deckHW - 1.4);
           BB.put(girderMat, BB.boxGeo(0.9, FDR_Y - 3.0, 0.9), BB.mat4(cx, (FDR_Y - 3.0) / 2, cz, ry), G.city);
+          (BB.fdrCols = BB.fdrCols || []).push([cx, cz, ry]);
           BB.put(M.concrete, BB.boxGeo(1.5, 0.5, 1.5), BB.mat4(cx, 0.25, cz, ry), G.city);
         });
       }

@@ -394,6 +394,18 @@
     var rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
     composer = new THREE.EffectComposer(renderer, rt);
     composer.addPass(new THREE.RenderPass(scene, camera));
+    /* ground truth ambient occlusion: contact shadow where walls meet setts, under sills, cornices and hulls */
+    if (THREE.GTAOPass && BB.Q.ao !== '0'){
+      try {
+        var gtao = new THREE.GTAOPass(scene, camera, 4, 4);
+        gtao.output = THREE.GTAOPass.OUTPUT.Default;
+        gtao.blendIntensity = 0.85;
+        gtao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.4, thickness: 1.2, scale: 1.0, samples: 12, distanceFallOff: 1.0, screenSpaceRadius: false });
+        gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+        composer.addPass(gtao);
+        BB.gtao = gtao;
+      } catch(err){ console.warn('GTAO off', err); }
+    }
     bloom = new THREE.UnrealBloomPass(new THREE.Vector2(512, 512), 0.2, 0.55, 3.0);
     composer.addPass(bloom);
     composer.addPass(new THREE.OutputPass());

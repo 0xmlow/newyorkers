@@ -13,7 +13,7 @@
   window.addEventListener('error', function(e){ BB.fail('Error: ' + (e.message || e.type)); });
 
   var q = new URLSearchParams(location.search);
-  BB.Q = { cam: q.get('cam'), preset: q.get('preset'), shot: q.get('shot') === '1', labels: q.get('labels'), phase: q.get('phase') };
+  BB.Q = { cam: q.get('cam'), preset: q.get('preset'), shot: q.get('shot') === '1', labels: q.get('labels'), phase: q.get('phase'), ao: q.get('ao'), eggs: q.get('eggs') };
   if (BB.Q.shot) document.documentElement.classList.add('shot');
 
   var FT = BB.FT = 0.3048;

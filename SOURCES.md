@@ -28,6 +28,22 @@ Poly Haven, CC0. Each set: albedo (`_diff`), OpenGL normal (`_nor`), AO, roughne
 | rough_wood | 0.5 | Rob Tuytel | piles, spars, benches, bare trees |
 | painted_metal_shutter | 2.0 | Dario Barresi, Rico Cilliers, Charlotte Baglioni | shopfront woodwork, sashes, cast iron |
 
+
+### Added 11 December 2026 (2k, tools/get_textures.py, tex/PROVENANCE.json)
+
+| Set | Authors |
+|---|---|
+| brick_wall_09 | Rob Tuytel, Matterfield |
+| red_brick_03 | Rob Tuytel |
+| cobblestone_01 | Rob Tuytel |
+| concrete_pavement_02 | Charlotte Baglioni |
+| roof_slates_02 | Rob Tuytel |
+| weathered_planks | Dario Barresi, Dimitrios Savva |
+| corrugated_iron | Jenelle van Heerden, Dimitrios Savva |
+| granite_wall | Dimitrios Savva |
+| painted_metal_shutter | Dario Barresi, Rico Cilliers, Charlotte Baglioni |
+| brick_wall_001 | Rob Tuytel, Dimitrios Savva |
+
 `water_normals.jpg`: from the three.js repository (examples/textures/waternormals.jpg, r160), MIT licence.
 
 ## Reference photographs (refs/), Wikimedia Commons
@@ -52,3 +68,41 @@ three.js r186 bundle, MIT. Lighting, sky and the eight rigged pedestrians come f
 ## Facts
 
 Dimensions (section 4), 2026 fleet and site states, and the December 2026 tenants (section 5) come only from `south-street-seaport-claude-handoff.md`.
+
+## Photoscanned models (assets/models/), Poly Haven, CC0
+
+glTF at 1k, fetched by tools/get_models.py; provenance and authors in assets/models/PROVENANCE.json. Placed by js/props.js and js/mlow.js.
+
+| Model | Authors |
+|---|---|
+| street_rat | Sean Buckley |
+| fire_hydrant | Gonçalo Felício |
+| metal_trash_can | GurJas Studios |
+| barrel_03 | Serhii Khromov |
+| old_military_crate | Jack Mava |
+| lifebuoy | Hank Kaamura |
+| ocean_buoy | Mateusz Sadek |
+| planter_box_01 | James Ray Cock |
+| planter_box_02 | James Ray Cock |
+| concrete_road_barrier | Amal Kumar |
+| modular_chainlink_fence | James Ray Cock, Amal Kumar |
+| utility_box_01 | James Ray Cock |
+| Lantern_01 | Rajil Jose Macatangay |
+| rubber_boots | L |
+| fishermans_hat | PierreB3D |
+| seadogs_compass | Benny Weimer |
+| security_light | Maximilian Schuster |
+| power_box_01 | Rico Cilliers, Yann Kervran |
+| wine_barrel_01 | James Ray Cock |
+| street_lamp_02 | Josh Dean |
+| modular_street_seating | Stuart Attenborrow |
+
+## Art layer (assets/eggs/), MLow's own work
+
+Copied by tools/build_eggs.py from this project folder; originals untouched.
+
+- Nine NEW YORKERS pieces set at the Seaport, with title, number, family and story from NEW YORKERS SITE/assets/data.js: No. 950 The Fish Market Crier, 1846 The Lightship, 2229 The Chantey Sing, 2557 The Titanic Memorial Lighthouse, 5019 The Fish Market Ghost Shift, 3763 The Fish Market Scale, 1970 The First Chewing Gum, 3248 The Ice at Four, 4614 The Pipe Scaffold Reef.
+- The stacked skyline N3W YORKERS logo (HONORARIES HYPE FILM 2026-09-26/_work/logos/10-stacked-skyline.png).
+- Six THE MARKS wheatpaste print flats (MARKS POSTERS 2026-11-15/WHEATPASTE_FINAL/print_flats).
+- Six die cut stickers (WATCHING BACK CAMPAIGN KIT V4 ART WORLD/visual_assets_v4/sticker_pack).
+- The Open Eye Flower motif sheet (apply-mlow-impermanent-vision skill, assets/open-eye-flowers.png).

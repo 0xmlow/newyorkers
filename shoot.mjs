@@ -22,7 +22,7 @@ for (const dev of devices) {
   page.on('pageerror', e => errs.push(dev + ': ' + String(e)));
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') errs.push(dev + ' ' + m.type() + ': ' + m.text()); });
   for (const pr of presets) for (const cam of cams) {
-    const url = 'file://' + path.join(here, 'index.html') + `?shot=1&cam=${cam}&preset=${pr}${extra}`;
+    const url = (process.env.SEAPORT_URL || 'http://127.0.0.1:8317/index.html') + `?shot=1&cam=${cam}&preset=${pr}${extra}`;
     const t0 = Date.now();
     await page.goto(url);
     await page.waitForFunction(() => window.__BB_READY === true, null, { timeout: 120000 });

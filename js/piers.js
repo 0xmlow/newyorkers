@@ -293,13 +293,27 @@
   var lampPole = new THREE.CylinderGeometry(0.06, 0.1, 3.9, 10), lampBase = new THREE.CylinderGeometry(0.17, 0.2, 0.7, 12);
   var lantern = new THREE.CylinderGeometry(0.2, 0.13, 0.5, 6), lampCap = new THREE.ConeGeometry(0.28, 0.3, 6);
   var lampGlass = M.lampGlow;
-  function lamp(x, z){
-    BB.put(M.blackIron, lampBase, BB.mat4(x, 0.35, z, 0), GP);
-    BB.put(M.blackIron, lampPole, BB.mat4(x, 0.7 + 1.95, z, 0), GP);
-    BB.put(lampGlass, lantern, BB.mat4(x, 4.85, z, 0), GP, { noShadow: true });
-    BB.put(M.blackIron, lampCap, BB.mat4(x, 5.25, z, 0), GP);
-    BB.put(M.blackIron, new THREE.SphereGeometry(0.06, 8, 6), BB.mat4(x, 5.45, z, 0), GP);
-    BB.lamps.push([x, 4.85, z]);
+  /* the Seaport post: a fluted cast iron base and tapered shaft carrying a bracketed Victorian lantern (the lantern
+     head is a photoscanned model placed by props.js). The arm reaches over the walkway, away from the nearest wall. */
+  BB.lampHeads = [];
+  var collar = new THREE.CylinderGeometry(0.11, 0.11, 0.12, 12), finial = new THREE.SphereGeometry(0.07, 10, 8);
+  var fluted = (function(){ var pts = [[0.24, 0], [0.24, 0.08], [0.2, 0.14], [0.19, 0.5], [0.15, 0.62], [0.16, 0.7], [0.11, 0.86], [0.09, 1.1]].map(function(q){ return new THREE.Vector2(q[0], q[1]); }); return new THREE.LatheGeometry(pts, 16); })();
+  function lamp(x, z, dirHint){
+    var top = 3.75, best = dirHint, bd = -1;
+    if (!best){
+      for (var k = 0; k < 8; k++){
+        var a = k * Math.PI / 4, dx = Math.sin(a), dz = Math.cos(a), free = 0;
+        for (var r = 1.5; r <= 6; r += 1.5) if (!BB.inBuilding(x + dx * r, z + dz * r) && BB.onLand(x + dx * r, z + dz * r)) free++;
+        if (free > bd){ bd = free; best = a; }
+      }
+    }
+    BB.put(M.blackIron, fluted, BB.mat4(x, 0, z, 0), GP);
+    BB.put(M.blackIron, new THREE.CylinderGeometry(0.055, 0.09, top - 1.1, 10), BB.mat4(x, 1.1 + (top - 1.1) / 2, z, 0), GP);
+    BB.put(M.blackIron, collar, BB.mat4(x, top, z, 0), GP);
+    var lx = x + Math.sin(best) * 0.62, lz = z + Math.cos(best) * 0.62, ly = top + 0.39 + 0.73;
+    BB.put(lampGlass, BB.boxGeo(0.2, 0.3, 0.2), BB.mat4(lx, ly, lz, best), GP, { noShadow: true });
+    BB.lampHeads.push([x, top + 0.39, z, best]);
+    BB.lamps.push([lx, ly, lz]);
   }
   var lampSpots = [];
   BB.roads.forEach(function(R){
@@ -324,11 +338,9 @@
   }
   for (var py = 50; py < 188; py += 18){ lamp(-21, py); }
   var benchWood = BB.pbr('rough_wood', { metal: 0, tint: 0xa88a64, scale: 3 });
-  function bench(x, z, ry){
-    for (var k = 0; k < 4; k++) BB.put(benchWood, BB.boxGeo(1.8, 0.04, 0.09), BB.mat4(x, 0.45, z + (k - 1.5) * 0.11, ry), GP);
-    for (k = 0; k < 2; k++) BB.put(benchWood, BB.boxGeo(1.8, 0.09, 0.04), BB.mat4(x, 0.6 + k * 0.13, z + 0.22, ry), GP);
-    [-0.8, 0.8].forEach(function(o){ BB.put(M.blackIron, BB.boxGeo(0.05, 0.45, 0.5), BB.mat4(x + Math.cos(ry) * o, 0.22, z - Math.sin(ry) * o, ry), GP); });
-  }
+  /* benches: photoscanned cast iron and timber park benches, placed by props.js */
+  BB.benchSpots = [];
+  function bench(x, z, ry){ BB.benchSpots.push([x, z, ry]); }
   for (ex = -140; ex < 170; ex += 15){ if ((ex > -116 && ex < -88) || (ex > -36 && ex < 34)) continue; bench(ex + 7, 37.2, 0); }
   for (py = 58; py < 185; py += 18) bench(-24, py, Math.PI / 2);
 

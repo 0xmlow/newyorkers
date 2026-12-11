@@ -1,0 +1,193 @@
+{
+ "street_rat": {
+  "name": "Street Rat",
+  "authors": [
+   "Sean Buckley"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/street_rat",
+  "bytes": 3607343
+ },
+ "fire_hydrant": {
+  "name": "Fire Hydrant",
+  "authors": [
+   "Gon\u00e7alo Fel\u00edcio"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/fire_hydrant",
+  "bytes": 5500554
+ },
+ "metal_trash_can": {
+  "name": "Metal Trash Can",
+  "authors": [
+   "GurJas Studios"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/metal_trash_can",
+  "bytes": 4979502
+ },
+ "barrel_03": {
+  "name": "Barrel 03",
+  "authors": [
+   "Serhii Khromov"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/barrel_03",
+  "bytes": 571498
+ },
+ "old_military_crate": {
+  "name": "Old Military Crate",
+  "authors": [
+   "Jack Mava"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/old_military_crate",
+  "bytes": 2485297
+ },
+ "lifebuoy": {
+  "name": "Lifebuoy",
+  "authors": [
+   "Hank Kaamura"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/lifebuoy",
+  "bytes": 2618774
+ },
+ "ocean_buoy": {
+  "name": "Ocean Buoy",
+  "authors": [
+   "Mateusz Sadek"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/ocean_buoy",
+  "bytes": 3023981
+ },
+ "planter_box_01": {
+  "name": "Planter Box 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/planter_box_01",
+  "bytes": 2336630
+ },
+ "planter_box_02": {
+  "name": "Planter Box 02",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/planter_box_02",
+  "bytes": 2465573
+ },
+ "concrete_road_barrier": {
+  "name": "Concrete Road Barrier",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/concrete_road_barrier",
+  "bytes": 3747919
+ },
+ "modular_chainlink_fence": {
+  "name": "Modular Chainlink Fence",
+  "authors": [
+   "James Ray Cock",
+   "Amal Kumar"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/modular_chainlink_fence",
+  "bytes": 7250177
+ },
+ "utility_box_01": {
+  "name": "Utility Box 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/utility_box_01",
+  "bytes": 1974295
+ },
+ "Lantern_01": {
+  "name": "Lantern 01",
+  "authors": [
+   "Rajil Jose Macatangay"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/Lantern_01",
+  "bytes": 1415550
+ },
+ "rubber_boots": {
+  "name": "Rubber Boots",
+  "authors": [
+   "L"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/rubber_boots",
+  "bytes": 2006319
+ },
+ "fishermans_hat": {
+  "name": "Fishermans Hat",
+  "authors": [
+   "PierreB3D"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/fishermans_hat",
+  "bytes": 2336901
+ },
+ "seadogs_compass": {
+  "name": "Seadogs Compass",
+  "authors": [
+   "Benny Weimer"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/seadogs_compass",
+  "bytes": 2689641
+ },
+ "security_light": {
+  "name": "Security Light",
+  "authors": [
+   "Maximilian Schuster"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/security_light",
+  "bytes": 2383856
+ },
+ "power_box_01": {
+  "name": "Power Box 01",
+  "authors": [
+   "Rico Cilliers",
+   "Yann Kervran"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/power_box_01",
+  "bytes": 2721226
+ },
+ "wine_barrel_01": {
+  "name": "Wine Barrel 01",
+  "authors": [
+   "James Ray Cock"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/wine_barrel_01",
+  "bytes": 918010
+ },
+ "street_lamp_02": {
+  "name": "Street Lamp 02",
+  "authors": [
+   "Josh Dean"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/street_lamp_02",
+  "bytes": 1863817
+ },
+ "modular_street_seating": {
+  "name": "Modular Street Seating",
+  "authors": [
+   "Stuart Attenborrow"
+  ],
+  "licence": "CC0",
+  "source": "https://polyhaven.com/a/modular_street_seating",
+  "bytes": 7588343
+ }
+}

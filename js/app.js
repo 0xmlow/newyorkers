@@ -143,10 +143,16 @@
   function openPanel(html){ panel.innerHTML = '<button class="x" id="px" aria-label="Close">Close</button>' + html; panel.classList.add('on'); $('px').onclick = closePanel; }
   function closePanel(){ panel.classList.remove('on'); setCompare(null); document.querySelectorAll('[data-phase]').forEach(function(b){ b.setAttribute('aria-pressed', 'false'); }); showAll(); BB.G.capture.visible = false; }
   function esc(s){ return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  if ($('mlowBtn')){
+    var mOn = BB.Q.eggs !== '0'; $('mlowBtn').setAttribute('aria-pressed', String(mOn));
+    BB.onEggs = function(){ if (BB.eggs) $('eggN').textContent = BB.eggCount() + '/' + BB.eggs.length; };
+    BB.onEggs();
+    $('mlowBtn').addEventListener('click', function(){ mOn = !mOn; this.setAttribute('aria-pressed', String(mOn)); if (BB.setMlow) BB.setMlow(mOn); });
+  }
   $('notesBtn').addEventListener('click', function(){
     var n = N.build();
     function ul(a){ return '<ul>' + a.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>'; }
-    openPanel('<h2>Build notes</h2><h3>Real photographs</h3>' + ul(n.photo) + '<h3>Procedural</h3>' + ul(n.procedural) + '<h3>Unverified or in conflict</h3>' + ul(n.unverified) + '<h3>Left out</h3>' + ul(n.left));
+    openPanel('<h2>Build notes</h2><h3>Real photographs</h3>' + ul(n.photo) + '<h3>Procedural</h3>' + ul(n.procedural) + '<h3>Unverified or in conflict</h3>' + ul(n.unverified) + '<h3>Left out</h3>' + ul(n.left) + '<h3>Art layer by MLow</h3>' + ul(n.art));
   });
   $('storesBtn').addEventListener('click', function(){
     var norm = function(x){ return String(x).toUpperCase().replace(/[^A-Z0-9]/g, ''); };

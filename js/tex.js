@@ -10,7 +10,7 @@
   var SIZE = {
     brick_wall_001: 3.0, red_brick_03: 1.0, brick_4: 0.5, brick_wall_006: 3.0, cobblestone_floor_03: 2.4, large_grey_tiles: 3.0,
     weathered_planks: 2.0, corrugated_iron: 1.12, roof_slates_02: 3.0, rusty_painted_metal: 2.2, old_wood_floor: 3.0, asphalt_02: 3.0,
-    concrete_wall_004: 2.0, granite_wall: 1.9, leafy_grass: 2.0, fabric_pattern_05: 0.5, green_metal_rust: 1.0, rough_wood: 0.5, painted_metal_shutter: 2.0
+    concrete_wall_004: 2.0, granite_wall: 1.9, brick_wall_09: 2.01, cobblestone_01: 2.4, concrete_pavement_02: 1.8, leafy_grass: 2.0, fabric_pattern_05: 0.5, green_metal_rust: 1.0, rough_wood: 0.5, painted_metal_shutter: 2.0
   };
   BB.TEXSIZE = SIZE;
   var cache = {};
@@ -52,8 +52,11 @@
   M.brickB = function(t){ return BB.pbr('red_brick_03', { tint: t, metal: 0 }); };
   M.brickC = function(t){ return BB.pbr('brick_4', { tint: t, metal: 0 }); };
   M.brickD = function(t){ return BB.pbr('brick_wall_006', { tint: t, metal: 0 }); };
-  M.cobble = BB.pbr('cobblestone_floor_03', { metal: 0, tint: 0xdcd8d0 });
-  M.paving = BB.pbr('large_grey_tiles', { metal: 0, tint: 0xe2dfda });
+  /* the Row itself: soft salmon common brick with thin mortar, matched to the 2010 Commons photograph (refs/) */
+  M.brickRow = function(t){ return BB.pbr('brick_wall_09', { tint: t, metal: 0 }); };
+  /* Belgian block: rectangular granite setts in courses, as on Fulton, Front and the slips */
+  M.cobble = BB.pbr('cobblestone_01', { metal: 0, tint: 0xd6d2cc, normalScale: 1.3 });
+  M.paving = BB.pbr('concrete_pavement_02', { metal: 0, tint: 0xdedad4 });
   M.deck = BB.pbr('weathered_planks', { metal: 0, tint: 0xe6dccb });
   M.shipDeck = BB.pbr('old_wood_floor', { metal: 0, tint: 0xd8c4a8, scale: 0.7 });
   M.tin = BB.pbr('corrugated_iron', { tint: 0xe2e6e2, metal: 0, env: 1.0 });   /* painted: a dielectric, not bare metal */
@@ -67,15 +70,15 @@
   M.ironGreen = BB.pbr('green_metal_rust', { tint: 0x3c4a40 });
   M.shutter = BB.pbr('painted_metal_shutter', { tint: 0x8a8d90 });
   /* painted surfaces share the rusty painted metal relief (scanned), recoloured */
-  function paint(c, rough){ var m = BB.pbr('rusty_painted_metal', { tint: c, noDiff: true, metal: 0, normalScale: 0.6 }); m.roughness = rough || 0.75; return m; }
+  function paint(c, rough){ var m = BB.pbr('rusty_painted_metal', { tint: c, noDiff: true, metal: 0, normalScale: 0.35 }); m.roughness = rough || 0.75; return m; }
   M.paint = paint;
   M.hullBlack = paint(0x16181a, 0.55);
   M.hullWhite = paint(0xe4e2dc, 0.5);
   M.hullBoot = paint(0x7a2018, 0.7);
   M.ambroseRed = paint(0x9c1c16, 0.55);
-  M.trimCream = BB.pbr('painted_metal_shutter', { tint: 0xe8dfc8, metal: 0, scale: 3, normalScale: 0.4 });   /* storefront woodwork, painted */
-  M.trimDark = BB.pbr('painted_metal_shutter', { tint: 0x2b302c, metal: 0, scale: 3, normalScale: 0.4 });
-  M.trimWhite = BB.pbr('painted_metal_shutter', { tint: 0xf0ede4, metal: 0, scale: 3, normalScale: 0.4 });
+  M.trimCream = paint(0xe6dcc4, 0.55);   /* storefront woodwork, painted */
+  M.trimDark = paint(0x23272a, 0.5);
+  M.trimWhite = paint(0xf0ede4, 0.5);
   M.sail = BB.pbr('fabric_pattern_05', { noDiff: true, tint: 0xe6dcc6, metal: 0, scale: 2 });
   M.canvas = function(c){ return BB.pbr('fabric_pattern_05', { noDiff: true, tint: c, metal: 0, scale: 1.5 }); };
   M.spar = BB.pbr('rough_wood', { metal: 0, tint: 0xc09a68, scale: 3 });
@@ -93,9 +96,9 @@
   M.lampGlow = new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0xffc98a, emissiveIntensity: 0, roughness: 0.4 });
   M.lampGlow.defines = { BB_NOSNOW: '' };
   M.mullion = new THREE.MeshStandardMaterial({ color: 0x2e3236, roughness: 0.4, metalness: 0.8 });
-  M.sash = BB.pbr('painted_metal_shutter', { tint: 0xece6da, metal: 0, scale: 3, normalScale: 0.3 });
-  M.sashDark = BB.pbr('painted_metal_shutter', { tint: 0x30302c, metal: 0, scale: 3, normalScale: 0.3 });
-  M.lintel = BB.pbr('granite_wall', { metal: 0, tint: 0xb8ab98, scale: 0.6 });
+  M.sash = paint(0xeee9df, 0.45);
+  M.sashDark = paint(0x30302c, 0.5);
+  M.lintel = BB.pbr('granite_wall', { metal: 0, tint: 0xa89c8c, scale: 2.5, normalScale: 0.5 });   /* dressed stone: fine grain, no coursing at this scale */
   M.brownstone = BB.pbr('granite_wall', { metal: 0, tint: 0x8a6a58, scale: 0.6 });
   M.castIron = BB.pbr('painted_metal_shutter', { tint: 0xd9d0bd, metal: 0, scale: 2, normalScale: 0.5 });
   M.lawnSlope = M.grass;

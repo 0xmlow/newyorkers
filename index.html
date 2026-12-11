@@ -86,6 +86,17 @@
     .lb{font-size:9px}
   }
   html.shot .lb{transition:none}
+  /* ---- MLow layer: egg card ---- */
+  #eggCard{position:absolute;right:14px;top:60px;width:340px;max-height:calc(100% - 150px);overflow:auto;background:rgba(2,4,12,.9);border:1px solid #2962FF;border-radius:8px;padding:12px 14px;display:none;font-size:12.5px;line-height:1.5;z-index:6}
+  #eggCard.on{display:block}
+  #eggCard img{width:100%;border-radius:4px;display:block;margin:4px 0 10px}
+  #eggCard img.sq{width:60%;margin:4px auto 10px}
+  #eggCard h4{margin:0 0 4px;font:700 13px/1.2 var(--sans);letter-spacing:.06em;color:#F0F4F8}
+  #eggCard .meta{font:10.5px/1.4 var(--mono);color:#00E5FF;margin:4px 0}
+  #eggCard p{margin:6px 0;color:#d8dde6}
+  #eggCard .x{float:right;padding:4px 8px}
+  #eggN{color:#00E5FF;margin-left:4px}
+  @media (max-width:760px){ #eggCard{left:8px;right:8px;width:auto;top:auto;bottom:8px;max-height:55%} }
 </style>
 </head>
 <body>
@@ -121,10 +132,12 @@
     <button id="seasonBtn" aria-pressed="false">Summer fleet</button>
     <button id="storesBtn">Stores</button>
     <button id="notesBtn">Build notes</button>
+    <button id="mlowBtn" aria-pressed="true" title="Art layer by MLow, not part of the site record">MLow layer <span id="eggN"></span></button>
   </div>
 </div>
 <div id="panel" aria-live="polite"></div>
 <div id="err"></div>
+<div id="eggCard" aria-live="polite"></div>
 
 <script src="js/three.bundle.js"></script>
 <script src="js/core.js"></script>
@@ -139,6 +152,9 @@
 <script src="js/walkers.data.js"></script>
 <script src="js/walkers.js"></script>
 <script src="js/life.js"></script>
+<script src="js/props.js"></script>
+<script src="js/eggs.data.js"></script>
+<script src="js/mlow.js"></script>
 <script src="js/notes.js"></script>
 <script src="js/app.js"></script>
 </body>

@@ -47,13 +47,16 @@
     var lots = (BB.rowLots || []).map(function(l){ return l.h; }), hmin = Math.min.apply(null, lots), hmax = Math.max.apply(null, lots);
     return {
       photo: [
-        'Every hero surface: 19 photoscanned PBR sets from Poly Haven (CC0): albedo, normal and AO/roughness/metal maps, each tiled at its scanned real size (tex/SOURCES.md).',
-        'Brick (three scans, tinted per warehouse), Belgian block, granite paving and kerbs, weathered pier planks, corrugated iron, slate, painted and rusted metal, ship deck timber, asphalt, concrete, dormant lawn.',
+        'Every hero surface: 21 photoscanned PBR sets from Poly Haven (CC0), 2k on the Row, Belgian block and paving: albedo, normal and AO/roughness/metal maps, each tiled at its scanned real size (SOURCES.md).',
+        'Street and pier furniture: 21 photoscanned glTF models from Poly Haven (CC0): Seaport style lantern heads, cast iron park benches, oak barrel planters, hydrants, ribbed litter cans, life rings, barrels and crates on Pier 16, utility cabinets under the FDR (assets/models/PROVENANCE.json).',
+        'Salmon brick matched to a 2010 photograph of the Row, Belgian block, granite paving and kerbs, weathered pier planks, corrugated iron, slate, painted and rusted metal, ship deck timber, asphalt, concrete, dormant lawn.',
         'River normal map: the three.js water normals photograph texture (MIT).',
         'Four Wikimedia Commons photographs as ground truth (phase 02) and for the side by side (phase 05).'
       ],
       procedural: [
-        'Geometry is modelled, not scanned: lofted hulls, rigging, the Row\'s walls, windows, roofs, dormers and chimneys, Pier 17, the Tin Building, the FDR viaduct.',
+        'Geometry is modelled, not scanned: lofted hulls, rigging, the Row\'s walls, flat Federal lintels, 6 over 6 sashes, slate roofs with hatches and ridge chimneys, the mansard with dormers and iron balconies at the South Street end, Pier 17, the Tin Building, the FDR viaduct, lamp post shafts.',
+        'Windows are not black: each pane shows a room behind the glass (floor, ceiling lamp, back wall, shelves, some blinds), drawn in the glass shader by interior mapping, lit by day and lamp at night. The rooms are invented.',
+        'Ambient occlusion: ground truth ambient occlusion (GTAO) in screen space; ?ao=0 turns it off.',
         'Background towers: OSM footprints and heights; their windows are drawn in a shader on photo scanned brick, granite or concrete, lit by a fixed rule of hour and building use.',
         'Sign lettering is set in type, not photographed; colours are chosen, not sampled from the real signs.',
         'Sky, clouds, sun and moon positions (NOAA sun for 40.706 N on the chosen date), haze, reflections, traffic and pedestrians (eight scanned and rigged figures, counts by hour).'
@@ -75,6 +78,14 @@
         'No splat: none was captured. Phase 02 shows photographs instead, and says so.',
         'Pioneer and W.O. Decker hidden on 11 December (off season); the Summer fleet button shows them, labelled seasonal.',
         'No prices, menus or opening hours.'
+      ],
+      art: [
+        'The MLow layer is an art layer by MLow over the surveyed scene. None of it is on the site: it is not a store, a sign, an installation or a claim about December 2026. The MLow layer button, or ?eggs=0, removes all of it.',
+        'The threshold: where Fulton Street passes under the FDR to the river, a contour field in MLow\'s palette paints the viaduct\'s underside, the nearest columns and the setts, with paint drips down the column casings beside the passage. It glows after dark.',
+        'One Open Eye Flower (MLow\'s motif sheet) on an iron stem on the Fulton Market Building corner turns to watch the visitor and blinks when clicked. Two small witnesses: a Tin Building window and Wavertree\'s maintop.',
+        'Wheatpaste on plywood hoarding at the 250 Water Street lot: the stacked skyline N3W YORKERS logo, four NEW YORKERS pieces and six THE MARKS prints. More pieces at the Tin Building, on Pier 16 and beside Ambrose and the lighthouse, each with its census number and story when clicked.',
+        'A post clock whose two faces read 4:20, Pizza Rat with a slice on Fulton Street, NEW YORKERS stickers on lamp posts, rubber boots and a fisherman\'s hat at the fish market corner.',
+        'Thirteen eggs; the count found is kept in this browser only.'
       ]
     };
   };
