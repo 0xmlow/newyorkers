@@ -42,6 +42,8 @@
     font-family:Georgia, "Playfair Display", serif; font-weight:700;
     font-size:17px; letter-spacing:4px; color:var(--txt);
   }
+  html.n3w header h1{font-family:"N3W Redacted", Georgia, serif; font-weight:400; font-size:19px; letter-spacing:1px; line-height:1; white-space:nowrap;}
+  html.n3w .cz-title{font-family:"N3W Redacted", Georgia, serif; font-weight:400; font-size:16px; letter-spacing:1px;}
   header .sub{color:var(--dim); letter-spacing:2px; font-size:10px;}
   header .spacer{flex:1;}
   button{
@@ -204,6 +206,7 @@
     header{order:0; flex:0 0 auto; flex-wrap:wrap; gap:6px; padding:6px 8px; height:auto;}
     #logo{height:24px;}
     header h1{font-size:14px; letter-spacing:2px;}
+    html.n3w header h1{font-size:15px; letter-spacing:.5px;}
     header .sub, header .spacer{display:none;}
     header input[type=text]{flex:1; width:auto; min-width:0;}
     .acts{display:flex; gap:4px; width:100%;}
@@ -361,7 +364,7 @@
       <input type="file" id="file" accept="image/*" multiple style="display:none">
       <input type="file" id="vfile" accept="video/*" style="display:none">
       <select id="filelist"></select>
-      <div class="hint">drag and drop works. load a whole set of images and run one chain across all of them.</div>
+      <div class="hint">drag and drop works. animated GIFs load here too and keep moving while you mosh them 🎞️ load a whole set and run one chain across all of them.</div>
     </div>
 
     <div class="sideblock" id="zoneblock" data-tab="zones">
@@ -484,6 +487,7 @@
   </nav>
 </div>
 
+<script src="fonts.js"></script>
 <script src="brand-assets.js"></script>
 <script src="effects.js"></script>
 <script src="overlays.js"></script>

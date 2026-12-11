@@ -257,6 +257,10 @@ async function usePlate(i){
       }
       dec.close();
       freePlate(); plate = {kind:'frames', frames, el:null, cur:-1, name:p.name};
+    } else if(f.type === 'image/gif' && window.MOSHLAB && MOSHLAB.readGif && await MOSHLAB.readGif(f, {maxDim:512, maxFrames:72, budget:19e6, quiet:true}).then(g=>{
+        if(!g) return false;
+        freePlate(); plate = {kind:'frames', frames:g.frames, el:null, cur:-1, name:p.name}; return true; }).catch(()=>false)){
+      /* read by the app's own GIF reader */
     } else {
       const img = new Image();
       await new Promise((ok, no)=>{ img.onload = ok; img.onerror = no; img.src = url; });
