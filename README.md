@@ -109,7 +109,21 @@ A plate is any image, animated GIF or video loaded beside the source. The Noise 
 - PLATE GATES lets zoned effects show only where the plate is bright (plate only), or only inside the zone and where the plate is bright (zone × plate). GATE LEVEL and GATE SOFT set the cut.
 - GIF plates are locked to the loop (PLATE LOOPS per loop), so exports still close on themselves. Video plates free run.
 
-Also new in V3: DATABEND, MACROBLOCK, JPEG BLEED, LUMA DISPLACE, TRACKING ERROR, SLIT SCAN, BIT SHIFT. Sixty eight effects in all.
+Also new in V3: DATABEND, MACROBLOCK, JPEG BLEED, LUMA DISPLACE, TRACKING ERROR, SLIT SCAN, BIT SHIFT. Sixty nine effects in all, counting N3W TYPE.
+
+## Animated GIFs in 🎞️
+
+Load a GIF with IMAGES or drop it on the stage and it keeps moving while the chain runs on it. The app reads the file itself (`readGif` in `app.js`: LZW, frame disposal, transparency, interlace; no library, works in every browser and in the desktop app). Frames are kept as canvases and shrunk if the whole loop would not fit in memory (about 90 million pixels on a desktop, 20 million on a phone, and no more than 160 or 60 frames).
+
+- When a GIF comes in, the loop length is set to a whole number of its plays, close to its own speed. Change SECONDS and it replays a whole number of times per loop, so a GIF export still closes.
+- GIF, PNG, MP4, WebM and batch export all work on it. Zones, subject select and the wand read the first frame; a zone does not follow motion.
+- Noise plates use the same reader where the browser has no ImageDecoder (Safari, Firefox).
+
+## N3W TYPE 🔤 MLow's own fonts
+
+`fonts.js` carries N3W Skyline and N3W Redacted (version 1.200, SIL Open Font License 1.1) as data URIs, so there is still no outside request. Source of truth: `N3W CUSTOM LOGOS/fontbuild/out`; rebuild `fonts.js` from the two woff2 files when the fonts change.
+
+N3W TYPE is the first effect in the rack, so every effect under it moshes the words with the picture. Type any words, pick SKYLINE, REDACTED or MONO, and a layout: one line, stacked, wall (tiled) or ticker (scrolls, and closes with the loop). MOSH and HYPER leave the words, face and layout alone and only move size, position, colour and outline. The interface wordmark and THE MOSH MACHINE title are set in Redacted. The fonts' own rules apply: lowercase becomes capitals, O is the evil eye, NEW YORKERS becomes N3W YORKERS.
 
 ## Secrets 🤫
 
@@ -127,6 +141,8 @@ moshlab/
     casino.js          the NEW YORKERS source and THE MOSH MACHINE
     app.js             engine, UI, export, persistence
     brand-assets.js    MLOW logo, eye, and the 7 Blossom icons as data URIs
+    fonts.js           N3W Skyline and N3W Redacted as data URIs
+    zones.js           zones, masks and noise plates
   build/               app icons
 ```
 

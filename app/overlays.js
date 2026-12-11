@@ -17,7 +17,58 @@ const OV_WORDS = ['SIGNAL LOST','NO CARRIER','REC','TRACKING','MLOW','NYC','WATC
 const STAMP_TINTS = {0:'#FFFFFF',1:'#0D0D0D',2:'#2962FF',3:'#FF2E63',4:'#F0F4F8'};
 const ASCII_CHARS = ' .:-=+*#%@';
 
+const TYPE_FONTS = ['"N3W Skyline", Impact, sans-serif', '"N3W Redacted", Impact, sans-serif', 'Consolas, Menlo, monospace'];
+const TYPE_COLORS = ['#FFFFFF','#0D0D0D','#00E5FF','#FF2E63','#2962FF','#D7FF1F'];
+
 const OVERLAY_DRAWERS = {
+
+  /* words in MLow's own faces. Skyline needs a tall line (rooftops above, bridge cables to the sides). */
+  type(ctx, w, h, step, e, env){
+    ctx.clearRect(0,0,w,h);
+    const p = e.params;
+    const text = String(p.words == null ? '' : p.words).trim() || 'N3W YORKERS';
+    const fi = Math.round(p.font), lay = Math.round(p.lay);
+    let fs = Math.max(6, p.size*Math.min(w,h)*(fi===0 ? 0.8 : 1));
+    const lh = fi===0 ? 1.62 : 1.12;
+    const setFont = ()=>{ ctx.font = (fi===2?'bold ':'')+fs+'px '+TYPE_FONTS[fi]; };
+    setFont();
+    ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+    ctx.lineJoin = 'round';
+    const ci = Math.round(p.col);
+    let col = TYPE_COLORS[ci];
+    if(!col){ const s = env.sample(p.x, p.y); col = 'rgb('+(255-s[0])+','+(255-s[1])+','+(255-s[2])+')'; }
+    const dark = ci===1;
+    const put = (s, x, y)=>{
+      if(p.edge > 0.01){
+        ctx.lineWidth = fs*0.16*p.edge; ctx.strokeStyle = dark ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.9)';
+        ctx.strokeText(s, x, y);
+      }
+      ctx.fillStyle = col; ctx.fillText(s, x, y);
+    };
+    const cx = p.x*w, cy = p.y*h;
+    if(lay===0 || lay===1){
+      const lines = lay===1 ? text.split(/\s+/) : [text];
+      // keep the widest line inside the frame
+      let widest = 1; for(const s of lines) widest = Math.max(widest, ctx.measureText(s).width);
+      if(widest > w*0.94){ fs *= w*0.94/widest; setFont(); }
+      const y0 = cy - (lines.length-1)*fs*lh/2 + fs*0.36;
+      lines.forEach((s,i)=>put(s, cx, y0 + i*fs*lh));
+    } else if(lay===2){
+      const tw = ctx.measureText(text+'  ').width, rowH = fs*lh;
+      ctx.textAlign = 'left';
+      const ox = ((p.x-0.5)*tw) % tw, oy = (p.y-0.5)*rowH;
+      for(let r=-1, y=oy+fs; y < h+rowH; r++, y+=rowH){
+        for(let x = ox - tw + ((r&1) ? tw*0.5 : 0) - tw; x < w+tw; x+=tw) put(text, x, y);
+      }
+    } else {
+      // ticker: the strip travels a whole number of its own length per loop, so the loop closes
+      const tw = ctx.measureText(text+'   ').width;
+      ctx.textAlign = 'left';
+      const laps = Math.max(1, Math.round(w/tw*0.5));
+      const off = (env.phase*laps*tw) % tw;
+      for(let x = -off - tw; x < w+tw; x+=tw) put(text+'   ', x, cy + fs*0.36);
+    }
+  },
 
   code(ctx, w, h, step, e, env){
     ctx.clearRect(0,0,w,h);

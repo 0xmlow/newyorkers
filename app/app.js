@@ -156,7 +156,8 @@ let work = [null,null,null];   // three, so a zoned effect can blend its output 
 let prevA = null, prevB = null;
 let images = [];
 let curImage = -1;
-let srcKind = 'image';              // image | video | cam
+let srcKind = 'image';              // image | video | cam (an animated GIF is an image that carries frames)
+let gifAt = -1;                     // the GIF frame now in the source texture
 let vidEl = null, camStream = null;
 let playing = true;
 let phase = 0, lastNow = performance.now(), loopCount = 0;
@@ -286,9 +287,10 @@ function updateOverlay(e, def, ph){
     L.step = -9;
   }
   const spd = e.params.spd || 8;
-  const step = def.live ? -1 : Math.floor(ph*spd);
-  const sig = JSON.stringify(e.params)+state.seed+srcKind;
-  if(!def.live && step === L.step && sig === L.sig) return;
+  const live = def.live || (def.liveIf && def.liveIf(e));
+  const step = live ? -1 : Math.floor(ph*spd);
+  const sig = JSON.stringify(e.params)+state.seed+srcKind+(window.N3W_READY|0)+'g'+gifAt;
+  if(!live && step === L.step && sig === L.sig) return;
   L.step = step; L.sig = sig;
   const env = {
     rng: (salt)=>mulberry32(strHash(state.seed) ^ ((step<0?0:step)*2654435761) ^ (salt|0)),
@@ -310,6 +312,11 @@ function render(ph, bypass){
     uploadSource(vidEl);
     refreshSample(false);
   }
+  const G = srcKind==='image' && images[curImage] ? images[curImage].gif : null;
+  if(G){
+    const k = gifFrameAt(G, ph);
+    if(k !== gifAt){ gifAt = k; uploadSource(G.frames[k]); refreshSampleImage(G.frames[k]); }
+  } else gifAt = -1;
   let src = srcTex;
   let si = -1;                       // which work buffer holds src; -1 is the untouched source
   const ZN = window.ZONES;
@@ -328,6 +335,7 @@ function render(ph, bypass){
       gl.uniform1f(uloc(prog,'u_seed'), seedFloat());
       for(const p of def.params){
         const v = e.params[p.k];
+        if(p.type === 'text') continue;
         if(p.type === 'color'){ const c = hexToRgb(v); gl.uniform3f(uloc(prog,'p_'+p.k), c[0],c[1],c[2]); }
         else gl.uniform1f(uloc(prog,'p_'+p.k), +v);
       }
@@ -418,7 +426,14 @@ function buildFxList(){
       row.className='prow';
       const lab = document.createElement('label'); lab.textContent = p.label;
       row.append(lab);
-      if(p.type === 'color'){
+      if(p.type === 'text'){
+        const inp = document.createElement('input');
+        inp.type='text'; inp.value = e.params[p.k]; inp.maxLength = 80; inp.style.flex='1'; inp.style.width='auto'; inp.style.minWidth='0';
+        inp.spellcheck = false; inp.autocapitalize = 'characters';
+        inp.oninput = ()=>{ e.params[p.k] = inp.value; saveSoon(); };
+        inp.onkeydown = ev=>ev.stopPropagation();          // typing words must not fire the keyboard shortcuts
+        row.append(inp);
+      } else if(p.type === 'color'){
         const inp = document.createElement('input');
         inp.type='color'; inp.value = e.params[p.k];
         inp.oninput = ()=>{ e.params[p.k] = inp.value; saveSoon(); };
@@ -485,6 +500,7 @@ function mosh(hyper){
     e.on = true;
     const def = fxDef(e.id);
     for(const p of def.params){
+      if(p.type === 'text' || p.keep) continue;
       if(p.type === 'color'){
         const c = ()=>Math.floor(rng()*256).toString(16).padStart(2,'0');
         e.params[p.k] = '#'+c()+c()+c();
@@ -595,7 +611,7 @@ function hydrate(s){
         const params = Object.fromEntries(def.params.map(p=>[p.k, se.params && se.params[p.k]!==undefined ? se.params[p.k] : p.def]));
         rebuilt.push({id:se.id, on:!!se.on, lock:!!se.lock, region:se.region|0, params});
       }
-      for(const e of state.chain) if(!rebuilt.find(x=>x.id===e.id)) rebuilt.push(e);
+      for(const e of state.chain) if(!rebuilt.find(x=>x.id===e.id)){ if(fxDef(e.id).first) rebuilt.unshift(e); else rebuilt.push(e); }
       state.chain = rebuilt;
     }
     if(s.ex){
@@ -931,6 +947,7 @@ function switchToImage(i){
   const img = images[i].img;
   srcW = img.width; srcH = img.height;
   uploadSource(img);
+  gifAt = images[i].gif ? 0 : -1;
   resizePreview();
   sampleData = null;
   refreshSampleImage(img);
@@ -950,15 +967,161 @@ function addImages(files){
   let firstNew = -1;
   let pending = list.length;
   if(!pending) return;
-  for(const f of list){
+  const done = (entry)=>{
+    if(entry){ images.push(entry); if(firstNew<0) firstNew = images.length-1; }
+    if(--pending === 0 && firstNew>=0){ rebuildFileList(); switchToImage(firstNew); const g = images[firstNew].gif; if(g) fitLoopToGif(g); }
+  };
+  const still = (f)=>{
     const img = new Image();
-    img.onload = ()=>{
-      images.push({name:f.name, img:fitSource(img)});
-      if(firstNew<0) firstNew = images.length-1;
-      if(--pending === 0){ rebuildFileList(); switchToImage(firstNew); }
-    };
+    img.onload = ()=>done({name:f.name, img:fitSource(img)});
+    img.onerror = ()=>{ toast('could not read '+f.name); done(null); };
     img.src = URL.createObjectURL(f);
+  };
+  for(const f of list){
+    if(f.type === 'image/gif' || /\.gif$/i.test(f.name)){
+      readGif(f, {}).then(g=>{
+        if(!g || g.frames.length < 2){ still(f); return; }
+        done({name:f.name, img:g.frames[0], gif:g});
+      }).catch(err=>{ console.warn('gif read failed', err); still(f); });
+    } else still(f);
   }
+}
+
+/* ---------- animated GIF in: a small reader (LZW, disposal, transparency, interlace), no library ----------
+   The frames are composited the way a browser would, then kept as canvases, shrunk if the whole loop would
+   not fit in memory. The GIF plays a whole number of times per mosh loop, so an export still closes. */
+function gifLZW(minCode, data, n){
+  const out = new Uint8Array(n), MAXS = 4096;
+  const prefix = new Int16Array(MAXS), suffix = new Uint8Array(MAXS), stack = new Uint8Array(MAXS+1);
+  const clear = 1<<minCode, eoi = clear+1;
+  let avail = clear+2, old = -1, size = minCode+1, mask = (1<<size)-1;
+  for(let i=0;i<clear;i++){ prefix[i]=0; suffix[i]=i; }
+  let datum=0, bits=0, first=0, top=0, pi=0, bi=0;
+  while(pi<n){
+    if(top===0){
+      if(bits<size){ if(bi>=data.length) break; datum += data[bi++]<<bits; bits+=8; continue; }
+      let code = datum & mask; datum >>= size; bits -= size;
+      if(code>avail || code===eoi) break;
+      if(code===clear){ size=minCode+1; mask=(1<<size)-1; avail=clear+2; old=-1; continue; }
+      if(old===-1){ stack[top++]=suffix[code]; old=code; first=code; continue; }
+      const inCode = code;
+      if(code===avail){ stack[top++]=first; code=old; }
+      while(code>clear){ stack[top++]=suffix[code]; code=prefix[code]; }
+      first = suffix[code]; stack[top++]=first;
+      if(avail<MAXS){ prefix[avail]=old; suffix[avail]=first; avail++; if((avail&mask)===0 && avail<MAXS){ size++; mask+=avail; } }
+      old = inCode;
+    }
+    top--; out[pi++] = stack[top];
+  }
+  return out;
+}
+function gifParse(b){
+  if(b.length<13 || String.fromCharCode(b[0],b[1],b[2]) !== 'GIF') throw new Error('not a gif');
+  const u16 = i=>b[i] | (b[i+1]<<8);
+  const W = u16(6), H = u16(8), lp = b[10];
+  let i = 13, gct = null;
+  if(lp & 0x80){ const n = 3*(1<<((lp&7)+1)); gct = b.subarray(i, i+n); i += n; }
+  const frames = []; let gce = null;
+  const skipBlocks = ()=>{ while(i<b.length){ const s = b[i++]; if(!s) break; i += s; } };
+  while(i<b.length){
+    const t = b[i++];
+    if(t===0x3B) break;
+    if(t===0x21){
+      const label = b[i++];
+      if(label===0xF9){ const p = b[i+1]; gce = {disposal:(p>>2)&7, transp:(p&1) ? b[i+4] : -1, delay:u16(i+2)}; i += b[i]+1; skipBlocks(); }
+      else skipBlocks();
+    } else if(t===0x2C){
+      const x = u16(i), y = u16(i+2), w = u16(i+4), h = u16(i+6), p = b[i+8]; i += 9;
+      let pal = gct;
+      if(p & 0x80){ const n = 3*(1<<((p&7)+1)); pal = b.subarray(i, i+n); i += n; }
+      const minCode = b[i++];
+      const start = i; let total = 0;
+      while(i<b.length){ const s = b[i++]; if(!s) break; total += s; i += s; }
+      frames.push({x, y, w, h, pal, minCode, interlace:!!(p&0x40), start, total,
+        disposal: gce ? gce.disposal : 0, transp: gce ? gce.transp : -1,
+        delay: gce && gce.delay > 1 ? gce.delay*10 : 100});
+      gce = null;
+    } else break;
+  }
+  return {W, H, frames, bytes:b};
+}
+function gifPatch(g, f){
+  const b = g.bytes, data = new Uint8Array(f.total);
+  let i = f.start, o = 0;
+  while(i<b.length){ const s = b[i++]; if(!s) break; data.set(b.subarray(i, i+s), o); o += s; i += s; }
+  let idx = gifLZW(f.minCode, data, f.w*f.h);
+  if(f.interlace){
+    const de = new Uint8Array(f.w*f.h); let row = 0;
+    for(const [s0, st] of [[0,8],[4,8],[2,4],[1,2]]) for(let y=s0; y<f.h; y+=st){ de.set(idx.subarray(row*f.w, (row+1)*f.w), y*f.w); row++; }
+    idx = de;
+  }
+  const im = new ImageData(f.w, f.h), d = im.data, pal = f.pal || [];
+  for(let k=0, n=f.w*f.h; k<n; k++){
+    const c = idx[k];
+    if(c === f.transp) continue;
+    d[k*4] = pal[c*3]; d[k*4+1] = pal[c*3+1]; d[k*4+2] = pal[c*3+2]; d[k*4+3] = 255;
+  }
+  return im;
+}
+async function readGif(file, opt){
+  const g = gifParse(new Uint8Array(await file.arrayBuffer()));
+  const total = g.frames.length;
+  if(total < 2 || !g.W || !g.H) return null;
+  const phone = window.matchMedia('(max-width:900px), (pointer:coarse)').matches;
+  const maxFrames = opt.maxFrames || (phone ? 60 : 160);
+  const keepEvery = Math.max(1, Math.ceil(total/maxFrames));
+  const kept = Math.ceil(total/keepEvery);
+  const budget = opt.budget || (phone ? 20e6 : 90e6);            // pixels held across the whole loop
+  const s = Math.min(1, (opt.maxDim || MAX_SRC)/Math.max(g.W, g.H), Math.sqrt(budget/(kept*g.W*g.H)));
+  const ow = Math.max(4, Math.round(g.W*s)), oh = Math.max(4, Math.round(g.H*s));
+  const full = document.createElement('canvas'); full.width = g.W; full.height = g.H;
+  const fx = full.getContext('2d', {willReadFrequently:true});
+  const patchCv = document.createElement('canvas'), px = patchCv.getContext('2d');
+  const frames = [], delays = [];
+  let carry = 0, last = performance.now();
+  for(let k=0; k<total; k++){
+    const f = g.frames[k];
+    if(f.w<1 || f.h<1) continue;
+    const saved = f.disposal===3 ? fx.getImageData(f.x, f.y, f.w, f.h) : null;
+    patchCv.width = f.w; patchCv.height = f.h;
+    px.putImageData(gifPatch(g, f), 0, 0);
+    fx.drawImage(patchCv, f.x, f.y);
+    carry += f.delay;
+    if(k % keepEvery === keepEvery-1 || k === total-1){
+      const c = document.createElement('canvas'); c.width = ow; c.height = oh;
+      const cx = c.getContext('2d');
+      cx.fillStyle = '#000'; cx.fillRect(0,0,ow,oh);             // the source texture has no alpha: see through means black
+      cx.drawImage(full, 0, 0, ow, oh);
+      frames.push(c); delays.push(carry); carry = 0;
+    }
+    if(f.disposal===2) fx.clearRect(f.x, f.y, f.w, f.h);
+    else if(saved) fx.putImageData(saved, f.x, f.y);
+    if(performance.now()-last > 60){
+      if(!opt.quiet) toast('🎞️ reading '+file.name+' '+(k+1)+'/'+total, 800);
+      await frameSleep(); last = performance.now();
+    }
+  }
+  if(frames.length < 2) return null;
+  const starts = []; let dur = 0;
+  for(const d of delays){ starts.push(dur); dur += d; }
+  return {frames, delays, starts, dur, w:ow, h:oh, total, shrunk:s<1};
+}
+function gifReps(G){ return Math.max(1, Math.round(state.loopSec*1000/G.dur)); }
+function gifFrameAt(G, ph){
+  const t = ((ph*gifReps(G)) % 1) * G.dur;
+  let k = G.starts.length-1;
+  while(k>0 && G.starts[k] > t) k--;
+  return k;
+}
+/* a GIF just came in: set the loop to a whole number of its plays, near its own speed */
+function fitLoopToGif(G){
+  const d = G.dur/1000;
+  const n = Math.max(1, Math.ceil(1.2/d));
+  state.loopSec = Math.max(0.5, Math.min(8, Math.round(d*n*10)/10));
+  $('loopsec').value = state.loopSec; $('loopsecv').textContent = (+state.loopSec).toFixed(1);
+  const r = gifReps(G);
+  toast('🎞️ gif in: '+G.frames.length+' frames, '+G.w+'x'+G.h+(G.shrunk?' (shrunk to fit)':'')+' · plays '+r+'x per loop');
+  saveSoon();
 }
 /* add an already loaded image (casino.js uses this for New Yorkers pulled from the census) */
 function addImageEl(name, img, meta){
@@ -974,7 +1137,7 @@ function rebuildFileList(){
   sel.innerHTML='';
   images.forEach((im,i)=>{
     const o = document.createElement('option');
-    o.value=i; o.textContent = im.name;
+    o.value=i; o.textContent = (im.gif ? '🎞️ ' : '')+im.name;
     sel.append(o);
   });
 }
@@ -1255,4 +1418,4 @@ requestAnimationFrame(t=>{ lastNow=t; tick(t); });
 
 window.MOSHLAB = {state, mosh, applyPreset, addImageEl, toast, buildFxList, saveSoon, snapshotChain, restoreSnapshot,
   current: ()=> (srcKind==='image' && images[curImage]) ? images[curImage] : null, canvas, doExportGIF, encodeGIF, quantizeFrames, captureLoopFrames,
-  switchToImage, images, buildPresetButtons, BUILTIN_PRESETS, SIGNATURE_PRESET, egg317, toggleGarden, pickVideoMime, serialize, hydrate};
+  switchToImage, images, readGif, buildPresetButtons, BUILTIN_PRESETS, SIGNATURE_PRESET, egg317, toggleGarden, pickVideoMime, serialize, hydrate};

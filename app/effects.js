@@ -31,6 +31,26 @@ vec2 mirr(vec2 uv){ return abs(fract(uv*0.5+0.5)*2.0-1.0); }
 
 const EFFECTS = [
 
+/* ============ TYPE (first, so the rest of the chain moshes the words with the picture) ============ */
+
+{id:'type', name:'N3W TYPE 🔤', stage:0.5, first:true, ovDraw:'type', liveIf:e=>Math.round(e.params.lay)===3, params:[
+  {k:'words',label:'words',type:'text',def:'N3W YORKERS'},
+  {k:'font',label:'font',type:'select',options:['N3W SKYLINE','N3W REDACTED','MONO'],def:0,keep:true},
+  {k:'lay',label:'layout',type:'select',options:['one line','stacked','wall','ticker'],def:0,keep:true},
+  {k:'size',label:'size',min:0.03,max:0.6,step:0.005,def:0.16,r:[0.08,0.3]},
+  {k:'x',label:'x',min:0,max:1,step:0.01,def:0.5,r:[0.3,0.7]},
+  {k:'y',label:'y',min:0,max:1,step:0.01,def:0.5,r:[0.2,0.8]},
+  {k:'col',label:'color',type:'select',options:['white','black','cyan','pink','blue','acid','from the picture'],def:0},
+  {k:'edge',label:'outline',min:0,max:1,step:0.01,def:0.35,r:[0,0.6]},
+  {k:'amt',label:'amount',min:0,max:1,step:0.01,def:1,r:[0.85,1]},
+], frag:`
+uniform float p_amt;
+void main(){
+  vec3 c = texture2D(u_tex, v_uv).rgb;
+  vec4 o = texture2D(u_ov, v_uv);
+  gl_FragColor = vec4(mix(c, o.rgb, o.a*p_amt),1.0);
+}`},
+
 /* ============ GEOMETRY (stage 1) ============ */
 
 {id:'kaleido', name:'KALEIDO 🔮', stage:1, params:[
