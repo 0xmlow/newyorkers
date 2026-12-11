@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>SOUTH STREET SEAPORT · NEW YORKERS by MLow</title>
+<style>
+  @font-face{font-family:Skyline;src:url(assets/fonts/N3W-Skyline.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:Archivo;src:url(assets/fonts/Archivo.ttf) format('truetype');font-weight:100 900;font-display:swap}
+  @font-face{font-family:'JetBrains Mono';src:url(assets/fonts/JetBrainsMono.ttf) format('truetype');font-weight:100 800;font-display:swap}
+  :root{--ink:#080D16;--card:rgba(10,17,26,.82);--line:#24394A;--cloud:#ECE8DD;--slate:#8FA7AB;--blue:#4692C2;--cyan:#61C9E2;--coral:#DC6F57;--acid:#ECC981;
+    --sans:Archivo,"Helvetica Neue",Helvetica,sans-serif;--mono:'JetBrains Mono',Menlo,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--ink);color:var(--cloud);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  body{overflow:hidden}
+  #stage{position:fixed;inset:0}
+  #view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+  #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .lb{position:absolute;transform:translate(-50%,-100%);font:600 10px/1.1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:#f4f1ea;
+    padding:3px 6px 3px 6px;border-radius:3px;background:rgba(8,13,22,.55);white-space:nowrap;transition:opacity .25s}
+  .lb::after{content:"";position:absolute;left:50%;bottom:-6px;width:1px;height:6px;background:rgba(244,241,234,.6)}
+  .lb small{display:block;font:500 9px/1.2 var(--mono);letter-spacing:0;text-transform:none;color:var(--slate)}
+  .lb.hid{opacity:0}
+  #err{display:none;position:fixed;left:12px;bottom:12px;z-index:9;max-width:60vw;background:#3a1010;color:#fff;font:12px var(--mono);padding:8px 10px;border-radius:6px}
+  button{font:600 10.5px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--cloud);background:rgba(8,13,22,.7);border:1px solid var(--line);
+    border-radius:5px;padding:8px 10px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  button:hover{border-color:var(--blue)}
+  button[aria-pressed=true]{border-color:var(--acid);color:var(--acid)}
+  /* ---- HUD: compact, at the edges ---- */
+  #title{position:absolute;left:14px;top:12px;pointer-events:none}
+  #title h1{margin:0;font:400 22px/1 Skyline,var(--sans);letter-spacing:.04em}
+  #title p{margin:4px 0 0;font:500 10px/1.3 var(--mono);color:var(--slate)}
+  #hud{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;pointer-events:none}
+  #hud>*{pointer-events:auto}
+  .grp{display:flex;gap:4px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:5px}
+  .grp label{font:500 10px var(--mono);color:var(--slate);padding:0 4px}
+  input[type=range]{accent-color:var(--acid);width:130px}
+  input[type=date]{background:transparent;color:var(--cloud);border:1px solid var(--line);border-radius:4px;font:11px var(--mono);padding:4px}
+  #skyTimeOut{font:600 11px var(--mono);min-width:38px;text-align:center}
+  #skyInfo{display:none}
+  #chips{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
+  .chip{font:500 10px/1.25 var(--mono);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:4px 7px;white-space:nowrap}
+  .chip b{font-family:var(--sans);font-weight:700;letter-spacing:.06em;color:var(--acid);margin-right:5px}
+  #phases{display:flex;gap:3px}
+  #phases button{padding:7px 8px}
+  #phases button span{color:var(--slate);margin-right:4px}
+  /* ---- panels ---- */
+  #panel{position:absolute;left:14px;top:60px;width:380px;max-height:calc(100% - 140px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;display:none;font-size:12.5px;line-height:1.45}
+  #panel.on{display:block}
+  #panel h2{margin:0 0 6px;font:700 11px/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--acid)}
+  #panel h3{margin:12px 0 4px;font:700 10.5px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+  #panel p{margin:4px 0}
+  #panel ul{margin:4px 0;padding-left:16px}
+  #panel li{margin:2px 0}
+  #panel .solve{border:1px solid var(--line);border-radius:6px;padding:7px 9px;margin:6px 0}
+  #panel .solve b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+  #panel .solve .n{color:var(--coral)} #panel .solve .s{color:var(--acid)}
+  #panel .mono{font:11px/1.4 var(--mono);color:var(--slate)}
+  #panel img{width:100%;border-radius:4px;display:block;margin:6px 0 2px}
+  #panel .cap{font:10px/1.3 var(--mono);color:var(--slate)}
+  #panel .who{display:inline-block;font:700 9.5px var(--sans);letter-spacing:.12em;padding:2px 5px;border-radius:3px;margin-right:4px}
+  .opus{background:#2a3a5a;color:#cfe0ff} .neon{background:#3a2a4a;color:#f0d0ff}
+  #panel .x{float:right;padding:3px 7px}
+  #compare{position:absolute;inset:0;display:none;pointer-events:none}
+  #compare.on{display:block}
+  #compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #compare .bar{position:absolute;top:0;bottom:0;width:2px;background:var(--acid)}
+  #compare .tag{position:absolute;top:60px;font:600 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;background:var(--card);padding:4px 7px;border-radius:3px}
+  #cmpSlide{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;width:min(420px,70vw);pointer-events:auto}
+  #walkBox input{width:150px}
+  /* ---- phone: the scene on top, every control below it, nothing over the scene except the dimension chips strip ---- */
+  @media (max-width:760px){
+    body{overflow:auto}
+    #stage{position:relative;height:58vh;inset:auto}
+    #title{top:8px;left:10px} #title h1{font-size:17px} #title p{display:none}
+    #chips{position:static;flex-direction:row;overflow-x:auto;gap:5px;padding:7px 8px;align-items:stretch;background:var(--ink);border-bottom:1px solid var(--line)}
+    #hud{position:static;padding:8px;gap:6px}
+    #panel{position:static;width:auto;max-height:none;margin:0 8px 16px;display:none}
+    #panel.on{display:block}
+    .grp{flex-wrap:wrap}
+    #phases{flex-wrap:wrap}
+    #cmpSlide{bottom:12px}
+    .lb{font-size:9px}
+  }
+  html.shot .lb{transition:none}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" tabindex="0" aria-label="3D South Street Seaport"></canvas>
+  <div id="compare"><img id="cmpImg" alt="" /><div class="bar" id="cmpBar"></div><div class="tag" id="cmpTagL" style="left:12px">Photograph</div><div class="tag" id="cmpTagR" style="right:12px">Render</div><input id="cmpSlide" type="range" min="0" max="100" value="50" aria-label="Photo and render split" /></div>
+  <div id="labels"></div>
+  <div id="title"><h1>SOUTH STREET SEAPORT</h1><p id="sub">11 December 2026 · street level on Fulton Street</p></div>
+</div>
+<div id="chips"></div>
+<div id="hud">
+  <div class="grp" id="phases" role="group" aria-label="Phases">
+    <button data-phase="1"><span>01</span>Capture</button>
+    <button data-phase="2"><span>02</span>Splat ground truth</button>
+    <button data-phase="3"><span>03</span>Measure and fit</button>
+    <button data-phase="4"><span>04</span>Agent rebuild</button>
+    <button data-phase="5"><span>05</span>Side by side</button>
+    <button id="runAll">Run all 5 phases</button>
+  </div>
+  <div class="grp" role="group" aria-label="Light">
+    <button data-light="day">Day</button><button data-light="dusk">Dusk</button><button data-light="night">Night</button>
+    <input id="skyDate" type="date" aria-label="Date" />
+    <input id="skyTime" type="range" min="0" max="1439" step="1" aria-label="Time of day" /><span id="skyTimeOut"></span>
+    <button id="skyLive" aria-pressed="false">Live</button><button id="skyLapse" aria-pressed="false">Time lapse</button><span id="skyInfo"></span>
+  </div>
+  <div class="grp" role="group" aria-label="View">
+    <button data-cam="fulton">Fulton St</button><button data-cam="pier16">Pier 16</button><button data-cam="aerial">Aerial</button>
+    <button id="orbit" aria-pressed="false">Auto orbit</button><button id="reset">Reset view</button>
+    <span id="walkBox"><label for="walk">Walk Pier 16</label><input id="walk" type="range" min="0" max="1000" value="0" /></span>
+  </div>
+  <div class="grp" role="group" aria-label="Layers">
+    <button id="labelsBtn" aria-pressed="true">Labels</button>
+    <button id="seasonBtn" aria-pressed="false">Summer fleet</button>
+    <button id="storesBtn">Stores</button>
+    <button id="notesBtn">Build notes</button>
+  </div>
+</div>
+<div id="panel" aria-live="polite"></div>
+<div id="err"></div>
+
+<script src="js/three.bundle.js"></script>
+<script src="js/core.js"></script>
+<script src="js/tex.js"></script>
+<script src="js/lighting.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/osm.data.js"></script>
+<script src="js/city.js"></script>
+<script src="js/row.js"></script>
+<script src="js/piers.js"></script>
+<script src="js/ships.js"></script>
+<script src="js/walkers.data.js"></script>
+<script src="js/walkers.js"></script>
+<script src="js/life.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
