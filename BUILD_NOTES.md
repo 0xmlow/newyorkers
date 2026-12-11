@@ -22,7 +22,7 @@ South Street Seaport as it stands on 11 December 2026. The page shows these note
 - Balloon Museum and Watermark sign designs and positions; Ambrose funnel colour; W.O. Decker and Pioneer colours and berths.
 - Pioneer and W.O. Decker season end: 31 October assumed; the handoff gives only the 29 May 2026 opening.
 - Conflicts flagged, not resolved: Pier 17 floor area; Wavertree length (325 ft sparred, 263 ft deck; OSM hull outline 85 m); Schermerhorn Row height (handoff 50 to 60 ft, OSM 17.5 to 19.8 m); street widths except South Street; Pier 15 length (400 to 500 ft; OSM about 172 m); Balloon Museum opening date (15 Jul or 7 Aug 2026); Titanic lighthouse restoration; Pier 17 ice rink.
-- Pier 16 area: the OSM deck between the two hulls measures 40,569 sq ft against the handoff's 146,025 sq ft; the larger figure cannot fit between Wavertree and Ambrose as mapped, so the chip shows the handoff figure and the deck follows OSM.
+- Pier 16 area: the OSM deck between the two hulls measures 40,435 sq ft against the handoff's 146,025 sq ft; the larger figure cannot fit between Wavertree and Ambrose as mapped, so the chip shows the handoff figure and the deck follows OSM.
 - Reference photographs date from 2008 to 2011: they show the old Pier 17 mall, the Tin Building on its old site and the Peking, which the 2026 scene correctly omits.
 
 ## Left out
