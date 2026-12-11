@@ -52,11 +52,11 @@
   M.brickB = function(t){ return BB.pbr('red_brick_03', { tint: t, metal: 0 }); };
   M.brickC = function(t){ return BB.pbr('brick_4', { tint: t, metal: 0 }); };
   M.brickD = function(t){ return BB.pbr('brick_wall_006', { tint: t, metal: 0 }); };
-  M.cobble = BB.pbr('cobblestone_floor_03', { metal: 0, tint: 0xb8b2aa });
-  M.paving = BB.pbr('large_grey_tiles', { metal: 0, tint: 0xc9c6c0 });
+  M.cobble = BB.pbr('cobblestone_floor_03', { metal: 0, tint: 0xdcd8d0 });
+  M.paving = BB.pbr('large_grey_tiles', { metal: 0, tint: 0xe2dfda });
   M.deck = BB.pbr('weathered_planks', { metal: 0, tint: 0xe6dccb });
   M.shipDeck = BB.pbr('old_wood_floor', { metal: 0, tint: 0xd8c4a8, scale: 0.7 });
-  M.tin = BB.pbr('corrugated_iron', { tint: 0xc4c8cc, env: 1.1 });
+  M.tin = BB.pbr('corrugated_iron', { tint: 0xe2e6e2, metal: 0, env: 1.0 });   /* painted: a dielectric, not bare metal */
   M.slate = BB.pbr('roof_slates_02', { metal: 0, tint: 0x9aa0a6 });
   M.hullRed = BB.pbr('rusty_painted_metal', { metal: 0, tint: 0xd8d8d8 });
   M.asphalt = BB.pbr('asphalt_02', { metal: 0, tint: 0x8e8e8e });

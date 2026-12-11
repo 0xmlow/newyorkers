@@ -113,6 +113,7 @@
   var pv = new THREE.Vector3(), pc = new THREE.Vector3();
   function updateLabels(force){
     if (!labelsOn) return;
+    if (document.getElementById('compare').classList.contains('on')){ lbEls.forEach(function(e){ e.classList.add('hid'); }); return; }
     var t = performance.now();
     if (force || t - lastDepth > 220){ depthPass(); lastDepth = t; }
     var w = lbBox.clientWidth, h = lbBox.clientHeight, placed = [];

@@ -194,8 +194,8 @@
 
   /* ============ 4. the city: OSM footprints, extruded ============ */
   var CLS = {
-    brick:  { mat: M.brickA(0xa07a68), bay: 2.2, floor: 3.5, win: [0.24, 0.76, 0.3, 0.86], glass: 0.0 },
-    brick2: { mat: M.brickD(0x8a7060), bay: 2.0, floor: 3.4, win: [0.22, 0.78, 0.3, 0.86], glass: 0.0 },
+    brick:  { mat: M.brickA(0xdcc8bc), bay: 2.2, floor: 3.5, win: [0.24, 0.76, 0.3, 0.86], glass: 0.0 },
+    brick2: { mat: M.brickD(0xd0bcb0), bay: 2.0, floor: 3.4, win: [0.22, 0.78, 0.3, 0.86], glass: 0.0 },
     stone:  { mat: BB.pbr('granite_wall', { metal: 0, tint: 0xd6cfc4, scale: 2 }), bay: 1.9, floor: 3.8, win: [0.2, 0.8, 0.28, 0.88], glass: 0.0 },
     conc:   { mat: BB.pbr('concrete_wall_004', { metal: 0, tint: 0xc8c4bc }), bay: 1.6, floor: 3.7, win: [0.12, 0.88, 0.3, 0.92], glass: 0.0 },
     glass:  { mat: BB.pbr('concrete_wall_004', { metal: 0, tint: 0x8c949c }), bay: 1.55, floor: 4.0, win: [0.04, 0.96, 0.1, 0.97], glass: 1.0 }

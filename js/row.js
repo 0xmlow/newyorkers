@@ -43,7 +43,7 @@
     var tex = BB.signTex(text, Object.assign({ w: Math.round(Math.min(2048, 256 * w / h)), h: 256 }, o));
     var mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.05, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
     var g = new THREE.Group();
-    var board = new THREE.Mesh(BB.boxGeo(w, h, 0.06), [M.trimDark, M.trimDark, M.trimDark, M.trimDark, mat, M.trimDark]);
+    var board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), [M.trimDark, M.trimDark, M.trimDark, M.trimDark, mat, M.trimDark]);
     board.castShadow = true; board.receiveShadow = true; g.add(board);
     g.position.set(x + nx * 0.04, y, z + nz * 0.04);
     g.rotation.y = Math.atan2(nx, nz);
@@ -344,8 +344,8 @@
     stall:    { name: 'FULTON STALL MARKET', sub: '', addr: '91 South Street', bg: '#24352a', fg: '#efe3c2', awning: 0x2f4a33, src: 'handoff s5' },
     cork:     { name: 'CORK', sub: '', addr: '193 Front Street', bg: '#3a2420', fg: '#efe2c8', src: 'handoff s5' }
   };
-  var bricks = [M.brickA(0xb08a78), M.brickB(0xc29a88), M.brickC(0xb89480), M.brickA(0x9c7a68), M.brickB(0xa88472), M.brickC(0xc8a08a),
-                M.brickA(0xc09888), M.brickB(0x9a7462), M.brickC(0xa68270), M.brickA(0xb89080), M.brickB(0xb48e7c), M.brickC(0x9e7c6a), M.brickA(0xa47e6c)];
+  var bricks = [M.brickA(0xe3d6cf), M.brickB(0xe9dbd5), M.brickC(0xe6d9d2), M.brickA(0xdcd0ca), M.brickB(0xe0d3cd), M.brickC(0xebddd6),
+                M.brickA(0xe8dad5), M.brickB(0xdbcec8), M.brickC(0xdfd3cc), M.brickA(0xe6d8d2), M.brickB(0xe4d7d1), M.brickC(0xddd1ca), M.brickA(0xdfd1cb)];
   var ROW = [
     [278084881, T.stall], [278084883, null], [278084872, T.mcnally], [278084875, T.funny], [278084879, null], [278084761, T.museum],
     [278084906, T.mure], [278084793, null], [278084791, T.cork], [278084789, null], [278084785, null],
@@ -366,7 +366,7 @@
   /* ============ Fulton Market Building, 11 Fulton Street (1983): 3 storeys, brick clad, corrugated metal canopy, metal gabled roof ============ */
   (function(){
     var b = BB.osmById[278084740]; if (!b) return;
-    var P = cw(b.p), brick = M.brickD(0xb08068), eave = 14.4, ridge = b.h || 21.3;
+    var P = cw(b.p), brick = M.brickD(0xe6d2c6), eave = 14.4, ridge = b.h || 21.3;
     var tenants = {
       fulton: { name: 'THE CINEMAS', sub: '', addr: '11 Fulton Street', bg: '#141414', fg: '#f2e7cf', font: '"Helvetica Neue", Arial, sans-serif', src: 'handoff s5', signW: 7 },
       south:  { name: 'LAWN CLUB', sub: '', addr: '1 Fulton Street', bg: '#1f3326', fg: '#f1ead6', src: 'handoff s5', inferred: 'OSM maps the whole block as 11 Fulton; 1 Fulton placed on the South Street front, the low numbered end', awning: 0x24402c }
@@ -449,7 +449,7 @@
     }
     BB.put(M.concrete, BB.capGeo(P, H), null, GR);
   }
-  waterLot(278084814, { wall: M.brickB(0xa8705a), tenant: { name: 'BOWNE & CO.', sub: '', addr: '211 Water Street', bg: '#2b2118', fg: '#e8d5a6', src: 'handoff s5', signW: 5.6 }, trim: M.trimDark, ww: 1.05 });
+  waterLot(278084814, { wall: M.brickB(0xe0c8bc), tenant: { name: 'BOWNE & CO.', sub: '', addr: '211 Water Street', bg: '#2b2118', fg: '#e8d5a6', src: 'handoff s5', signW: 5.6 }, trim: M.trimDark, ww: 1.05 });
   waterLot(278084818, { wall: BB.pbr('granite_wall', { metal: 0, tint: 0xd8cebe, scale: 1.2 }), cast: true, cornice: M.castIron, frame: M.sash, ww: 1.3,
     tenant: { name: 'MARITIME CITY', sub: '', addr: '213 Water Street', bg: '#1b2630', fg: '#ece2cc', src: 'handoff s5', signW: 6 },
     trim: M.castIron, banner: ['MARITIME', 'CITY'] });
