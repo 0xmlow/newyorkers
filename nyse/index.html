@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>NEW YORK STOCK EXCHANGE · NEW YORKERS by MLow</title>
+<style>
+  @font-face{font-family:Skyline;src:url(assets/fonts/N3W-Skyline.woff2) format('woff2');font-display:swap}
+  @font-face{font-family:Archivo;src:url(assets/fonts/Archivo.ttf) format('truetype');font-weight:100 900;font-display:swap}
+  @font-face{font-family:'JetBrains Mono';src:url(assets/fonts/JetBrainsMono.ttf) format('truetype');font-weight:100 800;font-display:swap}
+  :root{--ink:#080D16;--card:#0F1A26;--line:#24394A;--cloud:#ECE8DD;--slate:#8FA7AB;--blue:#4692C2;--coral:#DC6F57;--acid:#ECC981;--up:#5FD38A;--dn:#FF6B5C;
+    --sans:Archivo,"Helvetica Neue",Helvetica,sans-serif;--mono:'JetBrains Mono',Menlo,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--ink);color:var(--cloud);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+  #view{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none}
+  button{font:600 10.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--cloud);background:rgba(8,13,22,.72);border:1px solid var(--line);border-radius:6px;
+    padding:9px 11px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap}
+  button:hover{border-color:var(--blue)} button[aria-pressed="true"]{background:var(--acid);border-color:var(--acid);color:var(--ink)}
+  .grp{display:flex;gap:4px;flex-wrap:wrap}
+  .panel{background:rgba(8,13,22,.68);border:1px solid var(--line);border-radius:12px;padding:9px 11px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  #brand{position:fixed;left:18px;top:14px;z-index:5;pointer-events:none;text-shadow:0 2px 16px rgba(0,0,0,.6)}
+  #brand b{display:block;font:400 clamp(24px,2.8vw,38px)/.95 Skyline,var(--sans)}
+  #brand span{display:block;margin-top:6px;font:500 10px/1.5 var(--mono);letter-spacing:.22em;color:var(--slate);text-transform:uppercase}
+  #views{position:fixed;right:14px;top:14px;z-index:5;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:58vw}
+  #views small{font:500 9.5px var(--mono);letter-spacing:.2em;color:var(--slate);text-transform:uppercase;margin-top:2px}
+  #mkt{position:fixed;left:18px;top:86px;z-index:5;display:grid;grid-template-columns:auto 1fr;gap:3px 10px;align-items:baseline;max-width:430px;font:500 10.5px/1.45 var(--mono);color:var(--cloud)}
+  #mkt .code{grid-column:1/3;font:700 13px var(--mono);letter-spacing:.16em}
+  #mkt .lbl{color:var(--slate);letter-spacing:.16em}
+  .c-OPEN,.c-EARLYCLOSE{color:var(--up)}.c-CLOSINGIMBALANCE{color:var(--acid)}.c-CLOSED,.c-HOLIDAY{color:var(--dn)}.c-PREOPEN{color:var(--blue)}
+  #ctl{position:fixed;left:16px;bottom:58px;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:calc(100vw - 32px)}
+  #ctl label{display:flex;align-items:center;gap:8px;font:500 10px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--slate)}
+  #ctl input[type=range]{width:min(200px,26vw);accent-color:var(--acid)}
+  #tape{position:fixed;left:0;right:0;bottom:0;z-index:6;height:42px;display:flex;align-items:center;background:rgba(5,8,12,.9);border-top:1px solid var(--line);font:500 12px var(--mono);overflow:hidden}
+  #tapeMeta{flex:none;padding:0 12px;height:100%;display:flex;align-items:center;gap:6px;background:#0c141e;border-right:1px solid var(--line);font-size:10.5px;letter-spacing:.08em;color:var(--slate);max-width:48vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #tapeMeta b{color:var(--acid);letter-spacing:.14em}
+  #tapeWrap{flex:1;overflow:hidden;white-space:nowrap}
+  #tapeIn{display:inline-block;animation:scroll 90s linear infinite;padding-left:12px}
+  @keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  .q{margin-right:28px}.q b{color:var(--cloud);margin-right:4px}.q i{font-style:normal;font-size:9px;letter-spacing:.14em;color:var(--slate);border:1px solid var(--line);border-radius:3px;padding:1px 3px;margin-right:4px}
+  .q em{font-style:normal}.q.up em{color:var(--up)}.q.dn em{color:var(--dn)}
+  #tape.burst{box-shadow:0 -10px 40px rgba(236,201,129,.45)}
+  #bellTag,#intTag{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:7;font:700 12px var(--mono);letter-spacing:.22em;padding:8px 14px;border-radius:999px;background:var(--acid);color:var(--ink);display:none}
+  #bellTag.on{display:block} #intTag{top:auto;bottom:108px;background:rgba(8,13,22,.86);border:1px solid var(--coral);color:var(--cloud);font-weight:600;letter-spacing:.16em} #intTag.on{display:block}
+  #bannerTag{font:500 9.5px var(--mono);letter-spacing:.12em;color:var(--slate);text-transform:uppercase}
+  #labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+  .lab{font:500 9.5px/1.25 var(--mono);color:var(--cloud);background:rgba(8,13,22,.62);border:1px solid rgba(236,232,221,.18);border-radius:4px;padding:3px 6px;max-width:190px;transform:translateY(-10px)}
+  .lab b{display:block;font:600 10px var(--sans);letter-spacing:.06em}.lab span{display:block;color:var(--slate);font-size:8.5px}
+  .lab:after{content:"";position:absolute;left:50%;bottom:-6px;width:1px;height:6px;background:rgba(236,232,221,.4)}
+  .k-shop{border-color:var(--acid)} .k-interior{border-color:var(--coral)}
+  .dimchip{font:600 10px var(--mono);background:var(--acid);color:var(--ink);padding:3px 6px;border-radius:4px;white-space:nowrap}
+  #chips{position:fixed;right:14px;bottom:58px;z-index:5;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:40vw}
+  #chips span{font:600 9.5px var(--mono);letter-spacing:.06em;padding:4px 7px;border-radius:4px;border:1px solid var(--line);background:rgba(8,13,22,.72);color:var(--cloud)}
+  #phase{position:fixed;right:14px;top:150px;z-index:6;width:min(420px,44vw);max-height:52vh;overflow:auto;display:none;font-size:12.5px;line-height:1.5}
+  #phase.on{display:block}#phase h3{margin:0 0 6px;font:400 22px Skyline,var(--sans)}#phase table{border-collapse:collapse;font-size:11px}#phase td,#phase th{border-top:1px solid var(--line);padding:4px 5px;text-align:left;vertical-align:top}
+  #phase img{width:100%;border-radius:6px}#phase ul{padding-left:18px}
+  #side{position:fixed;inset:0;z-index:2;pointer-events:none;display:none;--cut:50%}
+  #side.on{display:block}#side img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+  #side:after{content:"";position:absolute;top:0;bottom:0;left:var(--cut);width:2px;background:var(--acid)}
+  #side input{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);width:40vw;pointer-events:auto;accent-color:var(--acid)}
+  #side small{position:absolute;left:12px;top:50%;font:500 10px var(--mono);background:rgba(8,13,22,.7);padding:4px 6px;border-radius:4px}
+  #err{position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:9;font:500 13px/1.5 var(--mono);color:var(--coral);max-width:80vw;text-align:center}#err:empty{display:none}
+  #notes{max-width:min(760px,92vw);max-height:80vh;background:var(--card);color:var(--cloud);border:1px solid var(--line);border-radius:12px;padding:0}
+  #notes pre{white-space:pre-wrap;font:500 11.5px/1.55 var(--mono);padding:18px 20px;margin:0;max-height:68vh;overflow:auto}
+  #notes form{padding:10px 20px;border-top:1px solid var(--line);text-align:right}
+  #plate{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--ink) url(reference.jpg) center/cover;transition:opacity .6s}
+  #plate:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,13,22,.45),rgba(8,13,22,.88))}
+  #plate>*{position:relative}#plate.off{opacity:0;pointer-events:none}
+  #plate h1{font:400 clamp(40px,8.5vw,118px)/.92 Skyline,var(--sans);margin:0 0 .3em}
+  #plate p{max-width:34em;margin:0 1.2em 1.4em;font-size:clamp(14px,1.5vw,17px);line-height:1.5}
+  #go{font:700 15px/1 var(--sans);letter-spacing:.24em;padding:18px 46px;background:var(--cloud);color:var(--ink);border-color:var(--cloud)}
+  #plate small{margin-top:1.4em;font:500 10px/1.6 var(--mono);letter-spacing:.24em;color:var(--slate)}
+  html.shot #brand,html.shot #views,html.shot #ctl,html.shot #plate,html.shot #phase,html.shot #notesBtn{display:none!important}
+  html.shot.hud #brand{display:block!important}
+  @media (max-width:760px){
+    #brand{left:12px;top:10px}#brand b{font-size:21px}#brand span{display:none}
+    #mkt{left:12px;top:40px;right:12px;max-width:none;grid-template-columns:auto 1fr;font-size:9.5px;background:rgba(8,13,22,.6);border-radius:8px;padding:6px 8px}
+    #mkt{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}#mkt .code{font-size:11px}#mkt .lbl,#mkt span:nth-of-type(n+6){display:none}
+    #views,#chips,#ctl{scrollbar-width:none}#views::-webkit-scrollbar,#chips::-webkit-scrollbar,#ctl::-webkit-scrollbar{display:none}
+    #tape{height:calc(42px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}#intTag{bottom:auto;top:96px;white-space:nowrap;font-size:10px}
+    #views{left:10px;right:10px;top:auto;bottom:96px;max-width:none;flex-direction:row;overflow-x:auto;align-items:center}
+    #views .grp{flex-wrap:nowrap}#views small{display:none}
+    #ctl{bottom:140px;left:10px;right:10px;overflow-x:auto;flex-wrap:nowrap}
+    #chips{left:10px;right:10px;bottom:50px;max-width:none;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto}#chips span{white-space:nowrap;flex:none}
+    #phase{left:10px;right:10px;width:auto;top:auto;bottom:186px;max-height:34vh}
+    #tapeMeta{max-width:42vw;font-size:9.5px}
+    button{padding:8px 9px;font-size:9.5px}
+  }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="The New York Stock Exchange in 3D: drag to look round, scroll or pinch to zoom"></canvas>
+<div id="brand"><b>NEW YORK STOCK EXCHANGE</b><span>18 Broad Street · columns 52 ft · roof 156 ft</span></div>
+<div id="mkt" class="panel" aria-live="polite"></div>
+<div id="views">
+  <div class="grp" role="group" aria-label="Locked cameras">
+    <button data-cam="broad">Broad St</button><button data-cam="federal">Federal Hall</button><button data-cam="wall">Wall St</button><button data-cam="aerial">Aerial</button>
+  </div>
+  <div class="grp" role="group" aria-label="Close ups">
+    <button data-cam="capitals">Capitals</button><button data-cam="pediment">Pediment</button><button data-cam="window">Window</button><button data-cam="podium">Podium</button>
+    <button data-cam="shopfront">Cipriani</button><button data-cam="girl">Fearless Girl</button><button data-cam="washington">Washington</button>
+  </div>
+  <div class="grp" role="group" aria-label="Interior">
+    <button data-int="ext" aria-pressed="true">Exterior</button><button data-int="cut">Cutaway floor</button><button data-int="full">Trading floor</button><button data-cam="posts">Posts</button><button data-cam="balcony">Bell podium</button>
+  </div>
+  <div class="grp" role="group" aria-label="Phases">
+    <button data-phase="01">01 Capture</button><button data-phase="02">02 Splat ground truth</button><button data-phase="03">03 Measure</button><button data-phase="04">04 Rebuild</button><button data-phase="05">05 Side by side</button>
+    <button id="runBtn">Run all 5 phases</button>
+  </div>
+  <small id="bannerTag"></small>
+</div>
+<div id="ctl">
+  <div class="grp" role="group" aria-label="Light"><button data-light="Day">Day</button><button data-light="Dusk">Dusk</button><button data-light="Night">Night</button></div>
+  <div class="grp"><button id="orbitBtn" aria-pressed="false">Auto orbit</button><button id="resetBtn">Reset view</button><button id="labelsBtn">Labels</button></div>
+  <div class="grp"><button id="bellBtn">Demo bell</button><button id="soundBtn" aria-pressed="false">Sound off</button><button id="notesBtn">Build notes</button></div>
+  <label>Walk Broad St <input type="range" id="walk" min="0" max="100" value="0" aria-label="Walk Broad Street from Exchange Place to Wall Street" /></label>
+</div>
+<div id="chips" aria-label="Dimensions"><span>Columns 6 + 2 pilasters · 52 × 5.5 ft</span><span>Window 96 × 50 ft</span><span>Pediment ~110 ft at ~100 ft</span><span>Roof 156 ft</span><span>Annex 258 ft · 23 levels</span><span>Bay 14.93 ft solved</span></div>
+<div id="tape"><div id="tapeMeta">LOADING FEED</div><div id="tapeWrap"><div id="tapeIn"></div></div></div>
+<div id="bellTag"></div>
+<div id="intTag">CUTAWAY · NOT A PUBLIC ENTRANCE · FLOOR CLOSED TO VISITORS SINCE 2001</div>
+<div id="phase" class="panel"></div>
+<div id="side"><img src="reference.jpg" alt="Broad Street facade, TomasEE, CC BY 3.0" /><small>PHOTO · TomasEE · CC BY 3.0</small><input type="range" id="splitRange" min="0" max="100" value="50" aria-label="Divider" /></div>
+<div id="err" role="alert"></div>
+<dialog id="notes"><pre id="notesBody"></pre><form method="dialog"><button>Close</button></form></dialog>
+<div id="plate">
+  <h1>NEW YORK<br />STOCK EXCHANGE</h1>
+  <p>18 Broad Street at real size, the real sun over Broad Street on Friday 11 December 2026, the market clock, a 15 minute delayed tape, and the head of Wall Street around it.</p>
+  <button id="go">Enter</button>
+  <small>NEW YORKERS BY MLOW</small>
+</div>
+<script src="js/three.bundle.js"></script>
+<script src="data/city.js"></script>
+<script src="data/entrances.js"></script>
+<script src="data/walkers.data.js"></script>
+<script>window.cityBuildings = typeof cityBuildings !== 'undefined' ? cityBuildings : []; window.subwayEntrances = typeof subwayEntrances !== 'undefined' ? subwayEntrances : [];</script>
+<script src="js/core.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/exchange.js"></script>
+<script src="js/neighbours.js"></script>
+<script src="js/landmarks.js"></script>
+<script src="js/street.js"></script>
+<script src="js/interior.js"></script>
+<script src="js/people.js"></script>
+<script src="js/market.js"></script>
+<script src="js/floor.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

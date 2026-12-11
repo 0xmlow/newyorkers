@@ -1,0 +1,134 @@
+NEW YORK STOCK EXCHANGE, 18 BROAD STREET
+Three.js r186 reconstruction, December 2026 site state
+Build notes, 11 December 2026 (branch nyse-photoreal, not deployed)
+
+HOW TO RUN
+  node _build/nyse/preview.mjs            serves the site on http://127.0.0.1:8916/nyse/
+  node _build/nyse/shoot.mjs <outdir> [Day,Dusk,Night] [broad,federal,wall,...] [desktop|mobile]
+  ?shot=1&cam=broad&preset=Night          locked shot mode, sets window.__NY_READY when loaded
+  ?people=0                                no crowd
+
+FRAME AND UNITS
+  Metres, 0.3048 m per ft. Local minus x points up Broad Street to bearing 25.5 degrees,
+  plus z points east down Wall Street to 115.5 degrees. Temple front of 18 Broad faces plus z.
+
+1. KEPT FROM THE HANDOFF (verified dimensions)
+  Six columns and two pilasters, 52 by 5.5 ft. Giant window 96 by 50 ft. Roof 156 ft.
+  Pediment about 110 ft wide at about 100 ft. Annex 258 ft, 23 levels with setbacks.
+  Bay spacing solved as (110 ft minus 5.5 ft) / 7 = 14.93 ft; column bases at 34.4 ft so the
+  pediment base lands at 100 ft. Both solutions are shown as naive versus solved in phase 03.
+  Trading floor 109 by 140 ft, 72 ft ceiling. Trinity spire 281 ft.
+  Neighbour heights: 1 Wall 654 ft, 25 Broad 276.55 ft, 20 Broad 347 ft, 30 Broad 561.44 ft,
+  14 Wall lot 325 ft with lantern to 540 ft, 40 Wall roof 880 ft and spire 927 ft.
+  Other blocks use NYC PLUTO and building footprint heights (sources below).
+
+2. SOURCES AND LICENCES
+  Textures, all photographed PBR scans, Poly Haven CC0 (colour, normal, AO/roughness/metal):
+    marble_01, white_sandstone_blocks_02, castle_brick_02_white, brick_wall_001, brick_wall_006,
+    granite_wall, granite_tile_04, concrete_wall_008, concrete_pavement, cobblestone_floor_01.
+  Sky and reflections: Poly Haven CC0 HDRs (day.hdr, dusk.hdr, night.hdr).
+  Commons crops kept from the Codex build: podium-bay.jpg, capital.jpg, window-glass.jpg
+    (Beyond My Ken, CC BY-SA 4.0; TomasEE, CC BY 3.0). reference.jpg is the phase 05 comparison.
+  No canvas textures are used as materials. The one CanvasTexture is the live text on the
+    interior board, which is data, not a surface.
+  3D models, generated with Tripo H3.5 through Krea, then optimised with gltf-transform:
+    washington.glb, pediment.glb, capital.glb (from the Codex session), tree.glb (job ed6613fc),
+    girl.glb (job 3ebe50db-ba5c-42fc-adee-72eeb61fa6b0), lamp.glb (job 1c6a4055).
+  Pedestrians: the rigged walkers from the Brooklyn Bridge build (data/walkers.data.js).
+  Signs: assets/flag.svg (official 1.9 proportion), cipriani.svg, four subway entrance signs.
+  City data: https://data.cityofnewyork.us/resource/5zhs-2jue.json (footprints),
+    https://data.cityofnewyork.us/resource/64uk-42ks.json (PLUTO). MTA entrance inventory.
+
+3. PROCEDURAL, NOT SURVEYED
+  Window grids, lit office patterns and glass reflections on neighbour facades are a shader.
+  Grime, pockmarks on 23 Wall (positions are random, the real 1920 marks are not mapped).
+  Crowd counts come from the scene clock (about 222 at noon, 113 at night), not from counts.
+  Far city ring beyond the model radius is filler massing.
+
+4. UNVERIFIED (treat as estimates)
+  Federal Hall Doric order: column height solved from the 63.34 ft roof, not measured.
+  NYSE pediment rake (15 degrees, read from photographs) and Federal Hall rake (13.5 degrees).
+  Pediment figures: Tripo model fitted into the tympanum and clipped; its relief and figure
+    order are not the 1936 copies. Painted as white lead over copper.
+  23 Wall height (four floors at 5.3 m) and the 15 Broad / 23 Wall split of one city footprint.
+  20 Exchange Place 723.43 ft comes from the city record only.
+  40 Wall pyramid proportions and the 14 Wall tower footprint over its lot.
+  Christmas tree: 18 m height and its position on Broad Street are estimates. Shown in December only.
+  Lamp model is a generic NYC style post, not the exact Broad Street fixture.
+  Interior floor level (y 6.0 m) and the post layout.
+  Fearless Girl is a 4 ft stand in labelled as such, not the sculpture.
+  Floodlight positions and night intensities are artistic.
+  Yahoo chart endpoint: public, but its licence for public display is not verified.
+
+5. DECEMBER 2026 STORES AND SIGNS
+  In the model: Cipriani at 55 Wall (sign and colonnade), subway entrances with their lines,
+    the December tree, the flag drape at night and during bells.
+  Section 5 venues not modelled because their shopfront positions are not photographed here:
+    Delmonico's, The Dead Rabbit, and the other venues listed in section 5. Nothing was added
+    in their place. No sign was invented for the exchange, the annex or 23 Wall.
+  Banners: banners.json is empty because no dated December 2026 banner was verified. The page
+    says "none verified" rather than showing one.
+
+6. LIVE SYSTEMS
+  Quotes: /api/nyse/quotes (functions/api/nyse/quotes.js). Massive when MASSIVE_API_KEY is set,
+    otherwise the keyless Yahoo chart endpoint. 15 minute delay enforced on the server. Outside
+    the session each quote is marked LAST CLOSE with its date. Tested 11 Dec 2026: HTTP 200, all
+    values LAST CLOSE 2026-12-11. Breadth is null: not in either feed, the tape says so.
+  Market clock: 2026 holidays, early closes 27 Nov and 24 Dec, Arca overnight sessions from
+    6 Dec 2026. Status: PRE OPEN, OPEN, EARLY CLOSE, CLOSING IMBALANCE, CLOSED, HOLIDAY.
+    Broker and ATS hours never open the floor.
+  Bell: a live status change rings the Opening or Closing bell. The manual bell is labelled DEMO.
+    Sound is off until the visitor turns it on. The bell swells the crowd and shows the flag.
+  Exterior status board: not verified on the real building, so status shows in the HUD only.
+
+7. LEFT OUT ON PURPOSE
+  Charging Bull (not on this block). Any banner, IPO artwork or date. A Gaussian splat (none
+  exists; phase 02 says so). capital.glb is loaded only for the comparison close up.
+
+8. CAPTURES
+  captures/ holds desktop and mobile Day, Dusk, Night from the three locked cameras
+  (broad, federal, wall) plus close ups: capitals, pediment, window, podium, shopfront, girl,
+  washington, cutaway, floor. Mobile is 390 by 844 at DPR 2 in headless Chrome (Metal); real
+  phone performance is not measured.
+
+9. AUDIT
+  Gemini (Carbon) audited the code and the renders on 11 Dec 2026. Its critique is saved in
+  AUDIT-GEMINI.md with what was applied and what was declined.
+
+10. OPEN ITEMS
+  Pediment figures: the Tripo scan reads as rough posts, not the 11 figures. Biggest visual gap.
+  Ashlar: the white sandstone scan has rubble joints; Georgia marble has fine joints.
+  Cutaway and floor modes hide the temple shell. The trading posts are plain.
+  Performance: label raycasts run every frame against merged batches; lamps are not instanced.
+  AgX versus ACES tone mapping was not compared.
+
+11. TRADING FLOOR (2026-12-11)
+Room rebuilt in js/interior.js, live parts in js/floor.js.
+- Every number on every floor screen comes from /api/nyse/quotes: 42 stocks and 4 indices, each with its
+  real delayed intraday series (regular session one minute closes, at least 15 minutes old, every fifth).
+  Screens label the mode, DELAYED 15M with the bar time or LAST CLOSE with the date. Nothing is
+  interpolated or jittered between fetches; only the presentation moves (crawls scroll, halos page,
+  charts draw on).
+- Venue is read live from the provider's exchange code, not from the list. GM came back as Nasdaq and
+  shows as Nasdaq. The universe itself was chosen as large NYSE names when written; it is a choice,
+  not a list of what trades at which post.
+- ILLUSTRATIVE, not surveyed: the eight post positions and numbers, which stocks show at which post,
+  the post and halo design, the pilaster rhythm, coffer size, laylight size, the hanging light rigs,
+  the wall crawls, the big board and the leaders/laggards boards. The real floor layout and post
+  assignments are not in the handoff and are not claimed.
+- Leaders and laggards rank only the stocks on these screens. Market breadth is not in this feed and
+  the big board says so.
+- Traders are the eight street walkers (winter coats) cloned onto the floor, 44 on desktop and 18 on
+  phones. Floor jackets are not modelled. How many show follows the scene clock's market status, and
+  everyone turns to the podium for twelve seconds when the bell rings, while the bell shakes.
+- In Trading floor mode the street is not drawn: the room is closed and the window is a lit pane
+  that follows the sky preset. Neighbour masses overlapping the room's footprint used to show
+  through the walls.
+- Cutaway mode hides the ceiling. New cameras: Posts, Bell podium. Bloom is on whenever the room
+  is visible.
+- Captures: captures/floor/, Day, Dusk and Night desktop, Day and Night mobile.
+- Second Gemini audit applied the same day: see AUDIT-GEMINI.md. Crawls now scroll on the GPU from one row atlas,
+  monitors are instanced, uploads are staggered, the window shows the real colonnade outside, lighting differs by
+  preset, the bell flashes the boards.
+- Not verified: frame rate on a real phone with 18 skinned traders and the canvas screens; the bell flash was run
+  in a probe but not filmed; the draw call saving is from the code, not measured.
