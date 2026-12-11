@@ -456,6 +456,7 @@ function buildFxList(){
       body.append(row);
     }
     card.dataset.q = (def.name+' '+e.id).toLowerCase(); card.dataset.on = e.on ? 1 : 0;
+    card.dataset.cat = def.ovDraw || !def.stage || def.stage < 1 ? 5 : Math.round(def.stage);
     card.append(body);
     list.append(card);
   }
@@ -467,21 +468,35 @@ let fxOnOnly = false;
 function filterFx(){
   const q = $('fxq').value.trim().toLowerCase(); let shown = 0;
   for(const c of $('fxlist').children){
-    const ok = (!q || c.dataset.q.includes(q)) && (!fxOnOnly || c.dataset.on === '1');
+    const ok = (!q || c.dataset.q.includes(q)) && (!fxOnOnly || c.dataset.on === '1') && (!fxCat || +c.dataset.cat === fxCat);
     c.style.display = ok ? '' : 'none'; if(ok) shown++;
   }
   $('fxnone').style.display = shown ? 'none' : 'block';
 }
+let fxCat = 0;
+for(const b of document.querySelectorAll('#fxcats button[data-cat]')) b.onclick = ()=>{
+  fxCat = +b.dataset.cat;
+  for(const x of document.querySelectorAll('#fxcats button[data-cat]')) x.classList.toggle('on', x === b);
+  filterFx();
+};
 $('fxq').oninput = filterFx;
 $('fxon').onclick = ()=>{ fxOnOnly = !fxOnOnly; $('fxon').classList.toggle('ghost-on', fxOnOnly); filterFx(); };
 /* phone layout: one panel at a time under the picture */
 function setTab(t){
   document.body.dataset.tab = t;
+  if(t !== 'fx') document.body.dataset.side = t;          // the right column on a wide screen shows one group too
+  else if(!document.body.dataset.side) document.body.dataset.side = 'source';
   for(const b of document.querySelectorAll('#mtabs button')) b.classList.toggle('on', b.dataset.tab === t);
+  for(const b of document.querySelectorAll('#stabs button')) b.classList.toggle('on', b.dataset.tab === document.body.dataset.side);
+  const sc = $('sidecol'); if(sc) sc.scrollTop = 0;
   try{ localStorage.setItem('moshlab_tab', t); }catch(_){}
 }
 /* the open mosh machine covers the panels on a phone, so choosing a tab puts it away */
 for(const b of document.querySelectorAll('#mtabs button')) b.onclick = ()=>{ if($('casino').classList.contains('open')) $('czclose').click(); setTab(b.dataset.tab); };
+for(const b of document.querySelectorAll('#stabs button')) b.onclick = ()=>setTab(b.dataset.tab);
+$('startopen').onclick = ()=>$('loadbtn').click();
+$('startny').onclick = ()=>$('nyrand').click();
+$('startvid').onclick = ()=>$('vidbtn').click();
 { let t = 'source'; try{ t = localStorage.getItem('moshlab_tab') || t; }catch(_){} setTab(t); }
 
 /* ---------- mosh ---------- */
@@ -945,6 +960,7 @@ function switchToImage(i){
   curImage = i;
   $('filelist').value = i;
   const img = images[i].img;
+  document.body.classList.toggle('nosrc', images[i].name === 'test-pattern.png');
   srcW = img.width; srcH = img.height;
   uploadSource(img);
   gifAt = images[i].gif ? 0 : -1;
@@ -1147,7 +1163,7 @@ function loadVideoFile(f){
   v.muted = true; v.loop = true; v.playsInline = true;
   v.src = URL.createObjectURL(f);
   v.onloadeddata = ()=>{
-    vidEl = v; srcKind = 'video';
+    vidEl = v; srcKind = 'video'; document.body.classList.remove('nosrc');
     srcW = v.videoWidth; srcH = v.videoHeight;
     v.play();
     uploadSource(v);
@@ -1167,7 +1183,7 @@ async function toggleCam(){
     v.muted = true; v.playsInline = true;
     v.srcObject = stream;
     v.onloadeddata = ()=>{
-      vidEl = v; srcKind = 'cam';
+      vidEl = v; srcKind = 'cam'; document.body.classList.remove('nosrc');
       srcW = v.videoWidth; srcH = v.videoHeight;
       v.play();
       uploadSource(v);
@@ -1418,4 +1434,4 @@ requestAnimationFrame(t=>{ lastNow=t; tick(t); });
 
 window.MOSHLAB = {state, mosh, applyPreset, addImageEl, toast, buildFxList, saveSoon, snapshotChain, restoreSnapshot,
   current: ()=> (srcKind==='image' && images[curImage]) ? images[curImage] : null, canvas, doExportGIF, encodeGIF, quantizeFrames, captureLoopFrames,
-  switchToImage, images, readGif, buildPresetButtons, BUILTIN_PRESETS, SIGNATURE_PRESET, egg317, toggleGarden, pickVideoMime, serialize, hydrate};
+  switchToImage, images, readGif, setTab, buildPresetButtons, BUILTIN_PRESETS, SIGNATURE_PRESET, egg317, toggleGarden, pickVideoMime, serialize, hydrate};

@@ -192,6 +192,126 @@
   #nynow a{color:var(--lightblue);}
   #nyfave.on{color:#FF2E63; border-color:#FF2E63;}
 
+
+  /* ================= the 2026-12 skin: calmer surfaces, one type system, tabs on every screen ================= */
+  :root{
+    --bg:#08090C; --panel:#0E1016; --card:#151922; --card2:#1C212D; --divider:#242A38; --line2:#39435A;
+    --txt:#EEF2F7; --dim:#8D99AB;
+    --ui:-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+    --mono:"SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    --r:9px;
+  }
+  body{font-family:var(--ui); font-size:12.5px; -webkit-font-smoothing:antialiased;}
+  #app{grid-template-columns:318px 1fr 326px; grid-template-rows:60px 1fr;}
+  header{gap:10px; padding:0 14px; background:linear-gradient(180deg,#101218,#0A0B0F); border-bottom:1px solid #1E2330;}
+  header .sub{font-size:9.5px; letter-spacing:.18em; font-weight:600; white-space:nowrap;}
+  #subline{padding:3px 7px; border:1px solid #2A3040; border-radius:999px; color:#AAB4C4;}
+  button{
+    font-family:var(--ui); font-size:11px; font-weight:600; letter-spacing:.05em; min-height:30px; padding:0 11px;
+    border-radius:8px; background:var(--card); border:1px solid var(--divider); color:var(--txt);
+    transition:background .12s, border-color .12s, transform .06s, box-shadow .12s;
+  }
+  button:hover{background:var(--card2); border-color:var(--line2); color:var(--txt);}
+  button:active{transform:translateY(1px);}
+  button:focus-visible, input:focus-visible, select:focus-visible{outline:2px solid var(--blue); outline-offset:1px;}
+  button.primary{background:linear-gradient(180deg,#3F74FF,#2458F2); border-color:#2962FF; box-shadow:0 4px 18px rgba(41,98,255,.28);}
+  button.primary:hover{background:linear-gradient(180deg,#5586FF,#2E62FA);}
+  button.hot{background:linear-gradient(180deg,#FF4775,#F0245A); border-color:#FF2E63;}
+  button.hot:hover{background:linear-gradient(180deg,#FF6189,#F53A6B);}
+  button.ghost-on{background:var(--blue); border-color:var(--blue); color:#fff;}
+  header button{min-height:34px; background:#151922; border-color:#262C3B;}
+  header #moshbtn{min-width:86px; font-size:12px;}
+  header #hyperbtn{box-shadow:0 4px 18px rgba(255,46,99,.22);}
+  input[type=text]{font-family:var(--mono); font-size:11.5px; min-height:30px; border-radius:8px; background:#0A0C11; padding:0 9px;}
+  input[type=text]::placeholder{color:#5D6879;}
+  select{font-family:var(--ui); font-size:11.5px; min-height:30px; border-radius:8px; background:#0A0C11; padding:0 6px;}
+  input[type=color]{width:38px; height:24px; border-radius:6px;}
+  #fxcol, #sidecol{padding:0 12px 14px; scrollbar-width:thin; scrollbar-color:#2A3040 transparent;}
+  .colhead{
+    font-family:var(--ui); font-size:10.5px; font-weight:700; letter-spacing:.16em; text-transform:uppercase;
+    color:#B6C0CF; margin:16px 0 9px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;
+  }
+  .colhead small{font-size:10.5px; font-weight:500; letter-spacing:.02em; text-transform:none; color:var(--dim);}
+  .hint{font-size:11px; line-height:1.55; margin-top:8px;}
+  .hint b{color:var(--txt); font-weight:600;}
+  .row{gap:6px; margin-bottom:6px;}
+  .sideblock{margin-bottom:6px; padding-bottom:10px; border-bottom:1px solid #1A1F2B;}
+  .sideblock:last-of-type{border-bottom:0;}
+  .presetbtn{min-height:32px; margin-bottom:5px;}
+  /* range sliders: a thin track and a round thumb */
+  input[type=range]{-webkit-appearance:none; appearance:none; background:transparent; height:18px; cursor:pointer;}
+  input[type=range]::-webkit-slider-runnable-track{height:4px; border-radius:2px; background:#2A3142;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:#EEF2F7; border:3px solid var(--blue); margin-top:-5px; box-shadow:0 1px 4px rgba(0,0,0,.5);}
+  input[type=range]::-moz-range-track{height:4px; border-radius:2px; background:#2A3142;}
+  input[type=range]::-moz-range-thumb{width:9px; height:9px; border-radius:50%; background:#EEF2F7; border:3px solid var(--blue);}
+  #scrub::-webkit-slider-thumb{border-color:var(--pink);}
+  #scrub::-moz-range-thumb{border-color:var(--pink);}
+  .prow{gap:9px; margin-top:8px;}
+  .prow label{width:72px; font-size:11px;}
+  .prow .val{font-family:var(--mono); font-size:10.5px; width:36px;}
+  /* switches */
+  .toggle{--k:5px; --o:8px; width:28px; height:16px; border-radius:999px; border:0;
+    background:radial-gradient(circle at var(--o) 50%, #8D99AB var(--k), transparent calc(var(--k) + .6px)), #262D3C; transition:background-color .15s;}
+  .toggle:checked{background:radial-gradient(circle at calc(100% - var(--o)) 50%, #fff var(--k), transparent calc(var(--k) + .6px)), var(--blue);}
+  /* the rack */
+  .rackhead{position:sticky; top:0; z-index:5; background:var(--panel); padding:0 0 8px; margin-bottom:2px;}
+  #fxbar{margin-bottom:7px;}
+  #fxcats{display:flex; flex-wrap:wrap; gap:4px;}
+  #fxcats button{min-height:24px; padding:0 9px; border-radius:999px; font-size:10px; letter-spacing:.08em; color:var(--dim); background:transparent;}
+  #fxcats button:hover{color:var(--txt);}
+  #fxcats button.on, #fxcats button.ghost-on{background:var(--blue); border-color:var(--blue); color:#fff;}
+  #fxcats #fxon.ghost-on{background:var(--acid); border-color:var(--acid); color:#0D0D0D;}
+  .fx{border-radius:var(--r); margin-bottom:5px; background:var(--card); transition:border-color .12s;}
+  .fx:hover{border-color:var(--line2);}
+  .fx.on{border-color:#2F5BE0; background:linear-gradient(180deg, rgba(41,98,255,.13), rgba(41,98,255,.03) 46px), var(--card); box-shadow:inset 3px 0 0 var(--blue);}
+  .fx-head{padding:7px 7px 7px 10px; gap:8px;}
+  .fx-head .name{font-size:11.5px; font-weight:600; letter-spacing:.04em; text-overflow:ellipsis;}
+  .fx.on .fx-head .name{color:var(--txt);}
+  .fx-head .mini{min-height:22px; min-width:20px; padding:0 2px; opacity:.55; transition:none;}
+  .fx:hover .fx-head .mini, .fx.on .fx-head .mini, .fx-head .mini.locked, .fx-head .mini.zoned{opacity:1;}
+  .fx-head .mini:hover{background:none;}
+  .fx-body{padding:2px 12px 12px; border-top:1px solid #222A3A;}
+  .fx-body input[type=text]{color:var(--cyan);}
+  /* the stage */
+  #canvaswrap{background:radial-gradient(#1A1F2C 1px, transparent 1.2px) 0 0/22px 22px, radial-gradient(ellipse at center, #10131B 0%, var(--bg) 75%);}
+  #gl{border-radius:6px; box-shadow:0 0 0 1px rgba(255,255,255,.08), 0 24px 80px rgba(0,0,0,.65);}
+  #transport{gap:8px; padding:9px 14px; background:var(--panel); border-top:1px solid #1E2330;}
+  #status{font-family:var(--mono);}
+  #toast{border-radius:999px; border-color:#2F5BE0; background:rgba(21,25,34,.94); backdrop-filter:blur(8px); font-weight:600; font-size:11.5px;}
+  #startbar{display:none; position:absolute; left:50%; bottom:22px; transform:translateX(-50%); z-index:30; width:max-content; max-width:94%;
+    background:rgba(14,16,22,.92); backdrop-filter:blur(10px); border:1px solid #2F5BE0; border-radius:14px; padding:12px 14px; box-shadow:0 18px 60px rgba(0,0,0,.6); text-align:center;}
+  body.nosrc #startbar{display:block;}
+  #startbar .steps{color:#B6C0CF; font-size:11px; letter-spacing:.04em; margin-bottom:10px;}
+  #startbar .steps b{color:var(--acid); font-weight:700; margin:0 3px 0 8px;}
+  #startbar .steps b:first-child{margin-left:0;}
+  #startbar .row{margin:0; justify-content:center; flex-wrap:wrap;}
+  #startbar .row button{flex:0 0 auto; min-height:36px; padding:0 14px;}
+  /* tabs over the right column */
+  #stabs{position:sticky; top:0; z-index:6; display:grid; grid-template-columns:repeat(5,1fr); gap:4px; background:var(--panel); padding:10px 0 9px; margin-bottom:-6px; border-bottom:1px solid #1A1F2B;}
+  #stabs button{min-height:46px; padding:4px 0 3px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-size:15px; line-height:1; background:transparent; border-color:transparent; color:var(--dim);}
+  #stabs button b{font-size:9px; letter-spacing:.12em; font-weight:700;}
+  #stabs button:hover{background:var(--card); color:var(--txt);}
+  #stabs button.on{background:var(--card2); border-color:#2F5BE0; color:var(--txt); box-shadow:0 2px 0 var(--blue) inset;}
+  body[data-side="source"] #sidecol .sideblock:not([data-tab="source"]),
+  body[data-side="zones"] #sidecol .sideblock:not([data-tab="zones"]),
+  body[data-side="noise"] #sidecol .sideblock:not([data-tab="noise"]),
+  body[data-side="presets"] #sidecol .sideblock:not([data-tab="presets"]),
+  body[data-side="export"] #sidecol .sideblock:not([data-tab="export"]){display:none;}
+  /* the Noise Project picker */
+  #noisegrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(56px, 1fr)); gap:5px; margin:4px 0 8px;}
+  #noisegrid button{position:relative; aspect-ratio:1; min-height:0; padding:0; border-radius:7px; overflow:hidden; background-color:#000; background-repeat:no-repeat; border-color:#262C3B;}
+  #noisegrid button span{position:absolute; left:0; right:0; bottom:0; padding:7px 2px 2px; font-size:7.5px; letter-spacing:.06em; font-weight:700; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.85)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  #noisegrid button:hover{border-color:#fff; transform:scale(1.06); z-index:2;}
+  #noisegrid button.on{outline:2px solid var(--acid); outline-offset:1px; border-color:var(--acid);}
+  #noisegrid button.busy{opacity:.5;}
+  .credit{font-size:10.5px; color:var(--dim); margin-bottom:6px;}
+  .credit b{color:var(--txt);}
+  .stepn{display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; background:var(--acid); color:#0D0D0D; font-size:9.5px; font-weight:800; letter-spacing:0;}
+  .footnote{margin-top:12px;}
+  .cz-top button, .reel .rlock{min-height:0;}
+  .cz-top button{min-height:28px;}
+  #czpull{min-height:0;}
+
   .acts{display:contents;}
   #mtabs{display:none;}
   #fxbar{margin-bottom:8px; flex-wrap:nowrap;}
@@ -224,10 +344,19 @@
     #fxcol, #sidecol{order:2; flex:1 1 0; min-height:0; border:0; border-top:1px solid var(--divider); padding:10px 10px 18px; overscroll-behavior:contain; -webkit-overflow-scrolling:touch;}
     body[data-tab="fx"] #sidecol{display:none;}
     body:not([data-tab="fx"]) #fxcol{display:none;}
+    body[data-side] #sidecol .sideblock[data-tab]{display:block;}
     body[data-tab="source"] #sidecol .sideblock:not([data-tab="source"]),
     body[data-tab="zones"] #sidecol .sideblock:not([data-tab="zones"]),
     body[data-tab="presets"] #sidecol .sideblock:not([data-tab="presets"]),
-    body[data-tab="export"] #sidecol .sideblock:not([data-tab="export"]){display:none;}
+    body[data-tab="noise"] #sidecol .sideblock:not([data-tab="noise"]),
+    body[data-tab="export"] #sidecol .sideblock:not([data-tab="export"]){display:none !important;}
+    #stabs{display:none;}
+    .rackhead{top:-10px; padding-top:8px;}
+    #fxcats button{min-height:32px; font-size:11px;}
+    #startbar{bottom:8px; padding:8px 10px;} #startbar .steps{display:none;}
+    #noisegrid{grid-template-columns:repeat(auto-fill, minmax(64px, 1fr));}
+    #noisegrid button{min-height:0;} #noisegrid button span{font-size:9px;}
+    .sideblock{border-bottom:0;}
     #mtabs{order:3; flex:0 0 auto; display:flex; background:#0D0D0D; border-top:1px solid #2A3040; padding-bottom:env(safe-area-inset-bottom);}
     #mtabs button{flex:1 1 0; min-width:0; min-height:50px; border:0; border-radius:0; background:none; color:#8899AA; font-size:17px; line-height:1.15; padding:5px 0 4px; letter-spacing:0;}
     #mtabs button b{display:block; font-size:9px; letter-spacing:1px; font-weight:700;}
@@ -238,7 +367,7 @@
     .fx-head{padding:6px 6px 6px 10px; gap:4px;}
     .fx-head .name{font-size:13px; padding:8px 4px; text-overflow:ellipsis;}
     .fx-head .mini{min-height:38px; min-width:34px; font-size:16px; padding:0;}
-    .toggle{width:24px; height:24px; border-radius:5px;}
+    .toggle{--k:8px; --o:12px; width:42px; height:24px;}
     .fx-body{padding:4px 12px 14px;}
     .prow{margin-top:10px; gap:10px;}
     #fxcol, #sidecol{overflow-x:hidden;}
@@ -298,10 +427,22 @@
 
   <div id="fxcol">
     <div class="gardenbg"></div>
-    <div class="colhead">EFFECT RACK · top runs first · 🔒 survives mosh · ▣◉◎ zone</div>
-    <div class="row" id="fxbar"><input id="fxq" type="text" placeholder="find an effect" spellcheck="false" autocomplete="off"><button id="fxon" title="show only the effects that are switched on">ON ONLY</button></div>
+    <div class="rackhead">
+      <div class="colhead">EFFECTS <small>top runs first · 🔒 survives MOSH · ▣ ◉ ◎ where it lands</small></div>
+      <div class="row" id="fxbar"><input id="fxq" type="text" placeholder="find an effect" spellcheck="false" autocomplete="off"></div>
+      <div id="fxcats">
+        <button data-cat="0" class="on">ALL</button>
+        <button id="fxon" title="show only the effects that are switched on">ON</button>
+        <button data-cat="1" title="bend the geometry">WARP</button>
+        <button data-cat="2" title="break the signal">BREAK</button>
+        <button data-cat="3" title="grain, noise, feedback">TEXTURE</button>
+        <button data-cat="4">COLOR</button>
+        <button data-cat="5" title="finishing passes, type and overlays">FINISH</button>
+      </div>
+    </div>
     <div id="fxlist"></div>
     <div class="hint" id="fxnone" style="display:none">no effect matches. clear the search or turn ON ONLY off.</div>
+    <div class="hint" id="fxnone2" style="display:none"></div>
     <div class="footnote">the eye is watching 👁️</div>
   </div>
 
@@ -328,7 +469,15 @@
     </div>
     <div id="canvaswrap">
       <canvas id="gl"></canvas>
-      <div id="drophint">DROP IMAGES OR VIDEO 🎞️</div>
+      <div id="drophint">DROP IMAGES, GIFS OR VIDEO 🎞️</div>
+      <div id="startbar">
+        <div class="steps"><b>1</b>load a picture <b>2</b>hit MOSH or switch effects on <b>3</b>export the loop</div>
+        <div class="row">
+          <button id="startopen" class="primary">🖼️ OPEN IMAGE OR GIF</button>
+          <button id="startny" class="hot">🎲 RANDOM NEW YORKER</button>
+          <button id="startvid">🎬 VIDEO</button>
+        </div>
+      </div>
       <div id="toast"></div>
       <div id="rarity"></div>
       <div id="confetti"></div>
@@ -345,8 +494,27 @@
 
   <div id="sidecol">
     <div class="gardenbg"></div>
+    <nav id="stabs">
+      <button data-tab="source" title="load a picture, GIF, video or a New Yorker">🖼️<b>SOURCE</b></button>
+      <button data-tab="zones" title="select the subject or an object and glitch only that">🎯<b>SELECT</b></button>
+      <button data-tab="noise" title="The Noise Project by Patrick Amadon">📡<b>NOISE</b></button>
+      <button data-tab="presets" title="presets, loop length, settings">✨<b>PRESETS</b></button>
+      <button data-tab="export" title="save a GIF, MP4, WebM or PNG">💾<b>EXPORT</b></button>
+    </nav>
+    <div class="sideblock" data-tab="source">
+      <div class="colhead">YOUR FILES</div>
+      <div class="row">
+        <button id="loadbtn" class="primary">🖼️ IMAGE / GIF</button>
+        <button id="vidbtn">🎬 VIDEO</button>
+        <button id="cambtn">📷 CAM</button>
+      </div>
+      <input type="file" id="file" accept="image/*" multiple style="display:none">
+      <input type="file" id="vfile" accept="video/*" style="display:none">
+      <select id="filelist"></select>
+      <div class="hint">or drag files onto the picture. GIFs keep moving while you mosh them 🎞️ load a whole set and one chain runs across all of them.</div>
+    </div>
     <div class="sideblock" id="nyblock" data-tab="source">
-      <div class="colhead">NEW YORKERS 👁️ mosh the census</div>
+      <div class="colhead">NEW YORKERS 👁️ <small>mosh the census</small></div>
       <div class="row"><input id="nyq" type="text" placeholder="number or name" spellcheck="false" style="flex:1;width:auto"><button id="nygo">LOAD</button></div>
       <div id="nyhits"></div>
       <div class="row"><button id="nyrand" class="hot">🎲 RANDOM</button><button id="nyfave" title="favorite this one">♡</button><button id="nyfaves">❤️ FAVES</button></div>
@@ -354,21 +522,8 @@
       <div id="nynow" class="hint">pull a New Yorker from the census, or the ones in your wallet, and break it.</div>
     </div>
 
-    <div class="sideblock" data-tab="source">
-      <div class="colhead">SOURCE</div>
-      <div class="row">
-        <button id="loadbtn">🖼️ IMAGES</button>
-        <button id="vidbtn">🎬 VIDEO</button>
-        <button id="cambtn">📷 CAM</button>
-      </div>
-      <input type="file" id="file" accept="image/*" multiple style="display:none">
-      <input type="file" id="vfile" accept="video/*" style="display:none">
-      <select id="filelist"></select>
-      <div class="hint">drag and drop works. animated GIFs load here too and keep moving while you mosh them 🎞️ load a whole set and run one chain across all of them.</div>
-    </div>
-
     <div class="sideblock" id="zoneblock" data-tab="zones">
-      <div class="colhead">ZONES 🎯 glitch part of the piece</div>
+      <div class="colhead"><span class="stepn">1</span> SELECT A PART <small>of the picture</small></div>
       <div class="row">
         <button id="zsubject" class="hot" title="find the subject and select it">🎯 SUBJECT</button>
         <button id="zwand" title="click an object to select it (W)">🪄 WAND</button>
@@ -388,35 +543,43 @@
       <div class="prow"><label>tolerance</label><input type="range" id="ztol" min="4" max="120" step="1" value="30"><span class="val" id="ztolv">30</span></div>
       <div class="prow"><label>brush</label><input type="range" id="zbrush_px" min="4" max="200" step="1" value="36"><span class="val" id="zbrush_pxv">36</span></div>
       <div class="prow"><label>feather</label><input type="range" id="zfeather" min="0" max="40" step="1" value="4"><span class="val" id="zfeatherv">4</span></div>
-      <div class="prow"><label>chain lands</label>
-        <select id="zall" style="flex:1">
-          <option value="0">per effect (▣ ◉ ◎ in the rack)</option>
-          <option value="1">everything inside the zone</option>
-          <option value="2">everything outside the zone</option>
-        </select>
-      </div>
+      <div class="colhead"><span class="stepn">2</span> CHOOSE WHERE THE GLITCH LANDS</div>
+      <select id="zall" style="width:100%">
+        <option value="0">effect by effect: click ▣ ◉ ◎ on each effect</option>
+        <option value="1">every effect, only inside the selection</option>
+        <option value="2">every effect, only outside the selection</option>
+      </select>
+      <div class="hint" id="zstatus">no selection yet: effects land on the whole frame</div>
+      <div class="hint">🎯 SUBJECT finds the main subject for you. 🪄 WAND selects the object you click. Clicking adds to the selection; ➖ ERASE (or alt click) removes. On each effect, ▣ is the whole frame, ◉ inside the selection, ◎ outside it. Each image keeps its own selection.</div>
       <div class="row" style="margin-top:8px">
-        <button id="zon" title="switch every zone off without losing it">ZONES ON</button>
+        <button id="zon" title="switch the selection off without losing it">ZONES ON</button>
         <button id="zload" title="load a black and white mask or a cut out PNG">⬇ MASK</button>
         <button id="zsave" title="save this zone as a PNG">⬆ MASK</button>
       </div>
       <input type="file" id="zfile" accept="image/*" style="display:none">
-      <div class="colhead" style="margin-top:12px">NOISE PLATE 📡 signal from a file</div>
-      <div class="row"><button id="zplatebtn">📡 LOAD PLATES</button></div>
+    </div>
+
+    <div class="sideblock" data-tab="noise">
+      <div class="colhead">THE NOISE PROJECT 📡</div>
+      <div class="credit" id="noisecredit">loops by <b>Patrick Amadon</b>, released CC0. Click one: it plays through the NOISE PLATE effect, over or into your picture.</div>
+      <div id="noisegrid"></div>
+      <div class="hint" id="noisenow">nothing picked yet: the plate is built in static.</div>
+      <div class="colhead">YOUR OWN PLATES</div>
+      <div class="row"><button id="zplatebtn">📡 LOAD IMAGE, GIF OR VIDEO</button></div>
       <input type="file" id="zplatefile" accept="image/*,video/*" multiple style="display:none">
       <select id="zplates" style="width:100%"><option value="-1">built in static</option></select>
-      <div class="prow"><label>plate gates</label>
+      <div class="colhead">LET THE NOISE CUT THE GLITCH</div>
+      <div class="prow"><label>gate</label>
         <select id="zgate" style="flex:1">
-          <option value="0">nothing</option>
-          <option value="1">zoned effects: plate only</option>
-          <option value="2">zoned effects: zone × plate</option>
+          <option value="0">off</option>
+          <option value="1">zoned effects show where the plate is bright</option>
+          <option value="2">inside the selection and where the plate is bright</option>
         </select>
       </div>
       <div class="prow"><label>gate level</label><input type="range" id="zthr" min="0" max="1" step="0.01" value="0.5"><span class="val" id="zthrv">0.50</span></div>
       <div class="prow"><label>gate soft</label><input type="range" id="zsoft" min="0" max="0.5" step="0.01" value="0.15"><span class="val" id="zsoftv">0.15</span></div>
       <div class="prow"><label>plate loops</label><input type="range" id="zrate" min="1" max="4" step="1" value="1"><span class="val" id="zratev">1</span></div>
-      <div class="hint" id="zstatus">no zone yet: effects land on the whole frame</div>
-      <div class="hint">select a zone, then cycle an effect's chip in the rack: ▣ whole frame, ◉ inside, ◎ outside. click or tap adds; ➖ ERASE (or alt click) removes. a plate is any image, GIF or video; the NOISE PLATE effect blends or bends with it, and the gate lets a glitch show only where the plate is bright. each image keeps its own zone.</div>
+      <div class="hint">with a gate on, a glitch shows only where the plate is bright. Dark plates need a low gate level (0.1 to 0.2).</div>
     </div>
 
     <div class="sideblock" data-tab="presets">
@@ -481,7 +644,8 @@
   <nav id="mtabs">
     <button data-tab="source">🖼️<b>SOURCE</b></button>
     <button data-tab="fx">🎛️<b>EFFECTS</b></button>
-    <button data-tab="zones">🎯<b>ZONES</b></button>
+    <button data-tab="zones">🎯<b>SELECT</b></button>
+    <button data-tab="noise">📡<b>NOISE</b></button>
     <button data-tab="presets">✨<b>PRESETS</b></button>
     <button data-tab="export">💾<b>EXPORT</b></button>
   </nav>
@@ -489,6 +653,7 @@
 
 <script src="fonts.js"></script>
 <script src="brand-assets.js"></script>
+<script src="noise.js"></script>
 <script src="effects.js"></script>
 <script src="overlays.js"></script>
 <script src="app.js"></script>
