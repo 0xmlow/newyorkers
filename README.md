@@ -111,6 +111,14 @@ A plate is any image, animated GIF or video loaded beside the source. The Noise 
 
 Also new in V3: DATABEND, MACROBLOCK, JPEG BLEED, LUMA DISPLACE, TRACKING ERROR, SLIT SCAN, BIT SHIFT. Sixty nine effects in all, counting N3W TYPE.
 
+## The interface (December 2026)
+
+Three columns on a wide screen: the effect rack, the stage, and a right column with five tabs, SOURCE, SELECT, NOISE, PRESETS and EXPORT (one group at a time, the same groups the phone tab bar uses). The rack has a search box and filter chips: ALL, ON, WARP, BREAK, TEXTURE, COLOR, FINISH. Until a picture is loaded a start bar sits on the stage with OPEN IMAGE OR GIF, RANDOM NEW YORKER and VIDEO. SELECT is the zones panel, renamed and written as two steps: select a part, then choose where the glitch lands.
+
+## The Noise Project, bundled 📡
+
+The NOISE tab shows 45 loops from The Noise Project by Patrick Amadon (CC0). Click one and it becomes the plate, and the NOISE PLATE effect switches on. `app/noise/` holds one JPEG sheet per loop (up to 16 frames at 360 px, about 26 MB in all, fetched only when picked), `thumbs.jpg` for the grid and `noise.js` for the list. They are web cuts made from the full GIFs by a script (ffmpeg select, scale, tile); the full files are not in this repository. Your own images, GIFs and videos still load as plates under YOUR OWN PLATES.
+
 ## Animated GIFs in 🎞️
 
 Load a GIF with IMAGES or drop it on the stage and it keeps moving while the chain runs on it. The app reads the file itself (`readGif` in `app.js`: LZW, frame disposal, transparency, interlace; no library, works in every browser and in the desktop app). Frames are kept as canvases and shrunk if the whole loop would not fit in memory (about 90 million pixels on a desktop, 20 million on a phone, and no more than 160 or 60 frames).
@@ -142,6 +150,8 @@ moshlab/
     app.js             engine, UI, export, persistence
     brand-assets.js    MLOW logo, eye, and the 7 Blossom icons as data URIs
     fonts.js           N3W Skyline and N3W Redacted as data URIs
+    noise.js           the list of bundled Noise Project plates
+    noise/             the plates, one JPEG sheet each, and thumbs.jpg
     zones.js           zones, masks and noise plates
   build/               app icons
 ```

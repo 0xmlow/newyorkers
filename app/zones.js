@@ -232,7 +232,7 @@ function freePlate(){
   if(plate.frames) for(const f of plate.frames) if(f.close) f.close();
   if(plate.el && plate.el.pause){ plate.el.pause(); plate.el.removeAttribute('src'); }
 }
-function useBuiltin(){ freePlate(); plate = {kind:'builtin', frames:builtinFrames(), el:null, cur:-1, name:'built in static'}; }
+function useBuiltin(){ noiseId = ''; markNoise(); freePlate(); plate = {kind:'builtin', frames:builtinFrames(), el:null, cur:-1, name:'built in static'}; }
 async function usePlate(i){
   const p = plates[i]; if(!p) return;
   const f = p.file, url = URL.createObjectURL(f);
@@ -241,7 +241,7 @@ async function usePlate(i){
       const v = document.createElement('video');
       v.muted = true; v.loop = true; v.playsInline = true; v.src = url;
       await v.play();
-      freePlate(); plate = {kind:'video', frames:null, el:v, cur:-1, name:p.name};
+      freePlate(); noiseId = ''; plate = {kind:'video', frames:null, el:v, cur:-1, name:p.name};
     } else if(f.type === 'image/gif' && window.ImageDecoder){
       const dec = new ImageDecoder({data: await f.arrayBuffer(), type: f.type});
       await dec.tracks.ready;
@@ -266,9 +266,57 @@ async function usePlate(i){
       await new Promise((ok, no)=>{ img.onload = ok; img.onerror = no; img.src = url; });
       freePlate(); plate = {kind:'frames', frames:[img], el:null, cur:-1, name:p.name};
     }
+    if(plate.name === p.name){ noiseId = ''; markNoise(); save(); }
     toast('📡 plate: '+p.name+(plate.frames && plate.frames.length>1 ? ' · '+plate.frames.length+' frames' : ''));
   }catch(e){ console.warn('plate failed', e); toast('could not read that plate'); }
   status();
+}
+/* The Noise Project, bundled: a grid of the loops, each one JPEG sheet of frames fetched when it is picked */
+let noiseId = '';
+function buildNoiseGrid(){
+  const N = window.NOISE, g = $('noisegrid'); if(!N || !g) return;
+  g.innerHTML = '';
+  const rows = Math.ceil(N.plates.length/N.thumbCols);
+  N.plates.forEach((p, i)=>{
+    const b = document.createElement('button');
+    b.dataset.id = p.id; b.title = p.name+' · '+N.credit;
+    b.style.backgroundImage = 'url(noise/thumbs.jpg)';
+    b.style.backgroundSize = (N.thumbCols*100)+'% '+(rows*100)+'%';
+    b.style.backgroundPosition = ((i%N.thumbCols)/(N.thumbCols-1)*100)+'% '+(rows>1 ? Math.floor(i/N.thumbCols)/(rows-1)*100 : 0)+'%';
+    const s = document.createElement('span'); s.textContent = p.name; b.append(s);
+    b.onclick = ()=>useNoise(p.id, true);
+    g.append(b);
+  });
+}
+function markNoise(){
+  for(const b of document.querySelectorAll('#noisegrid button')) b.classList.toggle('on', b.dataset.id === noiseId);
+  const p = window.NOISE && window.NOISE.plates.find(x=>x.id===noiseId), el = $('noisenow');
+  if(el) el.innerHTML = p ? 'now playing: <b>'+p.name+'</b> by Patrick Amadon ('+p.n+' frames). Tune it in the NOISE PLATE effect on the left.' : 'nothing picked yet: the plate is built in static.';
+}
+async function useNoise(id, byHand){
+  const N = window.NOISE, p = N && N.plates.find(x=>x.id===id); if(!p) return;
+  const btn = document.querySelector('#noisegrid button[data-id="'+id+'"]');
+  if(btn) btn.classList.add('busy');
+  try{
+    const img = new Image();
+    await new Promise((ok, no)=>{ img.onload = ok; img.onerror = no; img.src = 'noise/'+id+'.jpg'; });
+    const frames = [], px = N.px;
+    for(let k=0; k<p.n; k++){
+      const c = document.createElement('canvas'); c.width = px; c.height = px;
+      c.getContext('2d').drawImage(img, (k%p.cols)*px, Math.floor(k/p.cols)*px, px, px, 0, 0, px, px);
+      frames.push(c);
+    }
+    freePlate(); plate = {kind:'frames', frames, el:null, cur:-1, name:p.name+' (Amadon)'};
+    noiseId = id; $('zplates').value = -1;
+    if(byHand){
+      const e = state.chain.find(x=>x.id==='plate');
+      if(e && !e.on){ e.on = true; buildFxList(); }
+      toast('📡 '+p.name+' by Patrick Amadon'+(e ? ' · NOISE PLATE is on' : ''), 2600);
+    }
+    save();
+  }catch(err){ console.warn('noise plate failed', err); if(byHand) toast('could not load that plate'); }
+  if(btn) btn.classList.remove('busy');
+  markNoise(); status();
 }
 function addPlates(files){
   const list = Array.from(files).filter(f=>f.type.startsWith('image/') || f.type.startsWith('video/'));
@@ -383,17 +431,18 @@ function status(){
   let n = 0; for(let i=0;i<M.length;i++) if(M[i] > 127) n++;
   const pct = M.length ? Math.round(n/M.length*100) : 0;
   const zoned = state.chain.filter(e=>e.on && (Z.all || e.region)).length;
-  el.textContent = (has ? 'zone covers '+pct+'% of the frame' : 'no zone yet: effects land on the whole frame')
+  el.textContent = (has ? 'selection covers '+pct+'% of the frame' : 'no selection yet: effects land on the whole frame')
     + (has || Z.gate ? ' · '+zoned+' effect'+(zoned===1?'':'s')+' zoned' : '') + ' · plate: '+plate.name;
 }
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(serialize())); }catch(e){}
 }
-function serialize(){ return {on:Z.on, all:Z.all, feather:Z.feather, tol:Z.tol, brush:Z.brush, gate:Z.gate, thr:Z.thr, soft:Z.soft, rate:Z.rate}; }
+function serialize(){ return {on:Z.on, all:Z.all, feather:Z.feather, tol:Z.tol, brush:Z.brush, gate:Z.gate, thr:Z.thr, soft:Z.soft, rate:Z.rate, noise:noiseId}; }
 function hydrate(s){
   if(!s) return;
   for(const k of ['all','feather','tol','brush','gate','thr','soft','rate']) if(typeof s[k] === 'number') Z[k] = s[k];
   if(typeof s.on === 'boolean') Z.on = s.on;
+  if(typeof s.noise === 'string' && s.noise && s.noise !== noiseId) useNoise(s.noise, false);
   paint();
 }
 function paint(){
@@ -424,6 +473,7 @@ function wire(){
     const img = new Image(); img.onload = ()=>loadMaskImage(img); img.src = URL.createObjectURL(f); e.target.value = '';
   };
   $('zsave').onclick = saveMask;
+  buildNoiseGrid(); markNoise();
   $('zplatebtn').onclick = ()=>$('zplatefile').click();
   $('zplatefile').onchange = e=>{ addPlates(e.target.files); e.target.value = ''; };
   $('zplates').onchange = ()=>{ const i = +$('zplates').value; if(i < 0){ useBuiltin(); status(); } else usePlate(i); };
