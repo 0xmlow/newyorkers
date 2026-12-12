@@ -38,7 +38,14 @@ South Street Seaport as it stands on 11 December 2026. The page shows these note
 ## Art layer by MLow
 - The MLow layer is an art layer by MLow over the surveyed scene. None of it is on the site: it is not a store, a sign, an installation or a claim about December 2026. The MLow layer button, or ?eggs=0, removes all of it.
 - The threshold: where Fulton Street passes under the FDR to the river, a contour field in MLow's palette paints the viaduct's underside, the nearest columns and the setts, with paint drips down the column casings beside the passage. It glows after dark.
-- One Open Eye Flower (MLow's motif sheet) on an iron stem on the Fulton Market Building corner turns to watch the visitor and blinks when clicked. Two small witnesses: a Tin Building window and Wavertree's maintop.
+- One Open Eye Flower (MLow's motif sheet) on an iron stem on the Fulton Market Building corner turns to watch the visitor and blinks when clicked. It is the only flower in the scene (the two small witnesses were removed after the second audit).
 - Wheatpaste on plywood hoarding at the 250 Water Street lot: the stacked skyline N3W YORKERS logo, four NEW YORKERS pieces and six THE MARKS prints. More pieces at the Tin Building, on Pier 16 and beside Ambrose and the lighthouse, each with its census number and story when clicked.
 - A post clock whose two faces read 4:20, Pizza Rat with a slice on Fulton Street, NEW YORKERS stickers on lamp posts, rubber boots and a fisherman's hat at the fish market corner.
-- Thirteen eggs; the count found is kept in this browser only.
+- Sixteen eggs; the count found is kept in this browser only. Each card shows the piece and a hint for the next one.
+- Two Firefly murals (Nano Banana 2, from MLow's Impermanent Vision references): a waterfront with an eye moon under the wheatpaste on the 250 Water Street hoarding, and a tall gangway and doorway on the blank party wall over the lot, with two work lamps at night. The MLOW WALL view frames them.
+- Firefly wallpapers in the rooms behind the windows: a 2x2 sheet (damask, ships, pressed tin, leaf trellis) sampled by the interior shader on about half the homes and a fifth of the shops.
+
+## Live and minted
+
+- On n3wyorkers.com/seaport from 2026-12-12 (site build 20261212-051748). `python3 tools/build_site.py v4` writes site/ for the site's gallery build.
+- Drafted as Museum of N3w Yorkers token 211 (see that kit's MINT.md); not sent.

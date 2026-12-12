@@ -106,3 +106,11 @@ Copied by tools/build_eggs.py from this project folder; originals untouched.
 - Six THE MARKS wheatpaste print flats (MARKS POSTERS 2026-11-15/WHEATPASTE_FINAL/print_flats).
 - Six die cut stickers (WATCHING BACK CAMPAIGN KIT V4 ART WORLD/visual_assets_v4/sticker_pack).
 - The Open Eye Flower motif sheet (apply-mlow-impermanent-vision skill, assets/open-eye-flowers.png).
+
+## Firefly plates (assets/firefly/), made 2026-12-11
+
+Generated in Adobe Firefly with Nano Banana 2 from MLow's own Impermanent Vision reference paintings (apply-mlow-impermanent-vision skill assets). MLow's art layer, not part of the site record. Prompts, the contact sheet and the rejected variants are in firefly/README.md.
+
+- hoard_mural.jpg: the 250 Water Street hoarding mural
+- party_wall_mural.jpg: the party wall mural over the lot
+- wallpapers.jpg: four period wallpapers for the interior shader
