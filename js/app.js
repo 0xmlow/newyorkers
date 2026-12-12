@@ -265,8 +265,23 @@
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   var clock = new THREE.Clock(), t = 0;
+  /* ?film=1: no clock of its own. window.__film(o) renders one frame at a given time, camera and sky minute and returns it
+     as a JPEG data URL, so a film can be cut frame exact (tools/film_rig.mjs). */
+  var FILM = new URLSearchParams(location.search).get('film') === '1';
+  var lastMin = null;
+  window.__film = function(o){
+    if (o.min != null && o.min !== lastMin){ BB.setWhen(2026, 12, 11, o.min); lastMin = o.min; }
+    camera.position.set(o.p[0], o.p[1], o.p[2]); controls.target.set(o.t[0], o.t[1], o.t[2]);
+    camera.fov = o.fov || 55; camera.updateProjectionMatrix(); camera.lookAt(controls.target);
+    resize();
+    for (var i = 0; i < BB.updaters.length; i++) BB.updaters[i](o.time, o.dt || 1 / 30);
+    camera.lookAt(controls.target);
+    if (o.blink && BB.sovereign) BB.sovereign.userData.blink = 0.45;
+    BB.render();
+    return renderer.domElement.toDataURL('image/jpeg', o.q || 0.93);
+  };
   function frame(){
-    requestAnimationFrame(frame);
+    if (!FILM) requestAnimationFrame(frame);
     resize();
     var dt = Math.min(0.1, clock.getDelta()); t += dt;
     for (var i = 0; i < BB.updaters.length; i++) BB.updaters[i](t, dt);
