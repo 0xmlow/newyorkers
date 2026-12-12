@@ -51,8 +51,8 @@
     g.computeVertexNormals(); return g;
   }
   function bodyGeo(T){
-    var P = chaikin(profile(T), 2), W = T.W, bt = 0.09;
-    var g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(function(p){ return new THREE.Vector2(p[0], p[1]); })), { depth: W - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: 0.05, bevelOffset: -0.05, bevelSegments: 3, curveSegments: 4 });
+    var P = chaikin(profile(T), 3), W = T.W, bt = 0.09;
+    var g = new THREE.ExtrudeGeometry(new THREE.Shape(P.map(function(p){ return new THREE.Vector2(p[0], p[1]); })), { depth: W - 2 * bt, bevelEnabled: true, bevelThickness: bt, bevelSize: 0.05, bevelOffset: -0.05, bevelSegments: 6, curveSegments: 8 });   /* audit 2: rounder shoulders, no wedge */
     g.translate(0, 0, -(W - 2 * bt) / 2);
     var parts = [tumble(g, T)];
     /* mirrors on the doors at the A pillar foot */
@@ -105,7 +105,7 @@
       top: [[-2.33, 0.7], [-2.35, 1.12], [-2.25, 1.68], [-1.6, 1.73], [0.55, 1.72], [1.25, 1.14], [2.25, 1.02], [2.35, 0.62]],
       glass: [[1.2, 1.15], [0.6, 1.68], [-1.62, 1.69], [-2.24, 1.64], [-2.3, 1.16]], pillars: [-0.25, -1.5], grille: [0.78, 0.3, 1.0], headY: 0.98, tailY: 1.18 },
     { n: 'cab', L: 4.88, W: 1.84, w: 0.33, tyreW: 0.22, clr: 0.3, belt: 1.0, roof: 1.43, tumble: 0.16, axles: [1.42, -1.42], mir: [0.95, 1.06],
-      top: sedanTop(4.88), glass: [[1.0, 1.01], [0.31, 1.375], [-1.07, 1.385], [-1.7, 1.07]], pillars: [-0.25], grille: [0.62, 0.2, 0.9], headY: 0.78, tailY: 0.86, paint: 0xe8b000,
+      top: sedanTop(4.88), glass: [[1.0, 1.01], [0.31, 1.375], [-1.07, 1.385], [-1.7, 1.07]], pillars: [-0.25], grille: [0.62, 0.2, 0.9], headY: 0.78, tailY: 0.86, paint: 0xf2c200,
       extra: function(T){ var s = new THREE.BoxGeometry(0.34, 0.16, 0.9); s.translate(-0.35, 1.5, 0); return [s]; } },
     { n: 'van', L: 5.5, W: 2.0, w: 0.36, tyreW: 0.23, clr: 0.36, belt: 1.25, roof: 2.3, tumble: 0.05, axles: [1.75, -1.75], mir: [1.65, 1.4],
       top: [[-2.73, 0.55], [-2.75, 2.25], [-2.6, 2.32], [1.45, 2.3], [2.0, 1.28], [2.62, 1.06], [2.72, 0.6]],

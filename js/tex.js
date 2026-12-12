@@ -8,7 +8,7 @@
   var BB = window.BB, THREE = window.THREE, renderer = BB.renderer;
   var loader = new THREE.TextureLoader(), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   var SIZE = {
-    brick_wall_001: 3.0, red_brick_03: 1.0, brick_4: 0.5, brick_wall_006: 3.0, cobblestone_floor_03: 2.4, large_grey_tiles: 3.0,
+    brick_wall_001: 1.7, red_brick_03: 1.0, brick_4: 0.5, brick_wall_006: 1.7, cobblestone_floor_03: 2.4, large_grey_tiles: 3.0,
     weathered_planks: 2.0, corrugated_iron: 1.12, roof_slates_02: 3.0, rusty_painted_metal: 2.2, old_wood_floor: 3.0, asphalt_02: 3.0,
     concrete_wall_004: 2.0, granite_wall: 1.9, brick_wall_09: 2.01, cobblestone_01: 2.4, concrete_pavement_02: 1.8, leafy_grass: 2.0, fabric_pattern_05: 0.5, green_metal_rust: 1.0, rough_wood: 0.5, painted_metal_shutter: 2.0,
     blue_metal_plate: 2.5, granite_tile_03: 1.802, square_cobblestone: 2.0, concrete_pavement: 1.8
@@ -58,8 +58,8 @@
   /* Belgian block: rectangular granite setts in courses, as on Fulton, Front and the slips */
   M.cobble = BB.pbr('square_cobblestone', { metal: 0, tint: 0xc4c2be, normalScale: 1.25 });   /* 25 x 15 cm setts in courses (audit: the old set read as 0.5 m squares) */
   /* NYC sidewalk: 5 ft scored concrete flags; the scan's flags are 0.9 m, so tile it 1.7x to land near 1.5 m */
-  M.paving = BB.pbr('concrete_pavement', { metal: 0, tint: 0xd2d0cc, scale: 1.7 });
-  M.deck = BB.pbr('weathered_planks', { metal: 0, tint: 0xe6dccb });
+  M.paving = BB.pbr('concrete_pavement', { metal: 0, tint: 0xc6c4c0, scale: 1.7, env: 0.45, rough: 0.92 });   /* audit 2: the esplanade clipped to white looking sunward */
+  M.deck = BB.pbr('weathered_planks', { metal: 0, tint: 0xd2c8b8, env: 0.45, rough: 0.9 });
   M.shipDeck = BB.pbr('old_wood_floor', { metal: 0, tint: 0xd8c4a8, scale: 0.7 });
   M.tin = BB.pbr('corrugated_iron', { tint: 0xe2e6e2, metal: 0, env: 1.0 });   /* painted: a dielectric, not bare metal */
   M.slate = BB.pbr('roof_slates_02', { metal: 0, tint: 0xd4dae0, normalScale: 1.2, rough: 0.78, env: 1.9 });   /* grey blue slate: the old tint read as a black slab (audit fix 3) */

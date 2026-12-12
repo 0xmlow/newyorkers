@@ -71,6 +71,7 @@
   #compare .tag{position:absolute;top:60px;font:600 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;background:var(--card);padding:4px 7px;border-radius:3px}
   #cmpSlide{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;width:min(420px,70vw);pointer-events:auto}
   #walkBox input{width:150px}
+  #moreBtn{display:none}
   /* ---- phone: the scene on top, every control below it, nothing over the scene except the dimension chips strip ---- */
   @media (max-width:760px){
     body{overflow:auto}
@@ -83,6 +84,9 @@
     .grp{flex-wrap:wrap}
     #phases{flex-wrap:wrap}
     #cmpSlide{bottom:12px}
+    #stage{height:70vh}
+    #moreBtn{display:block}
+    body:not(.more) #phases, body:not(.more) #lightGrp{display:none}
     .lb{font-size:9px}
   }
   html.shot .lb{transition:none}
@@ -96,7 +100,7 @@
   #eggCard p{margin:6px 0;color:#d8dde6}
   #eggCard .x{float:right;padding:4px 8px}
   #eggN{color:#00E5FF;margin-left:4px}
-  @media (max-width:760px){ #eggCard{left:8px;right:8px;width:auto;top:40px;bottom:auto;max-height:calc(58vh - 48px)} }   /* over the scene, never over the controls */
+  @media (max-width:760px){ #eggCard{left:8px;right:8px;width:auto;top:40px;bottom:auto;max-height:calc(70vh - 48px)} }   /* over the scene, never over the controls */
 </style>
 </head>
 <body>
@@ -108,6 +112,7 @@
 </div>
 <div id="chips"></div>
 <div id="hud">
+  <button id="moreBtn" aria-expanded="false" onclick="var o=document.body.classList.toggle('more');this.setAttribute('aria-expanded',o);this.textContent=o?'Fewer controls':'Time, light and phases'">Time, light and phases</button>
   <div class="grp" id="phases" role="group" aria-label="Phases">
     <button data-phase="1"><span>01</span>Capture</button>
     <button data-phase="2"><span>02</span>Splat ground truth</button>
@@ -116,7 +121,7 @@
     <button data-phase="5"><span>05</span>Side by side</button>
     <button id="runAll">Run all 5 phases</button>
   </div>
-  <div class="grp" role="group" aria-label="Light">
+  <div class="grp" role="group" aria-label="Light" id="lightGrp">
     <button data-light="day">Day</button><button data-light="dusk">Dusk</button><button data-light="night">Night</button>
     <input id="skyDate" type="date" aria-label="Date" />
     <input id="skyTime" type="range" min="0" max="1439" step="1" aria-label="Time of day" /><span id="skyTimeOut"></span>

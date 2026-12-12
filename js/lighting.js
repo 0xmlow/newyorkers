@@ -220,7 +220,7 @@
   /* the shadow frustum follows what the camera looks at, snapped to whole texels so shadows do not shimmer */
   var shTarget = new THREE.Vector3(), shDir = new THREE.Vector3();
   BB.updaters.push(function(){
-    var t = BB.controls.target, step = 2 * SHADOW_R / 4096;
+    var t = BB.controls.target, step = 2 * SHADOW_R / sun.shadow.mapSize.x;
     var cx = BB.camera.position.x * 0.5 + t.x * 0.5, cz = BB.camera.position.z * 0.5 + t.z * 0.5;
     shTarget.set(Math.round(cx / step) * step, 0, Math.round(cz / step) * step);
     shDir.subVectors(sun.position, sun.target.position);
@@ -474,7 +474,7 @@
       cloud: 0.35, cloudLit: C(0.06, 0.05, 0.05), cloudShade: C(0.025, 0.025, 0.03), stars: 0.35, belt: C(0, 0, 0),
       hemiSky: 0x3a4a6a, hemiGround: 0x16120e, hemiI: 0.22, envI: 1.0,
       water: 0x080c0a, waterEnv: 0.0, waterRough: 0.19, reflI: 0.70, reflBlur: 0.012, reflDist: 0.085, waveAmp: 0.28,
-      expo: 1.55, lamp: 5.0, windows: 1.3, flood: 11000, bloomS: 0.18, bloomT: 2.1, bloomR: 0.45
+      expo: 1.55, lamp: 3.8, windows: 1.3, flood: 11000, bloomS: 0.18, bloomT: 2.1, bloomR: 0.45
     }
   };
   function setC(col, a){ col.setRGB(a[0], a[1], a[2]); }

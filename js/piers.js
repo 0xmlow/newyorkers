@@ -146,7 +146,7 @@
     /* ramp stair from the esplanade to the upper deck at the land end */
     for (st = 0; st < 18; st++) BB.boxAt(cedar, 3.2, 0.18, 0.95, x1 - 3, 0.09 + st * 0.34, z0 + 2 + st * 0.95, 0, GP);
     /* Watermark (handoff s5, Pier 15, 78 South Street): sign on the land end pavilion face */
-    BB.signBoard(['WATERMARK', 'Pier 15'], cx, 4.6, pv[0][0] - 0.25, 0, -1, 5.0, 0.8, { bg: '#13232c', fg: '#e9e2cc', font: '"Helvetica Neue", Arial, sans-serif', addr: 'Pier 15, 78 South Street', src: 'handoff s5', group: GP, inferred: 'which pavilion face carries the sign is unverified' });
+    BB.signBoard(['WATERMARK', 'Pier 15'], cx, 4.6, pv[0][0] - 0.25, 0, -1, 5.0, 0.8, { bg: '#13232c', fg: '#e9e2cc', font: 'Archivo, "Helvetica Neue", Helvetica, sans-serif', addr: 'Pier 15, 78 South Street', src: 'handoff s5', group: GP, inferred: 'which pavilion face carries the sign is unverified' });
     BB.labelPts = BB.labelPts || [];
   })();
 
@@ -207,7 +207,7 @@
     BB.boxAt(M.trimDark, 16, 1.1, 9, sx, deckTop + 0.55, sz, 0, GP);
     /* tenant signs: only where the handoff gives a position. The Fulton, northeast corner; Carne Mare, southwest corner.
        Gitano NYC, Mister Dips, Riverdeck Bar: in the building, position unverified, listed in the directory only. */
-    BB.signBoard(['THE FULTON', ''], x1 + 0.05, flH - 0.9, z0 + 12, 1, 0, 6.0, 0.9, { bg: '#0f1418', fg: '#e8e2d2', font: '"Helvetica Neue", Arial, sans-serif', addr: 'Pier 17, 89 South Street, northeast corner', src: 'handoff s5', group: GP, inferred: 'northeast taken as the face toward the Brooklyn Bridge; which end of that face is unverified' });
+    BB.signBoard(['THE FULTON', ''], x1 + 0.05, flH - 0.9, z0 + 12, 1, 0, 6.0, 0.9, { bg: '#0f1418', fg: '#e8e2d2', font: 'Archivo, "Helvetica Neue", Helvetica, sans-serif', addr: 'Pier 17, 89 South Street, northeast corner', src: 'handoff s5', group: GP, inferred: 'northeast taken as the face toward the Brooklyn Bridge; which end of that face is unverified' });
     BB.signBoard(['CARNE MARE', ''], x0 - 0.05, flH - 0.9, z1 - 14, -1, 0, 5.4, 0.9, { bg: '#2a1712', fg: '#efe0c6', addr: 'Pier 17, 89 South Street, southwest corner', src: 'handoff s5', group: GP, inferred: 'southwest taken as the face toward Pier 16; which end of that face is unverified' });
     /* the deck round the building: planks, a granite edge, benches */
     var apron = [[21, 127], [31, 127], [31, 207], [129, 207], [129, 98], [128, 98]];
@@ -266,7 +266,7 @@
     BB.boxAt(BB.glassTier('office', 0.6), W * 0.7 - 0.4, 0.6, 3.04, cx, H + rise + 0.8, cz, 0, GP);
     BB.boxAt(roofTin, W * 0.72, 0.1, 3.6, cx, H + rise + 1.35, cz, 0, GP);
     /* Balloon Museum (handoff s5: the Tin Building is the Balloon Museum in 2026). Banner over the South Street entrance. */
-    BB.signBoard(['BALLOON MUSEUM', 'Tin Building'], cx, H - 1.0, z0 - 0.3, 0, -1, 9.0, 1.3, { bg: '#f2efe8', fg: '#1d2a44', font: '"Helvetica Neue", Arial, sans-serif', addr: 'Tin Building, 96 South Street', src: 'handoff s5', group: GP, inferred: 'sign design and position unverified; the building and tenant are verified', lit: 0.4 });
+    BB.signBoard(['BALLOON MUSEUM', 'Tin Building'], cx, H - 1.0, z0 - 0.3, 0, -1, 9.0, 1.3, { bg: '#f2efe8', fg: '#1d2a44', font: 'Archivo, "Helvetica Neue", Helvetica, sans-serif', addr: 'Tin Building, 96 South Street', src: 'handoff s5', group: GP, inferred: 'sign design and position unverified; the building and tenant are verified', lit: 0.4 });
   })();
 
   /* ============ 7. the Titanic Memorial Lighthouse (1913, at Fulton and Pearl/Water), 60 ft ============ */

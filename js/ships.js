@@ -251,7 +251,7 @@
     bulwark(grp, H.edge, 0.95, M.ambroseRed, M.hullWhite);
     /* AMBROSE in white block letters on both sides amidships (the lightship's station name, as painted) */
     var cnv = document.createElement('canvas'); cnv.width = 1024; cnv.height = 160;
-    var x2 = cnv.getContext('2d'); x2.clearRect(0, 0, 1024, 160); x2.fillStyle = '#f2efe6'; x2.font = '700 128px "Helvetica Neue", Arial, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle';
+    var x2 = cnv.getContext('2d'); x2.clearRect(0, 0, 1024, 160); x2.fillStyle = '#f2efe6'; x2.font = '700 128px Archivo, "Helvetica Neue", Helvetica, sans-serif'; x2.textAlign = 'center'; x2.textBaseline = 'middle';
     if (x2.letterSpacing !== undefined) x2.letterSpacing = '18px';
     x2.fillText('AMBROSE', 512, 84);
     var lt = new THREE.CanvasTexture(cnv); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 8;

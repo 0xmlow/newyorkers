@@ -20,9 +20,9 @@
     var W = o.w || 1024, H = o.h || 192, c = document.createElement('canvas'); c.width = W; c.height = H;
     var x = c.getContext('2d');
     x.fillStyle = o.bg || '#1d2a24'; x.fillRect(0, 0, W, H);
-    if (o.border !== false){ x.strokeStyle = o.fg2 || o.fg || '#d9c38c'; x.lineWidth = H * 0.035; x.strokeRect(H * 0.06, H * 0.06, W - H * 0.12, H - H * 0.12); }
-    x.fillStyle = o.fg || '#e6d3a0'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    var fam = o.font || 'Georgia, "Times New Roman", serif';
+    if (o.border !== false){ x.strokeStyle = o.fg2 || o.fg || '#efe9dc'; x.lineWidth = H * 0.035; x.strokeRect(H * 0.06, H * 0.06, W - H * 0.12, H - H * 0.12); }
+    x.fillStyle = o.fg || '#efe9dc'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    var fam = o.font || '"Didot", "Bodoni 72", "Times New Roman", serif';
     var big = lines[0], small = lines[1];
     var fs = H * (small ? 0.46 : 0.58);
     x.font = (o.weight || '700') + ' ' + fs + 'px ' + fam;
@@ -30,7 +30,7 @@
     if (o.spacing) x.letterSpacing = o.spacing;
     x.fillText(big, W / 2, small ? H * 0.40 : H * 0.53);
     if (small){
-      var fs2 = H * 0.2; x.font = '500 ' + fs2 + 'px ' + (o.font2 || fam); x.fillStyle = o.fg2 || o.fg || '#e6d3a0';
+      var fs2 = H * 0.2; x.font = '500 ' + fs2 + 'px ' + (o.font2 || fam); x.fillStyle = o.fg2 || o.fg || '#efe9dc';
       while (x.measureText(small).width > W * 0.86 && fs2 > 6){ fs2 -= 1; x.font = '500 ' + fs2 + 'px ' + (o.font2 || fam); }
       x.fillText(small, W / 2, H * 0.76);
     }
@@ -69,16 +69,19 @@
   /* interior mapping: behind every pane a room is ray cast in the fragment shader (floor, ceiling, side walls,
      back wall, blinds, a ceiling light), so windows read as rooms with depth instead of black holes. The glass itself
      is a dielectric: Fresnel reflection of the sky at grazing angles, the room visible head on. */
-  var INT = BB.interiorU = { uDayI: { value: 0.32 } };
+  var INT = BB.interiorU = { uDayI: { value: 0.32 }, uWP: { value: null } };
+  /* Firefly wallpapers (2 x 2 sheet: counting house damask, maritime ships, pressed tin, leaf trellis), made 2026-12-11
+     for the rooms behind the glass: about half the homes and offices are papered, a few shops */
+  (function(){ var t = new THREE.TextureLoader().load('assets/firefly/wallpapers.jpg'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; INT.uWP.value = t; })();
   BB.interiorGlass = function(m, use, tier){
     var cell = use === 'shop' ? 'vec3(4.0, 4.0, 6.0)' : use === 'home' ? 'vec3(3.2, 3.3, 4.2)' : 'vec3(3.0, 3.4, 5.0)';
     m.customProgramCacheKey = function(){ return 'int_' + use; };
     m.onBeforeCompile = function(sh){
-      sh.uniforms.uDayI = INT.uDayI;
+      sh.uniforms.uDayI = INT.uDayI; sh.uniforms.uWP = INT.uWP;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vIWP; varying vec3 vIWN;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIWP = (modelMatrix * vec4(transformed, 1.0)).xyz; vIWN = normalize(mat3(modelMatrix) * objectNormal);');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', [
-        '#include <common>', 'varying vec3 vIWP; varying vec3 vIWN; uniform float uDayI;',
+        '#include <common>', 'varying vec3 vIWP; varying vec3 vIWN; uniform float uDayI; uniform sampler2D uWP;',
         'float iH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
         /* one room per pane cell. Audit fix 4: by day rooms are dim behind reflective glass (no white paper), every
            window draws its own dressing (bare, roller blind at its own height and colour, side curtains, venetian
@@ -93,8 +96,10 @@
         '  vec2 cid = id + floor(wp.xz * 0.05);',
         '  float r1 = iH(cid), r2 = iH(cid.yx + 7.3), r3 = iH(cid * 1.7 + 3.1), r4 = iH(cid * 2.3 + 11.7), r5 = iH(cid * 0.7 + 5.9);',
         '  vec3 wall = mix(vec3(0.50, 0.45, 0.38), vec3(0.34, 0.38, 0.40), r1); wall = mix(wall, vec3(0.58, 0.55, 0.50), step(0.7, r2)); wall = mix(wall, vec3(0.42, 0.30, 0.26), step(0.88, r4));',
+        '  float wpOn = step(' + (use === 'shop' ? '0.8' : '0.45') + ', r5); vec2 wq = vec2(step(0.5, fract(r1 * 2.0)), step(0.5, r1)) * 0.5;',
+        '  #define WC(uv) mix(wall, texture(uWP, wq + 0.01 + fract((uv) * vec2(2.4, 1.7)) * 0.48).rgb * 0.75, wpOn)',
         '  vec3 col;',
-        '  if (t == tt.z){ col = wall * 0.85;',
+        '  if (t == tt.z){ col = WC(h.xy) * 0.85;',
         (use === 'shop' ?
         '    float sh = step(0.12, h.y) * step(h.y, 0.82); float row = floor(h.y * 7.0); float itm = iH(vec2(floor(h.x * (9.0 + 6.0 * r3)), row) + cid); vec3 prod = mix(mix(vec3(0.62, 0.18, 0.14), vec3(0.16, 0.30, 0.46), step(0.33, itm)), mix(vec3(0.82, 0.78, 0.66), vec3(0.20, 0.36, 0.24), step(0.5, fract(itm * 7.0))), step(0.66, itm));'
         + ' float gap = step(0.18, fract(h.y * 7.0)) * step(0.1, fract(h.x * (9.0 + 6.0 * r3))); col = mix(col, prod * 0.8, sh * gap * step(0.25, r5)); col = mix(col, vec3(0.18, 0.13, 0.09), sh * (1.0 - step(0.18, fract(h.y * 7.0)))); }'
@@ -103,7 +108,7 @@
         + ' float art = step(0.5, r4) * step(abs(h.x - 0.3 - 0.4 * r5), 0.14) * step(abs(h.y - 0.55), 0.12); col = mix(col, mix(vec3(0.14, 0.22, 0.36), vec3(0.62, 0.30, 0.22), r1), art); }'),
         '  else if (t == tt.y){ if (rd.y > 0.0){ col = vec3(0.62, 0.60, 0.57); float lamp = smoothstep(0.16, 0.0, length(h.xz - vec2(0.5, 0.45 + 0.2 * r5)) - 0.04); col += vec3(1.3, 1.1, 0.85) * lamp * clamp(lit * 3.0, 0.0, 1.0); }',
         '    else { col = mix(vec3(0.26, 0.17, 0.10), vec3(0.20, 0.20, 0.22), step(0.5, r2)); col *= 0.8 + 0.2 * step(0.5, fract(h.x * 8.0)); } }',
-        '  else { col = wall * 0.7; }',
+        '  else { col = WC(h.zy) * 0.7; }',
         (use === 'shop' ?
         '  float ctr = step(abs(h.z - 0.45 - 0.2 * r3), 0.12) * step(h.y, 0.28) * step(0.3, r4); col = mix(col, vec3(0.20, 0.15, 0.11), ctr * step(t, tt.z));'
         : ''),
@@ -137,7 +142,7 @@
     var hr = BB.clock ? BB.clock.hour : 13, o = BB.occFor(hr), dark = Math.max(0, Math.min(1, (1.2 - p.sunI) / 1.2));
     var dk = Math.pow(dark, 1.4);
     INT.uDayI.value = 0.04 + 0.11 * Math.min(1, p.sunI / 4);   /* rooms dim behind the glass by day (audit: windows read as white paper) */
-    ['office', 'home', 'shop'].forEach(function(u, k){ glassT[u].forEach(function(m, i){ m.emissiveIntensity = (o[k] > m.userData.th ? 1 : 0) * (u === 'shop' ? 0.8 + 0.1 * i : 0.4 + 0.1 * i) * dk; }); });
+    ['office', 'home', 'shop'].forEach(function(u, k){ glassT[u].forEach(function(m, i){ m.emissiveIntensity = (o[k] > m.userData.th ? 1 : 0) * (u === 'shop' ? 0.8 + 0.1 * i : 0.75 + 0.1 * i) * dk;   /* audit 2: upper floors read dark at night */ }); });
     signs.forEach(function(s){ s.mat.emissiveIntensity = s.lit * dark * (o[2] > 0.3 ? 1 : 0.25); });
   };
 
@@ -511,9 +516,9 @@
   /* tenants: handoff section 5, Schermerhorn Row and Fulton, Front, Water Streets, OPEN (verified live 11 Dec 2026) */
   var T = {
     mcnally:  { name: 'McNALLY JACKSON', sub: '', addr: '4 Fulton Street', bg: '#20262b', fg: '#efe6cf', awning: 0x2a3440, src: 'handoff s5' },
-    funny:    { name: 'FUNNY FACE', sub: '', addr: '6 Fulton Street', bg: '#f1e9dc', fg: '#2a2422', font: '"Helvetica Neue", Arial, sans-serif', src: 'handoff s5' },
+    funny:    { name: 'FUNNY FACE', sub: '', addr: '6 Fulton Street', bg: '#f1e9dc', fg: '#2a2422', font: 'Archivo, "Helvetica Neue", Helvetica, sans-serif', src: 'handoff s5' },
     museum:   { name: 'SOUTH STREET SEAPORT MUSEUM', sub: '', addr: '12 Fulton Street', bg: '#1b2630', fg: '#e9e1cf', awning: 0x6a1c1c, src: 'handoff s5', signW: 7.5 },
-    mure:     { name: 'MURE + GRAND', sub: '', addr: '16 Fulton Street', bg: '#2a2a2a', fg: '#f0ece4', font: '"Helvetica Neue", Arial, sans-serif', src: 'handoff s5', inferred: 'OSM has no lot numbered 16 Fulton; placed on the next unnumbered Fulton frontage toward Front Street' },
+    mure:     { name: 'MURE + GRAND', sub: '', addr: '16 Fulton Street', bg: '#2a2a2a', fg: '#f0ece4', font: 'Archivo, "Helvetica Neue", Helvetica, sans-serif', src: 'handoff s5', inferred: 'OSM has no lot numbered 16 Fulton; placed on the next unnumbered Fulton frontage toward Front Street' },
     stall:    { name: 'FULTON STALL MARKET', sub: '', addr: '91 South Street', bg: '#24352a', fg: '#efe3c2', awning: 0x2f4a33, src: 'handoff s5' },
     cork:     { name: 'CORK', sub: '', addr: '193 Front Street', bg: '#3a2420', fg: '#efe2c8', src: 'handoff s5' }
   };
@@ -545,7 +550,7 @@
     var b = BB.osmById[278084740]; if (!b) return;
     var P = cw(b.p), brick = M.brickD(0xe6d2c6), eave = 14.4, ridge = b.h || 21.3;
     var tenants = {
-      fulton: { name: 'THE CINEMAS', sub: '', addr: '11 Fulton Street', bg: '#141414', fg: '#f2e7cf', font: '"Helvetica Neue", Arial, sans-serif', src: 'handoff s5', signW: 7 },
+      fulton: { name: 'THE CINEMAS', sub: '', addr: '11 Fulton Street', bg: '#141414', fg: '#f2e7cf', font: 'Archivo, "Helvetica Neue", Helvetica, sans-serif', src: 'handoff s5', signW: 7 },
       south:  { name: 'LAWN CLUB', sub: '', addr: '1 Fulton Street', bg: '#1f3326', fg: '#f1ead6', src: 'handoff s5', inferred: 'OSM maps the whole block as 11 Fulton; 1 Fulton placed on the South Street front, the low numbered end', awning: 0x24402c }
     };
     var mainEdges = [];
@@ -600,7 +605,7 @@
     var fe = mainEdges.filter(function(e){ return e.facing === 'fulton'; })[0];
     if (fe){
       var q = lerp2(fe.a, fe.c, 0.62);
-      BB.signBoard(['THE TUCK ROOM', '3rd floor'], q[0], 2.0, q[1], fe.n[0], fe.n[1], 1.1, 0.5, { bg: '#1a1a1a', fg: '#d8c28a', addr: '11 Fulton Street, 3rd floor', src: 'handoff s5', lit: 0.5 });
+      BB.signBoard(['THE TUCK ROOM', '3rd floor'], q[0], 2.0, q[1], fe.n[0], fe.n[1], 1.1, 0.5, { bg: '#1a1a1a', fg: '#efe9dc', addr: '11 Fulton Street, 3rd floor', src: 'handoff s5', lit: 0.5 });
     }
     BB.fmb = { eave: eave, ridge: ridge };
   })();
@@ -628,7 +633,7 @@
         for (var k2 = 0; k2 <= bays; k2++){ var q2 = lerp2(a, c, Math.min(1, Math.max(0, k2 / bays))); var q3 = lerp2(a, c, Math.min(1, Math.max(0, k2 / bays + 0.25 / L))); wallBox(M.castIron, lerp2(a, c, Math.max(0, k2 / bays - 0.25 / L)), q3, gTop, H - 0.9, 0.12, 0.05, n); }
         fl.forEach(function(F){ wallBox(M.castIron, a, c, F.y - 0.1, F.y + 0.12, 0.16, 0.06, n); });
       }
-      if (o.banner){ var bq = lerp2(a, c, 0.85); BB.bladeSign(o.banner, bq[0], 7.5, bq[1], n[0], n[1], { w: 1.0, h: 2.6, bg: '#7a1d1d', fg: '#f3ead6', font: '"Helvetica Neue", Arial, sans-serif', addr: o.tenant && o.tenant.addr, src: 'handoff s5' }); }
+      if (o.banner){ var bq = lerp2(a, c, 0.85); BB.bladeSign(o.banner, bq[0], 7.5, bq[1], n[0], n[1], { w: 1.0, h: 2.6, bg: '#7a1d1d', fg: '#f3ead6', font: 'Archivo, "Helvetica Neue", Helvetica, sans-serif', addr: o.tenant && o.tenant.addr, src: 'handoff s5' }); }
     }
     BB.put(M.concrete, BB.capGeo(P, H), null, GR);
   }

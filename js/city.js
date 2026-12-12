@@ -239,12 +239,17 @@
           '  w = mix( w, gfw, gf ) * wall;',
           '  float edge = w * ( 1.0 - step( 0.06, min( min( f.x - ' + C.win[0] + ', ' + C.win[1] + ' - f.x ), min( f.y - ' + C.win[2] + ', ' + C.win[3] + ' - f.y ) ) * 4.0 ) ) * ( 1.0 - gf );',
           '  float sky = ssH( vec3( ci, vBid ) );',
+          /* audit 2: a reveal and a stone surround so a window is a hole in a wall, not a panel on it */
+          '  float dEdge = min( min( f.x - ' + C.win[0] + ', ' + C.win[1] + ' - f.x ), min( f.y - ' + C.win[2] + ', ' + C.win[3] + ' - f.y ) );',
+          '  float sur = ( 1.0 - w ) * wall * ( 1.0 - gf ) * step( -0.045, dEdge ) * step( dEdge, 0.0 );',
+          '  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.55 + vec3( 0.32, 0.31, 0.29 ), sur * ( vUse < 1.5 ? 0.85 : 0.4 ) );',
+          '  float rev = w * ( 1.0 - gf ) * ( 1.0 - smoothstep( 0.0, 0.05, dEdge ) );',
           '  float bh = ssH( vec3( vBid, 5.0, 9.0 ) );',
           '  vec3 tint = bh < 0.35 ? vec3( 0.05, 0.065, 0.08 ) : bh < 0.6 ? vec3( 0.06, 0.07, 0.065 ) : bh < 0.8 ? vec3( 0.075, 0.065, 0.055 ) : vec3( 0.04, 0.045, 0.05 );',
-          '  vec3 glassC = tint * ( 0.9 + 0.2 * sky );',
+          '  vec3 glassC = tint * ( 0.95 + 0.1 * sky ) * ( 0.75 + 0.35 * clamp( ( f.y - ' + C.win[2] + ' ) / ' + (C.win[3] - C.win[2]).toFixed(3) + ', 0.0, 1.0 ) );',
           '  diffuseColor.rgb = mix( diffuseColor.rgb, glassC, w );',
           '  normal = normalize( mix( normal, nonPerturbedNormal, w ) );',
-          '  diffuseColor.rgb *= 1.0 - 0.5 * edge;',
+          '  diffuseColor.rgb *= ( 1.0 - 0.5 * edge ) * ( 1.0 - 0.6 * rev );',
           '  roughnessFactor = mix( roughnessFactor, 0.14 + 0.06 * sky, w );',
           '  metalnessFactor = mix( metalnessFactor, 0.45, w );',
           /* lit by rule: occupancy by use (x offices, y homes, z shops) */
@@ -252,8 +257,11 @@
           '  occ = gf > 0.5 ? uOcc.z : occ;',
           '  vec2 run = vec2( floor( ci.x / 7.0 ), ci.y );',   /* lights go on in runs along a floor, as offices do */
           '  float lit = step( ssH( vec3( run.x * 0.37 + run.y * 1.91, run.y, vBid + 7.0 ) ), occ ) * step( 0.12, ssH( vec3( ci, vBid + 3.0 ) ) );',
-          '  vec3 warm = mix( vec3( 1.0, 0.72, 0.42 ), vec3( 0.85, 0.9, 1.0 ), step( 0.78, ssH( vec3( ci.y, vBid, 3.0 ) ) ) * step( vUse, 0.5 ) );',
-          '  float inner = 0.55 + 0.45 * ssH( vec3( ci, vBid + 13.0 ) );',
+          '  vec3 warm = mix( vec3( 1.0, 0.84, 0.66 ), vec3( 0.88, 0.93, 1.0 ), step( 0.55, ssH( vec3( ci.y, vBid, 3.0 ) ) ) * step( vUse, 0.5 ) );',   /* audit 2: no tan or mustard, offices mostly cool white */
+          '  float fy = clamp( ( f.y - ' + C.win[2] + ' ) / ' + (C.win[3] - C.win[2]).toFixed(3) + ', 0.0, 1.0 );',
+          '  float inner = ( 0.55 + 0.45 * ssH( vec3( ci, vBid + 13.0 ) ) ) * ( 0.45 + 0.75 * fy * fy ) * ( 1.0 - 0.8 * rev );',   /* the ceiling is lit, the sill is not: no flat paper */
+          '  float slats = step( 0.6, ssH( vec3( ci, vBid + 31.0 ) ) ) * step( 0.5, fract( fy * 9.0 ) ) * step( 0.35, fy );',
+          '  inner *= 1.0 - 0.55 * slats;',
           '  float blind = step( 0.82, ssH( vec3( ci, vBid + 21.0 ) ) ) * ( 1.0 - gf );',
           '  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.19, 0.17 ), w * blind * 0.35 );',
           '  roughnessFactor = mix( roughnessFactor, 0.5, w * blind * 0.6 );',

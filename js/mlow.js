@@ -58,6 +58,7 @@
         .replace('#include <color_fragment>', [
           '#include <color_fragment>',
           '{ float d = length(vFW - uTH); float cov = uCov * smoothstep(uR, uR * 0.3, d);',
+          '  if (uCov < 0.9) cov *= smoothstep(0.42, 0.62, fbm(vFW * 0.45 + 3.0) * 0.7 + (1.0 - d / uR) * 0.55);',   /* ragged, soaking edge on the setts, never a disc */
           '  float f = field(vFW); float k = f * 12.0, w = fwidth(k);',
           '  float l = 1.0 - smoothstep(0.35, 1.05, (0.5 - abs(fract(k) - 0.5)) / max(w, 1e-4));',
           '  float major = 1.0 - smoothstep(0.7, 1.6, (0.5 - abs(fract(k / 5.0) - 0.5)) * 5.0 / max(w, 1e-4));',
@@ -69,12 +70,12 @@
           '  gCol = mix(gCol, vec3(0.745, 0.522, 0.298), step(0.93, fh(floor(vec3(k)))) * 0.6);',
           '  vec3 base = mix(vec3(0.0045, 0.012, 0.045), vec3(0.0012, 0.002, 0.006), 1.0 - near);',
           '  diffuseColor.rgb = mix(base, gCol * 0.6, gLine);',
-          '  diffuseColor.a = cov * (0.78 + 0.22 * gLine); if (diffuseColor.a < 0.01) discard; }'].join('\n'))
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = gCol * gLine * (0.1 + 0.5 * uNight);   /* audit: lines bloomed thick at night */');
+          '  diffuseColor.a = cov * (uCov < 0.9 ? (0.3 + 0.7 * gLine) : (0.78 + 0.22 * gLine)); if (diffuseColor.a < 0.01) discard; }'].join('\n'))
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance = gCol * gLine * (0.55 * uNight * uNight);   /* audit: lines bloomed thick at night */');
     };
     return m;
   }
-  var cmUnder = contourMat(1.0, 19), cmCol = contourMat(1.0, 17), cmGround = contourMat(0.85, 11);
+  var cmUnder = contourMat(1.0, 19), cmCol = contourMat(1.0, 17), cmGround = contourMat(0.8, 8.4);
   /* underside of the viaduct over the passage, between the girders */
   var under = new THREE.Mesh(new THREE.PlaneGeometry(46, 26), cmUnder);
   under.rotation.x = Math.PI / 2; under.position.set(TH.x, FDR_Y - 0.47, TH.z); under.renderOrder = 3; G.add(under);
@@ -84,24 +85,28 @@
   /* skins on the columns nearest the passage, and drips down their casings */
   var near = (BB.fdrCols || []).map(function(c){ return { c: c, d: Math.hypot(c[0] - TH.x, c[1] - TH.z) }; }).filter(function(o){ return o.d < 22; }).sort(function(a, b){ return a.d - b.d; });
   var dripMats = [PAL.cobalt, PAL.navy, PAL.pink, PAL.cyan].map(function(c){ return new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, metalness: 0 }); });
-  var dripGeo = (function(){
-    var pts = []; for (var i = 0; i <= 12; i++){ var t = i / 12; pts.push(new THREE.Vector2(0.032 + 0.03 * Math.pow(t, 3) + (t > 0.84 ? 0.055 * Math.sin((t - 0.84) / 0.16 * Math.PI) : 0), -t)); }   /* 6 to 12 cm runs with a bulb at the foot (audit: hair thin) */
-    pts.push(new THREE.Vector2(0.0, -1.0)); return new THREE.LatheGeometry(pts, 8);
-  })();
+  /* audit 2: the length is built into the geometry (scaling stretched the bulb into a needle); 6 to 10 cm runs, a 14 cm bulb */
+  function dripGeo(len, r0){
+    var pts = [], n = 18; for (var i = 0; i <= n; i++){ var y = i / n * len, t = i / n;
+      var r = r0 * (1.0 - 0.25 * t) + 0.012 * Math.sin(y * 7.0); if (y > len - 0.22) r += 0.075 * Math.sin((y - (len - 0.22)) / 0.22 * Math.PI * 0.85); pts.push(new THREE.Vector2(r, -y)); }
+    pts.push(new THREE.Vector2(0.0, -len - 0.03)); return new THREE.LatheGeometry(pts, 10);
+  }
   near.forEach(function(o, ci){
     var c = o.c, h = FDR_Y - 3.0;
     var skin = new THREE.Mesh(BB.boxGeo(0.94, h, 0.94), cmCol); skin.position.set(c[0], h / 2, c[1]); skin.rotation.y = c[2]; skin.renderOrder = 3; G.add(skin);
     if (ci > 3) return;
+    /* the sagging curtain where the paint left the cap */
+    var cur = new THREE.Mesh(BB.boxGeo(1.0, 0.16, 1.0), dripMats[ci % 4]); cur.position.set(c[0], h - 0.06, c[1]); cur.rotation.y = c[2]; G.add(cur);
     /* drips: 9 to 14 per column, from the cap down each face, the longest pooling on the setts */
     var nd = 9 + Math.floor(BB.hash(ci, 4) * 6), ca = Math.cos(c[2]), sa = Math.sin(c[2]);
     for (var k = 0; k < nd; k++){
       var face = Math.floor(BB.hash(k, ci + 11) * 4), along = (BB.hash(k, ci + 3) - 0.5) * 0.8, len = 0.4 + Math.pow(BB.hash(k, ci + 7), 2) * (h - 0.6);
       var lx = [0.475, -0.475, along, along][face], lz = [along, along, 0.475, -0.475][face];
       var x = c[0] + lx * ca + lz * sa, z = c[1] - lx * sa + lz * ca;
-      var dm = new THREE.Mesh(dripGeo, dripMats[k % 4]); dm.position.set(x, h - 0.02, z); dm.scale.set(1, len, 1); dm.castShadow = true; G.add(dm);
+      var dm = new THREE.Mesh(dripGeo(len, 0.05 + 0.03 * BB.hash(k, ci + 9)), dripMats[k % 4]); dm.position.set(x, h - 0.02, z); dm.castShadow = true; G.add(dm);
       if (len > h - 1.2){
-        var pool = new THREE.Mesh(new THREE.CircleGeometry(0.28 + BB.hash(k, 5) * 0.35, 24), dripMats[k % 4]);
-        pool.rotation.x = -Math.PI / 2; pool.position.set(x + (x - c[0]) * 0.4, 0.035, z + (z - c[1]) * 0.4); pool.scale.set(1, 0.7, 1); G.add(pool);
+        var pool = new THREE.Mesh(new THREE.CylinderGeometry(0.3 + BB.hash(k, 5) * 0.35, 0.34 + BB.hash(k, 5) * 0.35, 0.018, 24), dripMats[k % 4]);
+        pool.position.set(x + (x - c[0]) * 0.4, 0.035, z + (z - c[1]) * 0.4); pool.scale.set(1, 0.7, 1); G.add(pool);
       }
     }
   });
@@ -130,18 +135,22 @@
     var shape = new THREE.Shape(); shape.moveTo(0, 0);
     shape.bezierCurveTo(wid * 0.75, len * 0.18, wid * 0.62, len * 0.78, 0, len);
     shape.bezierCurveTo(-wid * 0.62, len * 0.78, -wid * 0.75, len * 0.18, 0, 0);
-    var C = [new THREE.Color(0x06163a), new THREE.Color(0x6f23a8), new THREE.Color(0x2962ff), new THREE.Color(0xff2e63), new THREE.Color(0xf0f4f8), new THREE.Color(0x00e5ff)];
+    var C = [new THREE.Color(0x030a1f), new THREE.Color(0x13246e), new THREE.Color(0x2962ff), new THREE.Color(0x1c3fb8), new THREE.Color(0xe8e2d4), new THREE.Color(0x00c8e0)];   /* audit 2: navy to cobalt, bone veins, no pink */
     var parts = [];
     for (var i = 0; i < n; i++){
-      var g = new THREE.ShapeGeometry(shape, 14).toNonIndexed(), p = g.attributes.position, col = [], tipC = (i + seed) % 3 ? C[2] : C[3];
+      var g = new THREE.ShapeGeometry(shape, 18).toNonIndexed(), p = g.attributes.position, col = [], tipC = (i + seed) % 3 ? C[2] : C[3];
+      var Lf = 0.72 + 0.5 * BB.hash(i, seed + 40), curl = 0.7 + 0.9 * BB.hash(i, seed + 41), torn = BB.hash(i, seed + 42) > 0.6, twist = (BB.hash(i, seed + 43) - 0.5) * 0.9;
       for (var k = 0; k < p.count; k++){
         var px = p.getX(k), py = p.getY(k), t = py / len, hw = Math.max(1e-3, wid * 0.62 * Math.sin(Math.PI * Math.min(0.999, Math.max(0.001, t)))), e = Math.min(1, Math.abs(px) / hw);
         /* cup forward, curl the tip back, ripple the edge */
-        p.setZ(k, len * (0.42 * t * t - 0.5 * Math.pow(Math.max(0, t - 0.72) / 0.28, 2) * 0.32) + 0.05 * len * Math.sin(px / wid * 9.0) * t * e);
-        p.setX(k, px * (1 - 0.18 * t * t));
+        var tear = torn && t > 0.78 && Math.abs(px - wid * 0.12) < wid * 0.09 * (t - 0.78) / 0.22 ? 1 : 0;   /* a split in the tip */
+        p.setY(k, py * Lf);
+        p.setZ(k, len * Lf * (0.5 * t * t - curl * Math.pow(Math.max(0, t - 0.62) / 0.38, 2) * 0.42) + 0.08 * len * Math.sin(px / wid * 9.0 + i) * t * e + twist * px * t);
+        p.setX(k, px * (1 - 0.22 * t * t) * (tear ? 0.0 : 1));
         var c3 = t < 0.5 ? C[0].clone().lerp(C[1], t / 0.5) : C[1].clone().lerp(tipC, (t - 0.5) / 0.5);
         c3.lerp(C[4], Math.pow(e, 8) * 0.22 * t);                                   /* bone edge */
-        if (Math.abs(px) < wid * 0.035) c3.lerp(C[5], 0.55 * Math.min(1, t * 1.6)); /* the cyan midrib */
+        var vein = Math.abs(Math.sin((px / wid) * 7.5 + t * 2.0)); if (vein < 0.06 && t > 0.15) c3.lerp(C[4], 0.35 * t);   /* bone veins */
+        if (Math.abs(px) < wid * 0.03) c3.lerp(C[5], 0.4 * Math.min(1, t * 1.6)); /* the cyan midrib */
         c3.multiplyScalar(0.12 + 0.5 * Math.pow(t, 0.9));                           /* deep at the throat */
         col.push(c3.r, c3.g, c3.b);
       }
@@ -153,18 +162,20 @@
   }
   function flowerHead(idx, W){
     var head = new THREE.Group();
-    var petalMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    var petalMat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.62, metalness: 0, envMapIntensity: 0.8 });
+    /* lit and shaded like a living thing, with a low glow of its own so street sodium can never turn it sepia (audit 2) */
+    petalMat.onBeforeCompile = function(sh){ sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += diffuseColor.rgb * 0.3;'); };
     head.add(petalRing(9, W * 0.66, W * 0.24, -0.16 * W, 0.35, 1, petalMat));
     head.add(petalRing(11, W * 0.54, W * 0.18, -0.1 * W, 0.2, 2, petalMat));
     /* MLow's painted head, unlit, on a cupped and rippled surface */
     var t = tex('assets/eggs/open_eye_flowers_ref.png'); t.repeat.set(635 / 1905, 1); t.offset.set(idx * 635 / 1905, 0);
-    var Wd = W * 0.56, H = Wd * 826 / 635, g = new THREE.PlaneGeometry(Wd, H, 48, 48), p = g.attributes.position;
+    var Wd = W * 0.4, H = Wd * 826 / 635, g = new THREE.PlaneGeometry(Wd, H, 48, 48), p = g.attributes.position;
     for (var i = 0; i < p.count; i++){
       var x = p.getX(i), y = p.getY(i), r = Math.hypot(x, y) / (Wd / 2), a = Math.atan2(y, x);
       p.setZ(i, 0.36 * (Wd / 2) * r * r + 0.05 * Wd * Math.sin(a * 6.0) * r * r - 0.05 * Wd * Math.exp(-r * r * 30.0));
     }
     g.computeVertexNormals();
-    var discMat = new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide });
+    var discMat = new THREE.MeshBasicMaterial({ map: t, alphaTest: 0.45, side: THREE.DoubleSide, color: 0x56628a });   /* bone grey, not daisy white */
     var disc = new THREE.Mesh(g, discMat); disc.castShadow = true; head.add(disc);
     /* the eyeball: wet, real, and looking at you */
     var ri = W * 0.105, eyeZ = ri * 0.15;
@@ -173,7 +184,11 @@
     var eyeMat = new THREE.MeshPhysicalMaterial({ map: it, emissiveMap: it, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6 });
     var eye = new THREE.Mesh(eyeG, eyeMat); eye.position.z = eyeZ; head.add(eye);
     /* the lids: two bone shells that meet over the eye; k = 0 open (hidden), 1 shut */
-    var lidMat = new THREE.MeshBasicMaterial({ color: 0xd9d3c6, side: THREE.DoubleSide });
+    var lidMat = new THREE.MeshStandardMaterial({ color: 0xb89a9a, roughness: 0.35, side: THREE.DoubleSide });
+    /* the collar: fleshy swollen lids round the eye instead of a ring of white petals (audit 2) */
+    var collar = new THREE.Mesh(new THREE.TorusGeometry(ri * 1.12, ri * 0.32, 18, 48), new THREE.MeshStandardMaterial({ color: 0x8c6470, roughness: 0.32, emissive: 0x1a0a10 }));
+    collar.scale.set(1.05, 0.7, 0.9); collar.position.z = eyeZ; collar.castShadow = true; head.add(collar);
+    for (var vv = 0; vv < 14; vv++){ var va = vv / 14 * Math.PI * 2, vein = new THREE.Mesh(new THREE.CylinderGeometry(ri * 0.012, ri * 0.02, ri * 0.5, 5), new THREE.MeshBasicMaterial({ color: 0x5a0c1a })); vein.position.set(Math.cos(va) * ri * 1.35, Math.sin(va) * ri * 0.85, eyeZ + ri * 0.12); vein.rotation.z = va - Math.PI / 2; head.add(vein); }
     var lids = [1, -1].map(function(sd){
       var lid = new THREE.Mesh(new THREE.SphereGeometry(ri * 1.08, 32, 12, 0, Math.PI, 0, Math.PI / 2), lidMat);
       lid.rotation.z = sd > 0 ? 0 : Math.PI; lid.rotation.x = Math.PI / 2;
@@ -219,7 +234,7 @@
     if (lp.z < 0.77){ lp.z = 0.77; var r2 = Math.hypot(lp.x, lp.y) || 1; lp.x *= 0.638 / r2; lp.y *= 0.638 / r2; }
     eyeQ.setFromUnitVectors(Z1, lp);
     u.eye.quaternion.slerp(eyeQ, BB.Q.shot ? 1 : Math.min(1, (dt || 0.016) * 22));
-    var tone = 1 - 0.22 * CU.uNight.value; u.mats.forEach(function(m, i){ if (i === 2) m.color.setRGB(0.85 * tone, 0.82 * tone, 0.76 * tone); else m.color.setScalar(tone); });
+    var tone = 1 - 0.22 * CU.uNight.value; u.mats.forEach(function(m){ if (!m.userData.c0) m.userData.c0 = m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(tone); });   /* keep each base tint (the disc is bone grey, not daisy white) */
     if (u.blink > 0){ u.blink = Math.max(0, u.blink - (dt || 0.016)); var k = Math.sin(Math.min(1, (0.45 - u.blink) / 0.45) * Math.PI); setLids(sovereign, Math.max(0, k)); }
   });
   var tin = BB.tin;   /* (the two small witness flowers are gone: one sovereign only, audit fix 7) */
@@ -250,6 +265,30 @@
   var wall = new THREE.Mesh(BB.boxGeo(0.05, WH, WZ1 - WZ0), ply); wall.position.set(WX, WH / 2, (WZ0 + WZ1) / 2); wall.castShadow = wall.receiveShadow = true; G.add(wall);
   for (var pz = WZ0; pz <= WZ1; pz += 2.44){ var stud = new THREE.Mesh(BB.boxGeo(0.09, WH + 0.05, 0.09), M.timber); stud.position.set(WX + 0.06, WH / 2, pz); stud.castShadow = true; G.add(stud); }
   var WN = -Math.PI / 2, wx = WX - 0.035;
+  /* Firefly murals (2026-12-11, Nano Banana 2 in Firefly from MLow's Impermanent Vision references): one painted on the
+     plywood under the pasteups, one on the blank party wall that looks over the 250 Water Street lot */
+  (function(){
+    var tl = new THREE.TextureLoader();
+    var t1 = tl.load('assets/firefly/hoard_mural.jpg'); t1.colorSpace = THREE.SRGBColorSpace; t1.anisotropy = 8;
+    var mw = WH * 4.03, m1 = new THREE.Mesh(new THREE.PlaneGeometry(mw, WH - 0.04), new THREE.MeshStandardMaterial({ map: t1, roughness: 0.78, metalness: 0 }));
+    m1.position.set(WX - 0.029, WH / 2, WZ1 - 0.1 - mw / 2); m1.rotation.y = -Math.PI / 2; m1.receiveShadow = true; G.add(m1);
+    var t2 = tl.load('assets/firefly/party_wall_mural.jpg'); t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = 8;
+    var PW = 13.2, PH = PW * 2048 / 1529, px = 144.5, pz = -111.6 + (px - 138) * 0.1 - 0.06;
+    var m2 = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ map: t2, roughness: 0.85, metalness: 0, emissiveMap: t2, emissive: 0xffffff, emissiveIntensity: 0 }));
+    m2.position.set(px, 0.6 + PH / 2, pz); m2.rotation.y = Math.atan2(0.1, -1); m2.receiveShadow = true; G.add(m2);
+    var pl = BB.onLight; BB.onLight = function(p){ if (pl) pl(p); m2.material.emissiveIntensity = 0.12 * Math.max(0, Math.min(1, (1.2 - p.sunI) / 1.2)); };
+  })();
+  /* two clamp work lamps on the hoarding so the wall still reads after dark (audit 2) */
+  var wlamps = [];
+  [WZ0 + 9, WZ1 - 9].forEach(function(lz){
+    var arm = new THREE.Mesh(BB.lineTube(V(WX - 0.04, WH + 0.02, lz), V(WX - 1.1, WH + 0.45, lz), 0.02, 6), M.blackIron); G.add(arm);
+    var head = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.22, 16, 1, true), M.blackIron); head.position.set(WX - 1.15, WH + 0.42, lz); head.rotation.z = -0.9; G.add(head);
+    var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff4e6 })); bulb.position.set(WX - 1.2, WH + 0.38, lz); G.add(bulb);
+    var sl = new THREE.SpotLight(0xfff0dc, 0, 16, 0.95, 0.55, 1.6); sl.position.set(WX - 1.2, WH + 0.38, lz); sl.target.position.set(WX, 1.0, lz); G.add(sl); G.add(sl.target);
+    wlamps.push({ l: sl, b: bulb });
+  });
+  var prevL2 = BB.onLight;
+  BB.onLight = function(p){ if (prevL2) prevL2(p); var dk = Math.max(0, Math.min(1, (1.2 - p.sunI) / 1.2)); wlamps.forEach(function(w){ w.l.intensity = 55 * dk; w.b.visible = dk > 0.05; }); };
   var wallItems = [];
   paste(D.logo, 1, 2.0, wx, 1.4, -142, WN); wallItems.push({ id: 'logo', p: V(wx, 1.4, -142) });
   [[4614, -151.5, 1.75], [3248, -147.2, 1.25], [1970, -136.8, 1.75], [3763, -132.6, 1.25]].forEach(function(q){ var p = P[q[0]]; paste(p.img, p.ar, 1.8, wx, q[2], q[1], WN, { margin: 0.05 }); wallItems.push({ id: 'ny' + q[0], p: V(wx, q[2], q[1]) }); });

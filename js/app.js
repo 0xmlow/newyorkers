@@ -131,6 +131,7 @@
         if (!ok) show = false;
       }
       var X = u * w, Y = (1 - v) * h;
+      if (Y < 62 && X < 300) show = false;   /* never under the title (audit 2: WAVERTREE over the title on phones) */
       /* declutter: a nearer label wins a 120 x 26 px box */
       if (show && placed.some(function(q){ return Math.abs(q[0] - X) < 120 && Math.abs(q[1] - Y) < 26; })) show = false;
       if (show) placed.push([X, Y]);
