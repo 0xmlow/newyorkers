@@ -17,7 +17,7 @@
     fulton:   { p: [33.5, EYE, -108], t: [19, 4.5, -10], fov: 58, sub: 'street level on Fulton Street, looking toward the river' },
     pier16:   { p: [-19, EYE + 0.05, 176], t: [-14, 9, 60], fov: 60, sub: 'on Pier 16, looking back at the Seaport' },
     aerial:   { p: [-330, 210, 380], t: [10, 0, -20], fov: 45, sub: 'aerial preset' },
-    wall:     { p: [126.5, 1.67, -134], t: [135, 1.6, -144], fov: 55, sub: 'the MLow wheatpaste wall, 250 Water Street hoarding (art layer)' },
+    wall:     { p: [124.5, 1.67, -127], t: [135, 1.5, -140], fov: 55, sub: 'the MLow wheatpaste wall, 250 Water Street hoarding (art layer)' },
     brick:    { p: [21.5, 6.2, -45.5], t: [15.2, 6.4, -45.8], fov: 50, sub: 'close up: brick, sash windows and lintels, 6 and 8 Fulton Street' },
     shopfront:{ p: [25.5, 1.7, -29.5], t: [15.5, 2.6, -36.5], fov: 50, sub: 'close up: McNally Jackson, 4 Fulton Street' },
     deck:     { p: [-24.5, 1.55, 96], t: [-19, -0.6, 104], fov: 55, sub: 'close up: Pier 16 deck' },
