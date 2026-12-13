@@ -1,4 +1,5 @@
 (()=>{
+const base=window.NYO_MODE==='site'?'/online':''
 const tours=[
  ['Waterfront','seaport ferry liberty ellis navyyard lighthouse promenade'],
  ['After midnight','bowery subway times apollo vanguard paradisegarage nightmarket'],
@@ -12,7 +13,7 @@ const order=new Map()
 for(const [name,ids] of tours)for(const id of ids.split(' '))if(byId.has(id))order.set(id,name)
 for(const r of NY_ROOMS)if(!order.has(r.id))order.set(r.id,r.area)
 const ids=[...order.keys()]
-const url=id=>'/level?stop='+id+'#room='+encodeURIComponent(id)
+const url=id=>base+'/level?stop='+id+'#room='+encodeURIComponent(id)
 const key=id=>'cityPass.v1.'+id
 const done=id=>localStorage.getItem(key(id))==='done'
 const count=()=>ids.filter(done).length
@@ -27,10 +28,11 @@ const make=(parent,tag,text)=>{
  return e
 }
 const link=(p,title,href)=>{const a=make(p,'a',title);a.href=href;return a}
-if(location.pathname==='/levels'){
+if(/\/levels(?:\.html|\/)?$/.test(location.pathname)){
  document.body.id='cityMap'
  const head=make(document.body,'header')
- link(head,'Pier 16','/')
+ if(base)link(head,'City Quiz',base+'/quiz')
+ link(head,'Pier 16',base+'/')
  make(head,'b',count()+' / '+ids.length+' COMPLETE')
  const resume=ids.find(id=>!done(id)&&localStorage.getItem(key(id)))||ids.find(id=>!done(id))
  if(resume)link(head,'Continue · '+byId.get(resume).name,url(resume))
@@ -59,7 +61,7 @@ const panel=make(document.body,'aside')
 panel.id='passHUD'
 const nav=make(panel,'div')
 link(nav,'City Pass','/levels')
-link(nav,'Pier 16','/')
+link(nav,'Pier 16',base+'/')
 const fold=make(nav,'button','Hide')
 const body=make(panel,'section')
 fold.onclick=()=>{body.hidden=!body.hidden;fold.textContent=body.hidden?'Show':'Hide'}
@@ -95,7 +97,7 @@ function tick(){
  make(body,'p','Stamped · '+count()+' of '+ids.length)
  const n=next(id)
  if(n)link(body,'Next · '+byId.get(n).name,url(n))
- else link(body,'City complete · See your stamps','/levels')
+ else link(body,'City complete · See your stamps',base+'/levels')
  const replay=make(body,'button','Replay')
  replay.onclick=()=>{localStorage.removeItem(key(id));previous=''}
  }else if(id==='honoraries')make(body,'p','Open an honorary portrait.')

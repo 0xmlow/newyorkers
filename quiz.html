@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Name That Room | N3W YORKERS ONLINE</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101819;color:#fff3da;font:16px system-ui}main{max-width:1060px;padding:3vmin 5vw 6vh;margin:auto}nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{font:700 12px monospace;letter-spacing:1px;border-bottom:1px solid #65706c;padding:12px 0}a,small{color:#ffbd49}h1{font:950 clamp(31px,6vw,78px)/.96 Arial;letter-spacing:-.06em;margin:.32em 0}figure{margin:0;position:relative}img{width:100%;height:min(49vh,52vw);object-fit:cover;display:block}small{position:absolute;bottom:0;left:0;background:#101819;padding:9px 16px 8px 0;font:700 13px monospace}section{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}button{border:1px solid #788581;padding:14px;text-align:left;background:#1a292b;color:inherit;font:700 16px system-ui;cursor:pointer}button:not(:disabled):hover,button.win,#next{background:#ffc250;color:#101819}button.miss{background:#903a31}button:disabled{cursor:default}#note{flex:1;min-width:170px;line-height:1.4}#next{border:none} @media(max-width:600px){button{font-size:14px;padding:10px}nav{font-size:10px}}
+</style>
+<main><nav><b>N3W YORKERS ONLINE / MLow</b><a href="Pier-16.html">Play Pier 16</a><span id="score"></span></nav>
+<h1>NAME THAT ROOM</h1><figure><img alt="A mystery gallery by MLow" id="photo"><small id="round"></small></figure>
+<section id="choices"></section><footer><div id="note" aria-live="polite"></div><button id="next" hidden>Next room</button></footer></main>
+<script>
+const rooms=ROOM_DATA
+const $=id=>document.getElementById(id)
+function shuffle(list){
+ for(let i=list.length-1;i>0;i--){
+ const j=Math.floor(Math.random()*(i+1))
+ ;[list[i],list[j]]=[list[j],list[i]]
+ }
+ return list
+}
+let deck=[],score=0,n=0,best=0
+try{best=Number(localStorage.nyoBest)||0}catch{}
+function deal(){
+ if(n===10){n=score=0}
+ if(!deck.length)deck=shuffle([...rooms])
+ const answer=deck.pop()
+ n++
+ $('photo').src=answer.img
+ $('round').textContent='ROOM '+String(n).padStart(2,'0')+' / 10'
+ $('note').textContent='Which New York location is this?'
+ $('choices').replaceChildren()
+ $('next').hidden=true
+ const picks=shuffle([answer,...shuffle(rooms.filter(r=>r.name!==answer.name)).slice(0,3)])
+ function status(){$('score').textContent='SCORE '+score+' / 10 · BEST '+best}
+ status()
+ for(const r of picks){
+ const b=document.createElement('button')
+ b.textContent=r.name
+ b.onclick=()=>{
+ for(const t of $('choices').children){t.disabled=true;if(t.textContent===answer.name)t.className='win'}
+ if(r===answer)score++
+ else b.className='miss'
+ $('note').textContent=(r===answer?'Correct. ':'It’s '+answer.name+'. ')+answer.area+' · '+answer.mood
+ if(n===10){
+ best=Math.max(best,score)
+ try{localStorage.nyoBest=best}catch{}
+ $('note').textContent+=' · You got '+score+' out of 10.'
+ }
+ status()
+ $('next').hidden=false
+ $('next').textContent=n===10?'Play again':'Next room'
+ $('next').focus()
+ }
+ $('choices').append(b)
+ }
+}
+$('next').onclick=deal
+deal()
+</script></html>
