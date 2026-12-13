@@ -6,7 +6,7 @@ require(base+'rooms.js')
 global.cast=fs.readdirSync(base+'museum/rig').filter(s=>s.endsWith('.glb')).map(s=>s.slice(4,-4))
 global.localStorage={}
 const ui={},events={}
-global.document={body:{insertAdjacentHTML(){}},getElementById(id){return ui[id]??={options:[],add(v){this.options.push(v)},blur(){}}}}
+global.document={body:{insertAdjacentHTML(){}},getElementById(id){return ui[id]??={style:{},options:[],add(v){this.options.push(v)},blur(){}}}}
 global.Option=class{}
 global.addEventListener=(k,f)=>events[k]=f
 global.setInterval=()=>{}

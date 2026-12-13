@@ -1,19 +1,32 @@
 (()=>{
 const T=THREE, {scene,camera,controls}=BB
+const mode=window.NYO_MODE||'local'
+const offline=mode==='offline'
+const base=mode==='site'?'/online':''
+let save
+try{save=window.localStorage;save.getItem?.('pierStep')}catch{save={}}
 document.title='N3W YORKERS ONLINE | Pier 16'
 document.body.insertAdjacentHTML('beforeend',`
 <div id="play"><b>N3W YORKERS ONLINE</b><br><span>01 / SOUTH STREET SEAPORT</span>
 <div id="job">Loading Pier 16</div>
 <select aria-label="Character" id="who"></select>
-<select aria-label="Gallery" id="destination"></select><a id="visit">Play</a> · <a href="/levels">City Pass</a></div>
+<select aria-label="Gallery" id="destination"></select><a id="visit">Play</a> · <a id="passLink" href="${base}/levels">City Pass</a></div>
+<div id="routeMeter"><i id="runner"></i><i id="target"></i></div>
+<div id="tools"><button id="light">Dusk</button><button id="face">Face goal</button><button id="quiet">Hide HUD</button></div>
+<div id="pad"><button id="left">L</button><button id="forward">Run</button><button id="right">R</button><button id="talk">Talk</button><button id="jump">Jump</button></div>
 <div id="dispatch"><strong id="chapter"></strong><div id="line"></div></div>
-<div id="keys">E interact · WASD move · Shift sprint · Drag to look · Space jump · R reset<br><span id="network">Connecting</span></div>`)
+<div id="keys">F face goal · E interact · WASD move · Shift sprint · Drag to look · Space jump · R reset<br><span id="network">Connecting</span></div>`)
 const el=id=>document.getElementById(id),who=el('who'),dest=el('destination')
 for(const c of cast) if(!['clerk','felix','folksinger','robber'].includes(c)) who.add(new Option(c.toUpperCase(),c))
 for(const r of NY_ROOMS) dest.add(new Option(r.name,r.id))
-dest.onchange=()=>{dest.blur();el('visit').href='/level#room='+encodeURIComponent(dest.value)}
+if(offline){
+ el('passLink').href='City-Quiz.html'
+ el('passLink').textContent='City Quiz'
+ el('visit').textContent='Museum online'
+}
+dest.onchange=()=>{dest.blur();el('visit').href=(offline?'https://n3wyorkers.com/museum':base+'/level')+'#room='+encodeURIComponent(dest.value)}
 dest.onchange()
-who.value=localStorage.avatar||'cabbie'
+who.value=save.avatar||'cabbie'
 if(!who.value) who.value='cabbie'
 const loader=new T.GLTFLoader(), cache=new Map()
 const actors=new Set()
@@ -27,7 +40,7 @@ function actor(x,z){
 const me=actor(-19.3,49)
 async function dress(g,c){
  g.costume=c
- if(!cache.has(c)) cache.set(c,loader.loadAsync('/rig_'+c+'.glb'))
+ if(!cache.has(c)) cache.set(c,loader.loadAsync((mode==='site'?'/assets/museum/rig/':'/')+'rig_'+c+'.glb'))
  try{
  const src=await cache.get(c)
  if(g.costume!==c||!actors.has(g))return
@@ -43,11 +56,12 @@ async function dress(g,c){
  for(const clip of src.animations) g[clip.name]=g.mixer.clipAction(clip).play()
  }catch(e){console.error(e);el('job').textContent='Character unavailable. Try another.';cache.delete(c)}
 }
-who.onchange=()=>{localStorage.avatar=who.value;dress(me,who.value);who.blur()}
+who.onchange=()=>{save.avatar=who.value;dress(me,who.value);who.blur()}
 who.onchange()
-const peers=new Map(),id=crypto.randomUUID()
+const peers=new Map(),id=mode==='local'?crypto.randomUUID():''
 let busy=false
-setInterval(async()=>{
+if(!id)el('network').textContent='Solo · Pier 16'
+else setInterval(async()=>{
  if(busy)return
  busy=true
  try{
@@ -67,6 +81,27 @@ setInterval(async()=>{
 const keys=new Set()
 let yaw=0,vy=0,drag=false
 const canvas=el('view')
+let sky=0
+el('light').onclick=()=>{
+ const next=['dusk','night','day'][sky=(sky+1)%3]
+ BB.setPreset(next)
+ el('light').textContent=next
+}
+el('quiet').onclick=()=>{
+ el('quiet').textContent=document.body.classList.toggle('photo')?'Show HUD':'Hide HUD'
+}
+el('face').onclick=()=>{
+ if(step===route.length)return
+ const q=hosts[route[step][0]].g.position
+ yaw=Math.atan2(q.x-me.position.x,q.z-me.position.z)
+}
+for(const [button,codes] of Object.entries({left:['KeyA'],forward:['KeyW','ShiftLeft'],right:['KeyD']})){
+ const b=el(button)
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);codes.forEach(k=>keys.add(k))}
+ b.onlostpointercapture=()=>codes.forEach(k=>keys.delete(k))
+}
+el('talk').onclick=()=>interact()
+el('jump').onclick=()=>{if(me.position.y===0)vy=5}
 controls.enabled=false
 controls.enableDamping=false
 controls.autoRotate=false
@@ -76,6 +111,8 @@ window.addEventListener('pointerup',()=>drag=false)
 canvas.onpointermove=e=>{if(drag)yaw-=e.movementX*.006}
 window.addEventListener('keydown',e=>{
  if(e.target.tagName==='SELECT')return
+ if(e.code==='KeyF')el('face').onclick()
+ if(e.code==='KeyH')el('quiet').onclick()
  if(e.code==='KeyE'&&!e.repeat)interact()
  keys.add(e.code)
  if(e.code==='Space'&&!e.repeat&&me.position.y===0){vy=5;e.preventDefault()}
@@ -103,20 +140,22 @@ const route=[
  [0,'Count the change','Every penny is here. Bring it back before the last verse.'],
  [2,'Return the jar','Just in time for the encore. Thanks for looking out for me.']
 ]
-let step=Number(localStorage.pierStep)||0
+let step=Number(save.pierStep)||0
 if(!Number.isInteger(step)||step<0||step>route.length)step=0
 let speech='',until=0
 function interact(){
  if(step===route.length){
-   localStorage.pierStep=step=0
+   save.pierStep=step=0
    speech=''
+   el('face').onclick()
    return
  }
  const {g,name}=hosts[route[step][0]]
  if(me.position.distanceTo(g.position)>3||!g.mixer)return
  speech=name+' · “'+route[step][2]+'”'
  until=performance.now()+5500
- localStorage.pierStep=++step
+ save.pierStep=++step
+ if(step===3||step===4)el('face').onclick()
 }
 const walkers=['annieh','wiseguy','actress','discoking'].map((c,i)=>{
  const g=actor(i%2?-18.85:-20.35,62+i*29)
@@ -128,6 +167,7 @@ const walkers=['annieh','wiseguy','actress','discoking'].map((c,i)=>{
 const beacon=new T.Mesh(new T.TorusGeometry(.54,.085,10,40),new T.MeshBasicMaterial({color:0xffbf21}))
 scene.add(beacon)
 const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
+if(step===3)el('face').onclick()
 BB.updaters.push((t,dt)=>{
  const p=me.position,f=axis('KeyW','KeyS'),s=axis('KeyA','KeyD')
  const speed=keys.has('ShiftLeft')?6:2.6
@@ -162,18 +202,21 @@ BB.updaters.push((t,dt)=>{
  }
  controls.target.set(p.x,1.3+p.y*.4,p.z)
  camera.position.set(p.x-4*Math.sin(yaw),2.35+p.y*.5,p.z-4*Math.cos(yaw))
+ el('runner').style.left=((p.z-48)/133*100)+'%'
+ el('target').hidden=step===route.length
  beacon.visible=step<route.length
  el('chapter').textContent=step<3?'01 / THE LAST TICKET':step<6?'02 / THE MISSING TIPS':'PIER 16 / BOTH JOBS COMPLETE'
  el('line').textContent=speech&&performance.now()<until?speech:''
  if(beacon.visible){
  const [index,label]=route[step],{g,name}=hosts[index]
  const {x,z}=g.position,d=p.distanceTo(g.position)
+ el('target').style.left=((z-48)/133*100)+'%'
  beacon.position.set(x,2.45+.12*Math.sin(t*3),z)
  beacon.scale.setScalar(.48)
  beacon.quaternion.copy(camera.quaternion)
  const angle=Math.atan2(x-p.x,z-p.z)-yaw
  const dir=Math.cos(angle)<-.6?'Behind you':Math.abs(Math.sin(angle))<.32?'Ahead':Math.sin(angle)>0?'Left':'Right'
  el('job').textContent=label+' · '+name+' · '+(d<=3?(g.mixer?'Press E':'Loading'):dir+' '+Math.ceil(d)+' m')
- }else el('job').textContent='Open City Pass for more levels · E to replay'
+ }else el('job').textContent='Press E to replay · Choose a gallery above'
 })
 })()
