@@ -1,0 +1,123 @@
+/* world.js: chapter one, SOUTH STREET SEAPORT, as data. People, jobs, places and things.
+   Positions are intentions: the game seats every one of them on the nearest standable ground of the baked grid. */
+window.NYO = window.NYO || {};
+NYO.WORLD = {
+  id: 'seaport', name: 'SOUTH STREET SEAPORT', chapter: '01',
+  spawn: [-19.3, 49, 0],
+
+  /* rigs that have a walk cycle, so they can be worn */
+  playable: ['cabbie', 'actress', 'annieh', 'discoking', 'editor', 'gown', 'loretta', 'maitre', 'oscar', 'tough', 'wiseguy', 'workgirl'],
+  names: { cabbie: 'The Cabbie', actress: 'The Actress', annieh: 'Annie', discoking: 'The Disco King', editor: 'The Editor', gown: 'The Gown',
+    loretta: 'Loretta', maitre: 'The Maitre D', oscar: 'Oscar', tough: 'The Tough', wiseguy: 'The Wiseguy', workgirl: 'The Working Girl' },
+
+  npcs: [
+    { id: 'clerk', rig: 'clerk', name: 'The Clerk', at: [-21, 79], face: 3.14, voice: 3,
+      idle: ['Pier 16. Museum pier. Mind the gap between the planks, it is where the nineteenth century leaks out.',
+             'The Wavertree is 263 feet on deck. I have counted. Twice.'] },
+    { id: 'felix', rig: 'felix', name: 'Felix', at: [-7, 112], face: 1.57, voice: 7,
+      idle: ['The Ambrose was a lighthouse that went to sea. Now she just sits there being red.',
+             'I stamp things. It is honest work.'] },
+    { id: 'folksinger', rig: 'folksinger', name: 'The Folksinger', at: [-21, 178], face: 3.14, voice: 5,
+      idle: ['Every song about this river is about leaving. I only know the ones about staying.',
+             'End of the pier. Best acoustics in the city, and the gulls sing harmony.'] },
+    { id: 'robber', rig: 'robber', name: 'The Robber', at: [-62, 8], face: 0, voice: 1,
+      idle: ['Nothing to see under the FDR. That is why I like it.', 'You did not see me. I was never here. Neither were you.'] },
+    { id: 'maitre', rig: 'maitre', name: 'The Maitre D', at: [61, 31], face: 3.6, voice: 4,
+      idle: ['The Tin Building was moved thirty two feet and raised six. You would not know it. That is service.',
+             'We open when the fish says we open.'] },
+    { id: 'editor', rig: 'editor', name: 'The Editor', at: [18.5, -36.4], face: 1.57, voice: 6,
+      idle: ['A city is a first draft that nobody is allowed to finish.', 'I am outside a bookshop on a deadline. Draw your own conclusions.'] },
+    { id: 'loretta', rig: 'loretta', name: 'Loretta', at: [-9.5, -20.6], face: 4.71, voice: 8,
+      idle: ['Fulton Stall Market. Everything here was in the ground or the water yesterday.', 'You look like you walk a lot. Good. Keep doing that.'] },
+    { id: 'wiseguy', rig: 'wiseguy', name: 'The Wiseguy', at: [56, 96], face: 4.2, voice: 2,
+      idle: ['A fella could find things around here if he looked up once in a while. Art. On the walls. Sixteen pieces, I hear.',
+             'There is a rat with a slice somewhere near the row. Show some respect if you see him.',
+             'Under the highway the paint comes up out of the ground. Go look. I will wait.'] }
+  ],
+
+  /* people who drift around a home spot */
+  wanderers: [
+    { rig: 'annieh', at: [-20, 62], r: 16 }, { rig: 'actress', at: [-19, 120], r: 18 }, { rig: 'discoking', at: [-20, 150], r: 16 },
+    { rig: 'gown', at: [26, -60], r: 18 }, { rig: 'workgirl', at: [30, -18], r: 16 }, { rig: 'tough', at: [70, 12], r: 14 },
+    { rig: 'oscar', at: [40, 70], r: 16 }
+  ],
+  small: ['Nice night for it.', 'You lost? Everybody is. Keep walking.', 'I am walking here.', 'The river smells like history today.',
+    'You see the flower yet? Under the highway.', 'Tourists stop in the middle. Locals stop at the edge.', 'Hey. Hey. How you doing.'],
+
+  /* stamps for the City Pass: walk up to the place and it is yours */
+  places: [
+    { id: 'pier16', name: 'Pier 16', sub: 'museum pier', at: [-21, 120], r: 30 },
+    { id: 'wavertree', name: 'Wavertree', sub: 'iron hulled, 1885', at: [-26, 88], r: 9 },
+    { id: 'ambrose', name: 'Ambrose', sub: 'lightship LV 87', at: [-6, 115], r: 9 },
+    { id: 'row', name: 'Schermerhorn Row', sub: 'counting houses, 1811', at: [18, -52], r: 12 },
+    { id: 'market', name: 'Fulton Market Building', sub: '11 Fulton Street', at: [52, -35], r: 14 },
+    { id: 'tin', name: 'Tin Building', sub: 'moved and raised', at: [62, 34], r: 12 },
+    { id: 'pier17', name: 'Pier 17', sub: 'four storeys over the river', at: [60, 100], r: 16 },
+    { id: 'lighthouse', name: 'Titanic Memorial Lighthouse', sub: 'time ball, 1913', at: [56.5, -134], r: 12 },
+    { id: 'fdr', name: 'Under the FDR', sub: 'the elevated', at: [-40, 11], r: 9 },
+    { id: 'water250', name: '250 Water Street', sub: 'the wheatpaste wall', at: [180, -140], r: 22 },
+    { id: 'pier15', name: 'Pier 15', sub: 'two level pier', at: [-100, 60], r: 18 }
+  ],
+
+  /* fish crates for the Maitre D, around the old market ground */
+  crates: [[44, 22], [84, 20], [30, 6], [96, 58], [52, 62], [12, 24], [74, -8]],
+
+  quests: [
+    { id: 'ticket', title: 'THE LAST TICKET', giver: 'clerk', xp: 60, steps: [
+      { talk: 'clerk', goal: 'Talk to the Clerk on Pier 16', say: [
+        'There you are. One seat left for the sunset show at the end of the pier, and the ticket is not stamped.',
+        'Felix stamps. Felix is by the lightship, the red one. Take this to him and do not fold it.'] },
+      { talk: 'felix', goal: 'Get the ticket stamped by Felix at the Ambrose', say: [
+        'A ticket. Unfolded. Somebody raised you right.',
+        'There. Stamped. Good for one song. The singer is at the very end of the pier, where the planks stop.'] },
+      { talk: 'folksinger', goal: 'Bring the ticket to the Folksinger at the end of the pier', say: [
+        'You made it. Sit anywhere, it is all front row.',
+        'I would start, but somebody lifted my tip jar. A singer without a jar is just a person with a loud opinion.'] }
+    ] },
+    { id: 'tips', title: 'THE MISSING TIPS', giver: 'folksinger', needs: 'ticket', xp: 90, steps: [
+      { talk: 'folksinger', goal: 'Ask the Folksinger about the tip jar', say: [
+        'Brass jar, dented, says TIPS on it in nail polish.',
+        'I saw a man in a mask walk off toward the highway. Under the FDR, where it is always evening.'] },
+      { talk: 'robber', goal: 'Find the Robber under the FDR', say: [
+        'What jar. This jar? I found this jar.',
+        'Fine. Take it. It is mostly pennies anyway. Have the Clerk count it so nobody says I skimmed.'] },
+      { talk: 'clerk', goal: 'Have the Clerk count the change', say: [
+        'One hundred and four pennies, a subway token and a button. Every cent is here.',
+        'Run it back before the last verse.'] },
+      { talk: 'folksinger', goal: 'Return the jar to the Folksinger', say: [
+        'Just in time for the encore. This one is about a pier, a jar and a stranger who walked the whole thing twice.',
+        'Thank you for looking out for me.'] }
+    ] },
+    { id: 'fish', title: 'FISH BEFORE DAWN', giver: 'maitre', xp: 120, steps: [
+      { talk: 'maitre', goal: 'Talk to the Maitre D at the Tin Building', say: [
+        'A disaster. The morning delivery was set down all over the old market ground and my porter has gone to sea.',
+        'Six crates, each marked FULTON. Bring them to me and you will never wait for a table again.'] },
+      { collect: 'crate', n: 6, goal: 'Gather fish crates around the old market' },
+      { talk: 'maitre', goal: 'Bring the crates to the Maitre D', say: [
+        'Six. Counted and cold. You have saved lunch for four hundred people who will never know your name.',
+        'That is the business. Welcome to it.'] }
+    ] },
+    { id: 'deadline', title: 'THE DEADLINE', giver: 'editor', xp: 120, steps: [
+      { talk: 'editor', goal: 'Talk to the Editor outside the bookshop', say: [
+        'I have four hundred words on the Seaport due and I have not left this doorway since lunch.',
+        'Be my legs. Go and stand at the lighthouse, at the bow of the Wavertree, and under the flower that watches Fulton Street. Then tell me what it was like.'] },
+      { visit: [ { id: 'v1', name: 'the Titanic Memorial Lighthouse', at: [56.5, -134], r: 9 },
+                 { id: 'v2', name: 'the Wavertree', at: [-26, 62], r: 8 },
+                 { id: 'v3', name: 'the Open Eye Flower', at: [30.4, -12.6], r: 7 } ], goal: 'Stand at the three places for the Editor' },
+      { talk: 'editor', goal: 'Report back to the Editor', say: [
+        'A time ball for a lost ship, an iron hull that outlived its ocean, and a flower with an eye in it. Yes. That is the piece.',
+        'You get no byline. You get my thanks, which is rarer.'] }
+    ] },
+    { id: 'change', title: 'EXACT CHANGE', giver: 'loretta', xp: 100, steps: [
+      { talk: 'loretta', goal: 'Talk to Loretta at the Fulton Stall Market', say: [
+        'The till is empty and everybody pays with a twenty. I need change.',
+        'There are old subway tokens all over this neighborhood, in the cracks. Come back when you are carrying ten.'] },
+      { tokens: 10, goal: 'Carry ten subway tokens' },
+      { talk: 'loretta', goal: 'Show Loretta the tokens', say: [
+        'Ten. Look at that brass. Keep them, they are worth more in your pocket than in my till.',
+        'I only wanted to see if anybody still looks down.'] }
+    ] }
+  ],
+
+  ranks: [[0, 'TOURIST'], [100, 'COMMUTER'], [250, 'REGULAR'], [450, 'LOCAL'], [700, 'FIXTURE'], [1000, 'N3W YORKER']]
+};
