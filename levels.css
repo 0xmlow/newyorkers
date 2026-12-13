@@ -1,0 +1,19 @@
+#cityMap,#passHUD{background:#101921;color:#fff6df;font:15px/1.4 system-ui}
+#cityMap{margin:0;padding:4vw}
+#cityMap header,#passHUD div{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#cityMap a,#passHUD a{color:#ffca55;text-decoration:none;font-weight:750}
+#cityMap h1{font:1000 clamp(60px,12vw,155px)/1 Arial;letter-spacing:-.075em;margin:4vw 0 0}
+#cityMap input{padding:13px;width:min(420px,100%);font:inherit;margin-bottom:24px}
+#cityMap main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:20px}
+#cityMap main a{background:#1d2b35;padding-bottom:14px;position:relative}
+#cityMap main a:hover{outline:2px solid #ffca55}
+#cityMap img{width:100%;aspect-ratio:16/9;object-fit:cover}
+#cityMap small,#cityMap strong{display:block;margin:6px 14px 0}
+#cityMap strong{font-size:19px;color:white}
+#cityMap em{position:absolute;top:8px;right:8px;background:#ffca55;color:black;padding:4px}
+#passHUD{position:fixed;left:14px;top:18%;z-index:9999;max-width:min(260px,74vw);padding:12px;border-left:3px solid #ffca55;font-size:13px;pointer-events:auto}
+#passHUD section{margin-top:9px}
+#passHUD button{font:inherit;color:white;background:#304150;border:none;cursor:pointer;padding:4px 7px;margin-left:6px}
+#passHUD p{margin:6px 0}
+#passHUD img{width:30%;margin-right:3%;vertical-align:top}
+#passHUD img.found{outline:2px solid #60fabb;opacity:.45}

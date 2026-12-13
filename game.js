@@ -5,13 +5,13 @@ document.body.insertAdjacentHTML('beforeend',`
 <div id="play"><b>N3W YORKERS ONLINE</b><br><span>01 / SOUTH STREET SEAPORT</span>
 <div id="job">Loading Pier 16</div>
 <select aria-label="Character" id="who"></select>
-<select aria-label="Gallery" id="destination"></select><a target="_blank" rel="noopener" id="visit">Visit gallery</a></div>
+<select aria-label="Gallery" id="destination"></select><a id="visit">Play</a> · <a href="/levels">City Pass</a></div>
 <div id="dispatch"><strong id="chapter"></strong><div id="line"></div></div>
 <div id="keys">E interact · WASD move · Shift sprint · Drag to look · Space jump · R reset<br><span id="network">Connecting</span></div>`)
 const el=id=>document.getElementById(id),who=el('who'),dest=el('destination')
 for(const c of cast) if(!['clerk','felix','folksinger','robber'].includes(c)) who.add(new Option(c.toUpperCase(),c))
 for(const r of NY_ROOMS) dest.add(new Option(r.name,r.id))
-dest.onchange=()=>{dest.blur();el('visit').href='https://n3wyorkers.com/museum#room='+encodeURIComponent(dest.value)}
+dest.onchange=()=>{dest.blur();el('visit').href='/level#room='+encodeURIComponent(dest.value)}
 dest.onchange()
 who.value=localStorage.avatar||'cabbie'
 if(!who.value) who.value='cabbie'
@@ -174,6 +174,6 @@ BB.updaters.push((t,dt)=>{
  const angle=Math.atan2(x-p.x,z-p.z)-yaw
  const dir=Math.cos(angle)<-.6?'Behind you':Math.abs(Math.sin(angle))<.32?'Ahead':Math.sin(angle)>0?'Left':'Right'
  el('job').textContent=label+' · '+name+' · '+(d<=3?(g.mixer?'Press E':'Loading'):dir+' '+Math.ceil(d)+' m')
- }else el('job').textContent='Press E to replay or visit a gallery'
+ }else el('job').textContent='Open City Pass for more levels · E to replay'
 })
 })()

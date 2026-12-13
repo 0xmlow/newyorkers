@@ -25,6 +25,13 @@ class Game(SimpleHTTPRequestHandler):
             html=(port/'index.html').read_text()
             extra='<link rel="stylesheet" href="/game.css"><script src="/rooms.js"></script><script>window.cast='+json.dumps(cast)+'</script><script src="/game.js"></script>'
             return self.reply(html.replace('</body>',extra+'</body>'),'text/html;charset=utf-8')
+        if u.path in ('/levels','/level'):
+            if u.path=='/levels':
+                html='<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>City Pass</title></head><body><script src="/rooms.js"></script></body></html>'
+            else:
+                html=(assets.parent/'museum.html').read_text()
+            extra='<link rel="stylesheet" href="/levels.css"><script src="/levels.js"></script>'
+            return self.reply(html.replace('</body>',extra+'</body>'),'text/html;charset=utf-8')
         if u.path=='/sync':
             q=parse_qs(u.query)
             try:
@@ -43,7 +50,14 @@ class Game(SimpleHTTPRequestHandler):
         super().do_GET()
     def translate_path(self,path):
         name=urlsplit(path).path.lstrip('/')
-        if name in ('game.js','game.css'): return str(root/name)
+        if name in ('game.js','game.css','levels.js','levels.css'): return str(root/name)
+        if name.startswith('assets/'):
+            p=(assets.parent/name).resolve()
+            if (p.is_relative_to(assets) and p.is_file() and
+                (name.split('/')[1] in ('museum','atlas','brand','gardens','honoraries','t','tlc') or
+                 name in ('assets/config.js','assets/data.js','assets/rooms.js','assets/prints.js','assets/keystone_prints.js','assets/piece_prints.js','assets/eggs.js','assets/mint.js'))):
+                return str(p)
+            return str(root/'missing')
         if name=='rooms.js': return str(assets/name)
         if name in ['rig_'+c+'.glb' for c in cast]: return str(rig/name)
         p=(port/name).resolve()
