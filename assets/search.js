@@ -19,12 +19,13 @@
     if(loading) return loading;
     loading = fetch(BASE + "api/search.json").then(r => r.json()).then(d => {
       const prep = (arr, kind) => arr.map(x => Object.assign(x, {k: kind || x.k, _t: norm(x.t), _w: norm((x.g || "") + " " + (x.w || "") + " " + (x.s || ""))}));
-      core = {pages: prep(d.pages), rooms: prep(d.rooms), honorees: prep(d.honorees), stories: prep(d.stories), films: prep(d.films), groups: d.groups, blurb: d.groupBlurb};
+      core = {pages: prep(d.pages), rooms: prep(d.rooms), honorees: prep(d.honorees), stories: prep(d.stories), films: prep(d.films), topics: prep(d.topics || []), groups: d.groups, blurb: d.groupBlurb};
       notify();
       /* the census rows come second, so the first results never wait on them */
       fetch(BASE + "api/search-pieces.json").then(r => r.json()).then(p => {
+        const TN = {}; (core.topics || []).forEach(t => { TN[t.u.slice(7)] = t.t; });   /* topic id to its name */
         pieces = p.rows.map(r => ({k: "piece", id: r[0], n: r[1], t: r[2], fam: r[3], boro: r[4], place: r[5], th: r[6],
-          _t: norm(r[2]), _w: norm(r[3] + " " + r[4] + " " + r[5])}));
+          _t: norm(r[2]), _w: norm(r[3] + " " + r[4] + " " + r[5] + " " + String(r[7] || "").split(" ").map(i => TN[i] || "").join(" "))}));
         notify();
       }).catch(() => {});
     }).catch(e => { loading = null; throw e; });
@@ -52,9 +53,9 @@
     else if(x._t.startsWith(raw)) s += 12;
     return s - Math.min(x._t.length, 60) / 60;   /* a shorter title is the likelier one */
   }
-  const BOOST = {page: 1.6, room: 1.25, film: 1.1, story: 1.05, hon: 1, piece: .9};
-  const LIMIT = {page: 6, room: 5, piece: 8, hon: 5, story: 4, film: 4};
-  const LABEL = {page: "Places to go", room: "Museum rooms", piece: "New Yorkers", hon: "Honorees", story: "Stories", film: "Films"};
+  const BOOST = {page: 1.6, topic: 1.45, room: 1.25, film: 1.1, story: 1.05, hon: 1, piece: .9};
+  const LIMIT = {page: 6, topic: 3, room: 5, piece: 8, hon: 5, story: 4, film: 4};
+  const LABEL = {page: "Places to go", topic: "Subjects", room: "Museum rooms", piece: "New Yorkers", hon: "Honorees", story: "Stories", film: "Films"};
 
   function search(q){
     let raw = norm(q), toks = raw.split(" ").filter(Boolean);
@@ -69,7 +70,7 @@
       hits.sort((a, b) => b[0] - a[0]);
       out[kind] = {total: hits.length, top: hits.slice(0, LIMIT[kind]), best: hits.length ? hits[0][0] : 0};
     };
-    run(core.pages, "page"); run(core.rooms, "room"); run(core.honorees, "hon"); run(core.stories, "story"); run(core.films, "film");
+    run(core.pages, "page"); run(core.rooms, "room"); run(core.honorees, "hon"); run(core.stories, "story"); run(core.films, "film"); run(core.topics, "topic");
     /* "37", "no 37", "no. 0037", "#37": the piece with that number first */
     if(pieces){
       run(pieces, "piece");

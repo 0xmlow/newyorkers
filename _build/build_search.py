@@ -111,15 +111,29 @@ films = json.load(open(os.path.join(HERE, "media.json"), encoding="utf-8"))["fil
 film_ix = [{"k": "film", "t": f["title"], "s": no_dash(f.get("blurb", ""))[:200], "u": "media#" + f["slug"], "i": f"assets/film/{f['slug']}/poster.jpg" if os.path.exists(os.path.join(SITE, "assets", "film", f["slug"], "poster.jpg")) else "",
             "g": f.get("kick", ""), "w": (f.get("label") or "")[:200]} for f in films]
 
+# ---------- TOPICS (2026-12-13): what each piece, room and page is about, from _build/topics.py ----------
+from topics import TOPICS, NAMES as TNAMES, topics_for
+P = json.load(open(os.path.join(API, "pieces.json"), encoding="utf-8"))
+ptop = {p["id"]: topics_for(p.get("title"), p.get("story"), p.get("location"), p.get("neighborhood"), p.get("set"), family=p.get("family")) for p in P}
+for r in rooms_ix:
+    ts = topics_for(r["t"], r["s"], r["w"]); r["w"] = (r["w"] + " " + " ".join(TNAMES[t] for t in ts)).strip()[:360]
+for pg in pages:
+    ts = topics_for(pg["t"], pg["s"], pg.get("w", "")); pg["w"] = (pg.get("w", "") + " " + " ".join(TNAMES[t] for t in ts)).strip()
+def _thumb_of(p): return re.sub(r"^https?://[^/]+/", "", p.get("image") or "")
+TP = {tid: [p for p in P if tid in ptop[p["id"]] and p.get("n") is not None and p.get("era") != 1] for tid, _, _ in TOPICS}
+for tid in TP: TP[tid].sort(key=lambda p: (ptop[p["id"]].index(tid), p["n"]))   # strongest first, then by number
+topic_ix = [{"k": "topic", "t": name, "s": f"{len(TP[tid]):,} New Yorkers about {name.lower()}", "u": "topics/" + tid, "i": _thumb_of(TP[tid][0]) if TP[tid] else "",
+             "g": "SUBJECT", "w": " ".join(w.rstrip("*") for w in words)[:400]} for tid, name, words in TOPICS if TP[tid]]
+
 core = {"built": __import__("datetime").date.today().isoformat(), "groups": ORDER, "groupBlurb": GROUP_BLURB,
-        "pages": pages, "rooms": rooms_ix, "honorees": hon_ix, "stories": art_ix, "films": film_ix}
+        "pages": pages, "rooms": rooms_ix, "honorees": hon_ix, "stories": art_ix, "films": film_ix, "topics": topic_ix}
 json.dump(core, open(os.path.join(API, "search.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 P = json.load(open(os.path.join(API, "pieces.json"), encoding="utf-8"))
 def thumb(u):
     m = re.search(r"/assets/t/(h[0-9a-f]+)\.jpg", u or ""); return m.group(1) if m else ""
-rows = [[p["id"], p["n"], p["title"], p.get("family") or "", p.get("borough") or "", p.get("neighborhood") or p.get("location") or "", thumb(p.get("image"))] for p in P]
-json.dump({"cols": ["id", "n", "title", "family", "borough", "place", "thumb"], "rows": rows}, open(os.path.join(API, "search-pieces.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+rows = [[p["id"], p["n"], p["title"], p.get("family") or "", p.get("borough") or "", p.get("neighborhood") or p.get("location") or "", thumb(p.get("image")), " ".join(ptop[p["id"]])] for p in P]
+json.dump({"cols": ["id", "n", "title", "family", "borough", "place", "thumb", "topics"], "rows": rows}, open(os.path.join(API, "search-pieces.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 
 # ---------- /explore ----------
 def card(p):
@@ -142,6 +156,7 @@ film_html = "".join(f'<a href="{esc(f["u"])}"><small>{esc(f["g"])}</small><b>{es
 def gid(g): return re.sub(r"[^a-z]+", "-", g.lower()).strip("-")
 jump = "".join('<a href="#' + gid(g) + '">' + esc(g) + "</a>" for g in ORDER if any(p["g"] == g for p in pages))
 
+topic_html = "".join('<a href="' + esc(t["u"]) + '">' + ('<img src="' + esc(t["i"]) + '" alt="" loading="lazy" decoding="async">' if t["i"] else "") + "<b>" + esc(t["t"]) + "</b><small>" + f'{len(TP[t["u"][7:]]):,}' + "</small></a>" for t in topic_ix)
 n_pieces, n_rooms, n_hon = len(rows), len(rooms_ix), len(hon_ix)
 body = f"""<main class="explore-pg">
 <section class="xhero">
@@ -153,9 +168,10 @@ body = f"""<main class="explore-pg">
     <input id="xq" name="q" type="search" autocomplete="off" spellcheck="false" placeholder="Try: seaport, pizza rat, Harlem, No. 37, a person's name">
   </form>
   <div id="xres" aria-live="polite"></div>
-  <nav class="xjump" aria-label="Jump to a line">{jump}<a href="#rooms">ROOMS</a><a href="#stories">STORIES</a><a href="#films">FILMS</a></nav>
+  <nav class="xjump" aria-label="Jump to a line">{jump}<a href="#subjects">SUBJECTS</a><a href="#rooms">ROOMS</a><a href="#stories">STORIES</a><a href="#films">FILMS</a></nav>
 </section>
 {"".join(sections)}
+<section class="xg" id="subjects"><header><h2>Browse by subject</h2><p>What the work is about, across every era: food, the subway, music, the harbor and more. Each subject is its own page.</p></header><div class="xsub">{topic_html}</div></section>
 <section class="xg" id="rooms"><header><h2>The museum, room by room</h2><p>{n_rooms} walkable rooms of New York, by area. Each opens straight into the museum.</p></header><div class="xareas">{room_html}</div></section>
 <section class="xg" id="stories"><header><h2>Stories from the reading room</h2><p>Sourced New York history behind the rooms.</p></header><div class="xlist">{story_html}</div></section>
 <section class="xg" id="films"><header><h2>Films</h2><p>Every film and highlight, newest first, in the screening room.</p></header><div class="xlist">{film_html}</div></section>
@@ -196,6 +212,14 @@ CSS = """
 .xlist small{font:600 10px var(--mono);letter-spacing:.2em;color:var(--slate);text-transform:uppercase}
 .xlist b{font-size:15px;font-weight:600}
 .xbtns{display:flex;flex-wrap:wrap;gap:10px}
+.xsub{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:10px}
+.xsub a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:120px;padding:12px;border-radius:10px;overflow:hidden;color:var(--cloud);border:1px solid rgba(236,232,221,.1);background:#0F1A26}
+.xsub img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5;transition:opacity .25s,transform .4s var(--ease)}
+.xsub a:hover img{opacity:.75;transform:scale(1.04)}
+.xsub a::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(8,13,22,.92))}
+.xsub b,.xsub small{position:relative;z-index:1}
+.xsub b{font:700 13px/1.2 var(--sans);letter-spacing:.06em;text-transform:uppercase}
+.xsub small{font:600 10px var(--mono);letter-spacing:.2em;color:var(--acid);margin-top:4px}
 """
 
 ld = [{"@context": "https://schema.org", "@type": "CollectionPage", "@id": URL + "/explore", "name": "Explore NEW YORKERS", "url": URL + "/explore",
@@ -209,7 +233,53 @@ page = shell(title="Explore NEW YORKERS · search every gallery, room, New Yorke
              scripts_after='<script src="assets/search.js" defer></script><script>addEventListener("DOMContentLoaded",function(){NY.searchInline&&NY.searchInline(document.getElementById("xq"),document.getElementById("xres"))});</script>')
 open(os.path.join(SITE, "explore.html"), "w", encoding="utf-8").write(page)
 
+# ---------- topics/<id>: one landing page per subject (2026-12-13) ----------
+TDIR = os.path.join(SITE, "topics"); os.makedirs(TDIR, exist_ok=True)
+for f in glob.glob(os.path.join(TDIR, "*.html")): os.remove(f)
+TCSS = CSS + """
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tp{display:flex;flex-direction:column;color:var(--cloud);border-radius:10px;overflow:hidden;background:var(--card);border:1px solid rgba(236,232,221,.08)}
+.tp:hover{border-color:rgba(97,201,226,.45);color:var(--cloud)}
+.tp img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#0F1A26}
+.tp span{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px}
+.tp em{font:600 10px var(--mono);letter-spacing:.18em;color:var(--acid);font-style:normal}
+.tp b{font-size:13px;line-height:1.3;font-weight:600}
+.tother{display:flex;flex-wrap:wrap;gap:8px}
+.tother a{font:600 11px var(--mono);letter-spacing:.16em;color:var(--slate);border:1px solid rgba(236,232,221,.16);border-radius:999px;padding:8px 12px;text-transform:uppercase}
+.tother a:hover,.tother a[aria-current]{color:var(--cloud);border-color:var(--cyan)}
+"""
+for tid, name, words in TOPICS:
+    ps = TP[tid]
+    if not ps: continue
+    base = "../"
+    trooms = [r for r in rooms_ix if name in r["w"]][:24]
+    tcards = "".join(f'<a class="tp" href="{base}n/{esc(p["id"])}"><img src="{base}{esc(_thumb_of(p))}" alt="{esc(p["title"])}" loading="lazy" decoding="async"><span><em>NO. {p["n"]:04d}</em><b>{esc(p["title"])}</b></span></a>' for p in ps)
+    rlinks = "".join('<a href="' + base + esc(r["p"] or r["u"]) + '">' + esc(r["t"]) + "</a>" for r in trooms)
+    others = "".join(f'<a href="{t["u"][7:]}"' + (' aria-current="page"' if t["u"] == "topics/" + tid else "") + f'>{esc(t["t"])}</a>' for t in topic_ix)
+    fams = sorted({p.get("family") for p in ps if p.get("family")})
+    boros = [b for b, _ in __import__("collections").Counter(p.get("borough") for p in ps if p.get("borough")).most_common(3)]
+    lede = f"{len(ps):,} New Yorkers by MLow are about {name.lower()}, from the {', '.join(fams[:3])} families and more, mostly in {', '.join(boros)}. Strongest matches first."
+    body = f"""<main class="explore-pg">
+<section class="xhero">
+  <p class="kicker"><a href="{base}explore#subjects" style="color:inherit">EXPLORE</a> · SUBJECT</p>
+  <h1>{esc(name)}</h1>
+  <p class="lede">{esc(lede)}</p>
+  <nav class="tother" aria-label="Other subjects">{others}</nav>
+</section>
+<section class="xg"><header><h2>{len(ps):,} New Yorkers</h2><p>Each one opens its record: the story, the place and the states.</p></header><div class="tgrid">{tcards}</div></section>
+{f'<section class="xg"><header><h2>Museum rooms</h2><p>Walk into the rooms about {esc(name.lower())}.</p></header><div class="xareas"><div class="xa">{rlinks}</div></div></section>' if trooms else ""}
+<section class="xg"><header><h2>Keep looking</h2><p>Search everything, or open the census and filter by family, borough and era.</p></header><p class="xbtns"><a class="btn" href="{base}explore">SEARCH EVERYTHING</a> <a class="btn ghost" href="{base}census">THE CENSUS</a> <a class="btn ghost" href="{base}map">THE ATLAS</a></p></section>
+</main>"""
+    tld = [{"@context": "https://schema.org", "@type": "CollectionPage", "@id": f"{URL}/topics/{tid}", "name": f"{name} · NEW YORKERS by MLow", "url": f"{URL}/topics/{tid}",
+            "isPartOf": {"@id": URL + "/#site"}, "about": {"@type": "Thing", "name": name}, "keywords": ", ".join([name] + [w.rstrip("*") for w in words[:12]]),
+            "mainEntity": {"@type": "ItemList", "numberOfItems": len(ps), "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": f"{URL}/n/{p['id']}", "name": p["title"]} for i, p in enumerate(ps[:100])]}},
+           {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "NEW YORKERS", "item": URL + "/"}, {"@type": "ListItem", "position": 2, "name": "Explore", "item": URL + "/explore"}, {"@type": "ListItem", "position": 3, "name": name, "item": f"{URL}/topics/{tid}"}]}]
+    page = shell(title=f"{name} · {len(ps):,} New Yorkers about {name.lower()} · NEW YORKERS by MLow", description=lede[:158], body=body, base=base, path=f"topics/{tid}.html", active="EXPLORE",
+                 extra_css=TCSS, jsonld=tld, image=URL + "/" + _thumb_of(ps[0]), keywords=[name] + [w.rstrip("*") for w in words[:10]] + ["NEW YORKERS by MLow", "MLow"])
+    open(os.path.join(TDIR, tid + ".html"), "w", encoding="utf-8").write(page)
+json.dump([{"id": t["u"][7:], "name": t["t"], "count": len(TP[t["u"][7:]])} for t in topic_ix], open(os.path.join(API, "topics.json"), "w", encoding="utf-8"), separators=(",", ":"))
+
 ungrouped = sorted(p["u"] for p in pages if p["g"] == "MORE")
-print(f"search: {len(pages)} pages, {n_rooms} rooms, {n_hon} honorees, {len(art_ix)} stories, {len(film_ix)} films, {n_pieces} pieces"
+print(f"search: {len(pages)} pages, {n_rooms} rooms, {n_hon} honorees, {len(art_ix)} stories, {len(film_ix)} films, {n_pieces} pieces, {len(topic_ix)} subjects ({sum(1 for v in ptop.values() if v)} pieces tagged)"
       f" · api/search.json {os.path.getsize(os.path.join(API, 'search.json'))//1024} KB · api/search-pieces.json {os.path.getsize(os.path.join(API, 'search-pieces.json'))//1024} KB · explore.html"
       + (f" · not in a GROUP: {', '.join(ungrouped)}" if ungrouped else ""))
