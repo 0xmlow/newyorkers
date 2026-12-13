@@ -1,8 +1,12 @@
-/* N3W YORKERS ONLINE: the game layer over the Seaport page. Colours and type are the Seaport page's own tokens. */
+/* N3W YORKERS ONLINE: the game layer over the Seaport page. Colours are the Seaport page's tokens.
+   Type is MLow's two faces only. N3W Skyline carries everything that has to be read. N3W Redacted has a strike
+   through every letter and only reads from about 16 px up, so it is kept for the larger labels (--red).
+   Neither face has a middle dot or a bold: weights are all 400. */
+@font-face{font-family:Redacted;src:url(fonts/N3W-Redacted.woff2) format('woff2');font-display:swap}
 body.nyo #hud,body.nyo #title,body.nyo #chips,body.nyo #labels,body.nyo #panel,body.nyo #eggCard,body.nyo #compare,body.nyo #ny-mintbar{display:none!important}
 body.nyo #stage{position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
 body.nyo{--ink:#080D16;--cloud:#ECE8DD;--coral:#DC6F57;--cyan:#61C9E2;--slate:#8FA7AB;--brass:#C9A25A;--glass:rgba(8,13,22,.78);
-  --disp:Skyline,Archivo,"Helvetica Neue",sans-serif;--sans:Archivo,"Helvetica Neue",Helvetica,sans-serif;--mono:'JetBrains Mono',Menlo,monospace;
+  --disp:Skyline,Redacted,"Helvetica Neue",sans-serif;--sans:Skyline,"Helvetica Neue",Helvetica,sans-serif;--mono:Skyline,"Helvetica Neue",sans-serif;--red:Redacted,Skyline,sans-serif;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #nyoTitle,#nyoHud,#nyoPanel{font-family:var(--sans);color:var(--cloud)}
 #nyoTitle[hidden],#nyoHud[hidden],#nyoPanel[hidden],#nyoHud [hidden]{display:none!important}
@@ -11,46 +15,46 @@ body.nyo{--ink:#080D16;--cloud:#ECE8DD;--coral:#DC6F57;--cyan:#61C9E2;--slate:#8
 #nyoTitle{position:fixed;inset:0;z-index:600;display:flex;align-items:flex-end;justify-content:flex-start;
   background:linear-gradient(90deg,rgba(8,13,22,.86) 0,rgba(8,13,22,.55) 34%,rgba(8,13,22,0) 62%),linear-gradient(0deg,rgba(8,13,22,.7),rgba(8,13,22,0) 40%)}
 #nyoTitle .in{padding:6vh 5vw 7vh;max-width:620px}
-#nyoTitle .kick,#nyoPanel .kick{font:600 12px/1 var(--mono);letter-spacing:.22em;color:var(--cyan)}
+#nyoTitle .kick,#nyoPanel .kick{font:400 15px/1 var(--mono);letter-spacing:.1em;color:var(--cyan)}
 #nyoTitle h1{font:400 clamp(54px,9.5vw,128px)/.9 var(--disp);margin:18px 0 30px;letter-spacing:.01em;text-shadow:0 2px 30px rgba(0,0,0,.5)}
-#nyoTitle .chap{font:600 14px/1 var(--mono);letter-spacing:.2em;margin-bottom:34px}
-#nyoTitle .chap b{background:var(--coral);color:var(--ink);padding:5px 9px;margin-right:10px;letter-spacing:.14em}
+#nyoTitle .chap{font:400 14px/1 var(--mono);letter-spacing:.1em;margin-bottom:34px}
+#nyoTitle .chap b{background:var(--coral);color:var(--ink);padding:5px 9px;margin-right:10px;letter-spacing:.07em}
 #nyoTitle .pick{display:flex;align-items:center;gap:14px;margin-bottom:18px}
 #nyoTitle .pick>div{min-width:230px;border:1px solid rgba(236,232,221,.28);background:var(--glass);padding:10px 16px}
-#nyoTitle .pick small{display:block;font:600 10px/1 var(--mono);letter-spacing:.24em;color:var(--slate)}
-#nyoTitle .pick b{display:block;font:800 22px/1.2 var(--sans);letter-spacing:.03em;margin-top:5px}
-#nyoTitle .pick em{font:500 10px/1 var(--mono);letter-spacing:.18em;color:var(--slate);font-style:normal}
+#nyoTitle .pick small{display:block;font:400 13px/1 var(--mono);letter-spacing:.24em;color:var(--slate)}
+#nyoTitle .pick b{display:block;font:400 22px/1.2 var(--sans);letter-spacing:.03em;margin-top:5px}
+#nyoTitle .pick em{font:400 13px/1 var(--mono);letter-spacing:.08em;color:var(--slate);font-style:normal}
 #nyoTitle .pick button{width:46px;height:62px;border:1px solid rgba(236,232,221,.28);background:var(--glass);cursor:pointer;position:relative}
 #nyoTitle .pick button i{position:absolute;left:50%;top:50%;width:11px;height:11px;border-left:3px solid var(--cloud);border-bottom:3px solid var(--cloud);transform:translate(-30%,-50%) rotate(45deg)}
 #nyoNext i{transform:translate(-70%,-50%) rotate(-135deg)!important}
 #nyoTitle .pick button:hover{background:var(--cloud)}#nyoTitle .pick button:hover i{border-color:var(--ink)}
-#nyoGo{font:800 17px/1 var(--sans);letter-spacing:.16em;color:var(--ink);background:var(--cloud);border:0;padding:20px 34px;min-width:322px;cursor:pointer;transition:background .15s}
+#nyoGo{font:400 17px/1 var(--sans);letter-spacing:.08em;color:var(--ink);background:var(--cloud);border:0;padding:20px 34px;min-width:322px;cursor:pointer;transition:background .15s}
 #nyoGo:hover:not(:disabled){background:var(--coral)}
 #nyoGo:disabled{background:rgba(236,232,221,.25);color:var(--cloud);font-size:12px;cursor:progress}
-#nyoTitle .foot{font:500 11px/1.6 var(--mono);letter-spacing:.08em;color:var(--slate);margin-top:18px}
+#nyoTitle .foot{font:400 14px/1.6 var(--mono);letter-spacing:.08em;color:var(--slate);margin-top:18px}
 
 /* ---------- HUD ---------- */
 #nyoObj{position:fixed;z-index:500;left:18px;top:18px;max-width:min(420px,62vw);background:var(--glass);border-left:4px solid var(--coral);padding:11px 16px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #nyoObj .q{font:400 22px/1 var(--disp);letter-spacing:.04em}
-#nyoObj .g{font:500 14px/1.35 var(--sans);margin-top:6px}
-#nyoObj .d{font:600 11px/1 var(--mono);letter-spacing:.2em;color:var(--coral);margin-top:7px}
+#nyoObj .g{font:400 14px/1.35 var(--sans);margin-top:6px}
+#nyoObj .d{font:400 14px/1 var(--mono);letter-spacing:.1em;color:var(--coral);margin-top:7px}
 #nyoObj .d:empty{display:none}
 #nyoTop{position:fixed;z-index:500;right:18px;top:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:54vw}
-#nyoTop .c{display:flex;align-items:center;gap:7px;background:var(--glass);padding:8px 11px;font:600 12px/1 var(--mono);letter-spacing:.06em}
+#nyoTop .c{display:flex;align-items:center;gap:7px;background:var(--glass);padding:8px 11px;font:400 15px/1 var(--mono);letter-spacing:.06em}
 #nyoTop .c i{width:12px;height:12px;display:block}
 #nyoTop .tok i{border-radius:50%;background:var(--brass);box-shadow:inset 0 0 0 2px #8a6a2c}
 #nyoTop .egg i{border-radius:50% 50% 50% 0;background:var(--cyan);transform:rotate(-45deg)}
 #nyoTop .stp i{border:2px solid var(--coral)}
-#nyoTop button,#nyoBtns button{font:700 11px/1 var(--mono);letter-spacing:.16em;color:var(--cloud);background:var(--glass);border:1px solid rgba(236,232,221,.3);padding:9px 12px;cursor:pointer}
+#nyoTop button,#nyoBtns button{font:400 14px/1 var(--mono);letter-spacing:.08em;color:var(--cloud);background:var(--glass);border:1px solid rgba(236,232,221,.3);padding:9px 12px;cursor:pointer}
 #nyoTop button:hover{background:var(--cloud);color:var(--ink)}
 #nyoMini{position:fixed;z-index:500;left:18px;bottom:18px;width:168px;height:168px;border-radius:50%;cursor:pointer;box-shadow:0 6px 26px rgba(0,0,0,.45)}
-#nyoRank{position:fixed;z-index:500;left:200px;bottom:22px;font:600 11px/1 var(--mono);letter-spacing:.18em;color:var(--cloud);text-shadow:0 1px 6px #000}
-#nyoPrompt{position:fixed;z-index:520;left:50%;bottom:22vh;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--glass);padding:9px 16px 9px 9px;font:600 15px/1 var(--sans);white-space:nowrap}
-#nyoPrompt kbd{font:800 13px/1 var(--mono);background:var(--cyan);color:var(--ink);padding:7px 9px;letter-spacing:.06em}
+#nyoRank{position:fixed;z-index:500;left:200px;bottom:22px;font:400 14px/1 var(--mono);letter-spacing:.08em;color:var(--cloud);text-shadow:0 1px 6px #000}
+#nyoPrompt{position:fixed;z-index:520;left:50%;bottom:22vh;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--glass);padding:9px 16px 9px 9px;font:400 15px/1 var(--sans);white-space:nowrap}
+#nyoPrompt kbd{font:400 15px/1 var(--mono);background:var(--cyan);color:var(--ink);padding:7px 9px;letter-spacing:.06em}
 #nyoToasts{position:fixed;z-index:540;left:50%;top:15vh;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .toast{background:var(--ink);border:1px solid rgba(236,232,221,.25);padding:11px 26px;text-align:center;animation:nyoIn .35s cubic-bezier(.2,.9,.3,1.2);transition:opacity .6s,transform .6s}
 .toast.out{opacity:0;transform:translateY(-12px)}
-.toast small{display:block;font:600 10px/1 var(--mono);letter-spacing:.26em;color:var(--slate)}
+.toast small{display:block;font:400 13px/1 var(--mono);letter-spacing:.12em;color:var(--slate)}
 .toast b{display:block;font:400 30px/1.05 var(--disp);letter-spacing:.04em;margin-top:6px}
 .toast.done{background:var(--coral);border-color:var(--coral);color:var(--ink)}.toast.done small{color:var(--ink)}
 .toast.stamp{background:var(--cloud);color:var(--ink);transform:rotate(-1.5deg);border:3px double var(--coral)}.toast.stamp small{color:var(--coral)}
@@ -58,8 +62,8 @@ body.nyo{--ink:#080D16;--cloud:#ECE8DD;--coral:#DC6F57;--cyan:#61C9E2;--slate:#8
 @keyframes nyoIn{from{opacity:0;transform:scale(.86) translateY(10px)}}
 #nyoDlg{position:fixed;z-index:530;left:50%;bottom:5vh;transform:translateX(-50%);width:min(760px,92vw);background:rgba(8,13,22,.92);border-top:4px solid var(--cyan);padding:16px 22px 14px;cursor:pointer;min-height:118px}
 #nyoDlg .n{font:400 24px/1 var(--disp);letter-spacing:.05em;color:var(--cyan)}
-#nyoDlg .t{font:500 18px/1.45 var(--sans);margin-top:9px;min-height:52px}
-#nyoDlg .m{font:600 10px/1 var(--mono);letter-spacing:.22em;color:var(--slate);text-align:right;height:10px}
+#nyoDlg .t{font:400 18px/1.45 var(--sans);margin-top:9px;min-height:52px}
+#nyoDlg .m{font:400 13px/1 var(--mono);letter-spacing:.1em;color:var(--slate);text-align:right;height:10px}
 body.talking #nyoObj,body.talking #nyoMini,body.talking #nyoRank{opacity:.35}
 #nyoStick{position:fixed;z-index:510;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(236,232,221,.4);background:rgba(8,13,22,.3);pointer-events:none}
 #nyoStick i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:rgba(236,232,221,.85)}
@@ -74,40 +78,40 @@ body.nyo-photo #nyoHud>*{display:none!important}
 #nyoFly .fuel i{display:block;height:100%;width:100%;background:var(--cyan);transition:width .15s linear}
 #nyoFly .fuel.low i{background:var(--coral)}#nyoFly .fuel.inf i{background:var(--cloud)}
 #nyoFly .fx{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:0}
-#nyoFly .fx span{font:700 10px/1 var(--mono);letter-spacing:.14em;color:var(--ink);background:var(--c);padding:6px 8px}
-#nyoFly .keys{font:600 9px/1 var(--mono);letter-spacing:.18em;color:var(--cloud);opacity:.6;margin-top:8px;text-shadow:0 1px 5px #000}
+#nyoFly .fx span{font:400 13px/1 var(--mono);letter-spacing:.07em;color:var(--ink);background:var(--c);padding:6px 8px}
+#nyoFly .keys{font:400 13px/1 var(--mono);letter-spacing:.08em;color:var(--cloud);opacity:.6;margin-top:8px;text-shadow:0 1px 5px #000}
 body.talking #nyoFly{opacity:.2}
 #nyoFlash{position:fixed;inset:0;z-index:640;background:var(--cloud);opacity:0;pointer-events:none}
 #nyoFlash.go{animation:nyoFlash .55s ease-out}
 @keyframes nyoFlash{0%{opacity:.95}100%{opacity:0}}
-#nyoBtns #nyoFlyB.on{background:var(--coral);color:var(--ink);border-color:var(--coral)}
+#nyoBtns #nyoSkB.on,#nyoBtns #nyoFlyB.on{background:var(--coral);color:var(--ink);border-color:var(--coral)}
 #nyoPanel .warp{margin-top:12px;justify-content:center}
 #nyoBig{cursor:crosshair}
 
 /* ---------- panels ---------- */
 #nyoPanel{position:fixed;inset:0;z-index:650;background:rgba(8,13,22,.72);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
 #nyoPanel .box{position:relative;background:var(--ink);border:1px solid rgba(236,232,221,.22);padding:30px 34px;width:min(940px,94vw);max-height:90vh;overflow:auto;-webkit-overflow-scrolling:touch}
-#nyoPanel .x{position:absolute;right:16px;top:16px;font:700 10px/1 var(--mono);letter-spacing:.2em;background:none;color:var(--cloud);border:1px solid rgba(236,232,221,.3);padding:8px 10px;cursor:pointer}
+#nyoPanel .x{position:absolute;right:16px;top:16px;font:400 13px/1 var(--mono);letter-spacing:.1em;background:none;color:var(--cloud);border:1px solid rgba(236,232,221,.3);padding:8px 10px;cursor:pointer}
 #nyoPanel h2{font:400 46px/1 var(--disp);letter-spacing:.03em;margin:10px 0 18px}
-#nyoPanel h3{font:600 11px/1 var(--mono);letter-spacing:.22em;color:var(--slate);margin:20px 0 10px}
+#nyoPanel h3{font:400 14px/1 var(--mono);letter-spacing:.1em;color:var(--slate);margin:20px 0 10px}
 #nyoPanel p{font:400 17px/1.55 var(--sans);margin:0 0 12px;max-width:60ch}
-#nyoPanel .meta{font:500 11px/1.5 var(--mono);letter-spacing:.06em;color:var(--slate);margin-top:14px}
+#nyoPanel .meta{font:400 14px/1.5 var(--mono);letter-spacing:.06em;color:var(--slate);margin-top:14px}
 #nyoPanel .cols{display:grid;grid-template-columns:1fr 1fr;gap:34px}
 #nyoPanel .job{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--slate);padding:8px 0 8px 14px;margin-bottom:10px;color:var(--cloud);font-family:var(--sans)}
 #nyoPanel .job b{display:block;font:400 22px/1.1 var(--disp);letter-spacing:.04em}
-#nyoPanel .job span{display:block;font:500 13px/1.4 var(--sans);color:var(--slate);margin-top:3px}
+#nyoPanel .job span{display:block;font:400 13px/1.4 var(--sans);color:var(--slate);margin-top:3px}
 #nyoPanel .job.on{border-color:var(--coral);cursor:pointer}#nyoPanel .job.on span{color:var(--cloud)}
 #nyoPanel .job.open{border-color:var(--cyan)}
 #nyoPanel .job.done{opacity:.55}#nyoPanel .job.done b{text-decoration:line-through}
 #nyoPanel .job.locked{opacity:.35}
 #nyoPanel .stamps{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #nyoPanel .stamps span{border:1px dashed rgba(236,232,221,.25);padding:9px 10px;min-height:48px}
-#nyoPanel .stamps b{display:block;font:700 12px/1.2 var(--sans);letter-spacing:.04em;color:var(--slate)}
-#nyoPanel .stamps i{display:block;font:500 10px/1.3 var(--mono);font-style:normal;color:var(--slate);margin-top:3px}
+#nyoPanel .stamps b{display:block;font:400 12px/1.2 var(--sans);letter-spacing:.04em;color:var(--slate)}
+#nyoPanel .stamps i{display:block;font:400 13px/1.3 var(--mono);font-style:normal;color:var(--slate);margin-top:3px}
 #nyoPanel .stamps .got{border:3px double var(--coral);transform:rotate(-.6deg)}#nyoPanel .stamps .got b{color:var(--cloud)}
 #nyoPanel .pk{font-size:14px;color:var(--cloud)}
 #nyoPanel .set{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-#nyoPanel .set button,#nyoPanel .set a{font:700 10px/1 var(--mono);letter-spacing:.16em;color:var(--cloud);background:none;border:1px solid rgba(236,232,221,.3);padding:10px 12px;cursor:pointer;text-decoration:none}
+#nyoPanel .set button,#nyoPanel .set a{font:400 13px/1 var(--mono);letter-spacing:.08em;color:var(--cloud);background:none;border:1px solid rgba(236,232,221,.3);padding:10px 12px;cursor:pointer;text-decoration:none}
 #nyoPanel .set button:hover,#nyoPanel .set a:hover{background:var(--cloud);color:var(--ink)}
 #nyoPanel.art .box{width:min(880px,94vw)}
 #nyoPanel .art{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
@@ -118,7 +122,7 @@ body.talking #nyoFly{opacity:.2}
 
 @media (pointer:coarse),(max-width:760px){
   #nyoBtns{display:grid;grid-template-columns:auto auto;justify-items:end}
-  #nyoBtns #nyoFlyB,#nyoBtns #nyoDash{width:64px;height:64px;font-size:10px}
+  #nyoBtns #nyoSkB{grid-column:1 / 3}#nyoBtns #nyoSkB,#nyoBtns #nyoFlyB,#nyoBtns #nyoDash{width:64px;height:64px;font-size:10px}
   #nyoFly{bottom:auto;top:108px;left:10px;transform:none;width:40vw;text-align:left}#nyoFly .mode{font-size:16px}#nyoFly .fx{justify-content:flex-start}#nyoFly .keys{display:none}
   #nyoObj{left:10px;top:10px;max-width:60vw;padding:8px 11px}#nyoObj .q{font-size:17px}#nyoObj .g{font-size:12px}
   #nyoTop{right:10px;top:10px;gap:5px;max-width:36vw}#nyoTop .c{padding:6px 7px;font-size:10px}#nyoTop button{padding:8px 8px;font-size:10px}
@@ -131,3 +135,10 @@ body.talking #nyoFly{opacity:.2}
   #nyoTitle{background:linear-gradient(0deg,rgba(8,13,22,.92),rgba(8,13,22,.3) 60%,rgba(8,13,22,.1))}
   #nyoTitle .in{padding:4vh 6vw 5vh;width:100%}#nyoGo{min-width:0;width:100%}#nyoTitle .pick>div{flex:1;min-width:0}
 }
+
+/* N3W Redacted, only where it is big enough to read */
+#nyoTitle .kick,#nyoPanel .kick{font:400 17px/1 var(--red);letter-spacing:.08em}
+#nyoDlg .n{font:400 24px/1 var(--red)}
+.toast small{font:400 16px/1 var(--red);letter-spacing:.08em}
+#nyoPanel h3{font:400 17px/1 var(--red)}
+#nyoDlg .t{font-size:20px;letter-spacing:.02em}#nyoObj .g{letter-spacing:.03em}

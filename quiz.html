@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Name That Room | N3W YORKERS ONLINE</title>
 <style>
-@font-face{font-family:Skyline;src:url(/assets/seaport/assets/fonts/N3W-Skyline.woff2) format('woff2');font-display:swap}@font-face{font-family:Archivo;src:url(/assets/seaport/assets/fonts/Archivo.ttf) format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:Skyline;src:url(/assets/seaport/assets/fonts/N3W-Skyline.woff2) format('woff2');font-display:swap}@font-face{font-family:Redacted;src:url(fonts/N3W-Redacted.woff2) format('woff2');font-display:swap}
 
-*{box-sizing:border-box}body{margin:0;background:#080D16;color:#ECE8DD;font:16px Archivo,'Helvetica Neue',sans-serif}main{max-width:1060px;padding:3vmin 5vw 6vh;margin:auto}nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{font:700 12px monospace;letter-spacing:1px;border-bottom:1px solid #24394A;padding:12px 0}a,small{color:#61C9E2}h1{font:400 clamp(38px,7vw,96px)/.96 Skyline,Archivo,sans-serif;letter-spacing:.01em;margin:.32em 0}figure{margin:0;position:relative}img{width:100%;height:min(49vh,52vw);object-fit:cover;display:block}small{position:absolute;bottom:0;left:0;background:#080D16;padding:9px 16px 8px 0;font:700 13px monospace}section{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}button{border:1px solid #24394A;padding:14px;text-align:left;background:#111C28;color:inherit;font:700 16px Archivo,sans-serif;cursor:pointer}button:not(:disabled):hover,button.win,#next{background:#ECE8DD;color:#080D16}button.miss{background:#DC6F57}button:disabled{cursor:default}#note{flex:1;min-width:170px;line-height:1.4}#next{border:none} @media(max-width:600px){button{font-size:14px;padding:10px}nav{font-size:10px}}
+*{box-sizing:border-box}body{margin:0;background:#080D16;color:#ECE8DD;font:400 16px Skyline,Redacted,'Helvetica Neue',sans-serif}main{max-width:1060px;padding:3vmin 5vw 6vh;margin:auto}nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav{font:700 12px monospace;letter-spacing:1px;border-bottom:1px solid #24394A;padding:12px 0}a,small{color:#61C9E2}h1{font:400 clamp(38px,7vw,96px)/.96 Skyline,Redacted,sans-serif;letter-spacing:.01em;margin:.32em 0}figure{margin:0;position:relative}img{width:100%;height:min(49vh,52vw);object-fit:cover;display:block}small{position:absolute;bottom:0;left:0;background:#080D16;padding:9px 16px 8px 0;font:700 13px monospace}section{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}button{border:1px solid #24394A;padding:14px;text-align:left;background:#111C28;color:inherit;font:400 16px Skyline,Redacted,sans-serif;cursor:pointer}button:not(:disabled):hover,button.win,#next{background:#ECE8DD;color:#080D16}button.miss{background:#DC6F57}button:disabled{cursor:default}#note{flex:1;min-width:170px;line-height:1.4}#next{border:none} @media(max-width:600px){button{font-size:14px;padding:10px}nav{font-size:10px}}
 </style>
 <main><nav><b>N3W YORKERS ONLINE / MLow</b><a href="Pier-16.html">Play the Seaport</a><span id="score"></span></nav>
 <h1>NAME THAT ROOM</h1><figure><img alt="A mystery gallery by MLow" id="photo"><small id="round"></small></figure>
@@ -31,7 +31,7 @@ function deal(){
  $('choices').replaceChildren()
  $('next').hidden=true
  const picks=shuffle([answer,...shuffle(rooms.filter(r=>r.name!==answer.name)).slice(0,3)])
- function status(){$('score').textContent='SCORE '+score+' / 10 · BEST '+best}
+ function status(){$('score').textContent='SCORE '+score+' / 10 / BEST '+best}
  status()
  for(const r of picks){
  const b=document.createElement('button')
@@ -40,11 +40,11 @@ function deal(){
  for(const t of $('choices').children){t.disabled=true;if(t.textContent===answer.name)t.className='win'}
  if(r===answer)score++
  else b.className='miss'
- $('note').textContent=(r===answer?'Correct. ':'It is '+answer.name+'. ')+answer.area+' · '+answer.mood
+ $('note').textContent=(r===answer?'Correct. ':'It is '+answer.name+'. ')+answer.area+' / '+answer.mood
  if(n===10){
  best=Math.max(best,score)
  try{localStorage.nyoBest=best}catch{}
- $('note').textContent+=' · You got '+score+' out of 10.'
+ $('note').textContent+=' / You got '+score+' out of 10.'
  }
  status()
  $('next').hidden=false

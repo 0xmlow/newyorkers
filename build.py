@@ -21,6 +21,8 @@ ver = hashlib.sha1((game + read('src/game.css')).encode()).hexdigest()[:10]
 (site / 'game.js').write_text(game)
 (site / 'game.css').write_text(read('src/game.css'))
 for f in ('levels.js', 'levels.css'): (site / f).write_text(read(f))
+(site / 'fonts').mkdir(exist_ok=True)
+for f in (root / 'fonts').iterdir(): (site / 'fonts' / f.name).write_bytes(f.read_bytes())
 
 # the game page is the Seaport page itself with the game layer added; the base tag keeps the scene's own relative paths
 URL = 'https://n3wyorkers.com/online/'

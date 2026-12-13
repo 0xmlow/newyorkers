@@ -56,6 +56,9 @@ class Game(SimpleHTTPRequestHandler):
         name=urlsplit(path).path.lstrip('/')
         if name=='game.css': return str(root/'src'/name)
         if name in ('levels.js','levels.css'): return str(root/name)
+        if name.startswith('fonts/') and re.fullmatch(r'fonts/[\w.-]+',name): return str(root/name)
+        if name.startswith('nyse/models/') and re.fullmatch(r'nyse/models/[\w.-]+',name): return str(assets.parent/name)
+        if name=='nyse/js/meshopt_decoder.js': return str(assets.parent/name)
         if name.startswith('assets/'):
             p=(assets.parent/name).resolve()
             if (p.is_relative_to(assets) and p.is_file() and

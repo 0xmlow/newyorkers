@@ -29,11 +29,37 @@ NYO.WORLD = {
       idle: ['A city is a first draft that nobody is allowed to finish.', 'I am outside a bookshop on a deadline. Draw your own conclusions.'] },
     { id: 'loretta', rig: 'loretta', name: 'Loretta', at: [-9.5, -20.6], face: 4.71, voice: 8,
       idle: ['Fulton Stall Market. Everything here was in the ground or the water yesterday.', 'You look like you walk a lot. Good. Keep doing that.'] },
+    { id: 'kid', rig: 'tough', name: 'The Kid from the Banks', at: [-12.5, 5], face: 1.57, voice: 9,
+      idle: ['Do a kickflip.', 'The Brooklyn Banks were better. Everything was better before. I am fourteen.',
+             'Grind the ledge. It is right there. It wants you to.', 'My mom thinks I am at chess club.'] },
     { id: 'wiseguy', rig: 'wiseguy', name: 'The Wiseguy', at: [56, 96], face: 4.2, voice: 2,
       idle: ['A fella could find things around here if he looked up once in a while. Art. On the walls. Sixteen pieces, I hear.',
              'There is a rat with a slice somewhere near the row. Show some respect if you see him.',
              'Under the highway the paint comes up out of the ground. Go look. I will wait.'] }
   ],
+
+  /* ten giant sculptures of MLow's NEW YORKERS, the models made for the Stock Exchange plaza proposal. at is an
+     intention: each one is stood on the nearest clear ground. n is the piece it was built from */
+  sculptures: [
+    { id: 'rat', f: 'sc_pizza_rat', t: 'Pizza Rat', n: 548, at: [8, 58], h: 5 },
+    { id: 'cat', f: 'sc_bodega_cat', t: 'Bodega Cat', n: 550, at: [24, 80], h: 5.5 },
+    { id: 'slice', f: 'sc_ny_slice', t: 'The New York Slice', n: 555, at: [-30, -22], h: 5.5 },
+    { id: 'flaco', f: 'sc_flaco', t: 'Flaco the Owl', n: 617, at: [114, 56], h: 5.5 },
+    { id: 'king', f: 'sc_rat_king', t: 'The Rat King', n: 767, at: [-62, 26], h: 5.5 },
+    { id: 'flower', f: 'sc_eye_flower', t: 'The First Eye Flower', n: 1467, at: [40, -70], h: 6.5 },
+    { id: 'queen', f: 'sc_pigeon_queen', t: 'The Pigeon Queen', n: 1485, at: [128, 82], h: 5.5 },
+    { id: 'spirit', f: 'sc_subway_spirit', t: 'The Subway Spirit', n: 3, at: [-104, 36], h: 6.5 },
+    { id: 'squab', f: 'sc_squab', t: 'The Squab\'s Coronation', n: 2269, at: [70, -110], h: 5 },
+    { id: 'fire', f: 'sc_firefighter', t: 'The Heroic Firefighter', n: 2, at: [-20, 140], h: 6 }
+  ],
+
+  /* THE FDR BANKS: a skate spot under the highway, on the one long flat strip the bake found there.
+     x and z are the low corner. Everything is in metres from it: kickers rise along +x, rails and the ledge run along x */
+  park: { x: -10, z: 0, w: 34, d: 10,
+    kickers: [ { x: 4, z: 3, l: 3, w: 4, h: 0.9 }, { x: 28, z: 2, l: 2.6, w: 4, h: 0.8 } ],
+    rails: [ { x: 13, z: 2.5, l: 7, y1: 0.45, y2: 0.45, name: 'FIFTY FIFTY' }, { x: 20, z: 7.6, l: 6, y1: 0.8, y2: 0.3, name: 'DOWN RAIL' } ],
+    ledges: [ { x: 12, z: 6.4, l: 6, w: 0.7, h: 0.45, name: 'LEDGE GRIND' } ],
+    gaps: [ { from: [6.6, 5, 1.6], to: [11, 5, 3.4], name: 'THE FDR GAP', bonus: 500 } ] },
 
   /* people who drift around a home spot */
   wanderers: [
@@ -158,6 +184,24 @@ NYO.WORLD = {
       { talk: 'wiseguy', goal: 'Bring the hot dog back to the Wiseguy', say: [
         'You got it back. Look at that. It has been in a bird.',
         'I am not going to eat it. It was never about the hot dog. It was about respect.'] }
+    ] },
+    { id: 'banks', title: 'DO A KICKFLIP', giver: 'kid', xp: 130, steps: [
+      { talk: 'kid', goal: 'Talk to the Kid at the FDR Banks', say: [
+        'You walk everywhere? In this economy?',
+        'Press B. That is a board. Come back with two thousand points or do not come back. Kidding. Come back either way. But get the points.'] },
+      { skate: 2000, goal: 'Score two thousand on the board' },
+      { talk: 'kid', goal: 'Show the Kid your score', say: [
+        'Two thousand. I have seen pigeons do less.',
+        'Keep the board. It was never mine. I found it under the highway, like everything good.'] }
+    ] },
+    { id: 'review', title: 'IS IT ART', giver: 'editor', needs: 'deadline', xp: 150, steps: [
+      { talk: 'editor', goal: 'Talk to the Editor about the sculptures', say: [
+        'Overnight, ten enormous sculptures appeared around the Seaport. A rat with a slice. A cat. An owl. Nobody saw a truck.',
+        'I need a review by morning and I refuse to walk. Go and look at all ten. Then tell me if it is art.'] },
+      { sculpt: 10, goal: 'Look at all ten sculptures' },
+      { talk: 'editor', goal: 'Give the Editor your verdict', say: [
+        'Ten out of ten. So it is art. Good. That saves me an argument.',
+        'I will call it monumental. It is the word we use when something is large and we are a little afraid of it.'] }
     ] },
     { id: 'dot', title: 'A VERY BRAVE DOT', giver: 'clerk', needs: 'ticket', xp: 100, steps: [
       { talk: 'clerk', goal: 'Talk to the Clerk about the records', say: [

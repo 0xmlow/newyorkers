@@ -18,7 +18,7 @@ for (const q of W.quests){
   for (const s of q.steps){
     assert(s.goal, q.id + ' step has a goal')
     if (s.talk){ assert(npc.has(s.talk)); assert(s.say.length > 0) }
-    else assert(s.collect || s.tokens || s.visit || s.roofs || s.high || s.catch, q.id + ' step type')
+    else assert(s.collect || s.tokens || s.visit || s.roofs || s.high || s.catch || s.skate || s.sculpt, q.id + ' step type')
     if (s.secs) assert(s.fail && q.steps.indexOf(s) > 0 && q.steps[q.steps.indexOf(s) - 1].talk, q.id + ' a clocked step says how it fails and follows a conversation')
     if (s.collect) assert(W.crates.length >= s.n, 'enough crates')
   }
@@ -32,4 +32,5 @@ if (fs.existsSync('dist/site/online/index.html')){
   assert(page.indexOf('charset') < 1024 && page.includes('/online/game.js') && page.includes('<base href="/assets/seaport/">'))
   new vm.Script(fs.readFileSync('dist/site/online/game.js', 'utf8'))
 }
+for (const c of W.sculptures) assert(fs.existsSync('../NEW YORKERS SITE/nyse/models/' + c.f + '_m.glb'), 'sculpture model: ' + c.f)
 console.log('ok:', W.quests.length, 'jobs,', W.npcs.length, 'people,', W.places.length, 'places,', src.length, 'source files')

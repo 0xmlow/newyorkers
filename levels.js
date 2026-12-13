@@ -35,7 +35,7 @@ if(/\/levels(?:\.html|\/)?$/.test(location.pathname)){
  link(head,'Seaport',base+'/')
  make(head,'b',count()+' / '+ids.length+' COMPLETE')
  const resume=ids.find(id=>!done(id)&&localStorage.getItem(key(id)))||ids.find(id=>!done(id))
- if(resume)link(head,'Continue · '+byId.get(resume).name,url(resume))
+ if(resume)link(head,'Continue / '+byId.get(resume).name,url(resume))
  make(document.body,'h1','CITY PASS')
  make(document.body,'p','Pick a room. Find the marked works and open their portraits to collect your stamp.')
  const input=make(document.body,'input')
@@ -94,15 +94,15 @@ function tick(){
  body.replaceChildren()
  make(body,'strong',order.get(id)+' / '+room.name)
  if(done(id)){
- make(body,'p','Stamped · '+count()+' of '+ids.length)
+ make(body,'p','Stamped / '+count()+' of '+ids.length)
  const n=next(id)
- if(n)link(body,'Next · '+byId.get(n).name,url(n))
- else link(body,'City complete · See your stamps',base+'/levels')
+ if(n)link(body,'Next / '+byId.get(n).name,url(n))
+ else link(body,'City complete / See your stamps',base+'/levels')
  const replay=make(body,'button','Replay')
  replay.onclick=()=>{localStorage.removeItem(key(id));previous=''}
  }else if(id==='honoraries')make(body,'p','Open an honorary portrait.')
  else if(targets.length){
- make(body,'p',src&&!targets.includes(src)?'Keep looking. Match the portraits below.':'Open these works · '+found.length+' / '+targets.length)
+ make(body,'p',src&&!targets.includes(src)?'Keep looking. Match the portraits below.':'Open these works / '+found.length+' / '+targets.length)
  for(const target of targets){
  const img=make(body,'img')
  img.src=target
