@@ -1,35 +1,50 @@
-# N3W YORKERS ONLINE | Claude Code handoff
+# N3W YORKERS ONLINE | handoff
 
-Start with a visible review. Open the portable Play folder in the delivery, then load the full version from this repo with Play.command on macOS. If you have only the source, put it next to NEW YORKERS SITE and run python3 -B build.py. Python 3.9+ and Node 24 were used. No npm install is needed.
+Read the sibling `NEW YORKERS SITE/AGENTS.md` before touching the website. The artist is MLow. No em dashes, en
+dashes or arrows in anything a person reads (test.cjs enforces it here). A commit per idea, reasons in the message.
 
-Read the sibling NEW YORKERS SITE/AGENTS.md before changing anything in that project. The artist is MLow. Never deploy. Leave existing uncommitted site work alone. Source changes belong in the game repository. Do not edit GO LIVE PACKAGE, an old snapshot or a downstream clone. Use a commit per idea and update this handoff.
+## State on 2026-12-13
 
-## First review
+Codex built a first prototype on 2026-12-12 without being able to run it: one strip of Pier 16, no collision, a
+six press fetch job. It did load once served, but the server sent every `assets/` request to the site root, so the
+Seaport's props, murals and eggs all 404ed. That is fixed, and the game layer was rewritten the same night:
 
-1. Open Play/Pier-16.html in a WebGL 2 desktop browser. Confirm a cabbie stands on the deck, water and ships are visible, and no missing textures appear. Test daylight, sunset, night and hiding controls. Record the actual screen with the character present. The supplied dusk still predates the game.
-2. Press F then W and Shift. Talk with E near the gold ring. Meet Clerk, Felix and Folksinger. Turn back for Robber, Clerk and Folksinger. Check the 3 metre boundary, replay, changing costumes and a reload mid route. Check orientation of Tough, feet against the planks, overlaps, railing clipping and any repeated walking in place. Touch uses Run, L, R, Talk, Jump and Face goal.
-3. Check the full local version at http://127.0.0.1:8765/ in two tabs, with different costumes. Each tab should see the other. After closing one, allow three seconds. Only position, yaw and costume sync. The Python relay is loopback only. Keep it off the public site.
-4. Visit City Pass, walk through Seaport, Katz, a small room and Honoraries. Match the HUD thumbnails by opening artwork cards. Verify stamps survive reload and Next loads another scene. Check narrow displays, museum panel overlap and back navigation. The room engine stays first person. The 183 catalog entries share one hunt mechanic.
-5. Check City Quiz in the portable pair and at /online/quiz. Play ten rounds and check score and replay. This round uses original room renders and does not require WebGL.
+- `src/10_bake.js` bakes collision from the scene on the GPU at load (about 0.4 s on an M series Mac). Nothing is
+  hand placed. See GAMEPLAY-NOTES.md for how and why.
+- Chapter 01 covers the whole Seaport. Five jobs, eight people, seven wanderers, 72 tokens, 16 eggs, 11 stamps.
+- The site edition is `dist/site/online/`, copied into the site by `NEW YORKERS SITE/_build/build_online.py`.
 
-## Next work in order
+## Checked in a real browser (the app's browser pane, Chromium on an M series Mac)
 
-Fix visual or loading defects found in those checks first. Capture a short playable walkthrough on real hardware. Measure memory and frame rate on a phone before adding crowd density. Correct deck collision and camera clipping from measured bounds. Add distinct goals to the waterfront route, then consider rigged avatars in museum rooms using the museum's own collision and navigation data. Do not claim a continuous multiplayer city.
+Loads with no console errors, local and site edition. Title, character change, walking, running, wall and railing
+collision, the camera boom against buildings, every step of THE LAST TICKET and THE MISSING TIPS, the first step of
+FISH BEFORE DAWN, stamps, an egg card, the journal, the big map, the minimap. About 69 fps in a narrow pane and
+37 to 40 fps at 1280 by 720 at pixel ratio 1.5 before the pacer steps in.
 
-## Site integration
+## Not verified. Say so, do not assume
 
-Use the delivery's site/online folder, or regenerate dist/site/online. Copy only online into the canonical website source in a dedicated branch after checking for an existing path. Include online in the existing package builder's directory list. Add a link to /online/ in the source Arcade or navigation builder. The suggested anchor is below.
+- No real phone has run it. The touch stick and buttons were only seen laid out, never touched.
+- Nobody has listened to the sound. It was written blind and smoke tested with a fake AudioContext.
+- FISH BEFORE DAWN past its first step, THE DEADLINE and EXACT CHANGE were not played to the end by hand.
+- Two tab presence was not retested after the rewrite. No public multiplayer exists.
+- No person has played it for difficulty, pacing or whether the jobs are fun.
+- Safari and Firefox are untested.
 
-    <a href="/online/">Play N3W YORKERS ONLINE</a>
+## Next, in order
 
-Serve /online/ from online/index.html and /online/levels, /online/level and /online/quiz from the matching HTML files. Preserve query and fragment navigation. The static pages reference the same origin's /assets/seaport/, /assets/museum/, /assets/atlas/, /assets/t/, /assets/rooms.js and the dependencies of museum.html. The level wrapper uses a root base URL and the pier uses /assets/seaport/. Keep both. Check that the site build retains the 16 rig files. No public /sync service is needed. The portable HTML files are large and should stay out of the site.
+1. Play every job through by hand, on a laptop and a phone, and fix what feels wrong. Listen to the sound.
+2. Cars: traffic does not collide and does not stop for the player.
+3. A run cycle. Running is the walk clip played faster, and it shows.
+4. Interiors: the Tin Building and Pier 17 have glass bays. Open one and put a job inside.
+5. Rooftops and stairs: the walk grid is one storey. Height bands would allow Pier 17's roof.
+6. Public presence: a Cloudflare Durable Object room. The client already speaks it (`window.NYO_WS`, see
+   `netOpen` in `src/30_game.js`): send `{p:[x,y,z,yaw],c:costume}`, receive `{all:{id:[x,y,z,yaw,costume]}}` and
+   `{gone:id}`. Do not put the Python relay on the internet.
+7. A second neighborhood, to the same standard, joined by a subway ride. Not before the first one is right.
 
-Run python3 preflight.py from the site's _build directory. Resolve any problems before packaging. Use the existing locked build_deploy.py packaging process, then verify all four routes and asset requests on a staging copy. Do not upload. To roll back, revert the dedicated integration commit and rebuild. No website source was edited for this delivery.
+## Site and GitHub
 
-## GitHub
-
-The source directory can go into a new private repository. For history, clone the adjacent game.bundle using git clone game.bundle "N3W YORKERS ONLINE". The bundle contains only the game repo. Inspect git log and author details before publishing. No remote is configured. Do not replace the site repo or push to its default branch. A standalone GitHub Pages deployment of site/online would lack the site's art assets. Keep the media and font rights review separate from the source handoff.
-
-## Verification
-
-Run python3 -B build.py, node test.cjs, node test-levels.cjs and node test-build.cjs. The first game test parses real GLBs with stub image decoding. The level test simulates DOM events. The build test parses scripts, checks embedded assets and plays a simulated quiz. They do not test rendering. The originating environment blocked port binding and browser access to local files. Browser QA, performance, actual relay sessions, site preflight and deployment remain open.
+The site copy is generated: run `python3 build_online.py` in `NEW YORKERS SITE/_build`, never edit `online/` by
+hand. `online/level.html` is the museum page plus the hunt panel, so rebuild after museum.html changes.
+On GitHub the game is the branch `n3w-yorkers-online` of 0xmlow/newyorkers, like every other project there.
+Deploying the site is MLow's word, every time, through `_build/deploy.sh`.
