@@ -1,52 +1,34 @@
-const assert=require('node:assert/strict'),fs=require('fs')
-global.window=global
-const base='../NEW YORKERS SITE/assets/'
-require(base+'seaport/js/three.bundle.js')
-require(base+'rooms.js')
-global.cast=fs.readdirSync(base+'museum/rig').filter(s=>s.endsWith('.glb')).map(s=>s.slice(4,-4))
-global.localStorage={}
-const ui={},events={}
-global.document={body:{insertAdjacentHTML(){}},getElementById(id){return ui[id]??={style:{},options:[],add(v){this.options.push(v)},blur(){}}}}
-global.Option=class{}
-global.addEventListener=(k,f)=>events[k]=f
-global.setInterval=()=>{}
-global.self=global
-global.createImageBitmap=async()=>({width:1,height:1})
-global.BB={scene:new THREE.Scene(),camera:new THREE.PerspectiveCamera(),controls:{target:new THREE.Vector3()},updaters:[]}
-THREE.GLTFLoader.prototype.loadAsync=function(path){
- const b=fs.readFileSync(base+'museum/rig'+path)
- return this.parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.length),'')
+// Logic checks that need no browser: the game data is consistent and the bundle parses.
+// They do not test rendering, collision or feel. Those are checked in a real browser (see CLAUDE.md).
+const fs = require('node:fs'), assert = require('node:assert/strict'), vm = require('node:vm')
+const src = fs.readdirSync('src').filter(f => f.endsWith('.js')).sort()
+for (const f of src) new vm.Script(fs.readFileSync('src/' + f, 'utf8'), { filename: f })
+global.window = global
+require('./src/25_world.js')
+const W = NYO.WORLD, npc = new Set(W.npcs.map(n => n.id))
+assert.equal(npc.size, W.npcs.length, 'npc ids are unique')
+const rigs = fs.readdirSync('../NEW YORKERS SITE/assets/museum/rig').map(f => f.slice(4, -4))
+for (const r of [...W.playable, ...W.npcs.map(n => n.rig), ...W.wanderers.map(n => n.rig)]) assert(rigs.includes(r), 'rig exists: ' + r)
+for (const r of W.playable) assert(W.names[r], 'playable rig has a name: ' + r)
+const ids = new Set()
+for (const q of W.quests){
+  assert(!ids.has(q.id)); ids.add(q.id)
+  assert(npc.has(q.giver), q.id + ' giver'); assert.equal(q.steps[0].talk, q.giver, q.id + ' starts with its giver')
+  if (q.needs) assert(ids.has(q.needs), q.id + ' needs an earlier job')
+  for (const s of q.steps){
+    assert(s.goal, q.id + ' step has a goal')
+    if (s.talk){ assert(npc.has(s.talk)); assert(s.say.length > 0) }
+    else assert(s.collect || s.tokens || s.visit, q.id + ' step type')
+    if (s.collect) assert(W.crates.length >= s.n, 'enough crates')
+  }
+  assert(q.steps.at(-1).talk, q.id + ' ends on a conversation')
 }
-require('./game.js')
-;(async()=>{
- await new Promise(r=>setTimeout(r,1200))
- const player=BB.scene.children[0]
- assert(player.mixer)
- assert.equal(ui.destination.options.length,183)
- events.keydown({code:'KeyW',target:{}})
- for(let i=0;i<600;i++)BB.updaters[0](i/60,1/60)
- assert(Math.abs(player.position.z-75)<.01)
- events.keyup({code:'KeyW'})
- const talk=()=>events.keydown({code:'KeyE',target:{}})
- talk()
- assert.equal(localStorage.pierStep,undefined)
- let count=0
- for(const [x,z] of [[-21,79],[-18,132],[-21,178],[-18,54],[-21,79],[-21,178]]){
- player.position.set(x,0,z)
- BB.updaters[0](0,.01)
- talk()
- assert.equal(localStorage.pierStep,++count)
- }
- assert.equal(localStorage.pierStep,6)
- talk()
- assert.equal(localStorage.pierStep,0)
- assert.equal(BB.scene.children.filter(g=>g.mixer).length,9)
- for(const c of cast.filter(c=>!['clerk','felix','folksinger','robber'].includes(c))){
- ui.who.value=c
- await ui.who.onchange()
- assert.equal(player.costume,c)
- assert(player.walk&&player.idle)
- BB.updaters[0](1,.02)
- }
- console.log('Cast, gallery count, movement, both missions and replay passed')
-})()
+// house rule: no em dashes, en dashes or arrows in anything a person reads
+for (const f of [...src.map(f => 'src/' + f), 'src/game.css', 'levels.js', 'quiz.html', 'README.md', 'CLAUDE.md', 'GAMEPLAY-NOTES.md'])
+  assert(!/[–—←-⇿]/.test(fs.readFileSync(f, 'utf8')), 'dash or arrow in ' + f)
+if (fs.existsSync('dist/site/online/index.html')){
+  const page = fs.readFileSync('dist/site/online/index.html', 'utf8')
+  assert(page.indexOf('charset') < 1024 && page.includes('/online/game.js') && page.includes('<base href="/assets/seaport/">'))
+  new vm.Script(fs.readFileSync('dist/site/online/game.js', 'utf8'))
+}
+console.log('ok:', W.quests.length, 'jobs,', W.npcs.length, 'people,', W.places.length, 'places,', src.length, 'source files')

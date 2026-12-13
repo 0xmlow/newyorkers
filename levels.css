@@ -1,19 +1,20 @@
-#cityMap,#passHUD{background:#101921;color:#fff6df;font:15px/1.4 system-ui}
+@font-face{font-family:Skyline;src:url(/assets/seaport/assets/fonts/N3W-Skyline.woff2) format('woff2');font-display:swap}@font-face{font-family:Archivo;src:url(/assets/seaport/assets/fonts/Archivo.ttf) format('truetype');font-weight:100 900;font-display:swap}
+#cityMap,#passHUD{background:#080D16;color:#ECE8DD;font:15px/1.4 Archivo,'Helvetica Neue',sans-serif}
 #cityMap{margin:0;padding:4vw}
 #cityMap header,#passHUD div{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-#cityMap a,#passHUD a{color:#ffca55;text-decoration:none;font-weight:750}
-#cityMap h1{font:1000 clamp(60px,12vw,155px)/1 Arial;letter-spacing:-.075em;margin:4vw 0 0}
+#cityMap a,#passHUD a{color:#61C9E2;text-decoration:none;font-weight:750}
+#cityMap h1{font:400 clamp(60px,12vw,150px)/1 Skyline,Archivo,sans-serif;letter-spacing:.01em;margin:4vw 0 0}
 #cityMap input{padding:13px;width:min(420px,100%);font:inherit;margin-bottom:24px}
 #cityMap main{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:20px}
-#cityMap main a{background:#1d2b35;padding-bottom:14px;position:relative}
-#cityMap main a:hover{outline:2px solid #ffca55}
+#cityMap main a{background:#111C28;padding-bottom:14px;position:relative}
+#cityMap main a:hover{outline:2px solid #61C9E2}
 #cityMap img{width:100%;aspect-ratio:16/9;object-fit:cover}
 #cityMap small,#cityMap strong{display:block;margin:6px 14px 0}
 #cityMap strong{font-size:19px;color:white}
-#cityMap em{position:absolute;top:8px;right:8px;background:#ffca55;color:black;padding:4px}
-#passHUD{position:fixed;left:14px;top:18%;z-index:9999;max-width:min(260px,74vw);padding:12px;border-left:3px solid #ffca55;font-size:13px;pointer-events:auto}
+#cityMap em{position:absolute;top:8px;right:8px;background:#61C9E2;color:#080D16;padding:4px 7px;font:700 11px/1 Archivo,sans-serif;letter-spacing:.12em;font-style:normal}
+#passHUD{position:fixed;left:14px;top:18%;z-index:9999;max-width:min(260px,74vw);padding:12px;border-left:3px solid #61C9E2;font-size:13px;pointer-events:auto}
 #passHUD section{margin-top:9px}
-#passHUD button{font:inherit;color:white;background:#304150;border:none;cursor:pointer;padding:4px 7px;margin-left:6px}
+#passHUD button{font:inherit;color:white;background:#24394A;border:none;cursor:pointer;padding:4px 7px;margin-left:6px}
 #passHUD p{margin:6px 0}
 #passHUD img{width:30%;margin-right:3%;vertical-align:top}
-#passHUD img.found{outline:2px solid #60fabb;opacity:.45}
+#passHUD img.found{outline:2px solid #DC6F57;opacity:.45}

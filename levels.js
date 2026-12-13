@@ -32,7 +32,7 @@ if(/\/levels(?:\.html|\/)?$/.test(location.pathname)){
  document.body.id='cityMap'
  const head=make(document.body,'header')
  if(base)link(head,'City Quiz',base+'/quiz')
- link(head,'Pier 16',base+'/')
+ link(head,'Seaport',base+'/')
  make(head,'b',count()+' / '+ids.length+' COMPLETE')
  const resume=ids.find(id=>!done(id)&&localStorage.getItem(key(id)))||ids.find(id=>!done(id))
  if(resume)link(head,'Continue · '+byId.get(resume).name,url(resume))
@@ -60,8 +60,8 @@ if(/\/levels(?:\.html|\/)?$/.test(location.pathname)){
 const panel=make(document.body,'aside')
 panel.id='passHUD'
 const nav=make(panel,'div')
-link(nav,'City Pass','/levels')
-link(nav,'Pier 16',base+'/')
+link(nav,'City Pass',base+'/levels')
+link(nav,'Seaport',base+'/')
 const fold=make(nav,'button','Hide')
 const body=make(panel,'section')
 fold.onclick=()=>{body.hidden=!body.hidden;fold.textContent=body.hidden?'Show':'Hide'}
