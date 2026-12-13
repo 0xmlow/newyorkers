@@ -5,3 +5,7 @@
 #play b{font:900 23px Arial;letter-spacing:-1px}
 #play span,#play a{color:#ffc54a}
 #play select{max-width:37vw;background:#21303b;color:white;border:1px solid #53616b;padding:6px;margin:7px 6px 0 0}
+#dispatch{position:fixed;right:3vw;bottom:4vh;z-index:501;max-width:min(360px,38vw);background:#ffca55;color:#171a20;padding:14px 20px;font:15px/1.45 system-ui;box-shadow:0 4px 22px #0005}
+#chapter{font:900 13px Arial;letter-spacing:1.3px}
+#line:not(:empty){margin-top:6px}
+@media(max-width:900px){#dispatch{bottom:140px;left:3vw;right:auto;max-width:80vw}#keys{font-size:11px}}

@@ -6,11 +6,12 @@ document.body.insertAdjacentHTML('beforeend',`
 <div id="job">Loading Pier 16</div>
 <select aria-label="Character" id="who"></select>
 <select aria-label="Gallery" id="destination"></select><a target="_blank" rel="noopener" id="visit">Visit gallery</a></div>
-<div id="keys">WASD move · Shift sprint · Drag to look · Space jump · R reset<br><span id="network">Connecting</span></div>`)
+<div id="dispatch"><strong id="chapter"></strong><div id="line"></div></div>
+<div id="keys">E interact · WASD move · Shift sprint · Drag to look · Space jump · R reset<br><span id="network">Connecting</span></div>`)
 const el=id=>document.getElementById(id),who=el('who'),dest=el('destination')
 for(const c of cast) if(!['clerk','felix','folksinger','robber'].includes(c)) who.add(new Option(c.toUpperCase(),c))
 for(const r of NY_ROOMS) dest.add(new Option(r.name,r.id))
-dest.onchange=()=>el('visit').href='https://n3wyorkers.com/museum#room='+encodeURIComponent(dest.value)
+dest.onchange=()=>{dest.blur();el('visit').href='https://n3wyorkers.com/museum#room='+encodeURIComponent(dest.value)}
 dest.onchange()
 who.value=localStorage.avatar||'cabbie'
 if(!who.value) who.value='cabbie'
@@ -75,14 +76,55 @@ window.addEventListener('pointerup',()=>drag=false)
 canvas.onpointermove=e=>{if(drag)yaw-=e.movementX*.006}
 window.addEventListener('keydown',e=>{
  if(e.target.tagName==='SELECT')return
+ if(e.code==='KeyE'&&!e.repeat)interact()
  keys.add(e.code)
  if(e.code==='Space'&&!e.repeat&&me.position.y===0){vy=5;e.preventDefault()}
  if(e.code==='KeyR'){me.position.set(-19.3,0,49);yaw=vy=0}
 })
 window.addEventListener('keyup',e=>keys.delete(e.code))
 window.addEventListener('blur',()=>{keys.clear();drag=false})
-const stops=[[-21,79,'Collect the pier ticket'],[-18,132,'Stamp the ticket'],[-21,178,'Deliver it at the river']]
+// Idle-only museum rigs host the two linked routes.
+const hosts=[
+ [-21,79,'clerk','The Clerk'],
+ [-18,132,'felix','Felix'],
+ [-21,178,'folksinger','The Folksinger'],
+ [-18,54,'robber','The Robber']
+].map(([x,z,c,name])=>{
+ const g=actor(x,z)
+ dress(g,c)
+ g.rotation.y=Math.PI
+ return {g,name}
+})
+const route=[
+ [0,'Pick up the ticket','One seat left for the sunset show. Get Felix to stamp it.'],
+ [1,'Get the stamp','Good for one song. The singer is waiting at the end of the pier.'],
+ [2,'Hand over the ticket','You made it! Someone lifted my tip jar. Look for the Robber back on shore.'],
+ [3,'Recover the tip jar','Fine, take it. Count the change with the Clerk.'],
+ [0,'Count the change','Every penny is here. Bring it back before the last verse.'],
+ [2,'Return the jar','Just in time for the encore. Thanks for looking out for me.']
+]
 let step=Number(localStorage.pierStep)||0
+if(!Number.isInteger(step)||step<0||step>route.length)step=0
+let speech='',until=0
+function interact(){
+ if(step===route.length){
+   localStorage.pierStep=step=0
+   speech=''
+   return
+ }
+ const {g,name}=hosts[route[step][0]]
+ if(me.position.distanceTo(g.position)>3||!g.mixer)return
+ speech=name+' · “'+route[step][2]+'”'
+ until=performance.now()+5500
+ localStorage.pierStep=++step
+}
+const walkers=['annieh','wiseguy','actress','discoking'].map((c,i)=>{
+ const g=actor(i%2?-18.85:-20.35,62+i*29)
+ dress(g,c)
+ g.direction=i%2?-1:1
+ g.moving=true
+ return g
+})
 const beacon=new T.Mesh(new T.TorusGeometry(.54,.085,10,40),new T.MeshBasicMaterial({color:0xffbf21}))
 scene.add(beacon)
 const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b))
@@ -100,23 +142,38 @@ BB.updaters.push((t,dt)=>{
  vy-=12*dt
  p.y=Math.max(0,p.y+vy*dt)
  if(!p.y)vy=0
+ for(const g of walkers){
+ g.position.z+=g.direction*dt*1.45
+ if(g.position.z>=175||g.position.z<=57)g.direction*=-1
+ g.rotation.y=g.direction>0?0:Math.PI
+ }
+ for(const {g} of hosts){
+ if(g.position.distanceTo(p)<10)g.rotation.y=Math.atan2(p.x-g.position.x,p.z-g.position.z)
+ }
  for(const g of actors){
  if(g.goal){g.moving=g.position.distanceTo(g.goal)>.07;g.position.lerp(g.goal,1-Math.exp(-14*dt))}
  if(!g.mixer)continue
+ if(g.walk){
  g.walk.weight=g.moving?1:0
  g.idle.weight=1-g.walk.weight
  g.walk.timeScale=g===me?speed/2.3:1
+ }
  g.mixer.update(dt)
  }
  controls.target.set(p.x,1.3+p.y*.4,p.z)
  camera.position.set(p.x-4*Math.sin(yaw),2.35+p.y*.5,p.z-4*Math.cos(yaw))
- beacon.visible=step<3
- if(step<3){
- const [x,z,label]=stops[step],d=Math.hypot(x-p.x,z-p.z)
- beacon.position.set(x,1.25+.15*Math.sin(t*3),z)
- beacon.rotation.y=t
- if(me.mixer)el('job').textContent=label+' · '+Math.ceil(d)+' m'
- if(d<1.65)localStorage.pierStep=++step
- }else el('job').textContent='Ticket delivered · Choose a gallery below'
+ beacon.visible=step<route.length
+ el('chapter').textContent=step<3?'01 / THE LAST TICKET':step<6?'02 / THE MISSING TIPS':'PIER 16 / BOTH JOBS COMPLETE'
+ el('line').textContent=speech&&performance.now()<until?speech:''
+ if(beacon.visible){
+ const [index,label]=route[step],{g,name}=hosts[index]
+ const {x,z}=g.position,d=p.distanceTo(g.position)
+ beacon.position.set(x,2.45+.12*Math.sin(t*3),z)
+ beacon.scale.setScalar(.48)
+ beacon.quaternion.copy(camera.quaternion)
+ const angle=Math.atan2(x-p.x,z-p.z)-yaw
+ const dir=Math.cos(angle)<-.6?'Behind you':Math.abs(Math.sin(angle))<.32?'Ahead':Math.sin(angle)>0?'Left':'Right'
+ el('job').textContent=label+' · '+name+' · '+(d<=3?(g.mixer?'Press E':'Loading'):dir+' '+Math.ceil(d)+' m')
+ }else el('job').textContent='Press E to replay or visit a gallery'
 })
 })()
