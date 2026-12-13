@@ -1,0 +1,7 @@
+#hud,#title,#chips,#labels,#panel,#eggCard{display:none!important}
+#stage{position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
+#play,#keys{position:fixed;z-index:500;color:#fff9e9;background:#101a22ec;padding:15px 18px;font:600 13px/1.6 system-ui;left:3vw;max-width:88vw;border-left:4px solid #ffbc42}
+#play{top:4vh}#keys{bottom:4vh}
+#play b{font:900 23px Arial;letter-spacing:-1px}
+#play span,#play a{color:#ffc54a}
+#play select{max-width:37vw;background:#21303b;color:white;border:1px solid #53616b;padding:6px;margin:7px 6px 0 0}
