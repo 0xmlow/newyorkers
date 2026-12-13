@@ -27,8 +27,8 @@ for f in (root / 'fonts').iterdir(): (site / 'fonts' / f.name).write_bytes(f.rea
 # the game page is the Seaport page itself with the game layer added; the base tag keeps the scene's own relative paths
 URL = 'https://n3wyorkers.com/online/'
 TITLE = 'N3W YORKERS ONLINE · South Street Seaport · a game by MLow'
-DESC = ('Walk South Street Seaport as a New Yorker. Five jobs, a pocket of subway tokens, sixteen pieces of art and '
-        'eleven City Pass stamps in the old port of New York. Free in your browser, by MLow.')
+DESC = ('Walk, skate and fly South Street Seaport as a New Yorker. Twelve jobs, subway tokens, ten giant sculptures and '
+        'sixteen pieces of art in the old port of New York, and a subway to Wall Street. Free in your browser, by MLow.')
 head = (f'<link rel="canonical" href="{URL}"><meta name="description" content="{DESC}">'
         f'<meta property="og:title" content="{TITLE}"><meta property="og:description" content="{DESC}">'
         f'<meta property="og:image" content="https://n3wyorkers.com/assets/seaport/poster.jpg"><meta property="og:url" content="{URL}">'
@@ -42,6 +42,24 @@ extras = f'<link rel="stylesheet" href="/online/game.css?v={ver}"><script src="/
 page = inject(pier, '/assets/seaport/', head).replace('</body>', extras + '</body>')
 assert 'NYO_MODE' in page and '/online/game.js' in page
 (site / 'index.html').write_text(page)
+
+# chapter two is the Stock Exchange page (/nyse) with the same game layer; src/05_level.js adapts its scene
+nyse = root.parent / 'NEW YORKERS SITE' / 'nyse' / 'index.html'
+if nyse.exists():
+    U2 = URL + 'wall'; T2 = 'N3W YORKERS ONLINE · Wall Street · a game by MLow'
+    D2 = ('Chapter two of N3W YORKERS ONLINE: Broad Street outside the Stock Exchange, with ten giant sculptures of the art '
+          'on the plaza as a proposal. Six jobs, a skateboard, a jetpack. Free in your browser, by MLow.')
+    h2 = (f'<link rel="canonical" href="{U2}"><meta name="description" content="{D2}">'
+          f'<meta property="og:title" content="{T2}"><meta property="og:description" content="{D2}">'
+          f'<meta property="og:image" content="https://n3wyorkers.com/assets/seaport/poster.jpg"><meta property="og:url" content="{U2}">'
+          '<meta name="twitter:card" content="summary_large_image">')
+    w = nyse.read_text()
+    w = re.sub(r'<title>.*?</title>', f'<title>{T2}</title>', w, 1, flags=re.S)
+    w = re.sub(r'<meta (?:name|property)="(?:description|og:[a-z:_]+|twitter:[a-z:_]+)"[^>]*>\s*', '', w)
+    w = re.sub(r'<link rel="canonical"[^>]*>\s*', '', w)
+    w = inject(w, '/nyse/', h2).replace('</body>', extras + '</body>')
+    assert w.count('<base ') == 1 and '/online/game.js' in w
+    (site / 'wall.html').write_text(w)
 
 # City Pass: the room list, and the museum page with the hunt panel on top
 level = (assets.parent / 'museum.html').read_text()

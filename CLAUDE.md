@@ -28,6 +28,26 @@ Seaport's props, murals and eggs all 404ed. That is fixed, and the game layer wa
   Not checked: any of it by hand from start to end, touch buttons on a phone, the jet sound by ear, whether the
   clocks are fair for a person without flying.
 
+## Added on 2026-12-13, third pass, at MLow's ask
+
+- Type: only MLow's two faces. N3W Skyline carries reading text, N3W Redacted the larger labels (it has a strike
+  through every letter and fails under about 16 px). Neither has a middle dot or a bold. Fonts ship in `fonts/`.
+- Skateboard: `src/15_skate.js` is the kernel from the TEN STYLES ONE CITY galleries, copied whole as `NYO.SK`. Its
+  world is the baked grid, so every kerb skates. B gets on, Space ollies, Q R X flip. THE FDR BANKS (kickers, rails,
+  a ledge, a gap) is data in `W.park`. Step type `skate: points`.
+- Sculptures: the ten Stock Exchange plaza models stand around the Seaport (`W.sculptures`), solid, with a card
+  each. Step type `sculpt: n`.
+- Chapter 02, WALL STREET: `src/26_world_wall.js` on the /nyse scene. `src/05_level.js` dresses that scene's `NY`
+  global as the `BB` the game expects, hides the page's own interface and waits for the plaza models before the
+  bake. Six jobs, six people. A subway entrance in each chapter rides to the other (`W.portals`). Local: `/wall`.
+  Site: `/online/wall`. One save for both chapters; counts are per chapter (`nTok`, `nSc`, `nStamp`).
+- Checked in the browser pane by script: the board in both chapters (11 m/s, ollie plus flip scored), all ten
+  Seaport models load, a Wall Street sculpture card, walking into a sculpture stops, the map, the subway prompt in
+  both chapters, the chapter buttons on the title. Wall Street held about 49 fps only after the pacer dropped the
+  pixel ratio to 0.9: it is a heavier scene than the Seaport.
+  Not checked: any Wall Street job played to the end, the subway ride itself (the page change), grinds and the gap
+  by hand, the bird over the Exchange, a phone, the packaged /online/wall page in a browser.
+
 ## Checked in a real browser (the app's browser pane, Chromium on an M series Mac)
 
 Loads with no console errors, local and site edition. Title, character change, walking, running, wall and railing
@@ -54,7 +74,8 @@ FISH BEFORE DAWN, stamps, an egg card, the journal, the big map, the minimap. Ab
 6. Public presence: a Cloudflare Durable Object room. The client already speaks it (`window.NYO_WS`, see
    `netOpen` in `src/30_game.js`): send `{p:[x,y,z,yaw],c:costume}`, receive `{all:{id:[x,y,z,yaw,costume]}}` and
    `{gone:id}`. Do not put the Python relay on the internet.
-7. A second neighborhood, to the same standard, joined by a subway ride. Not before the first one is right.
+7. Wall Street is in as chapter two but is thinner than the Seaport: no place of its own to skate, no eggs, the
+   crowd in the scene does not collide. Bring it to the Seaport's standard before adding a third.
 
 ## Site and GitHub
 

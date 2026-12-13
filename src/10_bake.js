@@ -15,7 +15,7 @@ NYO.bake = function(opt){
   var max = r.capabilities.maxTextureSize;
   while (W > max || H > max){ cell *= 2; W = Math.round((x1 - x0) / cell); H = Math.round((z1 - z0) / cell); }
   /* only the built world is baked: the sky dome, the water, traffic, people and helpers are hidden for it */
-  var hide = [], keep = ['ground', 'city', 'row', 'piers', 'ships', 'deck', 'props', 'mlow'].map(function(k){ return BB.G[k]; });
+  var hide = [], keep = ((NYO.WORLD && NYO.WORLD.bake) || ['ground', 'city', 'row', 'piers', 'ships', 'deck', 'props', 'mlow']).map(function(k){ return BB.G[k]; });
   scene.children.forEach(function(o){ if (keep.indexOf(o) < 0 && o.visible){ o.visible = false; hide.push(o); } });
   var cam = new T.OrthographicCamera(x0, x1, -z0, -z1, 0, 1);
   cam.up.set(0, 0, -1);

@@ -2,8 +2,10 @@
    Type is MLow's two faces only. N3W Skyline carries everything that has to be read. N3W Redacted has a strike
    through every letter and only reads from about 16 px up, so it is kept for the larger labels (--red).
    Neither face has a middle dot or a bold: weights are all 400. */
+@font-face{font-family:Skyline;src:url(fonts/N3W-Skyline.woff2) format('woff2');font-display:swap}
 @font-face{font-family:Redacted;src:url(fonts/N3W-Redacted.woff2) format('woff2');font-display:swap}
 body.nyo #hud,body.nyo #title,body.nyo #chips,body.nyo #labels,body.nyo #panel,body.nyo #eggCard,body.nyo #compare,body.nyo #ny-mintbar{display:none!important}
+body.nyo #view{position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
 body.nyo #stage{position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
 body.nyo{--ink:#080D16;--cloud:#ECE8DD;--coral:#DC6F57;--cyan:#61C9E2;--slate:#8FA7AB;--brass:#C9A25A;--glass:rgba(8,13,22,.78);
   --disp:Skyline,Redacted,"Helvetica Neue",sans-serif;--sans:Skyline,"Helvetica Neue",Helvetica,sans-serif;--mono:Skyline,"Helvetica Neue",sans-serif;--red:Redacted,Skyline,sans-serif;
@@ -19,6 +21,10 @@ body.nyo{--ink:#080D16;--cloud:#ECE8DD;--coral:#DC6F57;--cyan:#61C9E2;--slate:#8
 #nyoTitle h1{font:400 clamp(54px,9.5vw,128px)/.9 var(--disp);margin:18px 0 30px;letter-spacing:.01em;text-shadow:0 2px 30px rgba(0,0,0,.5)}
 #nyoTitle .chap{font:400 14px/1 var(--mono);letter-spacing:.1em;margin-bottom:34px}
 #nyoTitle .chap b{background:var(--coral);color:var(--ink);padding:5px 9px;margin-right:10px;letter-spacing:.07em}
+#nyoTitle .chap{margin-bottom:12px}
+#nyoTitle .lv{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
+#nyoTitle .lv button{font:400 14px/1 var(--sans);letter-spacing:.06em;color:var(--cloud);background:none;border:1px solid rgba(236,232,221,.35);padding:9px 11px;cursor:pointer}
+#nyoTitle .lv button.on{background:var(--cloud);color:var(--ink);cursor:default}
 #nyoTitle .pick{display:flex;align-items:center;gap:14px;margin-bottom:18px}
 #nyoTitle .pick>div{min-width:230px;border:1px solid rgba(236,232,221,.28);background:var(--glass);padding:10px 16px}
 #nyoTitle .pick small{display:block;font:400 13px/1 var(--mono);letter-spacing:.24em;color:var(--slate)}

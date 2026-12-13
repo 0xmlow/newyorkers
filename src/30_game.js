@@ -16,20 +16,25 @@ function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; 
 /* ================= save ================= */
 var KEY = 'nyo.save.v2', store = null;
 try { store = window.localStorage; store.getItem(KEY); } catch(e){ store = null; }
-var S = { avatar: 'cabbie', q: {}, tok: {}, egg: {}, stamp: {}, crate: {}, sc: {}, sk: 0, xp: 0, pos: null, light: 'dusk', track: null, seen: 0 };
+var S = { avatar: 'cabbie', q: {}, tok: {}, egg: {}, stamp: {}, crate: {}, sc: {}, sk: 0, lit: 0, xp: 0, pos: null, light: 'dusk', track: null, seen: 0 };
 try { var old = store && JSON.parse(store.getItem(KEY) || 'null'); if (old && typeof old === 'object') for (var k0 in S) if (old[k0] != null) S[k0] = old[k0]; } catch(e){}
 if (W.playable.indexOf(S.avatar) < 0) S.avatar = 'cabbie';
 function save(){ if (store) try { store.setItem(KEY, JSON.stringify(S)); } catch(e){} }
 var count = function(o){ return Object.keys(o).length; };
+/* the save is shared by every chapter, so counts are taken over this chapter's own things */
+function nTok(){ var n = 0; for (var i = 0; i < tokens.length; i++) if (S.tok[tokens[i].id]) n++; return n; }
+function nSc(){ var n = 0; for (var i = 0; i < sculpts.length; i++) if (S.sc[sculpts[i].d.id]) n++; return n; }
+function nStamp(){ var n = 0; W.places.forEach(function(p){ if (S.stamp[p.id]) n++; }); return n; }
 
 /* ================= page ================= */
-document.title = 'N3W YORKERS ONLINE · South Street Seaport';
+document.title = 'N3W YORKERS ONLINE · ' + W.name.replace(/\B[A-Z]/g, function(c){ return c.toLowerCase(); });
 document.body.classList.add('nyo');
 document.body.insertAdjacentHTML('beforeend',
 '<div id="nyoTitle"><div class="in">' +
   '<div class="kick">A NEW YORKERS GAME BY MLOW</div>' +
   '<h1>N3W YORKERS<br>ONLINE</h1>' +
-  '<div class="chap"><b>CHAPTER 01</b> SOUTH STREET SEAPORT</div>' +
+  '<div class="chap"><b>CHAPTER ' + W.chapter + '</b> ' + W.name + '</div>' +
+  '<div class="lv" id="nyoLv">' + Object.keys(NYO.WORLDS).map(function(id){ var w = NYO.WORLDS[id]; return '<button data-lv="' + id + '"' + (id === W.id ? ' class="on"' : '') + '>' + w.chapter + ' ' + w.name + '</button>'; }).join('') + '</div>' +
   '<div class="pick"><button id="nyoPrev" aria-label="Previous character"><i></i></button><div><small>PLAY AS</small><b id="nyoWho"></b><em id="nyoIdx"></em></div><button id="nyoNext" aria-label="Next character"><i></i></button></div>' +
   '<button id="nyoGo" disabled>BUILDING THE NEIGHBORHOOD</button>' +
   '<div class="foot">' + (TOUCH ? 'Left thumb walks / right thumb looks / hold JUMP for the jetpack / FLY to fly' : 'WASD move / Shift run / Space jump, hold it for the jetpack / B skateboard / F fly / Q boost / E talk / M map') + '</div>' +
@@ -215,6 +220,9 @@ function movePlayer(dt){
   if (pack){ pack.visible = fly.show > 0 && state === 'play'; var f = Math.max(fly.thrust, fly.dash > 0 ? 1.4 : 0) * (0.8 + Math.random() * 0.4); pack.fl.scale.set(1, f || 0.001, 1); pack.fr.scale.set(1, f || 0.001, 1); }
   au('jet', state === 'play' ? Math.max(fly.thrust * 0.8, fly.dash > 0 ? 1 : 0) : 0);
 }
+/* a chapter may fence its scatter (tokens, power ups) to where the city actually is: bounds [x0, x1, z0, z1] */
+function inBounds(x, z){ var b = W.bounds; return !b || (x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3]); }
+
 /* things stood in the world after the bake (sculptures): round, solid up to their height */
 var blocks = [];
 function clearAt(x, z, y, air){
@@ -410,13 +418,13 @@ function populate(){
   var cand = [], R2 = rng(1811);
   for (var x = -215; x <= 215; x += 6) for (var z = -235; z <= 195; z += 6){
     var px = x + (R2() - 0.5) * 4, pz = z + (R2() - 0.5) * 4;
-    if (G.reach(px, pz) && Math.hypot(px - P.x, pz - P.z) > 8) cand.push([px, pz, R2()]);
+    if (G.reach(px, pz) && Math.hypot(px - P.x, pz - P.z) > 8 && inBounds(px, pz)) cand.push([px, pz, R2()]);
   }
   cand.sort(function(a, b){ return a[2] - b[2]; });
   cand.forEach(function(c){
     if (tokens.length >= 72) return;
     for (var i = 0; i < tokens.length; i++) if (Math.hypot(tokens[i].x - c[0], tokens[i].z - c[1]) < 15) return;
-    tokens.push({ x: c[0], z: c[1], y: G.height(c[0], c[1]), id: 't' + tokens.length });
+    tokens.push({ x: c[0], z: c[1], y: G.height(c[0], c[1]), id: (W.id === 'seaport' ? 't' : W.id + '_t') + tokens.length });
   });
   var tg = new T.CylinderGeometry(0.17, 0.17, 0.035, 24); tg.rotateX(Math.PI / 2);
   tokMesh = new T.InstancedMesh(tg, new T.MeshStandardMaterial({ color: 0xc9a25a, metalness: 0.95, roughness: 0.28, emissive: 0x7a5a1c, emissiveIntensity: 0.55 }), tokens.length);
@@ -428,7 +436,7 @@ function populate(){
   cx.fillStyle = '#1b2530'; cx.font = '54px Skyline, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('FULTON', 128, 68);
   var ct = new T.CanvasTexture(cc); ct.colorSpace = T.SRGBColorSpace;
   var cm = new T.MeshStandardMaterial({ map: ct, roughness: 0.85 }), cg = new T.BoxGeometry(0.62, 0.4, 0.44);
-  W.crates.forEach(function(at, i){
+  (W.crates || []).forEach(function(at, i){
     var p = seat(at, 0.45), m = new T.Mesh(cg, cm); m.position.set(p[0], p[2] + 0.2, p[1]); m.rotation.y = i * 1.3; m.visible = false; scene.add(m);
     crates.push({ m: m, x: p[0], z: p[1], id: 'c' + i });
   });
@@ -499,6 +507,7 @@ function sculptures(){
     return null;
   }
   W.sculptures.forEach(function(d){
+    if (d.placed){ sculpts.push({ d: d, x: d.at[0], z: d.at[1], y: G.height(d.at[0], d.at[1] + d.h * 0.6), ok: true, placed: true, reach: d.h * 0.75 + 3 }); return; }
     var p = spot(d.at); if (!p) return;
     var g = new T.Group(); g.position.set(p[0], p[2], p[1]);
     var b = new T.Mesh(pg, plinth); b.position.y = 0.25; g.add(b);
@@ -507,12 +516,13 @@ function sculptures(){
     sculpts.push({ d: d, g: g, x: p[0], z: p[1], y: p[2], name: name, face: Math.atan2(W.spawn[0] - p[0], W.spawn[1] - p[1]) });
   });
   /* the models are meshopt packed, the Seaport page has no decoder: borrow the Exchange's, then load one at a time */
+  if (!sculpts.some(function(c){ return !c.placed; })) return;
   var sc = document.createElement('script'); sc.src = '/nyse/js/meshopt_decoder.js';
   sc.onload = function(){
     var L = new T.GLTFLoader(); if (window.MeshoptDecoder) L.setMeshoptDecoder(window.MeshoptDecoder);
     var i = 0;
     (function next(){
-      var s = sculpts[i++]; if (!s) return;
+      var s = sculpts[i++]; if (!s) return; if (s.placed){ next(); return; }
       L.load('/nyse/models/' + s.d.f + '_m.glb', function(gl){
         var m = gl.scene, box = new T.Box3().setFromObject(m), k = s.d.h / (box.max.y - box.min.y);
         m.scale.multiplyScalar(k); m.position.set(-(box.min.x + box.max.x) / 2 * k, 0.5 - box.min.y * k, -(box.min.z + box.max.z) / 2 * k);
@@ -525,9 +535,31 @@ function sculptures(){
 function showSculpt(s){
   var first = !S.sc[s.d.id];
   if (first){ S.sc[s.d.id] = 1; xp(20); au('ui', 'pickup'); save(); passive(); }
-  openPanel('<div class="art"><div><div class="kick">SCULPTURE ' + count(S.sc) + ' OF ' + sculpts.length + (first ? ' / FOUND' : '') + '</div><h2>' + esc(s.d.t) + '</h2>' +
-    '<p>Built from NEW YORKERS No. ' + s.d.n + ' by MLow. One of ten sculptures of the art, first drawn up as a proposal for the plaza at the Stock Exchange. Here they are just allowed to be enormous.</p>' +
+  openPanel('<div class="art"><div><div class="kick">SCULPTURE ' + nSc() + ' OF ' + sculpts.length + (first ? ' / FOUND' : '') + '</div><h2>' + esc(s.d.t) + '</h2>' +
+    '<p>Built from NEW YORKERS No. ' + s.d.n + ' by MLow. One of ten sculptures of the art, first drawn up as a proposal for the plaza at the Stock Exchange. ' + (s.placed ? 'This is that plaza, as a proposal: nothing like it stands on Broad Street.' : 'Here they are just allowed to be enormous.') + '</p>' +
     (SITE ? '<div class="set"><a href="/n/' + s.d.n + '" target="_blank" rel="noopener">SEE THE PIECE</a></div>' : '') + '</div></div>', 'art');
+}
+
+/* ================= the subway between chapters ================= */
+var portals = [];
+function buildPortals(){
+  (W.portals || []).forEach(function(d){
+    var p = G.settle(d.at[0], d.at[1], 0.8), g = new T.Group(); g.position.set(p[0], p[2], p[1]);
+    var green = new T.MeshStandardMaterial({ color: 0x1F6B4A, roughness: 0.5, metalness: 0.4 }), post = new T.CylinderGeometry(0.06, 0.08, 2.6, 10);
+    [-0.9, 0.9].forEach(function(x){ var m = new T.Mesh(post, green); m.position.set(x, 1.3, 0); g.add(m);
+      var globe = new T.Mesh(new T.SphereGeometry(0.2, 16, 12), new T.MeshBasicMaterial({ color: 0x61C9E2, fog: false, toneMapped: false })); globe.position.set(x, 2.75, 0); g.add(globe); });
+    var bar = new T.Mesh(new T.BoxGeometry(2, 0.5, 0.08), green); bar.position.y = 2.2; g.add(bar);
+    var sign = tag(d.name, { h: 0.42, bg: 'rgba(8,13,22,.95)' }); sign.position.set(0, 3.3, 0); g.add(sign);
+    var ring = new T.Mesh(new T.RingGeometry(1.0, 1.2, 40), new T.MeshBasicMaterial({ color: 0x61C9E2, transparent: true, opacity: 0.8, depthWrite: false, fog: false, side: T.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; g.add(ring);
+    g.rotation.y = Math.atan2(W.spawn[0] - p[0], W.spawn[1] - p[1]); scene.add(g);
+    portals.push({ d: d, x: p[0], z: p[1], g: g });
+  });
+}
+function ride(d){
+  if (skOn) skateOff();
+  S.pos = null; save(); flash(); au('ui', 'open');
+  toast('STAND CLEAR OF THE CLOSING DOORS', NYO.WORLDS[d.to].name, 'job');
+  setTimeout(function(){ location.href = NYO.levelUrl(d.to); }, 900);
 }
 
 /* ================= fast travel ================= */
@@ -538,7 +570,7 @@ function warp(x, z, name){
   P.x = q[0]; P.z = q[1]; P.y = q[2]; P.vx = P.vz = P.vy = 0; P.ground = true; fly.on = false; fly.dash = 0; cam.y = P.y + 1.5; fly.safe = [P.x, P.z, P.y];
   flash(); au('ui', 'open'); if (panel) closePanel();
   if (!name){ var bd = 60; W.places.forEach(function(p){ var d = Math.hypot(p.at[0] - P.x, p.at[1] - P.z); if (d < bd){ bd = d; name = p.name; } }); }
-  toast('YOU ARE NOW AT', (name || 'SOMEWHERE IN THE SEAPORT').toUpperCase(), 'job');
+  toast('YOU ARE NOW AT', (name || 'SOMEWHERE ON THE MAP').toUpperCase(), 'job');
 }
 
 /* ================= quests ================= */
@@ -548,7 +580,7 @@ function done(q){ return qs(q.id).s >= q.steps.length; }
 function open(q){ return !done(q) && (!q.needs || done(QB[q.needs])); }
 function step(q){ return q.steps[qs(q.id).s]; }
 function started(q){ return qs(q.id).s > 0 && !done(q); }
-var tokN = function(){ return count(S.tok); };
+var tokN = function(){ return nTok(); };
 function progress(q){
   var st = step(q); if (!st) return '';
   if (st.collect) return count(S.crate) + ' of ' + st.n;
@@ -556,7 +588,7 @@ function progress(q){
   var out = '';
   if (st.visit || st.roofs){ var c = qs(q.id).c || {}; out = count(c) + ' of ' + (st.roofs || st.visit.length); }
   if (st.skate) out = (skOn ? sk.score : S.sk || 0).toLocaleString('en-US') + ' of ' + st.skate.toLocaleString('en-US');
-  if (st.sculpt) out = count(S.sc) + ' of ' + st.sculpt;
+  if (st.sculpt) out = nSc() + ' of ' + st.sculpt;
   if (st.high) out = Math.max(0, Math.round(P.y)) + ' of ' + st.high + ' m';
   if (st.secs) out = (out ? out + ' / ' : '') + Math.max(0, Math.ceil(qs(q.id).t || 0)) + ' S LEFT';
   return out;
@@ -567,7 +599,7 @@ function roleOf(id){
   for (i = 0; i < W.quests.length; i++){ q = W.quests[i]; st = step(q); if (st && st.talk === id && open(q) && qs(q.id).s === 0) return { q: q, kind: 'bang' }; }
   return null;
 }
-function marks(){ npcs.forEach(function(n){ var r = roleOf(n.d.id); n.bang.visible = !!r && r.kind === 'bang'; n.ask.visible = !!r && r.kind === 'ask'; }); crates.forEach(function(c){ var q = QB.fish, st = step(q); c.m.visible = !!(st && st.collect && !S.crate[c.id]); }); }
+function marks(){ npcs.forEach(function(n){ var r = roleOf(n.d.id); n.bang.visible = !!r && r.kind === 'bang'; n.ask.visible = !!r && r.kind === 'ask'; }); crates.forEach(function(c){ var q = QB.fish, st = q && step(q); c.m.visible = !!(st && st.collect && !S.crate[c.id]); }); }
 function xp(n){
   var before = rank(); S.xp += n; var after = rank();
   if (after[1] !== before[1]) toast('YOU ARE NOW A', after[1], 'rank');
@@ -579,7 +611,7 @@ function advance(q){
   var ns = step(q); if (ns && ns.secs) st.t = ns.secs;
   if (done(q)){
     xp(q.xp); toast('JOB DONE', q.title, 'done'); au('ui', 'done');
-    if (W.quests.every(done)) setTimeout(function(){ toast('CHAPTER 01 COMPLETE', 'THE SEAPORT KNOWS YOUR NAME', 'done'); }, 3200);
+    if (W.quests.every(done)) setTimeout(function(){ toast('CHAPTER ' + W.chapter + ' COMPLETE', W.done || 'THE SEAPORT KNOWS YOUR NAME', 'done'); }, 3200);
     S.track = null;
   } else { if (st.s === 1) toast('NEW JOB', q.title, 'job'); au('ui', 'quest'); }
   marks(); save(); passive();
@@ -591,7 +623,7 @@ function passive(){
     else if (st.tokens && tokN() >= st.tokens) advance(q);
     else if (st.visit && count(qs(q.id).c || {}) >= st.visit.length) advance(q);
     else if (st.roofs && count(qs(q.id).c || {}) >= st.roofs) advance(q);
-    else if (st.sculpt && count(S.sc) >= st.sculpt) advance(q);
+    else if (st.sculpt && nSc() >= st.sculpt) advance(q);
   });
 }
 /* the jobs that are about moving: clocks, heights, rooftops and one bird. Runs ten times a second */
@@ -625,12 +657,12 @@ function buildGull(){
   gull.wl = new T.Mesh(wg, grey); gull.wr = new T.Mesh(wg, grey); gull.wr.scale.x = -1; gull.wl.position.y = gull.wr.position.y = 0.1; gull.add(gull.wl, gull.wr);
   var dog = new T.Group(), bun = new T.Mesh(new T.CylinderGeometry(0.075, 0.075, 0.5, 10), new T.MeshStandardMaterial({ color: 0xD9B77E, roughness: 0.9 })), frank = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.62, 10), new T.MeshStandardMaterial({ color: 0xB5452F, roughness: 0.6 }));
   frank.position.y = 0.05; dog.add(bun, frank); dog.rotation.z = Math.PI / 2; dog.position.set(0, 0.02, 0.86); gull.add(dog); gull.dog = dog;
-  gull.name = tag('HAS YOUR HOT DOG', { h: 0.34, bg: 'rgba(220,111,87,.95)', col: '#080D16' }); gull.name.position.y = 1; gull.add(gull.name);
+  gull.name = tag(d.label || 'HAS YOUR HOT DOG', { h: 0.34, bg: 'rgba(220,111,87,.95)', col: '#080D16' }); gull.name.position.y = 1; gull.add(gull.name);
   gull.scale.setScalar(2.2); gull.a = 0; scene.add(gull);
 }
 function gullTick(t, dt){
   if (!gull) return;
-  var d = W.gull, q = QB.gull, st = q && step(q), hunt = !!(st && st.catch && started(q)), has = !q || !done(q) && !(q && qs(q.id).s > 1);
+  var d = W.gull, q = QB.gull || QB.w_lunch, st = q && step(q), hunt = !!(st && st.catch && started(q)), has = !q || !done(q) && !(q && qs(q.id).s > 1);
   var dist = Math.hypot(gull.position.x - P.x, gull.position.z - P.z, gull.position.y - P.y);
   var sp = hunt && dist < 16 ? 15 : 8;
   gull.a += sp / d.r * dt;
@@ -660,7 +692,7 @@ function target(){
   }
   npcs.forEach(function(n){ var r = roleOf(n.d.id); if (r && r.kind === 'bang' && (d = Math.hypot(n.x - P.x, n.z - P.z)) < bd){ bd = d; best = n; } });
   if (best) return { x: best.x, z: best.z, goal: best.d.name + ' has a job for you' };
-  return { goal: W.quests.every(done) ? 'Every job is done. The art and the tokens are still out there.' : 'Walk the Seaport' };
+  return { goal: W.quests.every(done) ? 'Every job is done. The art and the tokens are still out there.' : (W.hello || 'Walk the Seaport') };
 }
 
 /* ================= talk ================= */
@@ -696,7 +728,8 @@ function findNear(){
   var best = null, bd = 1e9, d;
   npcs.forEach(function(n){ d = Math.hypot(n.x - P.x, n.z - P.z); if (d < 2.7 && d < bd){ bd = d; best = { kind: 'npc', n: n, text: 'Talk to ' + n.d.name }; } });
   wander.forEach(function(w){ d = Math.hypot(w.g.position.x - P.x, w.g.position.z - P.z); if (d < 2.2 && d < bd){ bd = d; best = { kind: 'wander', w: w, text: 'Say hello' }; } });
-  if (!best) sculpts.forEach(function(c){ d = Math.hypot(c.x - P.x, c.z - P.z); if (d < 6 && d < bd && P.y < c.y + 3){ bd = d; best = { kind: 'sculpt', c: c, text: S.sc[c.d.id] ? 'Look again: ' + c.d.t : 'Look at the sculpture' }; } });
+  portals.forEach(function(c){ d = Math.hypot(c.x - P.x, c.z - P.z); if (d < 2.6 && d < bd){ bd = d; best = { kind: 'portal', c: c, text: 'Take the ' + c.d.name.toLowerCase().replace('subway', 'subway').replace(/\b[a-z]/g, function(m){ return m.toUpperCase(); }).replace('Take The ', '') }; } });
+  if (!best) sculpts.forEach(function(c){ d = Math.hypot(c.x - P.x, c.z - P.z); if (d < (c.reach || 6) && d < bd && P.y < c.y + 3){ bd = d; best = { kind: 'sculpt', c: c, text: S.sc[c.d.id] ? 'Look again: ' + c.d.t : 'Look at the sculpture' }; } });
   if (!best) eggs.forEach(function(e){ d = Math.hypot(e.x - P.x, e.z - P.z); if (d < e.r && d < bd){ bd = d; best = { kind: 'egg', e: e, text: S.egg[e.id] ? 'Look again: ' + e.t : 'Look closer' }; } });
   near = best;
 }
@@ -710,6 +743,7 @@ function act(){
   else if (near.kind === 'wander'){ var w = near.w; w.wait = 4; w.line = (w.line + 1) % W.small.length; say(W.names[w.d.rig] || 'A New Yorker', [W.small[w.line]], 9 + w.line); }
   else if (near.kind === 'egg') showEgg(near.e);
   else if (near.kind === 'sculpt') showSculpt(near.c);
+  else if (near.kind === 'portal') ride(near.c.d);
 }
 function showEgg(e){
   var first = !S.egg[e.id];
@@ -720,7 +754,7 @@ function showEgg(e){
 function pickups(){
   var i, t, d;
   for (i = 0; i < tokens.length; i++){ t = tokens[i]; if (S.tok[t.id]) continue; d = Math.hypot(t.x - P.x, t.z - P.z); if (d < (FX.magnet > 0 ? 11 : 1.15) && Math.abs(P.y - t.y) < (FX.magnet > 0 ? 40 : 2)){ S.tok[t.id] = 1; xp(5); au('ui', 'pickup'); hud.tok = null; passive(); save(); } }
-  var st = step(QB.fish);
+  var st = QB.fish && step(QB.fish);
   if (st && st.collect) crates.forEach(function(c){ if (!S.crate[c.id] && Math.hypot(c.x - P.x, c.z - P.z) < 1.5){ S.crate[c.id] = 1; c.m.visible = false; au('ui', 'pickup'); toast('FISH CRATE', count(S.crate) + ' OF ' + st.n, 'job'); passive(); save(); } });
   W.places.forEach(function(p){ if (!S.stamp[p.id] && Math.hypot(p.at[0] - P.x, p.at[1] - P.z) < p.r){ S.stamp[p.id] = 1; xp(15); au('ui', 'stamp'); toast('CITY PASS STAMPED', p.name.toUpperCase(), 'stamp'); hud.stp = null; save(); } });
   W.quests.forEach(function(q){ var s = step(q); if (s && s.visit && started(q)){ var c = qs(q.id).c || (qs(q.id).c = {}); s.visit.forEach(function(v){ if (!c[v.id] && Math.hypot(v.at[0] - P.x, v.at[1] - P.z) < v.r){ c[v.id] = 1; au('ui', 'quest'); toast('YOU STOOD AT', v.name.toUpperCase(), 'job'); passive(); save(); } }); } });
@@ -768,10 +802,10 @@ function toast(a, b, kind){
 }
 function drawHud(){
   var tg = target(), d = tg.x != null ? Math.hypot(tg.x - P.x, tg.z - P.z) : -1;
-  set('nyoQ', 'q', tg.q ? tg.q.title : 'SOUTH STREET SEAPORT');
+  set('nyoQ', 'q', tg.q ? tg.q.title : W.name);
   set('nyoG', 'g', tg.goal + (tg.q && progress(tg.q) ? ' / ' + progress(tg.q) : ''));
   set('nyoD', 'd', d < 0 ? '' : d < 4 ? 'HERE' : Math.round(d) + ' M');
-  set('nyoTok', 'tok', tokN() + ' / ' + tokens.length); set('nyoEgg', 'egg', count(S.egg) + ' / ' + eggs.length); set('nyoStp', 'stp', count(S.stamp) + ' / ' + W.places.length);
+  set('nyoTok', 'tok', tokN() + ' / ' + tokens.length); set('nyoEgg', 'egg', eggs.length ? count(S.egg) + ' / ' + eggs.length : nSc() + ' / ' + sculpts.length); set('nyoStp', 'stp', nStamp() + ' / ' + W.places.length);
   var r = rank(); set('nyoRank', 'rank', r[1] + ' / ' + S.xp + ' XP');
   var pr = $('nyoPrompt'), show = !!near && !dlg && !panel && state === 'play';
   if (pr.hidden === show) pr.hidden = !show; if (show) set('nyoPT', 'pt', near.text);
@@ -820,7 +854,7 @@ function journal(){
     h += '<button class="job ' + st + '" data-q="' + q.id + '"' + (st === 'on' ? '' : ' disabled') + '><b>' + q.title + '</b><span>' +
       (st === 'done' ? 'Done' : st === 'on' ? esc(step(q).goal) + (progress(q) ? ' / ' + progress(q) : '') + (tracked() === q ? ' / TRACKING' : '') : st === 'open' ? 'Ask ' + esc(giver) : 'Something has to happen first') + '</span></button>';
   });
-  h += '</div><div><h3>CITY PASS / ' + count(S.stamp) + ' OF ' + W.places.length + '</h3><div class="stamps">';
+  h += '</div><div><h3>CITY PASS / ' + nStamp() + ' OF ' + W.places.length + '</h3><div class="stamps">';
   W.places.forEach(function(p){ h += '<span class="' + (S.stamp[p.id] ? 'got' : '') + '"><b>' + (S.stamp[p.id] ? esc(p.name) : 'NOT YET VISITED') + '</b><i>' + (S.stamp[p.id] ? esc(p.sub) : '') + '</i></span>'; });
   h += '</div><h3>POCKETS</h3><p class="pk">' + tokN() + ' of ' + tokens.length + ' subway tokens / ' + count(S.egg) + ' of ' + eggs.length + ' pieces of the art layer</p>';
   h += '<h3>SETTINGS</h3><div class="set"><button id="nyoLight">LIGHT: ' + S.light.toUpperCase() + '</button><button id="nyoSnd">SOUND: ' + (NYO.audio && NYO.audio.muted ? 'OFF' : 'ON') + '</button><button id="nyoChar">CHANGE CHARACTER</button><button id="nyoStuck">I AM STUCK</button></div>';
@@ -836,7 +870,7 @@ function journal(){
 function bigMap(){
   if (panel === 'map'){ closePanel(); return; }
   au('ui', 'open');
-  openPanel('<div class="kick">CHAPTER 01</div><h2>SOUTH STREET SEAPORT</h2><canvas id="nyoBig" width="1100" height="1100"></canvas><div class="meta">' + (TOUCH ? 'Tap' : 'Click') + ' anywhere on the map to travel there. Coral ring: the job. Bang: someone with a job. Diamonds: power ups. Triangles: sculptures.</div><div class="set warp" id="nyoWarp"></div>', 'map');
+  openPanel('<div class="kick">CHAPTER ' + W.chapter + '</div><h2>' + W.name + '</h2><canvas id="nyoBig" width="1100" height="1100"></canvas><div class="meta">' + (TOUCH ? 'Tap' : 'Click') + ' anywhere on the map to travel there. Coral ring: the job. Bang: someone with a job. Diamonds: power ups. Triangles: sculptures.</div><div class="set warp" id="nyoWarp"></div>', 'map');
   $('nyoWarp').innerHTML = W.places.map(function(pl, i){ return '<button data-i="' + i + '">' + esc(pl.name.toUpperCase()) + '</button>'; }).join('');
   $('nyoWarp').onclick = function(e){ var i = e.target.getAttribute && e.target.getAttribute('data-i'); if (i != null){ var pl = W.places[+i]; warp(pl.at[0], pl.at[1], pl.name); } };
   $('nyoBig').onclick = function(e){ var r = this.getBoundingClientRect(); warp(-235 + (e.clientX - r.left) / r.width * 460, -255 + (e.clientY - r.top) / r.height * 460); };
@@ -849,11 +883,12 @@ function bigMap(){
   tokens.forEach(function(t){ if (S.tok[t.id]) return; p = pt(t.x, t.z); x.fillStyle = '#9A7430'; x.beginPath(); x.arc(p[0], p[1], 4, 0, 6.3); x.fill(); });
   npcs.forEach(function(n){ var r = roleOf(n.d.id); p = pt(n.x, n.z); x.fillStyle = r ? (r.kind === 'bang' ? '#DC6F57' : '#61C9E2') : '#5A6E78'; x.beginPath(); x.arc(p[0], p[1], r ? 13 : 7, 0, 6.3); x.fill(); if (r){ x.fillStyle = '#080D16'; x.font = '20px Skyline, sans-serif'; x.textBaseline = 'middle'; x.fillText(r.kind === 'bang' ? '!' : '?', p[0], p[1] + 1); x.textBaseline = 'alphabetic'; } });
   sculpts.forEach(function(c){ p = pt(c.x, c.z); x.fillStyle = S.sc[c.d.id] ? '#DC6F57' : '#ECE8DD'; x.strokeStyle = '#080D16'; x.lineWidth = 3; x.beginPath(); x.moveTo(p[0], p[1] - 13); x.lineTo(p[0] + 11, p[1] + 8); x.lineTo(p[0] - 11, p[1] + 8); x.closePath(); x.fill(); x.stroke(); });
+  portals.forEach(function(c){ p = pt(c.x, c.z); x.fillStyle = '#1F6B4A'; x.strokeStyle = '#ECE8DD'; x.lineWidth = 3; x.beginPath(); x.arc(p[0], p[1], 11, 0, 6.3); x.fill(); x.stroke(); x.fillStyle = '#ECE8DD'; x.font = '15px Skyline, sans-serif'; x.textBaseline = 'middle'; x.fillText('S', p[0], p[1] + 1); x.textBaseline = 'alphabetic'; });
   pows.forEach(function(w){ if (w.off) return; p = pt(w.x, w.z); x.fillStyle = '#' + ('00000' + POW[w.kind].c.toString(16)).slice(-6); x.strokeStyle = '#080D16'; x.lineWidth = 2; x.beginPath(); x.moveTo(p[0], p[1] - 9); x.lineTo(p[0] + 7, p[1]); x.lineTo(p[0], p[1] + 9); x.lineTo(p[0] - 7, p[1]); x.closePath(); x.fill(); x.stroke(); });
   var tg = target(); if (tg.x != null){ p = pt(tg.x, tg.z); x.strokeStyle = '#DC6F57'; x.lineWidth = 6; x.beginPath(); x.arc(p[0], p[1], 20, 0, 6.3); x.stroke(); }
   p = pt(P.x, P.z); x.save(); x.translate(p[0], p[1]); x.rotate(Math.PI - P.face); x.fillStyle = '#ECE8DD'; x.strokeStyle = '#080D16'; x.lineWidth = 4; x.beginPath(); x.moveTo(0, -20); x.lineTo(14, 15); x.lineTo(0, 8); x.lineTo(-14, 15); x.closePath(); x.stroke(); x.fill(); x.restore();
 }
-function light(){ var L = ['dusk', 'night', 'day'], n = L[(L.indexOf(S.light) + 1) % 3]; S.light = n; BB.setPreset(n); au('setMood', n); save(); }
+function light(){ var L = ['dusk', 'night', 'day'], n = L[(L.indexOf(S.light) + 1) % 3]; S.light = n; S.lit = 1; BB.setPreset(n); au('setMood', n); save(); }
 
 /* ================= input ================= */
 var canvas = $('view');
@@ -922,7 +957,7 @@ function netTick(){
   if (state !== 'play') return;
   var d = [P.x, P.y, P.z, P.face].map(function(n){ return +n.toFixed(2); });
   if (ws && ws.readyState === 1){ ws.send(JSON.stringify({ p: d, c: S.avatar })); return; }
-  if (!me || busy) return; busy = true;
+  if (!me || busy || W.id !== 'seaport') return; busy = true;
   fetch('/sync?' + new URLSearchParams({ id: me, x: d[0], y: d[1], z: d[2], a: d[3], c: S.avatar }), { cache: 'no-store' }).then(function(r){ return r.json(); }).then(function(data){
     for (var id in peers) if (!data[id]) peerDrop(id);
     for (id in data) peerSet(id, data[id]);
@@ -962,10 +997,11 @@ function pickChar(d){
 }
 $('nyoPrev').onclick = function(){ pickChar(-1); }; $('nyoNext').onclick = function(){ pickChar(1); };
 $('nyoGo').onclick = function(){ start(); };
+$('nyoLv').onclick = function(e){ var id = e.target.getAttribute && e.target.getAttribute('data-lv'); if (id && id !== W.id) location.href = NYO.levelUrl(id); };
 function start(){
   au('start'); au('setMood', S.light); au('ui', 'open');
   state = 'play'; $('nyoTitle').hidden = true; $('nyoHud').hidden = false; cam.yaw = P.face + Math.PI; cam.pitch = 0.22;
-  if (!S.seen){ S.seen = 1; save(); setTimeout(function(){ toast('WELCOME TO', 'SOUTH STREET SEAPORT', 'job'); }, 700); }
+  if (S.seen !== W.id){ S.seen = W.id; save(); setTimeout(function(){ toast('WELCOME TO', W.name, 'job'); }, 700); }
 }
 pickChar(0);
 
@@ -974,14 +1010,14 @@ function boot(){
   G = NYO.bake({});
   NYO.reachFrom(P.x, P.z);
   base = NYO.mapCanvas(1024); mini = $('nyoMini'); miniX = mini.getContext('2d');
-  var p = S.pos && G.reach(S.pos[0], S.pos[1]) ? [S.pos[0], S.pos[1], G.height(S.pos[0], S.pos[1])] : seat(W.spawn);
-  P.x = p[0]; P.z = p[1]; P.y = p[2]; cam.y = P.y + 1.5; if (S.pos) P.face = S.pos[2] || 0;
+  var p = S.pos && S.pos[3] === W.id && G.reach(S.pos[0], S.pos[1]) ? [S.pos[0], S.pos[1], G.height(S.pos[0], S.pos[1])] : seat(W.spawn);
+  P.x = p[0]; P.z = p[1]; P.y = p[2]; cam.y = P.y + 1.5; if (S.pos && S.pos[3] === W.id) P.face = S.pos[2] || 0;
   P.g = actor(P.x, P.z, P.y);
-  buildPack(); deckBuild(); parkBuild(); populate(); powers(); sculptures(); buildGull(); marks();
-  if (S.light !== 'dusk') BB.setPreset(S.light);
+  buildPack(); deckBuild(); parkBuild(); populate(); powers(); sculptures(); buildPortals(); buildGull(); marks();
+  if (W.light && !S.lit){ S.light = W.light; } if (S.light !== 'dusk' || W.light) BB.setPreset(S.light);
   dress(P.g, S.avatar).then(function(){ var b = $('nyoGo'); b.disabled = false; b.textContent = S.seen ? 'CONTINUE' : 'PLAY'; });
   netOpen(); setInterval(netTick, 125);
-  setInterval(function(){ if (state === 'play'){ S.pos = [+P.x.toFixed(1), +P.z.toFixed(1), +P.face.toFixed(2)]; save(); } }, 4000);
+  setInterval(function(){ if (state === 'play'){ S.pos = [+P.x.toFixed(1), +P.z.toFixed(1), +P.face.toFixed(2), W.id]; save(); } }, 4000);
   var slow = 0, aud = 0;
   BB.updaters.push(function(t, dt){
     tNow = t; pacing(dt);

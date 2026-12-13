@@ -27,6 +27,10 @@ class Game(SimpleHTTPRequestHandler):
             html=(port/'index.html').read_text()
             extra='<link rel="stylesheet" href="/game.css"><script src="/game.js"></script>'
             return self.reply(html.replace('</body>',extra+'</body>'),'text/html;charset=utf-8')
+        if u.path=='/wall':
+            html=(assets.parent/'nyse/index.html').read_text()
+            extra='<link rel="stylesheet" href="/game.css"><script src="/game.js"></script>'
+            return self.reply(html.replace('<head>','<head><base href="/nyse/">',1).replace('</body>',extra+'</body>'),'text/html;charset=utf-8')
         if u.path in ('/levels','/level'):
             if u.path=='/levels':
                 html='<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>City Pass</title></head><body><script src="/rooms.js"></script></body></html>'
@@ -57,8 +61,7 @@ class Game(SimpleHTTPRequestHandler):
         if name=='game.css': return str(root/'src'/name)
         if name in ('levels.js','levels.css'): return str(root/name)
         if name.startswith('fonts/') and re.fullmatch(r'fonts/[\w.-]+',name): return str(root/name)
-        if name.startswith('nyse/models/') and re.fullmatch(r'nyse/models/[\w.-]+',name): return str(assets.parent/name)
-        if name=='nyse/js/meshopt_decoder.js': return str(assets.parent/name)
+        if name.startswith('nyse/') and re.fullmatch(r'nyse/(js|data|materials|models|assets)/[\w./-]+',name) and '..' not in name: return str(assets.parent/name)
         if name.startswith('assets/'):
             p=(assets.parent/name).resolve()
             if (p.is_relative_to(assets) and p.is_file() and
