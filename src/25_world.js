@@ -42,7 +42,11 @@ NYO.WORLD = {
     { rig: 'oscar', at: [40, 70], r: 16 }
   ],
   small: ['Nice night for it.', 'You lost? Everybody is. Keep walking.', 'I am walking here.', 'The river smells like history today.',
-    'You see the flower yet? Under the highway.', 'Tourists stop in the middle. Locals stop at the edge.', 'Hey. Hey. How you doing.'],
+    'You see the flower yet? Under the highway.', 'Tourists stop in the middle. Locals stop at the edge.', 'Hey. Hey. How you doing.',
+    'I pay three thousand a month to live near this bench.', 'That one has a jetpack. Nobody looked up. Classic.',
+    'If you can fly, why are you still here? Is it the rent? It is the rent.', 'I saw a guy fall in the river. He seemed fine with it.',
+    'Do not make eye contact with the gull.', 'I have been waiting for a table since the Dutch were here.',
+    'You are walking too slow and also too fast.', 'Somebody is on the roof again. Good for them.'],
 
   /* stamps for the City Pass: walk up to the place and it is yours */
   places: [
@@ -116,8 +120,58 @@ NYO.WORLD = {
       { talk: 'loretta', goal: 'Show Loretta the tokens', say: [
         'Ten. Look at that brass. Keep them, they are worth more in your pocket than in my till.',
         'I only wanted to see if anybody still looks down.'] }
+    ] },
+    /* jobs that need the fast shoes, the jetpack and the flying. secs is a clock: run out and the step before it comes back */
+    { id: 'slice', title: 'THE SLICE IS GETTING COLD', giver: 'loretta', xp: 110, steps: [
+      { talk: 'loretta', goal: 'Talk to Loretta about a delivery', say: [
+        'One plain slice, extra hot, for the singer at the end of Pier 16. She tips in songs.',
+        'It is good for forty five seconds. After that it is a wet napkin with opinions. Go. GO.'] },
+      { talk: 'folksinger', secs: 45, fail: 'THE SLICE DIED. LORETTA IS MAKING ANOTHER.', goal: 'Get the slice to the Folksinger before it goes cold', say: [
+        'Still hot. Still folded. You crossed the whole Seaport with a slice and did not take one bite.',
+        'That is not delivery. That is character.'] }
+    ] },
+    { id: 'alibi', title: 'FOUR PLACES AT ONCE', giver: 'robber', xp: 130, steps: [
+      { talk: 'robber', goal: 'Talk to the Robber under the FDR', say: [
+        'I need to have been in four places at once tonight. Do not ask why.',
+        'You look like me from far away. Everybody does. Go be seen at the pier, the Tin Building, the Row and the lighthouse. Ninety seconds. Witnesses are impatient people.'] },
+      { secs: 90, fail: 'THE WITNESSES WENT HOME. THE ROBBER NEEDS A NEW NIGHT.', goal: 'Be seen at all four places before the clock runs out',
+        visit: [ { id: 'a1', name: 'Pier 16', at: [-21, 100], r: 10 }, { id: 'a2', name: 'the Tin Building', at: [62, 34], r: 11 },
+                 { id: 'a3', name: 'Schermerhorn Row', at: [18, -52], r: 11 }, { id: 'a4', name: 'the lighthouse', at: [56.5, -134], r: 11 } ] },
+      { talk: 'robber', goal: 'Tell the Robber it is done', say: [
+        'Four places, ninety seconds. That is a better alibi than the truth.',
+        'If anybody asks, I was at all of them. And you were never anywhere.'] }
+    ] },
+    { id: 'roofs', title: 'APARTMENT HUNTING', giver: 'felix', xp: 120, steps: [
+      { talk: 'felix', goal: 'Talk to Felix by the Ambrose', say: [
+        'I am looking for a place. Everything at street level is four thousand a month and has the bathtub in the kitchen.',
+        'Nobody is renting the roofs yet. Go stand on three of them and tell me if any has a door. Jump, then hold it. You will figure it out.'] },
+      { roofs: 3, goal: 'Stand on three different rooftops' },
+      { talk: 'felix', goal: 'Tell Felix about the roofs', say: [
+        'No doors, no closets, pigeons included. Great light though.',
+        'I will take all three. Do not tell the landlords there is an upstairs.'] }
+    ] },
+    { id: 'gull', title: 'A SEAGULL STOLE MY HOT DOG', giver: 'wiseguy', xp: 140, steps: [
+      { talk: 'wiseguy', goal: 'Talk to the Wiseguy at Pier 17', say: [
+        'I had a hot dog. One. Onions, kraut, the works. I looked at the river for one second.',
+        'That bird up there has my lunch. He is doing laps to make a point. Go up and get it back. Press F. A fella can fly around here, it is that kind of neighborhood.'] },
+      { catch: 'gull', goal: 'Fly up and catch the seagull over Pier 17' },
+      { talk: 'wiseguy', goal: 'Bring the hot dog back to the Wiseguy', say: [
+        'You got it back. Look at that. It has been in a bird.',
+        'I am not going to eat it. It was never about the hot dog. It was about respect.'] }
+    ] },
+    { id: 'dot', title: 'A VERY BRAVE DOT', giver: 'clerk', needs: 'ticket', xp: 100, steps: [
+      { talk: 'clerk', goal: 'Talk to the Clerk about the records', say: [
+        'The museum wants the height of the neighborhood for the records. All I have is a tape measure and a fear of ladders.',
+        'Go up one hundred metres and come back down. If you see my house, wave. It is the one with the light on.'] },
+      { high: 100, goal: 'Get one hundred metres above the Seaport' },
+      { talk: 'clerk', goal: 'Report the height to the Clerk', say: [
+        'One hundred metres. I will write down TALL. Did you wave?',
+        'I could not see you. You were a dot. A very brave dot.'] }
     ] }
   ],
+
+  /* the seagull over Pier 17: centre, radius and height of its lap */
+  gull: { at: [60, 100], r: 32, y: 34 },
 
   ranks: [[0, 'TOURIST'], [100, 'COMMUTER'], [250, 'REGULAR'], [450, 'LOCAL'], [700, 'FIXTURE'], [1000, 'N3W YORKER']]
 };

@@ -45,3 +45,19 @@ cyan. Use those. No mustard, no Arial, no system font: he has rejected all three
 The site edition shares the site's assets by absolute path and is under 200 KB. A base tag keeps the scene's
 relative paths working from /online/. Keep the base tag first and everything else at the end of the head so the
 charset stays in the first kilobyte. Logic tests are not browser tests; say which one you ran.
+
+## Height: one more render made the world vertical (2026-12-13)
+
+The grid knew the ground and a body height slab, so jumping was decoration. A fourth top down render from 160 m
+stores the highest surface per cell. Three functions use it: `pass` (can a body with feet at y be here), `floor`
+(what it would land on) and `ceil` (how high before the head hits). The rule: a column is solid from the ground to
+its top, unless the ground under it is somewhere a person can walk to or open water. That one exception is what lets
+you walk under the highway and still land on top of it, without knowing how thick anything is.
+
+Traps met: building interiors have no geometry in the body slab, so "nothing in the slab" does not mean "open air";
+the reach grid is the test for that. Setback towers have walls that never touch the ground slab, so the same test
+stops you walking from a low roof into a tall one. A camera above the roofs must skip the boom or it snaps in.
+A presence server that bounds height will 400 the moment anyone flies.
+
+Jobs got better when they asked for the movement instead of ignoring it: a clock, a height, a roof, a moving
+target. A clock needs fast travel switched off while it runs, or the map wins every time.

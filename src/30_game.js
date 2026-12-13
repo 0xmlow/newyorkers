@@ -355,6 +355,7 @@ function powerTick(t){
 }
 /* ================= fast travel ================= */
 function warp(x, z, name){
+  if (rushing()){ au('ui', 'deny'); if (panel) closePanel(); toast('NO CABS ON A RUSH JOB', 'USE YOUR LEGS. OR THE JETPACK.', 'done'); return; }
   var q = G.settle(x, z, 0.36);
   P.x = q[0]; P.z = q[1]; P.y = q[2]; P.vx = P.vz = P.vy = 0; P.ground = true; fly.on = false; fly.dash = 0; cam.y = P.y + 1.5; fly.safe = [P.x, P.z, P.y];
   flash(); au('ui', 'open'); if (panel) closePanel();
@@ -374,9 +375,13 @@ function progress(q){
   var st = step(q); if (!st) return '';
   if (st.collect) return count(S.crate) + ' of ' + st.n;
   if (st.tokens) return Math.min(tokN(), st.tokens) + ' of ' + st.tokens;
-  if (st.visit){ var c = qs(q.id).c || {}; return count(c) + ' of ' + st.visit.length; }
-  return '';
+  var out = '';
+  if (st.visit || st.roofs){ var c = qs(q.id).c || {}; out = count(c) + ' of ' + (st.roofs || st.visit.length); }
+  if (st.high) out = Math.max(0, Math.round(P.y)) + ' of ' + st.high + ' m';
+  if (st.secs) out = (out ? out + ' · ' : '') + Math.max(0, Math.ceil(qs(q.id).t || 0)) + ' S LEFT';
+  return out;
 }
+function rushing(){ return W.quests.some(function(q){ var st = step(q); return started(q) && st && st.secs; }); }
 function roleOf(id){
   for (var i = 0; i < W.quests.length; i++){ var q = W.quests[i], st = step(q); if (st && st.talk === id && started(q)) return { q: q, kind: 'ask' }; }
   for (i = 0; i < W.quests.length; i++){ q = W.quests[i]; st = step(q); if (st && st.talk === id && open(q) && qs(q.id).s === 0) return { q: q, kind: 'bang' }; }
@@ -390,7 +395,8 @@ function xp(n){
 }
 function rank(){ var r = W.ranks[0]; W.ranks.forEach(function(x){ if (S.xp >= x[0]) r = x; }); return r; }
 function advance(q){
-  var st = qs(q.id); st.s++; delete st.c; S.track = q.id;
+  var st = qs(q.id); st.s++; delete st.c; delete st.t; S.track = q.id;
+  var ns = step(q); if (ns && ns.secs) st.t = ns.secs;
   if (done(q)){
     xp(q.xp); toast('JOB DONE', q.title, 'done'); au('ui', 'done');
     if (W.quests.every(done)) setTimeout(function(){ toast('CHAPTER 01 COMPLETE', 'THE SEAPORT KNOWS YOUR NAME', 'done'); }, 3200);
@@ -404,7 +410,52 @@ function passive(){
     if (st.collect && count(S.crate) >= st.n) advance(q);
     else if (st.tokens && tokN() >= st.tokens) advance(q);
     else if (st.visit && count(qs(q.id).c || {}) >= st.visit.length) advance(q);
+    else if (st.roofs && count(qs(q.id).c || {}) >= st.roofs) advance(q);
   });
+}
+/* the jobs that are about moving: clocks, heights, rooftops and one bird. Runs ten times a second */
+function skyJobs(dt){
+  W.quests.forEach(function(q){
+    if (!started(q)) return; var st = step(q), s = qs(q.id);
+    if (st.secs && !dlg){
+      if (s.t == null) s.t = st.secs;
+      s.t -= dt;
+      if (s.t <= 0){ s.s--; delete s.c; delete s.t; au('ui', 'deny'); toast('TOO SLOW', st.fail || 'TRY IT AGAIN', 'done'); marks(); save(); return; }
+    }
+    if (st.high && P.y >= st.high){ toast('HIGH ENOUGH', 'NOW GET DOWN IN ONE PIECE', 'job'); advance(q); }
+    else if (st.roofs && P.ground && P.y > 6 && P.y - G.height(P.x, P.z) > 4){
+      var c = s.c || (s.c = {}), fresh = true, k; for (k in c) if (Math.hypot(c[k][0] - P.x, c[k][1] - P.z) < 18) fresh = false;
+      if (fresh){ c['r' + count(c)] = [Math.round(P.x), Math.round(P.z)]; au('ui', 'quest'); toast('ROOFTOP ' + count(c) + ' OF ' + st.roofs, ['NO DOOR. NICE LIGHT.', 'NO DOOR. ONE PIGEON.', 'NO DOOR. THERE IS A CHAIR UP HERE.'][count(c) % 3], 'job'); passive(); save(); }
+    }
+    else if (st.catch && gull && Math.hypot(gull.position.x - P.x, gull.position.z - P.z) < 3.4 && Math.abs(gull.position.y - P.y - 1) < 3.4){ toast('GOT THE HOT DOG', 'THE GULL WILL REMEMBER THIS', 'job'); advance(q); }
+  });
+}
+/* ================= the seagull ================= */
+var gull = null;
+function buildGull(){
+  var d = W.gull; if (!d) return;
+  gull = new T.Group();
+  var white = new T.MeshStandardMaterial({ color: 0xF2EFE6, roughness: 0.8, side: T.DoubleSide }), grey = new T.MeshStandardMaterial({ color: 0x9AA3AA, roughness: 0.8, side: T.DoubleSide });
+  var body = new T.Mesh(new T.SphereGeometry(0.28, 12, 8), white); body.scale.set(0.8, 0.75, 2); gull.add(body);
+  var head = new T.Mesh(new T.SphereGeometry(0.17, 10, 8), white); head.position.set(0, 0.14, 0.58); gull.add(head);
+  var beak = new T.Mesh(new T.ConeGeometry(0.06, 0.24, 8), new T.MeshStandardMaterial({ color: 0xDC6F57, roughness: 0.6 })); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.11, 0.8); gull.add(beak);
+  var wg = new T.PlaneGeometry(1.5, 0.5); wg.translate(0.75, 0, 0); wg.rotateX(-Math.PI / 2);
+  gull.wl = new T.Mesh(wg, grey); gull.wr = new T.Mesh(wg, grey); gull.wr.scale.x = -1; gull.wl.position.y = gull.wr.position.y = 0.1; gull.add(gull.wl, gull.wr);
+  var dog = new T.Group(), bun = new T.Mesh(new T.CylinderGeometry(0.075, 0.075, 0.5, 10), new T.MeshStandardMaterial({ color: 0xD9B77E, roughness: 0.9 })), frank = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.62, 10), new T.MeshStandardMaterial({ color: 0xB5452F, roughness: 0.6 }));
+  frank.position.y = 0.05; dog.add(bun, frank); dog.rotation.z = Math.PI / 2; dog.position.set(0, 0.02, 0.86); gull.add(dog); gull.dog = dog;
+  gull.name = tag('HAS YOUR HOT DOG', { h: 0.34, bg: 'rgba(220,111,87,.95)', col: '#080D16' }); gull.name.position.y = 1; gull.add(gull.name);
+  gull.scale.setScalar(2.2); gull.a = 0; scene.add(gull);
+}
+function gullTick(t, dt){
+  if (!gull) return;
+  var d = W.gull, q = QB.gull, st = q && step(q), hunt = !!(st && st.catch && started(q)), has = !q || !done(q) && !(q && qs(q.id).s > 1);
+  var dist = Math.hypot(gull.position.x - P.x, gull.position.z - P.z, gull.position.y - P.y);
+  var sp = hunt && dist < 16 ? 15 : 8;
+  gull.a += sp / d.r * dt;
+  var x = d.at[0] + Math.cos(gull.a) * d.r, z = d.at[1] + Math.sin(gull.a) * d.r, y = d.y + Math.sin(gull.a * 3) * 5;
+  gull.rotation.y = Math.atan2(x - gull.position.x, z - gull.position.z); gull.position.set(x, y, z);
+  var f = Math.sin(t * (sp > 8 ? 16 : 9)) * 0.6; gull.wl.rotation.z = f; gull.wr.rotation.z = -f;
+  gull.dog.visible = has; gull.name.visible = hunt;
 }
 function tracked(){
   var q = S.track && QB[S.track]; if (q && started(q)) return q;
@@ -417,6 +468,7 @@ function target(){
   if (q){
     var st = step(q);
     if (st.talk){ var n = byId[st.talk]; return { x: n.x, z: n.z, q: q, goal: st.goal }; }
+    if (st.catch && gull) return { x: gull.position.x, z: gull.position.z, q: q, goal: st.goal };
     if (st.collect) crates.forEach(function(c){ if (!S.crate[c.id] && (d = Math.hypot(c.x - P.x, c.z - P.z)) < bd){ bd = d; best = c; } });
     if (st.tokens) tokens.forEach(function(c){ if (!S.tok[c.id] && (d = Math.hypot(c.x - P.x, c.z - P.z)) < bd){ bd = d; best = c; } });
     if (st.visit){ var c0 = qs(q.id).c || {}; st.visit.forEach(function(v){ if (!c0[v.id] && (d = Math.hypot(v.at[0] - P.x, v.at[1] - P.z)) < bd){ bd = d; best = { x: v.at[0], z: v.at[1] }; } }); }
@@ -733,7 +785,7 @@ function boot(){
   var p = S.pos && G.reach(S.pos[0], S.pos[1]) ? [S.pos[0], S.pos[1], G.height(S.pos[0], S.pos[1])] : seat(W.spawn);
   P.x = p[0]; P.z = p[1]; P.y = p[2]; cam.y = P.y + 1.5; if (S.pos) P.face = S.pos[2] || 0;
   P.g = actor(P.x, P.z, P.y);
-  buildPack(); populate(); powers(); marks();
+  buildPack(); populate(); powers(); buildGull(); marks();
   if (S.light !== 'dusk') BB.setPreset(S.light);
   dress(P.g, S.avatar).then(function(){ var b = $('nyoGo'); b.disabled = false; b.textContent = S.seen ? 'CONTINUE' : 'PLAY'; });
   netOpen(); setInterval(netTick, 125);
@@ -741,13 +793,13 @@ function boot(){
   var slow = 0, aud = 0;
   BB.updaters.push(function(t, dt){
     tNow = t; pacing(dt);
-    movePlayer(dt); animate(P.g, dt); people(dt); peerMove(dt); spin(t); powerTick(t); moveCamera(dt); typeLine(dt);
-    slow += dt; if (slow > 0.1){ slow = 0; if (state === 'play'){ findNear(); pickups(); drawHud(); } }
+    movePlayer(dt); animate(P.g, dt); people(dt); peerMove(dt); spin(t); powerTick(t); gullTick(t, dt); moveCamera(dt); typeLine(dt);
+    slow += dt; if (slow > 0.1){ slow = 0; if (state === 'play'){ findNear(); pickups(); skyJobs(0.1); drawHud(); } }
     aud += dt; if (aud > 0.4){ aud = 0; au('world', NYO.ambience(P.x, P.z)); }
   });
   NYO.state = function(){ return { state: state, P: P, cam: cam, S: S, near: near, dlg: dlg, target: target(), tokens: tokens.length, fps: NYO.fps, pr: pace.pr, npcs: npcs.map(function(n){ return [n.d.id, n.x, n.z]; }) }; };
   NYO.teleport = function(x, z){ var q = G.settle(x, z, 0.36); P.x = q[0]; P.z = q[1]; P.y = q[2]; P.vx = P.vz = P.vy = 0; P.ground = true; fly.on = false; };
-  NYO.warp = warp; NYO.fly = fly; NYO.FX = FX; NYO.MOVE = MOVE; NYO.pows = pows; NYO.keys = keys; NYO.toggleFly = toggleFly; NYO.dash = dash; NYO.jump = jump;
+  NYO.warp = warp; NYO.gull = function(){ return gull; }; NYO.fly = fly; NYO.FX = FX; NYO.MOVE = MOVE; NYO.pows = pows; NYO.keys = keys; NYO.toggleFly = toggleFly; NYO.dash = dash; NYO.jump = jump;
   NYO.act = act; NYO.start = start;
 }
 boot();

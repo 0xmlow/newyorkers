@@ -18,7 +18,8 @@ for (const q of W.quests){
   for (const s of q.steps){
     assert(s.goal, q.id + ' step has a goal')
     if (s.talk){ assert(npc.has(s.talk)); assert(s.say.length > 0) }
-    else assert(s.collect || s.tokens || s.visit, q.id + ' step type')
+    else assert(s.collect || s.tokens || s.visit || s.roofs || s.high || s.catch, q.id + ' step type')
+    if (s.secs) assert(s.fail && q.steps.indexOf(s) > 0 && q.steps[q.steps.indexOf(s) - 1].talk, q.id + ' a clocked step says how it fails and follows a conversation')
     if (s.collect) assert(W.crates.length >= s.n, 'enough crates')
   }
   assert(q.steps.at(-1).talk, q.id + ' ends on a conversation')

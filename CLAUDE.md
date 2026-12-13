@@ -11,8 +11,22 @@ Seaport's props, murals and eggs all 404ed. That is fixed, and the game layer wa
 
 - `src/10_bake.js` bakes collision from the scene on the GPU at load (about 0.4 s on an M series Mac). Nothing is
   hand placed. See GAMEPLAY-NOTES.md for how and why.
-- Chapter 01 covers the whole Seaport. Five jobs, eight people, seven wanderers, 72 tokens, 16 eggs, 11 stamps.
+- Chapter 01 covers the whole Seaport. Ten jobs, eight people, seven wanderers, 72 tokens, 16 eggs, 11 stamps.
 - The site edition is `dist/site/online/`, copied into the site by `NEW YORKERS SITE/_build/build_online.py`.
+
+## Added later on 2026-12-13, at MLow's ask
+
+- Movement: run 7.4 m/s, hold Space in the air for the jetpack, Q boosts, F flies, four power ups (11 on the street,
+  16 on roofs), and the map travels on a click. Every speed is in the `MOVE` table in `src/30_game.js`.
+- A fourth bake pass (`top`) records the highest surface, and `G.pass`, `G.floor` and `G.ceil` treat a body at any
+  height. Roofs can be stood on. Falling in the river puts you back on the last dry spot.
+- Ten jobs now. The five new ones use the movement: a slice on a 45 second clock, four places in 90 seconds, three
+  rooftops, a seagull with a hot dog to catch in the air, and a climb to 100 m. Step types: `talk`, `collect`,
+  `tokens`, `visit`, `roofs`, `high`, `catch`, and `secs` (a clock, with `fail`) on a talk or visit step.
+- Checked in the browser pane by script, with MLow pressing keys in the same tab: each movement mode, a roof landing,
+  the dunk, travel, and all five new jobs through their step changes, the slice failing and being retried.
+  Not checked: any of it by hand from start to end, touch buttons on a phone, the jet sound by ear, whether the
+  clocks are fair for a person without flying.
 
 ## Checked in a real browser (the app's browser pane, Chromium on an M series Mac)
 
@@ -36,7 +50,7 @@ FISH BEFORE DAWN, stamps, an egg card, the journal, the big map, the minimap. Ab
 2. Cars: traffic does not collide and does not stop for the player.
 3. A run cycle. Running is the walk clip played faster, and it shows.
 4. Interiors: the Tin Building and Pier 17 have glass bays. Open one and put a job inside.
-5. Rooftops and stairs: the walk grid is one storey. Height bands would allow Pier 17's roof.
+5. Stairs and interiors with floors: roofs work now, but the grid is still one ground and one top per cell.
 6. Public presence: a Cloudflare Durable Object room. The client already speaks it (`window.NYO_WS`, see
    `netOpen` in `src/30_game.js`): send `{p:[x,y,z,yaw],c:costume}`, receive `{all:{id:[x,y,z,yaw,costume]}}` and
    `{gone:id}`. Do not put the Python relay on the internet.

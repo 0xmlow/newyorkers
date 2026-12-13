@@ -42,7 +42,7 @@ class Game(SimpleHTTPRequestHandler):
                 key=q['id'][0]
                 x,y,z,a=[float(q[k][0]) for k in 'xyza']
                 c=q['c'][0]
-                if not (re.fullmatch('[a-f0-9-]{36}',key) and -256<=x<=256 and -288<=z<=224 and -5<=y<=60 and abs(a)<10 and c in cast): raise ValueError
+                if not (re.fullmatch('[a-f0-9-]{36}',key) and -256<=x<=256 and -288<=z<=224 and -5<=y<=160 and abs(a)<10 and c in cast): raise ValueError
             except (KeyError,ValueError): return self.send_error(400)
             with lock:
                 now=time.monotonic()
