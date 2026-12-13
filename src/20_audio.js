@@ -565,6 +565,41 @@
       try { if (live()) ui(kind); } catch (e) { noop(); }
     },
 
+    /* jetpack and flight: one looping noise bed, level 0 to 1 */
+    jet: function (v) {
+      try {
+        if (!live()) return;
+        if (!L.jet) {
+          if (!(v > 0)) return;
+          var s = ctx.createBufferSource(); s.buffer = noiseW; s.loop = true;
+          var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 400; f.Q.value = 0.6;
+          var g = ctx.createGain(); g.gain.value = 0;
+          s.connect(f); f.connect(g); g.connect(sfx); s.start();
+          L.jet = { g: g, f: f };
+        }
+        L.jet.g.gain.setTargetAtTime(Math.max(0, Math.min(1, v)) * 0.15, ctx.currentTime, 0.08);
+        L.jet.f.frequency.setTargetAtTime(360 + v * 520, ctx.currentTime, 0.1);
+      } catch (e) { noop(); }
+    },
+
+    boost: function () {
+      try {
+        if (!live()) return;
+        var t = now() + 0.005;
+        burst(noiseW, t, 0.01, 0.35, 0.16, 'bandpass', 500, 0.8, { f2: 2600 });
+        tone(140, t, 0.005, 0.3, 0.09, 'sawtooth', { f2: 520 });
+      } catch (e) { noop(); }
+    },
+
+    splash: function () {
+      try {
+        if (!live()) return;
+        var t = now() + 0.005;
+        burst(noiseW, t, 0.005, 0.5, 0.22, 'lowpass', 2400, 0.7, { f2: 500 });
+        burst(noiseP, t + 0.05, 0.02, 0.7, 0.1, 'highpass', 3000, 0.6);
+      } catch (e) { noop(); }
+    },
+
     talk: function (seed) {
       try { if (live()) talk(seed); } catch (e) { noop(); }
     }
