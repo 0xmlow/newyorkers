@@ -1,0 +1,58 @@
+<!doctype html><meta charset=utf-8><body>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { USDZExporter } from 'three/addons/exporters/USDZExporter.js';
+import { MeshoptSimplifier as MS } from 'https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_simplifier.module.js';
+await MS.ready;
+const TRIS = +(new URLSearchParams(location.search).get('tris') || 60000);
+// Phone AR does not need a million triangles: share the budget across the meshes by size and simplify each one.
+function slim(root) {
+  const meshes = []; root.traverse((o) => { if (o.isMesh) { if (!o.geometry.index) o.geometry = mergeVertices(o.geometry); if (o.geometry.index) meshes.push(o); } });
+  const total = meshes.reduce((a, m) => a + m.geometry.index.count / 3, 0);
+  if (total <= TRIS) return total;
+  let after = 0;
+  for (const m of meshes) {
+    const g = m.geometry, idx = g.index.array, pos = g.attributes.position.array;
+    const want = Math.max(300, Math.floor(TRIS * (idx.length / 3) / total)) * 3;
+    const res = MS.simplify(new Uint32Array(idx), new Float32Array(pos), 3, want, 0.05, ['LockBorder']);
+    const ni = Array.isArray(res) ? res[0] : res;
+    const map = new Int32Array(pos.length / 3).fill(-1); let n = 0;
+    const out = new Uint32Array(ni.length);
+    for (let i = 0; i < ni.length; i++) { let v = map[ni[i]]; if (v < 0) { v = map[ni[i]] = n++; } out[i] = v; }
+    const ng = new THREE.BufferGeometry();
+    for (const k in g.attributes) {
+      const a = g.attributes[k], s = a.itemSize, src = a.array, dst = new src.constructor(n * s);
+      for (let v = 0; v < map.length; v++) if (map[v] >= 0) for (let j = 0; j < s; j++) dst[map[v] * s + j] = src[v * s + j];
+      ng.setAttribute(k, new THREE.BufferAttribute(dst, s, a.normalized));
+    }
+    ng.setIndex(new THREE.BufferAttribute(out, 1)); m.geometry = ng; after += out.length / 3;
+  }
+  return after;
+}
+const log = (m) => fetch('/save?log=1', { method: 'POST', body: m });
+const q = new URLSearchParams(location.search), only = q.get('ids'), tex = +(q.get('tex') || 1024);
+const data = await (await fetch('/assets/sculptures/data.json')).json();
+let list = data.pieces; if (only) { const s = new Set(only.split(',')); list = list.filter((p) => s.has(p.id)); }
+const draco = new DRACOLoader(); draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/libs/draco/gltf/');
+const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+for (const p of list) {
+  try {
+    const g = await loader.loadAsync('/assets/sculptures/' + p.id + '.glb');
+    const m = g.scene; const tris = slim(m); m.rotation.y = -(p.y || 0) * Math.PI / 180;   // front toward +Z, as the viewer turns it
+    const holder = new THREE.Group(); holder.add(m); holder.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(holder), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+    const k = 1 / size.y;                                             // one metre tall; the server scales it to the height asked for
+    m.position.set(-c.x, -box.min.y, -c.z); holder.scale.setScalar(k);
+    const root = new THREE.Group(); root.name = 'N3W'; root.add(holder);
+    root.updateMatrixWorld(true);
+    const buf = await new USDZExporter().parseAsync(root, { maxTextureSize: tex });
+    await fetch('/save?id=' + p.id, { method: 'POST', body: buf });
+    await log(p.id + ' ok ' + buf.byteLength + ' tris ' + Math.round(tris));
+  } catch (e) { await log(p.id + ' FAIL ' + e); }
+}
+await log('DONE');
+</script>
