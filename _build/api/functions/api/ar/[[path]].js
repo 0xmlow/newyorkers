@@ -287,7 +287,7 @@ async function print(ctx, q) {
   const th = q.get('th') || '', ar = +q.get('ar'), W = +q.get('w'), H = +q.get('h');
   const fin = q.get('fin') || 'giclee', frame = q.get('frame') || 'none', mat = q.get('mat') === '1';
   const pfId = q.get('pf') || '', pm = q.get('pm') || 'w', pfl = q.get('pfl') === '1';
-  if (pfId && (!/^[a-z]\d{2,4}$/.test(pfId) || !/^[wcbk]$/.test(pm))) return bad('pf');
+  if (pfId && (!/^[a-z]\d{1,4}$/.test(pfId) || !/^[wcbk]$/.test(pm))) return bad('pf');
   if (!/^assets\/[a-z0-9_\-\/]+\.jpe?g$/i.test(th) || th.includes('..')) return bad('th');
   if (!(ar > 0.1 && ar < 10) || !(W >= 4 && W <= 96) || !(H >= 4 && H <= 96) || !(fin in DEPTH)) return bad('size');
   const img = await ctx.env.ASSETS.fetch(new URL('/' + th, ctx.request.url));
