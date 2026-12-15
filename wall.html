@@ -325,7 +325,8 @@ $('wSizes').addEventListener('click', (e) => {
   const b = e.target.closest('[data-si]'); if (!b) return;
   S.si = +b.dataset.si;
   const f = S.pf && window.NYFrames && NYFrames.get(S.pf.id);
-  if (f && f.kind === 'pop' && !POP_OK()) { S.pf = S.pfs && S.pfs.slice[0] ? { id: S.pfs.slice[0] } : null; if (window.NY && NY.toast) NY.toast('Pop outs are made for 2:3 sheets, so this size gets a New York frame.'); }
+  if (f && f.kind === 'pop' && !POP_OK()) { S.pf = null; S.pf = pfDefault(); if (window.NY && NY.toast) NY.toast('Pop outs are made for 2:3 sheets, so this size gets the frame made from this piece.'); }
+  if (!S.pf && !bleeds()) S.pf = pfDefault();
   refresh();
 });
 // Inside AR on Android (WebXR) the picker sits over the camera: tap a frame or a finish and the piece on the wall
@@ -355,8 +356,20 @@ function pfOk() {
 }
 function loadPf(p) {
   if (!window.NYFrames || p.n == null || (+p.ar || 1) < 1.2) { drawPf(); return; }
-  NYFrames.forPiece(p.n).then((x) => { if (S.piece === p) { S.pfs = x; drawPf(); if (S.pf) build(); } }, () => {});
+  NYFrames.forPiece(p.n).then((x) => { if (S.piece === p) { S.pfs = x; if (!S.pf) S.pf = pfDefault(); drawPf(); refresh(); } }, () => {});
 }
+// MLow 2026-12-15: a print is full bleed or in a printed frame, never the picture floating on white. Every piece is
+// 16:9 and no shop size is, so a piece always opens in its own frame: the pop out on a 2:3 sheet, else the frame
+// grown from it, else its first New York or illusion frame, else its moulding.
+function pfDefault() {
+  const x = S.pfs; if (!x) return null;
+  if (x.pop && POP_OK()) return { id: x.pop.id };
+  if (x.elem && x.elem[0]) return { id: x.elem[0].id };
+  if (x.slice && x.slice[0]) return { id: x.slice[0] };
+  if (x.mould && x.mould[0]) return { id: x.mould[0][0], mat: x.mould[0][1], float: x.mould[0][2] };
+  return null;
+}
+const bleeds = () => S.piece && Math.abs(sheetRatio() - (+S.piece.ar || 1)) < 0.03;   // the sheet is the picture's shape
 function pfName(sel) { const f = sel && window.NYFrames && NYFrames.get(sel.id); return f ? f.name + (f.kind === 'mould' ? ', ' + (sel.float ? 'floated on linen' : PF_MAT[sel.mat || 'w'].toLowerCase()) : '') : ''; }
 function pfChip(sel, cls) {
   const f = sel ? NYFrames.get(sel.id) : null, on = sel ? !!(S.pf && S.pf.id === sel.id && (f.kind !== 'mould' || (S.pf.mat === sel.mat && !!S.pf.float === !!sel.float))) : !S.pf;
@@ -381,8 +394,9 @@ function drawPf() {
   row.hidden = !ok; $('wArPfRow').hidden = !ok;
   if (!ok) return;
   const sug = pfSuggest();
-  $('wPf').innerHTML = pfChip(null) + sug.map((x) => pfChip(x)).join('');
-  $('wArPfRow').innerHTML = pfChip(null, 'warchip') + sug.map((x) => pfChip(x, 'warchip')).join('');
+  // "No printed frame" only where the sheet is the picture's own shape, so leaving the frame off is full bleed
+  $('wPf').innerHTML = (bleeds() ? pfChip(null) : '') + sug.map((x) => pfChip(x)).join('');
+  $('wArPfRow').innerHTML = (bleeds() ? pfChip(null, 'warchip') : '') + sug.map((x) => pfChip(x, 'warchip')).join('');
   const f = S.pf && NYFrames.get(S.pf.id), mm = $('wPfMat');
   mm.hidden = !(f && f.kind === 'mould');
   if (!mm.hidden) mm.innerHTML = Object.keys(PF_MAT).map((k) => '<button type="button" class="wchip" data-pm="' + k + '" aria-pressed="' + (!S.pf.float && S.pf.mat === k) + '">' + PF_MAT[k] + '</button>').join('')
