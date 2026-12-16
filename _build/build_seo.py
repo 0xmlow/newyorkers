@@ -173,8 +173,9 @@ PRINT_JS = """
    // that product instead, where the shop shows its own picture and the size is picked again.
    if(own){ var b=document.getElementById("oBuy"); b.href=(PP.shop||P.shop)+"/products/"+encodeURIComponent(own); b.textContent="COLLECT IT AT THE SHOP"; }
  }
- // Printed frames (assets/frames/printed.js, the same as /wall). No shop size is 16:9 and every piece is, so a print
- // is never left floating on white: it opens in this piece's own frame (MLow 2026-12-15, full bleed or a printed frame).
+ // Printed frames (assets/frames/printed.js, the same as /wall and mlow.nyc). Every piece is 16:9: the 16:9 sheets
+ // (9x16 to 45x80, live 2026-12-16) print full bleed, and any other sheet opens in this piece's own printed frame,
+ // so a print is never left floating on white (MLow 2026-12-15, full bleed or a printed frame).
  var PF=null, PFS=null, MATN={w:"white mat",c:"cream mat",b:"black mat",k:"charcoal mat"}, ART=__AR__;
  function sheet(){ var m=String(sz.value).match(/([\d.]+)\s*x\s*([\d.]+)/); if(!m) return [3,2]; var a=+m[1],c=+m[2]; return [Math.max(a,c),Math.min(a,c)]; }
  function popOk(){ var s=sheet(); return Math.abs(s[0]/s[1]-1.5)<0.02; }

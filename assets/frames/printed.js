@@ -4,13 +4,14 @@
 
    NYFrames.ready                        promise: frames.json loaded
    NYFrames.forPiece(n)                  promise: { pop, elem: [], slice: [ids], mould: [[id, mat, float]] }
-   NYFrames.face(src, wIn, hIn, sel, px) promise: canvas of the whole sheet, px on the long side (2048);
-                                         sel = { id, mat, float } or null
+   NYFrames.face(src, wIn, hIn, sel, px, ar) promise: canvas of the whole sheet, px on the long side (2048);
+                                         sel = { id, mat, float } or null; ar = the picture's width / height
+                                         (16:9 by default; the mlow.nyc shop passes other series' own ratio)
    NYFrames.get(id), .all                catalogue entries
 */
 (function () {
   if (window.NYFrames) return;
-  var B = (window.NY_BASE || '') + 'assets/frames/', ART = 16 / 9;
+  var B = (window.NY_BASE || '') + 'assets/frames/', ART0 = 16 / 9;
   var cat = null, byId = {}, pieces = null, imgs = {};
   var MAT = { w: [244, 241, 233], c: [236, 228, 210], b: [22, 21, 20], k: [52, 51, 49] };
   var CORE = { w: [252, 250, 244], c: [250, 246, 236], b: [18, 18, 17], k: [238, 236, 230] };
@@ -42,7 +43,8 @@
   }
 
   /* compose.fit: keep the window's share of the width, window exactly 16:9, the spare split like the source's bands */
-  function sliceBands(f, W, H) {
+  function sliceBands(f, W, H, ar) {
+    var ART = ar || ART0;
     var sw = f.w, sh = f.h, x0 = f.r[0] * sw, y0 = f.r[1] * sh, x1 = f.r[2] * sw, y1 = f.r[3] * sh, ww = x1 - x0, wh = y1 - y0;
     var tw = ww / sw * W, th = tw / ART;
     if (th > H * 0.9) { th = H * (wh / sh); tw = th * ART; }
@@ -78,7 +80,8 @@
     });
   }
 
-  function face(src, wIn, hIn, sel, px) {
+  function face(src, wIn, hIn, sel, px, ar) {
+    var ART = ar || ART0;
     var K = (px || 2048) / Math.max(wIn, hIn), W = Math.round(wIn * K), H = Math.round(hIn * K);
     var c = document.createElement('canvas'); c.width = W; c.height = H;
     var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
@@ -90,7 +93,7 @@
     }
     if (f.kind === 'pop') return load(B + f.id + '.jpg').then(function (im) { cover(g, im, 0, 0, W, H); return c; });
     if (f.kind === 'slice') return load(B + f.id + '.webp').then(function (im) {
-      var b = sliceBands(f, W, H);
+      var b = sliceBands(f, W, H, ART);
       cover(g, src, b.dx[1], b.dy[1], b.dx[2] - b.dx[1], b.dy[2] - b.dy[1]);
       for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) {
         var sw = b.sx[i + 1] - b.sx[i], sh = b.sy[j + 1] - b.sy[j], dw2 = b.dx[i + 1] - b.dx[i], dh2 = b.dy[j + 1] - b.dy[j];
