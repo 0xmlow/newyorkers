@@ -195,7 +195,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 const B = window.NY_BASE || '', IN = 0.0254, MAXTEX = 2048;
 const $ = (id) => document.getElementById(id);
 const mv = $('mv'), grid = $('wGrid'), msg = $('wMsg');
-const SIZES = ["8 x 10 in", "8 x 12 in", "16 x 20 in", "16 x 24 in", "20 x 30 in", "30 x 40 in", "36 x 48 in", "40 x 60 in", "48 x 72 in"], FINS = [["giclee", "Giclee Fine-Art Print", "fine art paper"], ["canvas", "Canvas Gallery Wrap", "canvas wrap"], ["wood", "Wood Print", "wood"], ["metal", "MetalPrint", "metal"], ["acrylic", "Acrylic Face-Mount", "acrylic"]], FRAMES = ['none', 'black', 'white', 'oak', 'walnut', 'gold', 'silver'];
+const SIZES = ["8 x 10 in", "8 x 12 in", "9 x 16 in", "16 x 20 in", "16 x 24 in", "18 x 32 in", "20 x 30 in", "27 x 48 in", "30 x 40 in", "36 x 48 in", "36 x 64 in", "40 x 60 in", "45 x 80 in", "48 x 72 in"], FINS = [["giclee", "Giclee Fine-Art Print", "fine art paper"], ["canvas", "Canvas Gallery Wrap", "canvas wrap"], ["wood", "Wood Print", "wood"], ["metal", "MetalPrint", "metal"], ["acrylic", "Acrylic Face-Mount", "acrylic"]], FRAMES = ['none', 'black', 'white', 'oak', 'walnut', 'gold', 'silver'];
 const FRAME_NAME = { black: 'black frame', white: 'white frame', oak: 'white oak frame', walnut: 'walnut frame', gold: 'gold leaf frame', silver: 'silver leaf frame', none: 'no frame' };
 // Frame finishes, shared by the 3D model, the room photo and the sofa drawing. Wood ones get a grain texture.
 const FRAME_LOOK = { black: { c: '#141414', r: 0.55, m: 0, lip: '#050505' }, white: { c: '#F2F0EA', r: 0.6, m: 0, lip: '#D6D2C8' },
