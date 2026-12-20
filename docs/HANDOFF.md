@@ -71,8 +71,9 @@ Reduced motion: no animation (time frozen: steam, drum, roll, cabs, flowers, fli
   shelves, checker floor and drop ceiling in the bodega; mosaic landings in the walk-up; Poly Haven furniture warped
   with the Ames room in 5A (`wprop`); built dryers and scanned tile in the laundromat; scanned station tile and seat
   backs in the subway; tar, chimneys, skylight and roof furniture on the roof.
-- Firefly plates waiting (`public/tex/ff/`): ghost_sign, landing_mosaic, suds_frieze, station_tablet. Drop a file
-  in, `npm run build`. A paid 3D washer and dryer stack is queued (`3D PAID OK`).
+- Firefly plates waiting (`public/tex/ff/`): ghost_sign, landing_mosaic, suds_frieze, station_tablet. Never made (round 5
+  audit, 2026-12-20): `ffTex` only requests paths listed in `FF_READY` (src/core/up.ts), so there are no 404s. Drop a file
+  in, add its path to `FF_READY`, `npm run build`. A paid 3D washer and dryer stack is queued (`3D PAID OK`).
 - Dense props were decimated in Blender (0.5k to 4k tris). Fixed on the way: the studio hall stopped 25 cm short
   of the warped room, so you could not walk in.
 - Shots and notes: `/Volumes/mlow2026/GALLERY UPGRADE 2026-11-23/inside/`.

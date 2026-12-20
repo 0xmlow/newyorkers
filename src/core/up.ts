@@ -87,9 +87,15 @@ export function cut(src: T.Object3D, keep: (c: T.Vector3, mat: string) => boolea
   return out;
 }
 
+/** Firefly plates that exist in public/tex/ff/. The four queued plates (ghost_sign, landing_mosaic, suds_frieze,
+ *  station_tablet) were never made, so the code canvases stand in and nothing is requested (no 404s).
+ *  Drop a file in, add its path here, `npm run build`. */
+const FF_READY = new Set<string>([]);
+
 /** A Firefly plate that may not exist yet: draws `fallback` (a canvas) until the file loads, then swaps it in. */
 export function ffTex(url: string, fallback: HTMLCanvasElement) {
   const t = new T.CanvasTexture(fallback); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
+  if (!FF_READY.has(url)) return t;
   const img = new Image();
   img.onload = () => { (t as T.Texture).image = img; t.needsUpdate = true; };
   img.src = url;
