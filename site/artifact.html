@@ -245,8 +245,25 @@ const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // 1.75 cooked laptops; 1.5 reads the same
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+// Khronos PBR Neutral (round 2 audit, 2026-12-19): ACES pushed Evil Eye Blue toward purple and warm light toward mustard.
+// r128 has no NeutralToneMapping, so it goes in through CustomToneMapping before any material compiles. ?tm=aces to compare.
+const TM_ACES = /tm=aces/.test(location.search), TM_GAIN = TM_ACES ? 1 : 1.1, TM_EX = +(new URLSearchParams(location.search).get('ex') || 1);
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  const float StartCompression = 0.8 - 0.04; const float Desaturation = 0.15;
+  color *= toneMappingExposure;
+  float x = min( color.r, min( color.g, color.b ) );
+  float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+  color -= offset;
+  float peak = max( color.r, max( color.g, color.b ) );
+  if ( peak < StartCompression ) return color;
+  float d = 1. - StartCompression;
+  float newPeak = 1. - d * d / ( peak + d - StartCompression );
+  color *= newPeak / peak;
+  float g = 1. - 1. / ( Desaturation * ( peak - newPeak ) + 1. );
+  return mix( color, vec3( newPeak ), g );
+}`);
+renderer.toneMapping = TM_ACES ? THREE.ACESFilmicToneMapping : THREE.CustomToneMapping;
+renderer.toneMappingExposure = 1.0 * TM_GAIN * TM_EX;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -503,6 +520,8 @@ const PANO = { mesh: null, cap: null };
 
 /* ---------------- light ---------------- */
 const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x8a6a48, 0.9); scene.add(hemi);
+// moon fill (round 2): the pier deck and hull read as black slabs after dark; a cool fill from the sky, Ink from below, scaled by night
+const moonFill = new THREE.HemisphereLight(0x8fa8ff, 0x0d0d0d, 0); scene.add(moonFill);
 const sun = new THREE.DirectionalLight(0xffb073, 1.55);
 sun.castShadow = true; sun.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 400 });
@@ -520,7 +539,8 @@ function applyLight() {
   sun.color.copy(L.sun); sun.intensity = L.sunI; hemi.color.copy(L.sky); hemi.groundColor.copy(L.gnd); hemi.intensity = L.hemiI * (ENV.on ? 0.42 : 1);
   scene.fog.color.copy(L.fog); scene.fog.near = L.near * (window.__FOGN || 1); scene.fog.far = L.far * (window.__FOGF || 1); renderer.setClearColor(L.fog);
   PANO.cap.material.color.copy(L.cap); panoMat.uniforms.capc.value.copy(L.cap); MAT.water.color.copy(L.sea);
-  renderer.toneMappingExposure = L.exp;
+  renderer.toneMappingExposure = L.exp * TM_GAIN * TM_EX;
+  moonFill.intensity = 0.28 * L.lamps;
   cardMats.forEach(m => m.color.setScalar(L.card));
   MAT.bulb.color.setRGB(1, 0.85, 0.62).multiplyScalar(0.35 + 0.65 * L.lamps);
   MAT.beam.opacity = 0.06 + 0.3 * L.lamps;
@@ -1163,6 +1183,10 @@ const wheel = { cards: [], cx: 62, cz: 0, hub: 0, R: 16, a: 0, speed: 0.06, rim:
 (function () {
   padRect(-3, 3, 126, 182, 0.55); box(6, 0.4, 56, MAT.wood, 0, 0.35, 154, 0, 1.6);
   for (let z = 132; z <= 180; z += 6) [-2.8, 2.8].forEach(x => cyl(0.18, 0.18, 2.4, MAT.trunk, x, -0.6, z, 8));
+  // round 2: warm practicals along the pier rail so the deck is not a black slab at night (scaled by L.lamps in applyLight)
+  [[2.9, 137], [-2.9, 148], [2.9, 159], [-2.9, 170], [2.9, 180]].forEach(([x, z]) => { cyl(0.035, 0.045, 2.6, MAT.steel, x, 1.85, z, 6);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), MAT.bulb); b.position.set(x - Math.sign(x) * 0.12, 3.1, z); scene.add(b);
+    practical(x - Math.sign(x) * 0.3, 3.0, z, 0xffd6b0, 5, 9); });
   // welcome billboard (FLORA, Nano Banana Pro): walk under it, compression then release
   const bb = new THREE.MeshBasicMaterial({ map: tex('assets/billboard.webp'), toneMapped: false });
   const by = ground(0, 117) + 4.4 + 4.5; plane(16, 9, bb, 0, by, 117.2, 0); box(16.4, 9.4, 0.3, MAT.wood, 0, by, 117, 0, 1.4);
@@ -2053,7 +2077,8 @@ function stopTour() { tourIdx = -1; RAIL.on = false; RAIL.done = null; teleport(
    ================================================================ */
 const state = { keys: 0, gm: 0, seized: 0, seen: new Set(), hung: 0, tdh: 0, idle: 0, brain: 0, started: false, zone: '', vault: false, eggs: new Set() };
 const $ = id => document.getElementById(id);
-function toast(t, cls) { const d = document.createElement('div'); d.className = 'toast' + (cls ? ' ' + cls : ''); d.textContent = t; $('toasts').appendChild(d); setTimeout(() => d.remove(), 4200); while ($('toasts').children.length > 4) $('toasts').firstChild.remove(); }
+// one toast at a time, gone after 4 s; the same line twice in a row is not shown twice (round 2 UI diet)
+function toast(t, cls) { const box = $('toasts'), last = box.lastChild; if (last && last.textContent === t) return; while (box.firstChild) box.firstChild.remove(); const d = document.createElement('div'); d.className = 'toast' + (cls ? ' ' + cls : ''); d.textContent = t; box.appendChild(d); setTimeout(() => d.remove(), 4000); }
 function hud() { $('sKeys').textContent = state.keys + '/6'; $('sGm').textContent = state.gm; $('sSeized').textContent = state.seized; $('sSeen').textContent = state.seen.size + '/' + (CARDS.length + ((D.fresh || []).length)); $('sHung').textContent = state.hung + '/12'; $('sTdh').textContent = Math.floor(state.tdh); }
 function flash(c = '#fff') { const f = $('flash'); f.style.background = c; f.style.opacity = 0.7; setTimeout(() => f.style.opacity = 0, 120); }
 
@@ -2135,8 +2160,8 @@ function cycleWeather() { const i = WX.override ? WEATHERS.indexOf(WX.override) 
 $('wxb').onclick = e => { e.stopPropagation(); cycleWeather(); };
 $('pc').onclick = e => { e.stopPropagation(); postcard(); };
 function showHud(on) { $('hud').style.display = on ? '' : 'none'; $('hudHide').classList.toggle('on', on); }
-// a phone starts with the window on the taskbar: open it covered half the screen
-if (isMobile || innerWidth < 640) showHud(false);
+// the window starts on the taskbar everywhere (round 2 UI diet: the world comes first); click MEME_ISLAND.exe to open it
+showHud(false);
 $('hide').onclick = e => { e.stopPropagation(); showHud(false); };
 $('hudX').onclick = e => { e.stopPropagation(); showHud(false); toast('MEME_ISLAND.exe is still running. It is on the taskbar.'); };
 $('hudHide').onclick = e => { e.stopPropagation(); showHud($('hud').style.display === 'none'); };
@@ -2227,14 +2252,15 @@ $('chatIn').addEventListener('keydown', e => {
 const dist2 = r => (r.P.g.position.x - P.x) ** 2 + (r.P.g.position.z - P.z) ** 2;
 const cv = renderer.domElement; let drag = null;
 cv.addEventListener('pointerdown', e => { if (!state.started) return; drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (er) { } });
-cv.addEventListener('pointermove', e => { if (locked || !drag || drag.id !== e.pointerId) return; P.yaw -= (e.clientX - drag.x) * 0.0042; P.pitch = clamp(P.pitch - (e.clientY - drag.y) * 0.0042, -1.35, 1.35); drag.x = e.clientX; drag.y = e.clientY; });
+let lookInT = 0;
+cv.addEventListener('pointermove', e => { if (locked || !drag || drag.id !== e.pointerId) return; lookInT = performance.now(); P.yaw -= (e.clientX - drag.x) * 0.0042; P.pitch = clamp(P.pitch - (e.clientY - drag.y) * 0.0042, -1.35, 1.35); drag.x = e.clientX; drag.y = e.clientY; });
 cv.addEventListener('pointerup', e => {
   if (!drag) return; const moved = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy); drag = null;
   if (moved < 6) { const p = locked ? pickAt(innerWidth / 2, innerHeight / 2) : pickAt(e.clientX, e.clientY); if (p && p.kind === 'slot') { slotTarget = p.slot; $('file').click(); } else if (p) openCard(p); else if (!locked && !isMobile) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (er) { } } }
 });
 cv.addEventListener('contextmenu', e => { e.preventDefault(); const dir = new V3(0, 0, -1).applyEuler(camera.rotation); if (dir.y < -0.02) { const t = -(camera.position.y) / dir.y, hx = camera.position.x + dir.x * t, hz = camera.position.z + dir.z * t; if (Math.hypot(hx, hz) > SHORE) toast('PLEASE DO NOT RIGHT CLICK THE OCEAN.'); } });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; });
-document.addEventListener('mousemove', e => { if (!locked) return; P.yaw -= e.movementX * 0.0022; P.pitch = clamp(P.pitch - e.movementY * 0.0022, -1.35, 1.35); });
+document.addEventListener('mousemove', e => { if (!locked) return; lookInT = performance.now(); P.yaw -= e.movementX * 0.0022; P.pitch = clamp(P.pitch - e.movementY * 0.0022, -1.35, 1.35); });
 // mobile joystick
 const joy = { x: 0, y: 0, id: null }; if (isMobile) { $('joy').style.display = 'block'; $('mbtn').style.display = 'flex'; }
 $('joy').addEventListener('pointerdown', e => { joy.id = e.pointerId; $('joy').setPointerCapture(e.pointerId); joyMove(e); });
@@ -2255,6 +2281,7 @@ function stepPlayer(dt) {
   if (keys.PageUp) P.pitch = clamp(P.pitch + 1.6 * dt, -1.35, 1.35); if (keys.PageDown) P.pitch = clamp(P.pitch - 1.6 * dt, -1.35, 1.35);
   const len = Math.hypot(fx, fz); const moving = len > 0.05;
   if (moving) { fx /= Math.max(1, len); fz /= Math.max(1, len); }
+  if (moving && !keys.PageUp && !keys.PageDown && performance.now() - lookInT > 1500) P.pitch += (-0.02 - P.pitch) * Math.min(1, dt * 1.5);
   const spd = (keys.ShiftLeft || keys.ShiftRight ? 8 : 4.4) * (window.__SPD || 1) * (window.__BIKE || 1);
   const s = Math.sin(P.yaw), c = Math.cos(P.yaw);
   const dx = (fx * c + fz * s) * spd * dt, dz = (-fx * s + fz * c) * spd * dt;
@@ -5584,10 +5611,10 @@ function poolTexture(seed) {
       float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float n(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
       void main(){ vec3 d = normalize(vP); vec3 q = d * 3.2 + vec3(uT * 0.004, 0.0, uT * 0.002); float f = n(q) * 0.6 + n(q * 2.1) * 0.3 + n(q * 4.3) * 0.1; f *= 7.0;
-        float l = 1.0 - smoothstep(0.0, 0.06, min(fract(f), 1.0 - fract(f))); float idx = floor(f);
-        vec3 c = mix(vec3(0.16, 0.38, 1.0), vec3(0.48, 0.24, 1.0), n(d * 9.0)); if (mod(idx, 7.0) < 0.5) c = vec3(0.85, 0.5, 0.3);
+        float l = 1.0 - smoothstep(0.0, 0.16, min(fract(f), 1.0 - fract(f))); float idx = floor(f);
+        vec3 c = vec3(0.16, 0.38, 1.0); // round 2: Evil Eye Blue only (the violet and amber lines read as debug lines)
         float mask = smoothstep(0.0, 0.25, d.y) * (1.0 - smoothstep(0.6, 0.95, d.y)) * smoothstep(0.35, 0.65, n(d * 2.0 + 1.7));
-        gl_FragColor = vec4(c * l * mask * uN * 0.55, 1.0); }` });
+        gl_FragColor = vec4(c * l * l * mask * uN * 0.16, 1.0); }` });
   const m = new THREE.Mesh(geo, mat); m.renderOrder = -9; m.frustumCulled = false; m.rotation.y = PI; scene.add(m); IV2.veins = m;
 })();
 window.__FRAMES.push(dt => { try {

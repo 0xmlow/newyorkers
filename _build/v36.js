@@ -39,10 +39,10 @@ function poolTexture(seed) {
       float h(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float n(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y), mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
       void main(){ vec3 d = normalize(vP); vec3 q = d * 3.2 + vec3(uT * 0.004, 0.0, uT * 0.002); float f = n(q) * 0.6 + n(q * 2.1) * 0.3 + n(q * 4.3) * 0.1; f *= 7.0;
-        float l = 1.0 - smoothstep(0.0, 0.06, min(fract(f), 1.0 - fract(f))); float idx = floor(f);
-        vec3 c = mix(vec3(0.16, 0.38, 1.0), vec3(0.48, 0.24, 1.0), n(d * 9.0)); if (mod(idx, 7.0) < 0.5) c = vec3(0.85, 0.5, 0.3);
+        float l = 1.0 - smoothstep(0.0, 0.16, min(fract(f), 1.0 - fract(f))); float idx = floor(f);
+        vec3 c = vec3(0.16, 0.38, 1.0); // round 2: Evil Eye Blue only (the violet and amber lines read as debug lines)
         float mask = smoothstep(0.0, 0.25, d.y) * (1.0 - smoothstep(0.6, 0.95, d.y)) * smoothstep(0.35, 0.65, n(d * 2.0 + 1.7));
-        gl_FragColor = vec4(c * l * mask * uN * 0.55, 1.0); }` });
+        gl_FragColor = vec4(c * l * l * mask * uN * 0.16, 1.0); }` });
   const m = new THREE.Mesh(geo, mat); m.renderOrder = -9; m.frustumCulled = false; m.rotation.y = PI; scene.add(m); IV2.veins = m;
 })();
 window.__FRAMES.push(dt => { try {
