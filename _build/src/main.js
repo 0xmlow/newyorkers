@@ -21,7 +21,8 @@ const PHONE = matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: Q.has('shot') });
 renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE ? 1.25 : 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+/* Khronos Neutral: brass reads as brass, not mustard; ?tm=aces or ?tm=agx to compare (audit 2026-12-19) */
+renderer.toneMapping = (function(){ var q = new URLSearchParams(location.search).get('tm'); return q === 'aces' ? THREE.ACESFilmicToneMapping : q === 'agx' ? THREE.AgXToneMapping : THREE.NeutralToneMapping; })(); const TM_GAIN = ({ aces: 1.0, agx: 1.35 }[new URLSearchParams(location.search).get('tm')] || 1.1); renderer.toneMappingExposure = TM_GAIN;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 $('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -35,7 +36,7 @@ scene.environment = roomEnv;
 const ENV = { room: roomEnv };
 for (const k of ['day', 'golden']) new HDRLoader().load(A + 'env/' + k + '.hdr', (t) => { ENV[k] = pm.fromEquirectangular(t).texture; t.dispose(); if (cur && cur.env === k) scene.environment = ENV[k]; });
 
-const composer = new EffectComposer(renderer);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 }))   /* 4x MSAA: the default target ignored antialias:true (audit 2026-12-19) */;
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.35, 0.6, 1.0);
 composer.addPass(bloom); composer.addPass(new OutputPass());
@@ -190,7 +191,7 @@ function enter(id, from) {
   scene.background = new THREE.Color(C.bg ?? 0x050505);
   scene.fog = C.fog ? new THREE.FogExp2(C.fog[0], C.fog[1]) : null;
   scene.environment = ENV[C.env] || roomEnv; scene.environmentIntensity = C.envI ?? 0.6;
-  bloom.strength = (C.bloom ?? 0.35) * 0.5; renderer.toneMappingExposure = C.exposure ?? 1.0;
+  bloom.strength = (C.bloom ?? 0.35) * 0.5; renderer.toneMappingExposure = (C.exposure ?? 1.0) * TM_GAIN;
   P.mode = C.mode || 'flat'; P.eye = 1.62; P.speed = C.speed || 4.2; P.hist.length = 0; P.rewinding = false;
   const sp = (C.arrive && C.arrive[from]) || C.spawn;
   if (P.mode === 'tube') { P.th = sp[0]; P.tz = sp[1]; P.yaw = sp[2] || 0; } else { P.x = sp[0]; P.y = sp[1]; P.z = sp[2]; P.yaw = sp[3] || 0; }

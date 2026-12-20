@@ -61,20 +61,20 @@ const HUB_R = 13, DOOR_R = 12.2;
 def({
   id: 'token', tone: [110, 'sine', 0.02, 400], name: 'The Token', years: '1953 to 2003', door: 'token',
   lost: 'The subway token, 1953 to May 4, 2003.', kicker: 'A small piece of metal that used to get you somewhere.',
-  bg: 0x0a0806, fog: [0x0a0806, 0.012], env: 'golden', envI: 0.9, bloom: 0.45, spawn: [0, 0, 6.5, 0],
+  bg: 0x0a0806, fog: [0x0a0806, 0.012], env: 'golden', envI: 0.7, bloom: 0.45, spawn: [0, 0, 6.5, 0],
   doors: ORDER.slice(1).map((id, i) => ({ to: id, ...ringDoor(DOOR_R, (i + 0.5) / 9 * TAU) })),
   arrive: Object.fromEntries(ORDER.slice(1).map((id, i) => { const a = (i + 0.5) / 9 * TAU; return [id, [8.6 * Math.sin(a), 0, -8.6 * Math.cos(a), Math.PI - a]]; })),
   walk: (x, z) => { const r = Math.hypot(x, z); return r < 12.5 && r > 1.2 ? 0 : null; },
   build(g, K, C) {
     reg(K, 'token');
     { const ped = K.mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.7, 24), std({ color: 0x5a1220, roughness: 0.95 })); ped.position.set(-2.6, 0.35, 3.6); g.add(ped); const tt = K.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.004, 20), brass()); tt.position.set(-2.6, 0.704, 3.6); g.add(tt); const ts2 = K.sign('ACTUAL SIZE OF YOUR\nREMAINING BALANCE', { width: 0.7, bg: '#0d0d0d', glow: 0.5 }); ts2.position.set(-2.6, 1.15, 3.6); ts2.lookAt(0, 1.15, 7.5); g.add(ts2); K.click(ped, () => K.say('One fare. Nonrefundable since 2003.')); }
-    hemi(g, 0xffe2b0, 0x241808, 0.55); spot(g, 0, 15, 0, 0, 0, 0, 0xffd9a0, 420, 0.85); point(g, 0, 3.2, 0, 0xffc070, 30, 22);
+    hemi(g, 0xf2ece4, 0x16181e, 0.45);   /* neutral sky, ink ground: the brass stops reading as mustard (audit 2026-12-19) */ spot(g, 0, 15, 0, 0, 0, 0, 0xffd9a0, 420, 0.85); point(g, 0, 3.2, 0, 0xffc070, 30, 22);
     const floor = K.mesh(new THREE.CircleGeometry(HUB_R + 0.4, 96), K.pbr('marble', 7, 7, { color: 0x3a342c, roughness: 0.32, metalness: 0.2 })); floor.rotation.x = -Math.PI / 2; g.add(floor);
     const inlay = K.mesh(new THREE.CircleGeometry(6.2, 96), std({ map: K.tex('tex/token_face.jpg'), metalness: 0.9, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -1 })); inlay.rotation.x = -Math.PI / 2; inlay.position.y = 0.006; g.add(inlay);
-    const wall = K.mesh(new THREE.CylinderGeometry(HUB_R, HUB_R, 9, 96, 1, true), K.paper('w_token', 5, 1, { metalness: 0.85, roughness: 0.36, side: THREE.BackSide })); wall.position.y = 4.5; g.add(wall);
+    const wall = K.mesh(new THREE.CylinderGeometry(HUB_R, HUB_R, 9, 96, 1, true), K.paper('w_token', 5, 1, { metalness: 0.55, roughness: 0.4, side: THREE.BackSide })); wall.position.y = 4.5; g.add(wall);
     // the milled rim of the coin, twice, and the dome
     for (const y of [0.25, 9]) { const t = K.mesh(new THREE.TorusGeometry(HUB_R - 0.1, 0.32, 14, 120), brass()); t.rotation.x = Math.PI / 2; t.position.y = y; g.add(t); }
-    const dome = K.mesh(new THREE.SphereGeometry(HUB_R, 64, 24, 0, TAU, 0, Math.PI / 2), K.paper('w_token', 6, 2, { metalness: 0.9, roughness: 0.42, side: THREE.BackSide })); dome.scale.y = 0.62; dome.position.y = 9; g.add(dome);
+    const dome = K.mesh(new THREE.SphereGeometry(HUB_R, 64, 24, 0, TAU, 0, Math.PI / 2), K.paper('w_token', 6, 2, { metalness: 0.6, roughness: 0.45, side: THREE.BackSide })); dome.scale.y = 0.62; dome.position.y = 9; g.add(dome);
     // the Y is the skylight
     const ys = new THREE.Shape(); const yw = 0.9; ys.moveTo(-yw, -4); ys.lineTo(yw, -4); ys.lineTo(yw, 0); ys.lineTo(3.6, 3.6); ys.lineTo(2.2, 4.6); ys.lineTo(0, 1.9); ys.lineTo(-2.2, 4.6); ys.lineTo(-3.6, 3.6); ys.lineTo(-yw, 0); ys.lineTo(-yw, -4);
     const sky = new THREE.Mesh(new THREE.ShapeGeometry(ys), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.7, 2.0), side: THREE.DoubleSide })); sky.rotation.x = Math.PI / 2; sky.position.y = 16.6; g.add(sky);
