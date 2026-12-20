@@ -74,11 +74,23 @@ export function buildRoom(c, r) {
 
 
 // ---------- surfaces ----------
+// round 5 audit: plaster and concrete ceilings read brownish from their scanned textures. The texture keeps its light and
+// dark (the ceiling is not flattened) but loses its hue, and a warm tint becomes a cool grey of the same lightness, toward
+// Cloud #F0F4F8. A cool tint (a navy room) keeps its hue. One clone per ceiling material.
+function neutralCeil(mat) {
+  if (!mat) return mat;
+  const m = mat.clone(), k = m.color, L = 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b;
+  if (k.r >= k.b) k.setRGB(L * 0.97, L * 0.99, L * 1.03);
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 mp = diffuseColor.rgb / max(diffuse, vec3(1e-4)); mp = mix(vec3(dot(mp, vec3(0.2126, 0.7152, 0.0722))), mp, 0.1); diffuseColor.rgb = diffuse * mp; }`); };
+  m.customProgramCacheKey = () => 'neutralCeil';
+  return m;
+}
 function matsFor(c, r) {
   const { THREE } = c;
   const m = {};
   m.floor = c.surf(r.floor, r.floor === 'asphalt' ? 3 : r.floor === 'planks' ? 2.2 : 2.2, r.floorTint || (r.outdoor ? 0x6a6c76 : 0x9a9a9a));
-  m.ceil = r.ceil ? c.surf(r.ceil, 3, r.ceilTint || 0x8a847a) : null;
+  m.ceil = r.ceil ? neutralCeil(c.surf(r.ceil, 3, r.ceilTint || 0x8a847a)) : null;
   if (r.ceilImg) { const t = c.tex.load(`assets/ceil/${r.ceilImg}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
     m.ceil = new THREE.MeshStandardMaterial({ map: t, color: r.ceilTint || 0xffffff, roughness: 0.8, emissive: r.ceilTint || 0xffffff, emissiveMap: t, emissiveIntensity: r.ceilGlow ?? 0.1 }); m.ceil.userData.rep = r.ceilRep || 3; }
   if (!r.noMural && (window.WALLS || []).includes(r.id)) {
@@ -88,7 +100,7 @@ function matsFor(c, r) {
   }
   else m.wall = c.surf(r.wall || 'brick', 2.4, r.wallTint || 0x6e6660);
   if (r.floor === 'asphalt') { m.floor.roughness = 0.3; m.floor.metalness = 0.3; }
-  if ((r.show || (r.impossible && !r.darkRoom)) && m.ceil) { m.ceil = m.ceil.clone(); m.ceil.emissive = new THREE.Color(0x4a4640); }   // a hall's ceiling reads as lit plaster, not a hole
+  if ((r.show || (r.impossible && !r.darkRoom)) && m.ceil) { m.ceil = m.ceil.clone(); m.ceil.emissive = new THREE.Color(0x45474b); }   /* round 5: a neutral lift, not a brown one */   // a hall's ceiling reads as lit plaster, not a hole
   return m;
 }
 // the sky over an outdoor room: a gradient dome, lit the way the room says (dawn, overcast, golden, winter, night, summer)
