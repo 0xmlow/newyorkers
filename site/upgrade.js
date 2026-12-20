@@ -713,9 +713,11 @@ diffuseColor.rgb *= clamp(sD, 0.35, 1.8);\n`;
   }
 
   // ================================================================== Firefly plates (queued in FIREFLY_QUEUE.md)
-  // Each is invisible until its file lands in assets/ff/; dropping the file in is all it takes.
+  // Each is invisible until its file lands in assets/ff/ AND its name is listed in FF_READY (the files were queued, never
+  // made, and an unlisted name is never requested, so the walk makes no 404). Drop the file in, add its name here.
+  const FF_READY = new Set([]);
   if (UP.built) {
-    const ff = (file, w, h, x, y, z, ry) => new THREE.TextureLoader().load(`assets/ff/${file}`, (t) => {
+    const ff = (file, w, h, x, y, z, ry) => FF_READY.has(file) && new THREE.TextureLoader().load(`assets/ff/${file}`, (t) => {
       t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: 0xe8e8e8 }));
       m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
