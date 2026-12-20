@@ -48,7 +48,7 @@ export function buildBlock(ctx: Ctx): Room {
   const steamAt: T.Vector3[] = [];
   for (const z of [-2, -24, -38]) { const m = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.02, 28), hole); m.position.set(rnd() * 4 - 2, 0.01, z); m.receiveShadow = true; g.add(m); steamAt.push(m.position.clone()); }
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sx = sc.getContext('2d')!;
-  const sg = sx.createRadialGradient(64, 64, 4, 64, 64, 62); sg.addColorStop(0, 'rgba(220,226,240,0.55)'); sg.addColorStop(1, 'rgba(220,226,240,0)'); sx.fillStyle = sg; sx.fillRect(0, 0, 128, 128);
+  const sg = sx.createRadialGradient(64, 64, 4, 64, 64, 62); sg.addColorStop(0, 'rgba(220,226,240,0.35)'); sg.addColorStop(0.5, 'rgba(220,226,240,0.12)'); sg.addColorStop(1, 'rgba(220,226,240,0)'); sx.fillStyle = sg; sx.fillRect(0, 0, 128, 128);
   const steamMat = new T.SpriteMaterial({ map: new T.CanvasTexture(sc), transparent: true, depthWrite: false, opacity: 0.5 });
   const steam: { s: T.Sprite; base: T.Vector3; ph: number }[] = [];
   steamAt.forEach((p, k) => { for (let i = 0; i < 9; i++) { const s = new T.Sprite(steamMat.clone()); g.add(s); steam.push({ s, base: p, ph: i / 9 + k * 0.31 }); } });
@@ -354,9 +354,10 @@ export function buildBlock(ctx: Ctx): Room {
       }
       for (const st of steam) {
         const a = ctx.still ? st.ph : (t * 0.12 + st.ph) % 1;
-        st.s.position.set(st.base.x + Math.sin(a * 6 + st.ph * 9) * 0.4 * a, 0.2 + a * 4.5, st.base.z + Math.cos(a * 5) * 0.3 * a);
-        const k = 0.8 + a * 3.2; st.s.scale.set(k, k, 1);
-        (st.s.material as T.SpriteMaterial).opacity = 0.42 * Math.sin(a * Math.PI);
+        st.s.position.set(st.base.x + Math.sin(a * 6 + st.ph * 9) * 0.4 * a, 0.15 + a * 2.6, st.base.z + Math.cos(a * 5) * 0.3 * a);
+        // round 2 audit: soft low wisps, not white columns
+        const k = 0.7 + a * 2.0; st.s.scale.set(k, k, 1);
+        (st.s.material as T.SpriteMaterial).opacity = 0.16 * Math.sin(a * Math.PI);
       }
     },
     interact(o) {

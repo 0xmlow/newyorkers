@@ -55,8 +55,10 @@ export type ContourOpts = {
 /** Adds the contour field to any MeshStandardMaterial (keeps its maps, lights and shadows). */
 export function contour<M extends T.MeshStandardMaterial>(m: M, o: ContourOpts = {}): M {
   const u = {
-    uCov: { value: o.coverage ?? 0 }, uDen: { value: o.density ?? 9 }, uSc: { value: o.scale ?? 0.22 },
-    uGlow: { value: o.glow ?? 1.6 }, uGround: { value: o.ground ?? 0.85 }, uFlow: { value: o.flow ?? 0.02 },
+    uCov: { value: (o.coverage ?? 0) * 0.5 }, uDen: { value: o.density ?? 9 }, uSc: { value: o.scale ?? 0.22 },
+    // round 2 audit: the field was everywhere; away from thresholds it is half as present and half as bright now
+    // (near a portal or door the mask still runs to full, so the doors keep their pull)
+    uGlow: { value: (o.glow ?? 1.6) * 0.5 }, uGround: { value: o.ground ?? 0.85 }, uFlow: { value: o.flow ?? 0.02 },
   };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { uTime: shared.time, uThr: tUniform, uThrN: tCount });
@@ -169,9 +171,10 @@ let petalMat: T.Material | null = null, irisMat: T.Material | null = null;
 /** The sovereign Open Eye Flower. R is the petal length in metres. Call tick(camera position, t) each frame. */
 export function eyeFlower(R: number) {
   const g = new T.Group();
-  petalMat ??= new T.MeshPhysicalMaterial({ map: veins(), roughness: 0.42, sheen: 1, sheenColor: new T.Color(0x9fc3ff), sheenRoughness: 0.5,
-    clearcoat: 0.35, side: T.DoubleSide, emissive: 0x0b1a3a, emissiveIntensity: 0.4 });
-  irisMat ??= new T.MeshPhysicalMaterial({ map: irisTexture(), roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0x1a3a8a, emissiveIntensity: 0.15 });
+  // round 2 audit: more sheen on the petals and an iris that glows Evil Eye Blue, so the flower in the sky reads at night
+  petalMat ??= new T.MeshPhysicalMaterial({ map: veins(), roughness: 0.36, sheen: 1, sheenColor: new T.Color(0xc4d8ff), sheenRoughness: 0.35,
+    clearcoat: 0.6, clearcoatRoughness: 0.2, side: T.DoubleSide, emissive: 0x0b1a3a, emissiveIntensity: 0.4 });
+  if (!irisMat) { const it = irisTexture(); irisMat = new T.MeshPhysicalMaterial({ map: it, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0x2962ff, emissiveMap: it, emissiveIntensity: 0.9 }); }
   // a petal: a cupped parametric surface, broad and rounded, as on the Open Eye Flower stickers
   const NU = 26, NV = 14, pos: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let i = 0; i <= NU; i++) for (let j = 0; j <= NV; j++) {

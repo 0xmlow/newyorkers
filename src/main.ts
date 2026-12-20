@@ -32,8 +32,10 @@ try {
 const DPR = Math.min(devicePixelRatio, mobile ? 1.25 : 1.5);
 renderer.setPixelRatio(DPR);
 renderer.outputColorSpace = T.SRGBColorSpace;
-renderer.toneMapping = T.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.0;
+// round 2 audit: Khronos PBR Neutral at 1.1x each room's old ACES exposure; ?ex= scales it
+const EX = 1.1 * (parseFloat(new URLSearchParams(location.search).get('ex') || '') || 1);
+renderer.toneMapping = T.NeutralToneMapping;
+renderer.toneMappingExposure = EX;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 // THE LOOK (2026-11-24, ?look=0 turns it off): full anisotropy, a reflection probe of each room as its own
@@ -172,7 +174,7 @@ function enter(r: Room, first = false) {
   here = r;
   for (const x of rooms.values()) x.group.visible = x === r;
   scene.background = r.bg; scene.fog = r.fog;
-  renderer.toneMappingExposure = r.exposure ?? 1;
+  renderer.toneMappingExposure = (r.exposure ?? 1) * EX;
   [scene.environment, scene.environmentIntensity] = envFor(r); probeWait = 0;
   focusThresholds(r.origin);
   mainOnly.length = 0;
