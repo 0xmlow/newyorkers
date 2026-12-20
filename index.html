@@ -44,6 +44,7 @@
   #chips{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;pointer-events:none}
   .chip{font:500 10px/1.25 var(--mono);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:4px 7px;white-space:nowrap}
   .chip b{font-family:var(--sans);font-weight:700;letter-spacing:.06em;color:var(--acid);margin-right:5px}
+  html:not(.dev) #phases, html:not(.dev) #chips, html:not(.dev) #notesBtn{display:none!important}
   #phases{display:flex;gap:3px}
   #phases button{padding:7px 8px}
   #phases button span{color:var(--slate);margin-right:4px}

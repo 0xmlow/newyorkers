@@ -455,10 +455,11 @@
       fog: C(0.52, 0.60, 0.72), fogSun: C(0.80, 0.80, 0.78), fogD: 0.00012, hazeH: 70, hazeMul: 1.7, haze: 0.085,
       cloud: 0.78, cloudA: 1.0, cloudLit: C(1.25, 1.24, 1.22), cloudShade: C(0.50, 0.55, 0.66), stars: 0, belt: C(0, 0, 0),
       hemiSky: 0xbcd4f0, hemiGround: 0x2a3034, hemiI: 0.6, envI: 1.15,
-      water: 0x4d5636, waterEnv: 0.0, waterRough: 0.22, reflI: 0.50, reflTint: C(0.74, 0.76, 0.50), reflBlur: 0.012, reflDist: 0.08, waveAmp: 0.30,
+      water: 0x44504c, waterEnv: 0.0, waterRough: 0.22, reflI: 0.50, reflTint: C(0.80, 0.86, 0.92), reflBlur: 0.012, reflDist: 0.08, waveAmp: 0.30,
       expo: 1.05, lamp: 0, windows: 0, flood: 0, bloomS: 0.10, bloomT: 4.0, bloomR: 0.5
     },
     dusk: {
+      wet: 0.4,
       sunAz: -38, sunEl: 4, sun: C(1.0, 0.58, 0.30), sunI: 2.6, disc: 12, discSize: 0.9999, glow: 1.4, sunPow: 6,
       zenith: C(0.05, 0.10, 0.26), horizon: C(0.26, 0.29, 0.40), ground: C(0.03, 0.03, 0.04),
       fog: C(0.22, 0.24, 0.31), fogSun: C(1.10, 0.58, 0.28), fogD: 0.00013, hazeH: 55, hazeMul: 2.0, haze: 0.07,
@@ -468,6 +469,7 @@
       expo: 1.25, lamp: 1.8, windows: 0.5, flood: 3500, bloomS: 0.18, bloomT: 2.2, bloomR: 0.5
     },
     night: {
+      wet: 0.5,
       sunAz: -60, sunEl: 38, sun: C(0.62, 0.72, 0.95), sunI: 0.3, disc: 6, discSize: 0.99995, glow: 0.05, sunPow: 12,
       zenith: C(0.004, 0.009, 0.026), horizon: C(0.060, 0.050, 0.052), ground: C(0.008, 0.008, 0.010),
       fog: C(0.040, 0.040, 0.050), fogSun: C(0.05, 0.06, 0.08), fogD: 0.00016, hazeH: 60, hazeMul: 2.0, haze: 0.12,
@@ -512,8 +514,8 @@
     M.water.color.setRGB(p.water[0], p.water[1], p.water[2]); M.water.envMapIntensity = p.waterEnv; M.water.roughness = p.waterRough;
     waterU.uReflI.value = p.reflI; waterU.uReflBlur.value = p.reflBlur; waterU.uReflDist.value = p.reflDist; waterU.uWaveAmp.value = p.waveAmp;
     setC(waterU.uReflTint.value, p.reflTint || [1, 1, 1]);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = p.expo;
+    renderer.toneMapping = BB.TM || THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = p.expo * (BB.TM_GAIN || 1);
     if (M.lampGlow) M.lampGlow.emissiveIntensity = p.lamp;
     var fl = Math.min(1, p.hemiI * 2.2 + p.sunI * 0.2); waterU.uFoamCol.value.setRGB(0.55 * fl + 0.06, 0.58 * fl + 0.06, 0.6 * fl + 0.07);
     if (BB.onLight) BB.onLight(p);
@@ -527,7 +529,7 @@
     ['hemiSky', 'hemiGround', 'water'].forEach(function(f){ if (typeof p[f] === 'number') p[f] = hexRGB(p[f]); });
     p.belt = p.belt || [0, 0, 0]; p.reflTint = p.reflTint || [1, 1, 1];
     p.skyPow = p.skyPow || 0.42; p.horizW = p.horizW || 0.35; p.cloudA = p.cloudA == null ? 1 : p.cloudA;
-    p.snow = 0; p.wet = 0;
+    p.snow = 0; p.wet = p.wet || 0;   /* dusk and night carry a damp sheen by default (audit 2026-12-19) */
   });
   BB.dirFrom = dirFrom;
   /* the fixed looks (used when sky.js is absent); sky.js replaces BB.setPreset with real sun times */

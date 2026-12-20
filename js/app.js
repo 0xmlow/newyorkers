@@ -85,7 +85,7 @@
   var lbBox = $('labels'), lbEls = LABELS.map(function(l){
     var d = document.createElement('div'); d.className = 'lb hid'; d.innerHTML = l[0] + '<small>' + l[1] + '</small>'; lbBox.appendChild(d); return d;
   });
-  var labelsOn = BB.Q.labels !== '0';
+  var labelsOn = BB.Q.labels ? BB.Q.labels !== '0' : BB.Q.dev;
   $('labelsBtn').setAttribute('aria-pressed', String(labelsOn));
   $('labelsBtn').addEventListener('click', function(){ labelsOn = !labelsOn; this.setAttribute('aria-pressed', String(labelsOn)); lbBox.style.display = labelsOn ? '' : 'none'; });
   if (!labelsOn) lbBox.style.display = 'none';
