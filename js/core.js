@@ -38,7 +38,11 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  /* Khronos Neutral keeps Evil Eye Blue blue and dusk haze out of mustard; ?tm=aces brings back the old look to compare (audit 2026-12-19) */
+  var tmQ = new URLSearchParams(location.search).get('tm');
+  BB.TM = tmQ === 'aces' ? THREE.ACESFilmicToneMapping : tmQ === 'agx' ? THREE.AgXToneMapping : THREE.NeutralToneMapping;
+  BB.TM_GAIN = { aces: 1.0, agx: 1.35 }[tmQ] || 0.9;
+  renderer.toneMapping = BB.TM;
   renderer.toneMappingExposure = 1.0;
 
   var scene = BB.scene = new THREE.Scene();
