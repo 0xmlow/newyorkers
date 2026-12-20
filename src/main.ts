@@ -22,7 +22,7 @@ const SPAWN = v(1, 1.65, 6.9), SPAWN_LOOK = v(0, 1.95, -15);
 const VIEWS: { name: string; note: string; at: T.Vector3; look: T.Vector3 }[] = [
   { name: 'Everything bagel', note: 'Includes your security deposit.', at: v(1.25, 1.65, 0.9), look: v(1.25, 1.8, -2.9) },
   { name: 'Infinite studio', note: 'Seven metres of tunnel. It reads as forty.', at: v(0, 1.65, -17.5), look: v(0, 1.5, -25) },
-  { name: 'Circle back', note: 'Stand on the yellow ring. Look up. Step off and it breaks.', at: v(1, 1.65, -7), look: v(1, 2.7, -13) },
+  { name: 'Circle back', note: 'Stand on the blue ring. Look up. Step off and it breaks.', at: v(1, 1.65, -7), look: v(1, 2.7, -13) },
   { name: 'The commute', note: 'Walk left and right. The bands move, the slats do not.', at: v(2.2, 1.65, -16.6), look: v(4.6, 1.85, -21.8) },
 ];
 
@@ -45,7 +45,9 @@ function start(renderer: T.WebGLRenderer) {
   // POWER policy (HANDOFF_POWER_2026-10-12.md): pixel ratio 1.5, 60 fps active, 30 idle, 6 when not in front.
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.outputColorSpace = T.SRGBColorSpace;
-  renderer.toneMapping = T.ACESFilmicToneMapping;
+  // round 2 audit: Khronos PBR Neutral. 1.1x the old ACES 1.0, less the 0.1 the audit asked for; ?ex= scales it
+  renderer.toneMapping = T.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.0 * (parseFloat(new URLSearchParams(location.search).get('ex') || '') || 1);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFShadowMap;
   canvasHost.appendChild(renderer.domElement);
@@ -96,7 +98,7 @@ function start(renderer: T.WebGLRenderer) {
   // movement
   camera.position.copy(SPAWN); camera.lookAt(SPAWN_LOOK);
   const e0 = new T.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
-  let yaw = e0.y, pitch = e0.x;
+  let yaw = e0.y, pitch = e0.x, lastLook = 0;
   let fly: { from: T.Vector3; to: T.Vector3; via: T.Vector3; y0: number; y1: number; p0: number; p1: number; t: number; d: number } | null = null;
   const keys = new Set<string>();
   const hold = { fwd: 0 };
@@ -137,7 +139,7 @@ function start(renderer: T.WebGLRenderer) {
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     down.moved += Math.abs(dx) + Math.abs(dy); down.x = e.clientX; down.y = e.clientY;
     const k = e.pointerType === 'touch' ? 0.006 : 0.0042;
-    yaw += dx * k; pitch = T.MathUtils.clamp(pitch + dy * k, -1.2, 1.2); fly = null; wake();
+    yaw += dx * k; pitch = T.MathUtils.clamp(pitch + dy * k, -1.2, 1.2); fly = null; lastLook = performance.now(); wake();
   });
   el.addEventListener('pointerup', (e) => { if (down && down.moved < 6) pick(e); down = null; });
   const ray = new T.Raycaster(), ndc = new T.Vector2();
@@ -219,6 +221,8 @@ function start(renderer: T.WebGLRenderer) {
       fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw)); side.set(Math.cos(yaw), 0, -Math.sin(yaw));
       camera.position.addScaledVector(fwd, ahead * speed).addScaledVector(side, strafe * speed);
       constrain(camera.position); camera.position.y = 1.65; wake();
+      // round 2 audit: after 1.5 s of walking with no look input the horizon eases back to level
+      if (performance.now() - lastLook > 1500) pitch += (-0.02 - pitch) * Math.min(1, dt * 1.5);
     }
     if (fly) {
       fly.t = Math.min(1, fly.t + dt / fly.d);

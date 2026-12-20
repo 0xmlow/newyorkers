@@ -51,10 +51,17 @@ export function buildUnreal(scene: T.Scene) {
   const shell = buildSoho(scene, true),
     a = new Architecture(scene);
   const ink = a.material(0x24241f, 0.25, 0.45),
-    acid = a.material(0xdce552, 0, 0.5),
+    // round 2 audit: the house accent was chartreuse; the portal and the moire backing are brick red now
+    acid = a.material(0x9a4a3a, 0, 0.6),
     violet = a.material(0xa095c5, 0.15, 0.4);
   // (2026-11-23) the boards are a scan now: Poly Haven wood_floor_worn (CC0), 2 m a tile, laid along the loft
   const boards = scan('floor', 2.0, 32, 14, { normal: 1.1, color: 0xeae3dc });
+  // round 2 audit: the oak read orange; 20% less saturation, a touch cooler
+  boards.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.8) * vec3(0.99, 1.0, 1.02); }');
+  };
+  boards.customProgramCacheKey = () => 'boards-desat-r2';
   a.mesh(new T.PlaneGeometry(32, 14).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), boards, 0, 0.023, -6);
   const marble = scanMetric('marble', 1.5, { color: 0xf6f1e8 });
   // Human-scale installations remain outside the two continuous circulation lanes.
@@ -164,7 +171,7 @@ export function buildUnreal(scene: T.Scene) {
   }
   const spot = a.mesh(
     new T.RingGeometry(0.25, 0.3, 48),
-    new T.MeshBasicMaterial({ color: 0xdce552, side: T.DoubleSide }),
+    new T.MeshBasicMaterial({ color: 0x2962ff, side: T.DoubleSide }),
     1,
     0.029,
     -7,
@@ -172,7 +179,7 @@ export function buildUnreal(scene: T.Scene) {
   spot.rotation.x = -Math.PI / 2;
   label(
     a,
-    ['03 / CIRCLE BACK', 'Stand on the yellow ring. Look up.'],
+    ['03 / CIRCLE BACK', 'Stand on the blue ring. Look up.'],
     1.8,
     0.34,
     1,
@@ -211,7 +218,8 @@ export function buildUnreal(scene: T.Scene) {
     0,
     4.17,
     -20.8,
-    '#dce552',
+    '#0d0d0d',
+    '#f0f4f8',
   );
   label(a, ['REALITY IS RENT-STABILIZED.'], 2.5, 0.22, 1.7, 0.6, 8.81);
   // the black code bollards became brass rope stanchions (upgrade.ts), on the same footprint

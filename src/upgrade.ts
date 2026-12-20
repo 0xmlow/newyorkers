@@ -200,7 +200,7 @@ export function upgrade(scene: T.Scene, codeBagel: T.Object3D, arts: () => { fil
   const whTex = canvasTex(wh.c);
   const drawWH = () => {
     const g = wh.g; g.clearRect(0, 0, 2048, 560);
-    g.fillStyle = '#dce552'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillStyle = '#2962ff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.font = ARCHIVO(700, 300); g.fillText('WELCOME HOME', 1024, 330, 1960);
     g.font = PLEX(600, 62); g.fillText('PLEASE REMOVE YOUR SHOES AND YOUR EXPECTATIONS', 1024, 470, 1900);
     // wear: the paint has been walked on
@@ -242,9 +242,9 @@ export function upgrade(scene: T.Scene, codeBagel: T.Object3D, arts: () => { fil
   for (const [z, ry] of [[8.43, 0], [8.47, Math.PI]] as const) {
     const s = sign(1.7, 0.42, 400, (g, W, H) => {
       g.fillStyle = '#151517'; g.fillRect(0, 0, W, H);
-      g.strokeStyle = '#dce552'; g.lineWidth = H * 0.03; g.strokeRect(H * 0.06, H * 0.06, W - H * 0.12, H - H * 0.12);
+      g.strokeStyle = '#2962ff'; g.lineWidth = H * 0.03; g.strokeRect(H * 0.06, H * 0.06, W - H * 0.12, H - H * 0.12);
       g.fillStyle = '#f3efe4'; g.textAlign = 'center'; g.font = ARCHIVO(700, H * 0.42); g.fillText('RECEPTION', W / 2, H * 0.55);
-      g.fillStyle = '#dce552'; g.font = PLEX(600, H * 0.13); g.fillText('ALL OFFERS FINAL. ALL FEES HIDDEN.', W / 2, H * 0.82);
+      g.fillStyle = '#9db8ff'; g.font = PLEX(600, H * 0.13); g.fillText('ALL OFFERS FINAL. ALL FEES HIDDEN.', W / 2, H * 0.82);
     }, { roughness: 0.32 });
     add(s, 1.7, 3.35, z, ry);
   }
@@ -256,7 +256,7 @@ export function upgrade(scene: T.Scene, codeBagel: T.Object3D, arts: () => { fil
       g.fillStyle = '#1d2321'; g.fillRect(0, 0, W, H);
       g.textAlign = 'center'; g.fillStyle = '#f3efe4';
       g.font = ARCHIVO(700, H * 0.13); g.fillText('OPEN HOUSE', W / 2, H * 0.2, W * 0.9);
-      g.font = SERIF(H * 0.08, true); g.fillStyle = '#dce552'; g.fillText('today, and forever', W / 2, H * 0.31);
+      g.font = SERIF(H * 0.08, true); g.fillStyle = '#9db8ff'; g.fillText('today, and forever', W / 2, H * 0.31);
       g.fillStyle = '#f3efe4'; g.font = PLEX(400, H * 0.05);
       ['1 BR (THE HOLE)', 'CHEF\'S KITCHEN (A BAGEL)', 'NATURAL LIGHT (PAINTED)', 'NO BROKER FEE*'].forEach((l, i) => g.fillText(l, W / 2, H * (0.46 + i * 0.09)));
       g.font = PLEX(400, H * 0.032); g.fillText('*THE FEE IS THE BROKER', W / 2, H * 0.9);
@@ -288,8 +288,8 @@ export function upgrade(scene: T.Scene, codeBagel: T.Object3D, arts: () => { fil
     g.font = PLEX(400, H * 0.08); g.fillText('RENT STABILIZED . HEAT INCLUDED . BAGEL INCLUDED', W / 2, H * 0.9);
   });
   const priceB = sign(2.0, 0.56, 700, (g, W, H) => {
-    g.fillStyle = '#dce552'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#24241f'; g.textAlign = 'center';
+    g.fillStyle = '#f0f4f8'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0d0d0d'; g.textAlign = 'center';
     g.font = PLEX(600, H * 0.12); g.fillText('ASKING, FROM HERE', W / 2, H * 0.22);
     g.font = ARCHIVO(700, H * 0.52); g.fillText('$18,500 / MO', W / 2, H * 0.72, W * 0.94);
     g.font = PLEX(400, H * 0.08); g.fillText('MARKET RATE . FIRST, LAST, SECURITY, SOUL', W / 2, H * 0.9);
@@ -374,8 +374,8 @@ export function upgrade(scene: T.Scene, codeBagel: T.Object3D, arts: () => { fil
   const station = sign(2.7, 0.46, 500, (g, W, H) => {
     g.fillStyle = '#121214'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#f3efe4'; g.fillRect(0, H * 0.06, W, H * 0.025);
-    g.fillStyle = '#dce552'; g.beginPath(); g.arc(H * 0.5, H * 0.56, H * 0.3, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#121214'; g.textAlign = 'center'; g.font = ARCHIVO(700, H * 0.42); g.fillText('4', H * 0.5, H * 0.71);
+    g.fillStyle = '#2962ff'; g.beginPath(); g.arc(H * 0.5, H * 0.56, H * 0.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#f0f4f8'; g.textAlign = 'center'; g.font = ARCHIVO(700, H * 0.42); g.fillText('4', H * 0.5, H * 0.71);
     g.fillStyle = '#f3efe4'; g.textAlign = 'left'; g.font = ARCHIVO(700, H * 0.4); g.fillText('THE COMMUTE', H * 0.95, H * 0.62);
     g.font = PLEX(400, H * 0.11); g.fillText('You move. The city changes. Sit if you like.', H * 0.97, H * 0.86);
   }, { roughness: 0.25 });
