@@ -160,12 +160,13 @@ void main(){
   /* gentle S curve around mid grey, a touch less at night so the dark stays readable */
   vec3 s=c*c*(3.-2.*c);
   c=mix(c,s,.16*(1.-.4*uNight));
-  /* split tone: warm highlights, cool shadows */
-  c+=vec3(.022,.008,-.018)*smoothstep(.45,1.,l);
+  /* split tone: barely warm highlights, cool shadows (round 2 audit: the old warm lift read as a mustard cast under Neutral) */
+  c+=vec3(.008,.004,-.006)*smoothstep(.45,1.,l);
   c+=vec3(-.012,.0,.02)*(1.-smoothstep(.0,.35,l));
-  /* a hair of saturation back after the curve */
+  /* saturation a touch under 1: Neutral keeps more chroma than ACES did, and the warm rooms (Palm Court, the
+     honoraries) came out more amber than before; this brings them back without moving any hue */
   float l2=dot(c,vec3(.2126,.7152,.0722));
-  c=mix(vec3(l2),c,1.04);
+  c=mix(vec3(l2),c,.93);
   /* soft vignette on the long axis */
   vec2 q=(vUv-.5)*vec2(uRes.x/uRes.y,1.);
   c*=1.-.28*smoothstep(.35,1.05,length(q));

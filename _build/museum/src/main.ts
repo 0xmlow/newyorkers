@@ -1,4 +1,4 @@
-/* NEW YORKERS · THE MUSEUM. One hundred and eleven walkable New York rooms hung with the census. */
+/* N3W YORKERS · THE MUSEUM. One hundred and eleven walkable New York rooms hung with the census. */
 import { LANDMARK_ROOMS } from './rooms/y';
 import * as T from 'three';
 import { Kit } from './kit';
@@ -34,6 +34,8 @@ const esc = (s: string) => String(s || '').replace(/&/g, '&amp;').replace(/</g, 
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const touch = matchMedia('(pointer: coarse)').matches;
 const params = new URLSearchParams(location.search);
+/* the calls, tris, tex, geo readout top right: only with ?debug=1 or ?dev=1 */
+const DEV = params.has('debug') || params.has('dev');
 const quality: 'high' | 'low' = params.get('q') === 'low' || (touch && innerWidth < 900) || (navigator.hardwareConcurrency || 8) <= 4 ? 'low' : 'high';
 const reduced = () => reducedQuery.matches || params.get('motion') === 'off';
 
@@ -116,8 +118,14 @@ function makeRenderer() {
   r.setPixelRatio(Math.min(devicePixelRatio, quality === 'high' ? 1.5 : 1.2));   // 1.75 cooked laptops; 1.5 reads the same at a desk
   r.setSize(host.clientWidth, host.clientHeight);
   r.outputColorSpace = T.SRGBColorSpace;
-  r.toneMapping = T.ACESFilmicToneMapping;
-  r.toneMappingExposure = 1.05;
+  /* Khronos Neutral, not ACES (round 2 audit, 2026-12-19): ACES pushed Evil Eye Blue toward purple and warm walls
+     toward mustard. Neutral reads darker in the mids, so the exposure carries a gain (1.05 under ACES, 1.22 now:
+     measured over ten rooms, 1.1x left them 8 to 12 percent darker than before).
+     ?tm=aces or ?tm=agx brings the other curves back for side by side shots; ?ex= sets the base exposure. */
+  const tm = params.get('tm');
+  r.toneMapping = tm === 'aces' ? T.ACESFilmicToneMapping : tm === 'agx' ? T.AgXToneMapping : T.NeutralToneMapping;
+  const TM_GAIN = tm === 'aces' ? 1 : tm === 'agx' ? 1.35 : 1.16;
+  r.toneMappingExposure = (Number(params.get('ex')) || 1.05) * TM_GAIN;
   if (quality === 'high') {
     r.shadowMap.enabled = true;
     r.shadowMap.type = T.PCFSoftShadowMap;
@@ -150,8 +158,9 @@ let yaw = 0,
   waypoints: T.Vector3[] = [];
 const keys = new Set<string>();
 const touchDir = { f: 0, s: 0 };
-function constrain() {
+function constrain(pos: T.Vector3 = camera.position) {
   if (!build) return;
+  const camera = { position: pos };   // the browser walk passes nothing; VR passes the head
   const [minX, maxX, minZ, maxZ] = build.bounds;
   camera.position.x = T.MathUtils.clamp(camera.position.x, minX, maxX);
   camera.position.z = T.MathUtils.clamp(camera.position.z, minZ, maxZ);
@@ -723,9 +732,11 @@ addEventListener('blur', () => { POWER.blurred = true; }); addEventListener('foc
 function powerBudget(): number { if (POWER.blurred) return 160; if (state.tour || goal || performance.now() - POWER.last < 20000) return 15.5; return 32; }
 (window as any).__POWER = POWER;
 function animate(now: number) {
-  frame = requestAnimationFrame(animate);
+  const inXR = !!renderer && renderer.xr.isPresenting;
+  if (!inXR) frame = requestAnimationFrame(animate);
   if (!renderer || !scene || !build || !kit) { prev = now; return; }
-  const budget = powerBudget(); if (now - POWER.drawn < budget) return; POWER.drawn = now; POWER.frames++; const throttled = budget > 16;
+  /* in a headset every frame is drawn: a throttled frame in VR makes people sick */
+  const budget = inXR ? 0 : powerBudget(); if (!inXR && now - POWER.drawn < budget) return; POWER.drawn = now; POWER.frames++; const throttled = budget > 16;
   // Do not gate the draw on document.hidden. requestAnimationFrame is already
   // paused by the browser in a background tab, and embedded viewers (previews,
   // in-app webviews) report hidden while still painting, which left the room
@@ -768,7 +779,8 @@ function animate(now: number) {
   } else {
     tourClock = 0;
   }
-  if (goal && lookGoal) {
+  if (inXR) xrStep(dt);
+  else if (goal && lookGoal) {
     const before = camera.position.clone();
     if (reduced()) {
       waypoints = [];
@@ -830,10 +842,189 @@ function animate(now: number) {
      Reset it here once per frame instead; the count then covers the whole frame (shadow, scene and fx passes). */
   renderer.info.autoReset = false;
   renderer.info.reset();
-  if (fx) { fx.setNight(kit ? kit.night : 0); fx.render(); } else renderer.render(scene, camera);
+  if (fx && !inXR) { fx.setNight(kit ? kit.night : 0); fx.render(); } else renderer.render(scene, camera);
   /* SNAP reads the canvas in the same task as the draw: without preserveDrawingBuffer the buffer is gone after compositing. */
   if (snapWant) { snapWant = false; captureSnap(); }
-  if (params.has('debug')) $('#debug').textContent = `calls ${renderer.info.render.calls} · tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k · tex ${renderer.info.memory.textures} · geo ${renderer.info.memory.geometries}`;
+  if (DEV) $('#debug').textContent = `calls ${renderer.info.render.calls} · tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k · tex ${renderer.info.memory.textures} · geo ${renderer.info.memory.geometries}`;
+}
+
+/* ---------- VR (2026-12-09) ----------
+   WebXR on Quest, Pico, Vision Pro and any headset browser that offers immersive-vr. The headset is the
+   camera, so the engine's camera rides inside a rig and the visitor's body is the rig: the left stick walks
+   (the same collision as the browser walk: bounds, keep outs and blocks), the right stick turns in 30 degree
+   snaps, and the trigger or a pinch on the floor steps there; on a work, an egg or any wall it steps you to
+   stand in front of it. The post chain and the power throttle are off in a headset. Changing room is done
+   from the browser, out of VR; the session carries on into the next room if one loads while it runs. */
+const rig = new T.Group();
+let xrScene: T.Scene | null = null, xrTurnArmed = true, xrNear = 0.5;
+const xrRay = new T.Raycaster();
+const xrHands: T.Group[] = [];
+function headWorld() { return camera.getWorldPosition(new T.Vector3()); }
+function headYaw() { const d = camera.getWorldDirection(new T.Vector3()); return Math.atan2(-d.x, -d.z); }
+/* move the rig so the head ends up over x,z (and optionally facing a point) */
+function xrPlace(x: number, z: number, look?: T.Vector3, y?: number) {
+  if (!build) return;
+  if (look) {
+    const want = Math.atan2(-(look.x - x), -(look.z - z));
+    xrRotate(want - headYaw());
+  }
+  const h = headWorld();
+  rig.position.x += x - h.x;
+  rig.position.z += z - h.z;
+  /* a track room (the spiral climb) carries its own height: the track is at eye level, the feet are eye below it */
+  rig.position.y = y !== undefined ? y - build.eye : build.floorY ? build.floorY(x, z) : 0;
+}
+/* turn the rig about the head, so turning never slides the visitor sideways */
+function xrRotate(a: number) {
+  const h = headWorld();
+  rig.position.sub(h).applyAxisAngle(new T.Vector3(0, 1, 0), a).add(h);
+  rig.rotation.y += a;
+}
+/* the nearest spot on the line back toward the visitor that a visitor could stand on */
+function xrStand(p: T.Vector3) {
+  const h = headWorld(), dest = new T.Vector3(p.x, 0, p.z), from = new T.Vector3(h.x, 0, h.z);
+  for (let i = 0; i < 14 && !standable(dest); i++) dest.lerp(from, 0.18);
+  return standable(dest) ? dest : null;
+}
+function xrEnterRoom() {
+  if (!scene || !build) return;
+  scene.add(rig);
+  xrScene = scene;
+  rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0);
+  if (renderer) renderer.shadowMap.needsUpdate = true;   // the room stands still: draw its shadows once, not twice a frame
+  rig.updateMatrixWorld(true);
+  if (build.path) { pathIndex = 0; const q = build.path[0]; xrPlace(q.x, q.z, build.path[Math.min(4, build.path.length - 1)], q.y); }
+  else xrPlace(build.spawn.x, build.spawn.z, build.look);
+}
+function xrSelect(hand: T.Group) {
+  if (!scene || !build) return;
+  const o = hand.getWorldPosition(new T.Vector3());
+  const d = new T.Vector3(0, 0, -1).applyQuaternion(hand.getWorldQuaternion(new T.Quaternion()));
+  xrRay.set(o, d);
+  xrRay.camera = camera;   // sprites (labels, glints) need it to be raycast
+  xrRay.far = 240;
+  for (const h of xrRay.intersectObject(scene, true)) {
+    const m = h.object as T.Mesh;
+    if (m.parent === hand || hand.children.includes(m)) continue;
+    const kind = m as unknown as { isSprite?: boolean; isPoints?: boolean; isLine?: boolean };
+    if (!m.visible || kind.isSprite || kind.isPoints || kind.isLine || m === marker) continue;
+    const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+    if (!mat || ((mat as T.Material).transparent && !m.userData.egg) || !(mat as T.Material).visible) continue;
+    const n = h.face ? h.face.normal.clone().transformDirection(m.matrixWorld) : new T.Vector3(0, 1, 0);
+    if (n.y > 0.7) {
+      /* the floor: step there */
+      const s = xrStand(h.point);
+      if (s) { if (build.path) { pathIndex = targetPath = nearestPath(s); const q = build.path[pathIndex]; xrPlace(q.x, q.z, undefined, q.y); } else xrPlace(s.x, s.z); showMarker(h.point.x, h.point.y, h.point.z); }
+    } else {
+      /* a work, an egg or a wall: stand two metres back from it, facing it */
+      n.y = 0;
+      if (n.lengthSq() < 1e-4) n.copy(d).negate().setY(0);
+      n.normalize();
+      const want = h.point.clone().addScaledVector(n, m.userData.piece || m.userData.egg ? 2.0 : 1.4);
+      const s = xrStand(want);
+      if (s) { if (build.path) { pathIndex = targetPath = nearestPath(s); const q = build.path[pathIndex]; xrPlace(q.x, q.z, h.point, q.y); } else xrPlace(s.x, s.z, h.point); }
+      if (m.userData.egg) openEgg(m.userData.egg as EggData);
+    }
+    return;
+  }
+}
+function xrStep(dt: number) {
+  if (!scene || !build || !renderer) return;
+  if (xrScene !== scene) xrEnterRoom();
+  const session = renderer.xr.getSession();
+  let mx = 0, my = 0, turn = 0;
+  if (session) for (const src of session.inputSources) {
+    const a = src.gamepad?.axes;
+    if (!a || a.length < 2) continue;
+    const x = a.length >= 4 ? a[2] : a[0], y = a.length >= 4 ? a[3] : a[1];
+    if (src.handedness === 'right') turn = x; else { mx = x; my = y; }
+  }
+  /* snap turn, armed again once the stick comes back to the middle */
+  if (Math.abs(turn) > 0.7 && xrTurnArmed) { xrRotate(-Math.sign(turn) * Math.PI / 6); xrTurnArmed = false; }
+  if (Math.abs(turn) < 0.3) xrTurnArmed = true;
+  const h = headWorld();
+  if (build.path) {
+    if (Math.abs(my) > 0.15) {
+      pathIndex = T.MathUtils.clamp(pathIndex - my * dt * 14, 0, build.path.length - 1);
+      const lo = Math.floor(pathIndex), hi = Math.min(lo + 1, build.path.length - 1);
+      const q = new T.Vector3().lerpVectors(build.path[lo], build.path[hi], pathIndex - lo);
+      xrPlace(q.x, q.z, undefined, q.y);
+    }
+  } else {
+    const mag = Math.hypot(mx, my);
+    const p = h.clone();
+    if (mag > 0.15) {
+      const yawH = headYaw();
+      const dir = new T.Vector3(mx, 0, my).normalize().applyAxisAngle(new T.Vector3(0, 1, 0), yawH);
+      p.addScaledVector(dir, dt * 2.6 * Math.min(1, mag));
+    }
+    /* the same walls as the browser walk; walking through one with your own feet is pushed back out */
+    constrain(p);
+    rig.position.x += p.x - h.x;
+    rig.position.z += p.z - h.z;
+    rig.position.y = build.floorY ? build.floorY(p.x, p.z) : 0;
+  }
+}
+function xrStart(session: XRSession) {
+  const r = renderer!;
+  cancelAnimationFrame(frame);
+  xrNear = camera.near;
+  camera.near = 0.1; camera.updateProjectionMatrix();
+  r.xr.enabled = true;
+  r.xr.setReferenceSpaceType('local-floor');
+  r.shadowMap.autoUpdate = false;
+  rig.add(camera);
+  camera.position.set(0, 0, 0); camera.rotation.set(0, 0, 0);
+  for (let i = 0; i < 2; i++) {
+    const hand = r.xr.getController(i);
+    if (!hand.children.length) {
+      const g = new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0, 0), new T.Vector3(0, 0, -4)]);
+      hand.add(new T.Line(g, new T.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.7 })));
+      hand.addEventListener('select', () => xrSelect(hand));
+    }
+    rig.add(hand);
+    xrHands[i] = hand;
+  }
+  xrScene = null;
+  r.xr.setSession(session).then(() => r.setAnimationLoop(animate)).catch((e) => { console.error('[museum] VR did not start', e); session.end().catch(() => {}); });
+  session.addEventListener('end', () => {
+    const h = headWorld(), y = headYaw();
+    r.setAnimationLoop(null);
+    r.xr.enabled = false;
+    r.shadowMap.autoUpdate = true;
+    rig.remove(camera);
+    rig.parent?.remove(rig);
+    xrScene = null;
+    camera.near = xrNear; camera.updateProjectionMatrix();
+    camera.position.copy(h);
+    yaw = y; pitch = 0;
+    if (build && !build.path) constrain();
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    const host = $('#world');
+    r.setSize(host.clientWidth, host.clientHeight);
+    $('#vrBtn')?.removeAttribute('disabled');
+    prev = performance.now();
+    frame = requestAnimationFrame(animate);
+  });
+}
+function offerVR(r: T.WebGLRenderer) {
+  const xr = (navigator as Navigator & { xr?: XRSystem }).xr;
+  if (!xr || params.has('novr')) return;
+  xr.isSessionSupported('immersive-vr').then((ok) => {
+    if (!ok || document.getElementById('vrBtn')) return;
+    const b = document.createElement('button');
+    b.id = 'vrBtn'; b.type = 'button'; b.textContent = 'ENTER VR';
+    b.setAttribute('aria-label', 'Walk this room in VR');
+    b.style.cssText = 'position:fixed;right:16px;bottom:84px;z-index:60;padding:11px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(12,15,20,.82);color:#eef1f6;font:600 11px/1 inherit;letter-spacing:.16em;cursor:pointer';
+    b.onclick = () => {
+      b.setAttribute('disabled', '');
+      xr.requestSession('immersive-vr', { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-tracking'] })
+        .then(xrStart)
+        .catch((e) => { console.error(e); b.removeAttribute('disabled'); });
+    };
+    document.body.appendChild(b);
+    void r;
+  }).catch(() => {});
 }
 
 /* ---------- rooms ---------- */
@@ -901,7 +1092,10 @@ function loadRoom(openN?: string | null): Promise<void> {
     camera.lookAt(build.look);
     const e = new T.Euler().setFromQuaternion(camera.quaternion, 'YXZ');
     yaw = e.y;
-    pitch = e.x;
+    /* round 2 audit: towers and statues opened on empty sky (Chrysler, Liberty). The first view keeps the horizon in
+       frame, at most about 17 degrees up or down; the visitor can still look anywhere. */
+    pitch = T.MathUtils.clamp(e.x, -0.3, 0.3);
+    camera.rotation.set(pitch, yaw, 0, 'YXZ');
     pathIndex = targetPath = 0;
     goal = null;
     state.active = -1;
@@ -967,7 +1161,7 @@ function paintHud(pages: number) {
   $('#count').textContent = `${list.length.toLocaleString('en-US')} WORKS IN THIS HANG · ${C.pieces.toLocaleString('en-US')} IN THE CENSUS`;
   paintStrip();
   paintEggChip();
-  document.title = `NEW YORKERS · The Museum · ${def.area}`;
+  document.title = `N3W YORKERS · The Museum · ${def.area}`;
 }
 function paintStrip() {
   const el = $('#strip');
@@ -1005,7 +1199,7 @@ function openPanel(id: string) {
    and the piece number rides on the cart line. Extensionless, because Pages 308s the .html form. */
 type PrintSwitch = { status?: string; shop?: string; pieces?: Record<string, { handle?: string }> };
 /* Pieces with their own listing on the shop (assets/piece_prints.js, window.NY_PIECE_PRINTS: THE MARKS,
-   the curated NEW YORKERS, the honorary portraits). n maps a census number to a product handle, h an
+   the curated N3W YORKERS, the honorary portraits). n maps a census number to a product handle, h an
    honoree id to {work title: handle}. Until it says live every work keeps the path below. */
 type PieceSwitch = { status?: string; shop?: string; n?: Record<string, string>; h?: Record<string, Record<string, string>>; no?: number[] };
 function ownProduct(handle: string | undefined, shop?: string): string {
@@ -1054,7 +1248,7 @@ function openDetail(p: Piece) {
   const atl = $('#dAtlas') as HTMLAnchorElement;
   atl.hidden = false; atl.textContent = 'ON THE ATLAS ↗'; atl.removeAttribute('target');
   const dShare = $('#dShare') as HTMLButtonElement | null;
-  if (dShare) dShare.onclick = () => share({ title: `${fmt(p)} · ${p.t}`, text: `${fmt(p)} · ${p.t}. ${p.story || ''} NEW YORKERS by MLow, hanging in ${ROOMS[state.room].name}.`, url: `${location.origin}${location.pathname.replace(/museum\.html$/, '')}census.html#n=${p.id}` });
+  if (dShare) dShare.onclick = () => share({ title: `${fmt(p)} · ${p.t}`, text: `${fmt(p)} · ${p.t}. ${p.story || ''} N3W YORKERS by MLow, hanging in ${ROOMS[state.room].name}.`, url: `${location.origin}${location.pathname.replace(/museum\.html$/, '')}census.html#n=${p.id}` });
   ($('#dAtlas') as HTMLAnchorElement).href = `map.html#p=${p.id}`;
   const dPrint = $('#dPrint') as HTMLAnchorElement | null;
   if (dPrint) {
@@ -1093,7 +1287,7 @@ type HonorHit = { id: string; n: string; h: string; t: string; c: string; l: str
 function openHonor(e: HonorHit) {
   const d = $('#detail');
   d.querySelector('img')!.setAttribute('src', `assets/honoraries/${e.l}`);
-  $('#dNum').textContent = 'HONORARY NEW YORKER' + (e.cat ? ' · ' + e.cat.toUpperCase() : '');
+  $('#dNum').textContent = 'HONORARY N3W YORKER' + (e.cat ? ' · ' + e.cat.toUpperCase() : '');
   $('#dTitle').textContent = e.n;
   $('#dMeta').innerHTML = `${esc(e.t.toUpperCase())}${e.h ? '<br>' + esc(e.h) : ''}`;
   $('#dStory').textContent = e.b ? e.b + '.' : '';
@@ -1117,7 +1311,7 @@ function openHonor(e: HonorHit) {
   ($('#dHang') as HTMLButtonElement).hidden = true;
   const url = `${location.origin}${location.pathname.replace(/museum(\.html)?$/, '')}h/${encodeURIComponent(e.id)}?wall`;
   const dShare = $('#dShare') as HTMLButtonElement | null;
-  if (dShare) dShare.onclick = () => share({ title: `${e.n} · ${e.t}`, text: `${e.n}, portrait by MLow, an honorary New Yorker: ${e.t}. Hanging in ${ROOMS[state.room].name}.`, url });
+  if (dShare) dShare.onclick = () => share({ title: `${e.n} · ${e.t}`, text: `${e.n}, portrait by MLow, an honorary N3W YORKER: ${e.t}. Hanging in ${ROOMS[state.room].name}.`, url });
   const go = $('#dGo') as HTMLButtonElement;
   go.hidden = !e.at;
   go.onclick = () => { if (e.at) walkTo(e.at, e.look); d.classList.remove('open'); };
@@ -1155,19 +1349,19 @@ function standAtHonor(id: string) {
    Each opens its own page (island.html, basement.html, night.html, movies.html are built by build_galleries.py). */
 const GALLERIES = [
   { href: 'movies', name: 'ON LOCATION: New York at the Movies', area: 'A WALKABLE GALLERY · 105 FILM SETS', color: '#ff4fa3', mood: 'Every set hides a trick',
-    description: 'A hundred and five scenes New York gave the movies, rebuilt and recast with New Yorkers: the mirror in Hell\'s Kitchen, the floor piano, the firehouse, the rotunda, the rear window, the Copa kitchen, the crosswalk on Sixth and the top of the world.' },
+    description: 'A hundred and five scenes New York gave the movies, rebuilt and recast with N3W YORKERS: the mirror in Hell\'s Kitchen, the floor piano, the firehouse, the rotunda, the rear window, the Copa kitchen, the crosswalk on Sixth and the top of the world.' },
   { href: 'night', name: 'THE MARKS: One Night in the City', area: 'A WALKABLE GALLERY · RELEASE ONE', color: '#f5c542', mood: 'Seven rooms, one night',
     description: 'The avenue at 3 a.m., the Uncounted Deli, Uncounted St station, the census office, an alley off Canal, the theatre and the roof, each opening onto a photograph turned into space. 150 of the uncounted and nine era closers.' },
   { href: 'basement', name: "YOUR MOM'S BASEMENT", area: 'A WALKABLE GALLERY · QUEENS', color: '#7fd1ff', mood: 'Mom is upstairs. She texts.',
-    description: 'A degen dungeon under a two family house: the den, the card room, the boiler, an infinite hallway, a twelve metre everything bagel and the Rat King\'s court, with New Yorkers on every wall.' },
+    description: 'A degen dungeon under a two family house: the den, the card room, the boiler, an infinite hallway, a twelve metre everything bagel and the Rat King\'s court, with N3W YORKERS on every wall.' },
   { href: 'airport', name: 'MLOW INTERNATIONAL', area: 'A WALKABLE BUILDING · TERMINAL B BLOSSOM', color: '#00e5ff', mood: 'Baked light, the evil eye from the air',
     description: 'MLow\'s airport with light baked in Cycles: check in under the logo, a gallery concourse of fLOWers, the gate hub and MLOW AIR on the apron. Room 182 is its museum twin.' },
   { href: 'spiral', name: 'THE SPIRAL: The SKELLY CUP', area: 'A WALKABLE GALLERY · THE MARBLE RUN', color: '#ffd600', mood: 'One turn of the ramp per tournament',
     description: 'The SKELLY CUP as a tower you climb: a Guggenheim ramp that is also a marble run, one turn per tournament, with every race painting, the champions, the paddock and the cards on the way up.' },
   { href: 'momlow', name: 'MoMLOW: The MLow Museum, after MoMA', area: 'A WALKABLE MUSEUM · SIX FLOORS ON 53RD STREET', color: '#ff6b00', mood: 'Admission is free. It always was.',
-    description: 'The real MoMA plan for NEW YORKERS: the atrium open to the skylight with Liberty in it, six floors hung by a curator that learned MLow\'s taste, the glass bridge, the lift, the cabs out front, the sculpture garden, and THE COUNTED, every collected New Yorker on one wall.' },
+    description: 'The real MoMA plan for N3W YORKERS: the atrium open to the skylight with Liberty in it, six floors hung by a curator that learned MLow\'s taste, the glass bridge, the lift, the cabs out front, the sculpture garden, and THE COUNTED, every collected N3W YORKER on one wall.' },
   { href: 'island', name: 'MEME ISLAND', area: 'A WALKABLE GALLERY · THE MEMES BY 6529', color: '#ff2e88', mood: 'Sun and moon on New York time',
-    description: 'All 527 meme cards hung by district and by floor price, 144 crypto era New Yorkers, 66 of MLow\'s meme sculptures, hidden keys and a Windows 98 desktop.' },
+    description: 'All 527 meme cards hung by district and by floor price, 144 crypto era N3W YORKERS, 66 of MLow\'s meme sculptures, hidden keys and a Windows 98 desktop.' },
 ];
 function buildPanels() {
   $('#destGrid').innerHTML = ROOMS.map((r, i) => `<button data-i="${i}" style="--c:${r.color}"><span class="pic"><img loading="lazy" src="${roomThumb(r.id)}" alt="${esc(r.name)}"><span class="num">${String(i + 1).padStart(2, '0')}</span>${FACTS[r.id]?.year ? `<span class="yr">${esc(FACTS[r.id].year!)}</span>` : ''}</span><span class="txt"><small>${esc(r.area)}</small><strong>${esc(r.name)}</strong><p>${esc(r.description)}</p><em>${esc(r.mood)} · ${placeCount(r.id).toLocaleString('en-US')} ${newRoomIds.has(r.id) ? 'thematically matched' : 'recorded here'}</em></span></button>`).join('');
@@ -1199,7 +1393,7 @@ function buildPanels() {
   });
   filterRooms();
   const chip = (h: Hang, label: string, sub = '') => `<button class="chip" data-h="${h.mode}${h.key ? ':' + h.key : ''}"><b>${esc(label)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</button>`;
-  $('#hangTop').innerHTML = chip({ mode: 'launch' }, 'THE TWELVE', 'the launch fortnight, Sept 8 to 21, then this place') + chip({ mode: 'place' }, 'This place', 'the New Yorkers recorded at this location') + chip({ mode: 'all' }, 'The whole census', `${C.pieces.toLocaleString('en-US')} works by number`) + chip({ mode: 'heroes' }, 'The heroes', 'the hundred marks and closers');
+  $('#hangTop').innerHTML = chip({ mode: 'launch' }, 'THE TWELVE', 'the launch fortnight, Sept 8 to 21, then this place') + chip({ mode: 'place' }, 'This place', 'the N3W YORKERS recorded at this location') + chip({ mode: 'all' }, 'The whole census', `${C.pieces.toLocaleString('en-US')} works by number`) + chip({ mode: 'heroes' }, 'The heroes', 'the hundred marks and closers');
   $('#hangEras').innerHTML = ERAS.map((e) => chip({ mode: 'era', key: String(e.i) }, `ERA ${e.roman}`, e.title)).join('');
   $('#hangFamilies').innerHTML = FAMILIES.map((f) => chip({ mode: 'family', key: f }, famName(f), `${P.filter((p) => p.f === f).length}`)).join('');
   $('#hangSets').innerHTML = SETS.map((s) => chip({ mode: 'set', key: s }, s, `${P.filter((p) => p.set === s).length}`)).join('');
@@ -1364,7 +1558,7 @@ function roomUrl(i: number) { return `${location.origin}${location.pathname}#roo
 function roomShareUrl(i: number) { return `${location.origin}${location.pathname.replace(/museum(\.html)?$/, '')}rooms/${ROOMS[i].id}?walk`; }
 function shareRoom() {
   const def = ROOMS[state.room];
-  share({ title: `${def.name} · THE MUSEUM · NEW YORKERS by MLow`, text: `I am standing in ${def.name} (${def.area}) in THE MUSEUM, ${ROOMS.length} walkable New York rooms hung with ${C.pieces.toLocaleString('en-US')} New Yorkers.`, url: roomShareUrl(state.room) });
+  share({ title: `${def.name} · THE MUSEUM · N3W YORKERS by MLow`, text: `I am standing in ${def.name} (${def.area}) in THE MUSEUM, ${ROOMS.length} walkable New York rooms hung with ${C.pieces.toLocaleString('en-US')} N3W YORKERS.`, url: roomShareUrl(state.room) });
 }
 
 /* ---------- SAVE IT, POST IT ---------- */
@@ -1394,7 +1588,7 @@ function captureSnap() {
   g.font = `800 ${fs}px "Space Grotesk", system-ui, sans-serif`;
   g.textAlign = 'left'; g.fillText(def.name.toUpperCase(), pad, mid);
   g.font = `500 ${Math.round(fs * 0.8)}px "IBM Plex Mono", ui-monospace, monospace`;
-  g.textAlign = 'right'; g.fillText('NEW YORKERS BY MLOW · N3WYORKERS.COM', w - pad, mid);
+  g.textAlign = 'right'; g.fillText('N3W YORKERS BY MLOW · N3WYORKERS.COM', w - pad, mid);
   c.toBlob((b) => {
     if (!b) { flash('TRY AGAIN'); return; }
     snapBlob = b;
@@ -1462,12 +1656,12 @@ function spin(auto = false) {
     slot.classList.add('landed');
     const r = ROOMS[pick];
     $('#slotTitle').textContent = 'YOU LANDED IN';
-    $('#slotSub').textContent = `${r.area} · ${placeCount(r.id).toLocaleString('en-US')} NEW YORKERS RECORDED HERE`;
+    $('#slotSub').textContent = `${r.area} · ${placeCount(r.id).toLocaleString('en-US')} N3W YORKERS RECORDED HERE`;
     acts.hidden = false;
     spinning = false;
     ($('#slotGo') as HTMLButtonElement).onclick = () => { slot.classList.remove('open'); setRoom(pick); };
     ($('#slotAgain') as HTMLButtonElement).onclick = () => spin();
-    ($('#slotShare') as HTMLButtonElement).onclick = () => share({ title: `I landed in ${r.name}`, text: `I pulled the lever on THE MUSEUM and landed in ${r.name} (${r.area}). ${ROOMS.length} New York rooms, ${C.pieces.toLocaleString('en-US')} New Yorkers. Your turn.`, url: `${location.origin}${location.pathname}#room=random` });
+    ($('#slotShare') as HTMLButtonElement).onclick = () => share({ title: `I landed in ${r.name}`, text: `I pulled the lever on THE MUSEUM and landed in ${r.name} (${r.area}). ${ROOMS.length} New York rooms, ${C.pieces.toLocaleString('en-US')} N3W YORKERS. Your turn.`, url: `${location.origin}${location.pathname}#room=random` });
     if (auto) setTimeout(() => { if (slot.classList.contains('open') && !spinning) { slot.classList.remove('open'); setRoom(pick); } }, 2600);
   };
   step();
@@ -1538,7 +1732,7 @@ function boot() {
     allBtn.onclick = () => showAll(allBox.hidden);
     if (new URLSearchParams(location.hash.replace(/^#/, '')).has('all')) showAll(true);
   }
-  $('#enterCount').innerHTML = `<b>${C.pieces.toLocaleString('en-US')}</b> NEW YORKERS · <b>${ROOMS.length}</b> ROOMS · <b>${C.eras}</b> ERAS`;
+  $('#enterCount').innerHTML = `<b>${C.pieces.toLocaleString('en-US')}</b> N3W YORKERS · <b>${ROOMS.length}</b> ROOMS · <b>${C.eras}</b> ERAS`;
   $('#enterRoom').textContent = (spinOnEnter ? 'THE CITY WILL PICK YOUR ROOM' : back ? 'WELCOME BACK · ' + ROOMS[state.room].name.toUpperCase() : 'FIRST STOP · ' + ROOMS[state.room].area);
   if (eggFound.size) $('#enterCount').innerHTML += ` · <b>${eggFound.size}</b> LANDMARKS FOUND`;
   const sub = $('#enterSub'); if (sub) sub.textContent = `${ROOMS.length} ROOMS · THE CITY IS THE GALLERY`;
@@ -1555,6 +1749,7 @@ function boot() {
       }
       bindControls(renderer.domElement);
       frame = requestAnimationFrame(animate);
+      offerVR(renderer);
     }
     collectorReady().then(() => loadRoom(openN)).then(() => {
       $('#enter').classList.add('gone');
@@ -1611,10 +1806,10 @@ function boot() {
   // a collector link says whose collection this is before anyone presses enter
   if (state.hang.mode === 'collector') collectorReady().then(() => {
     if (state.hang.mode !== 'collector') return;
-    $('#enterRoom').textContent = 'THE COLLECTION OF ' + COLLECTOR.name.toUpperCase() + ' · ' + COLLECTOR.nums.length + ' NEW YORKERS · ' + ROOMS[state.room].area;
+    $('#enterRoom').textContent = 'THE COLLECTION OF ' + COLLECTOR.name.toUpperCase() + ' · ' + COLLECTOR.nums.length + ' N3W YORKERS · ' + ROOMS[state.room].area;
   });
   if (MINT.room) { $('#btnDest').hidden = true; $('#changeRoom').hidden = true; document.body.classList.add('minted'); }
-  if (params.has('debug')) $('#debug').hidden = false;
+  if (DEV) $('#debug').hidden = false;
   if (params.has('auto')) $('#enterBtn').click();
   /* A link to one room goes straight into it (MLow 2026-10-06): someone sent to the honoraries
      should not be dealt three rooms and asked to choose. ?noauto keeps the old entrance. */
@@ -1639,5 +1834,26 @@ function paintTour() {
   $('#btnTour').textContent = state.tour ? '❚❚ Pause tour' : '▶ Guided tour';
 }
 void frame;
+/* ---------- HUD rest (round 2 audit, 2026-12-19) ----------
+   The room comes first. With no new input for 2.5 s (a held walking key counts once) the corner chrome, the room
+   label and the hint row of the bottom bar fade, which leaves one bar on screen while you walk or stand and look.
+   Any key, mouse move, touch or wheel brings them back. Nothing rests while a panel, the art tray or the tools menu is
+   open, or before the room is entered. */
+{
+  let hudLast = performance.now();
+  const wake = (e: Event) => {
+    if ((e as KeyboardEvent).repeat) return;
+    hudLast = performance.now();
+    if (document.body.classList.contains('hud-rest')) document.body.classList.remove('hud-rest');
+  };
+  for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, wake, { passive: true });
+  setInterval(() => {
+    const entered = $('#enter').classList.contains('gone');
+    const busy = !!document.querySelector('.open, .show, details[open]');
+    const rest = entered && !busy && performance.now() - hudLast > 2500;
+    if (rest !== document.body.classList.contains('hud-rest')) document.body.classList.toggle('hud-rest', rest);
+  }, 250);
+}
+
 (window as unknown as { __museum: unknown }).__museum = { state, get camera() { return camera; }, get kit() { return kit; }, get build() { return build; }, get renderer() { return renderer; }, get fx() { return fx; }, focus, tap, walkTo, openEgg, openDetail, openHonor, setRoom, setHang, setPage, exportRoom, exportAll, spin, shareRoom, takeSnap, FACTS, ROOMS, DAY, HOUR };
 boot();

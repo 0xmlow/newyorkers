@@ -715,7 +715,7 @@ export class Kit {
     logo.rotation.y = facing;
     this.extras.push(logo);
     this.sign(roomName.toUpperCase(), 1.02, 0.115, l1.x, py + 1.45, l1.z, 'transparent', '#8899AA', 72, facing, { double: true });
-    this.sign('NEW YORKERS  ·  A CENSUS BY MLOW  ·  WITH BLOSSOM', 1.06, 0.072, l1.x, py + 1.28, l1.z, 'transparent', '#2962FF', 54, facing, { double: true });
+    this.sign('N3W YORKERS  ·  A CENSUS BY MLOW  ·  WITH BLOSSOM', 1.06, 0.072, l1.x, py + 1.28, l1.z, 'transparent', '#2962FF', 54, facing, { double: true });
     const bl = face(0.032);
     const bloss = this.mesh(new T.PlaneGeometry(0.2, 0.2), this.image(B + 'blossom_03_white.png'), bl.x + right.x * 0.5, py + 1.13, bl.z + right.z * 0.5);
     bloss.rotation.y = facing;
@@ -750,7 +750,7 @@ export class Kit {
           fl.rotation.y = facing + Math.PI;
           this.extras.push(fl);
         }
-        this.sign('EVERY NEW YORKER GETS A PORTRAIT  ·  EVEN THE VILLAINS', 4.2, 0.24, bx, by - 0.72, bz, 'transparent', '#8899aa', 46, facing + Math.PI, { double: true });
+        this.sign('EVERY N3W YORKER GETS A PORTRAIT  ·  EVEN THE VILLAINS', 4.2, 0.24, bx, by - 0.72, bz, 'transparent', '#8899aa', 46, facing + Math.PI, { double: true });
       }
     }
   }
@@ -1453,7 +1453,7 @@ export class Kit {
     }).catch(() => null);
   }
 
-  /* ---------- the census wall: hundreds of New Yorkers from one atlas ---------- */
+  /* ---------- the census wall: hundreds of N3W YORKERS from one atlas ---------- */
   /* `indices`, when given, is an explicit list of positions in the whole census (P) to hang in
      order, from any atlas, instead of a run from `start`; one draw call per atlas touched.
      `centerLast` centres a short last row, so a count that does not fill the grid reads as
@@ -1616,7 +1616,7 @@ export class Kit {
       { text: caption[0], color: '#00E5FF', size: 30 },
       { text: caption[1], color: '#F0F4F8', size: 34, font: '700' },
       { text: caption[2], color: '#8899AA', size: 24 },
-      { text: caption[3] || 'NEW YORKERS  ·  BY MLOW', color: '#2962FF', size: 21 },
+      { text: caption[3] || 'N3W YORKERS  ·  BY MLOW', color: '#2962FF', size: 21 },
     ], 1024, 200);
     const plateW = Math.min(2.6, w * 0.55), plateH = plateW * 0.195;
     const plateY = -h / 2 - capDrop - plateH / 2;
@@ -1684,8 +1684,26 @@ export class Kit {
       if (idx.length) fleets.push({ im, idx, paint });
     }
     if (!fleets.length && !singles.length) return;
+    /* Hide the stand ins now, while the real models load, so the blocky box never sits in the street waiting for its
+       car (round 2 audit: the orange box at the Bowery, the blocky cars at Katz's). Each comes back if no model arrives. */
+    const preMat = new Map<T.Mesh, T.Material | T.Material[]>(), preVis = new Map<T.Object3D, boolean>();
+    const hideStandIn = (o: T.Object3D) => {
+      if (o instanceof T.Mesh) {
+        preMat.set(o, o.material);
+        const ghost = (o.material as T.Material).clone(); ghost.visible = false; o.material = ghost;
+        o.children.forEach((ch) => { preVis.set(ch, ch.visible); ch.visible = false; });
+      } else o.traverse((ch) => { if (ch instanceof T.Mesh) { preVis.set(ch, ch.visible); ch.visible = false; } });
+    };
+    const showStandIn = (o: T.Object3D) => {
+      const restore = (ch: T.Object3D) => { const v = preVis.get(ch); if (v !== undefined) ch.visible = v; };
+      if (o instanceof T.Mesh) { const pm = preMat.get(o); if (pm) o.material = pm; o.children.forEach(restore); }
+      else o.traverse(restore);
+    };
+    singles.forEach(hideStandIn);
+    fleets.forEach((f) => { f.im.visible = false; });
     const kinds = (await Promise.all(TAXIS.map((k) => this.taxiTemplate(k)))).filter((g): g is T.Group => !!g);
-    if (!kinds.length || !this.live) return;
+    if (!this.live) return;
+    if (!kinds.length) { singles.forEach(showStandIn); fleets.forEach((f) => { f.im.visible = true; }); return; }
     const needCars = singlePaint.some((p) => p) || fleets.some((f) => f.paint.some((p) => p));
     const carKinds = needCars ? (await Promise.all(CARS.map((n) => this.taxiTemplate(n)))).filter((g): g is T.Group => !!g).map((g) => this.carBody(g)) : [];
     if (!this.live) return;
@@ -1700,7 +1718,7 @@ export class Kit {
       const ls = lb.getSize(new T.Vector3()), along = ls.x > ls.z;
       const pick = nth++;
       const paintC = singlePaint[singles.indexOf(o)];
-      if (paintC && !carKinds.length) continue;
+      if (paintC && !carKinds.length) { showStandIn(o); continue; }
       const t = paintC ? carKinds[pick % carKinds.length].clone() : kinds[(pick * 7 + 3) % kinds.length].clone();
       if (paintC) t.traverse((ch) => { if (ch instanceof T.Mesh) ch.material = paintable(ch.material as T.Material, false, paintC); });
       const slot = pickScreen(pick * 13 + 5);
@@ -1776,6 +1794,7 @@ export class Kit {
         collapse();
       };
       step();
+      f.im.visible = true;   /* hidden while the models loaded; the cab instances are collapsed from here on */
       this.ticks.push(step);
     }
     this.shadowSoon();

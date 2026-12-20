@@ -1,13 +1,14 @@
+/* N3W TYPE (2026-12-13): MLow's own faces for display type */@font-face{font-family:"N3W Skyline";src:url("../fonts/N3W-Skyline.woff2") format("woff2");font-weight:100 900;font-display:swap}@font-face{font-family:"N3W Redacted";src:url("../fonts/N3W-Redacted.woff2") format("woff2");font-weight:100 900;font-display:swap;size-adjust:108%}
 /* NEW YORKERS · THE MUSEUM */
 :root{
   --ink:#0D0D0D; --card:#141820; --divider:#2A3040;
   --cloud:#F0F4F8; --slate:#8899AA; --blue:#2962FF; --cyan:#00E5FF; --pink:#FF2E63;
-  --serif:"Fraunces",Georgia,serif;
+  --serif:"N3W Redacted","Arial Narrow","Helvetica Neue",Arial,sans-serif;
   --sans:"Space Grotesk",-apple-system,"Helvetica Neue",Arial,sans-serif;
   --mono:"IBM Plex Mono",Menlo,Consolas,ui-monospace,monospace;
 }
 *{margin:0;padding:0;box-sizing:border-box}
-html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--cloud);font-family:var(--serif);-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--cloud);font-family:var(--sans);-webkit-font-smoothing:antialiased}
 button{font-family:inherit;cursor:pointer;color:inherit}
 a{color:inherit;text-decoration:none}
 .mono{font-family:var(--mono)}
@@ -304,3 +305,12 @@ body.touch #enter:not(.gone)~#stick{display:none}
 .snap-acts button{font:inherit;font-weight:700;letter-spacing:.08em;padding:12px 18px;border:1px solid var(--divider);background:transparent;color:inherit;cursor:pointer}
 .snap-acts button:first-child{background:#fff;color:#000;border-color:#fff}
 .snap-note{margin-top:14px;opacity:.7}
+
+/* round 2 audit (2026-12-19). The action pill: Evil Eye Blue with Cloud text, not pale green. */
+#btnTour{background:#2962FF!important;color:#F0F4F8!important;border-color:#2962FF!important}
+#btnTour:hover{background:#1f4fd6!important;color:#F0F4F8!important}
+/* HUD rest: after 2.5 s with no input the corners, the room label and the hint row fade (main.ts, body.hud-rest),
+   leaving one bar at the bottom; any key, mouse move or touch brings them back */
+#hud .brand,#hud nav,#label,#bar>.row:first-child,#artTray:not([open]),#bar{transition:opacity .9s ease,background .9s ease}
+body.hud-rest #hud .brand,body.hud-rest #hud nav,body.hud-rest #label,body.hud-rest #bar>.row:first-child,body.hud-rest #artTray:not([open]){opacity:0;pointer-events:none}
+body.hud-rest #bar{background:transparent}

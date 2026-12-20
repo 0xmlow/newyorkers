@@ -1,4 +1,4 @@
-/* 149 and 150: two views every New Yorker has taken a picture of.
+/* 149 and 150: two views every N3W YORKER has taken a picture of.
    Washington Street in DUMBO, where the Manhattan Bridge tower stands at the end of a brick canyon with
    the Empire State Building caught in its legs, and Bow Bridge over the Lake in Central Park, with
    the rowboats underneath and the San Remo over the trees. Moving things are instanced rigs or single
@@ -127,11 +127,11 @@ export const dumbo: RoomDef = {
   area: 'DUMBO / WASHINGTON STREET',
   mood: 'Everybody stops for the same picture',
   color: '#b0533a',
-  description: 'The corner of Washington and Water in DUMBO, where the old warehouse street runs down to the East River and the Manhattan Bridge tower stands at the end of it with the Empire State Building caught between its legs. Trains rumble across overhead, Jane\'s Carousel turns in its glass box at the water, and somebody is always in the middle of the cobbles taking the picture. The New Yorkers hang on the brick under the old loading dock canopies, where a gallery in this neighbourhood would hang them.',
+  description: 'The corner of Washington and Water in DUMBO, where the old warehouse street runs down to the East River and the Manhattan Bridge tower stands at the end of it with the Empire State Building caught between its legs. Trains rumble across overhead, Jane\'s Carousel turns in its glass box at the water, and somebody is always in the middle of the cobbles taking the picture. The N3W YORKERS hang on the brick under the old loading dock canopies, where a gallery in this neighbourhood would hang them.',
   signatures: 'The Belgian block cobbles with the old Jay Street rails, red brick warehouse lofts with arched windows and steel canopies on both sides, the blue steel Manhattan Bridge tower and its trussed deck, B D N and Q trains crossing, the Empire State Building framed in the gap, Jane\'s Carousel in its Jean Nouvel pavilion, Brooklyn Bridge Park, the East River, the Brooklyn Bridge to the west and the photographers in the street.',
   build(k, ctx) {
     k.sky({ top: 0x4f86d0, horizon: 0xcfdcea, ground: 0x7a746c, fog: 0.0006, sun: { az: 3.7, el: 0.7, color: 0xfff2dc, size: 8 }, env: 0.75 });
-    k.hemi(0xd6e4ff, 0x8a8478, 1.2);
+    k.hemi(0xd6e4ff, 0x8a8478, 1.2 * (1 + 0.9 * k.night));   /* round 2 audit: Washington Street at night read too dark; more cool sky fill after dark only */
     k.sun(0xfff0d8, 2.3, 50, 110, 40, true, 90);
     /* w8b: Belgian block, bluestone flags and granite kerbs are Poly Haven scans (CC0) at true size */
     const cobble = scan(k, 'dumbo', 'square_cobblestone', 1.5, () => X.cobble(0x6c655e, 149), { color: 0xb8b0a6, roughness: 0.9 }), walk = scan(k, 'dumbo', 'stone_pavers', 2.2, () => X.concrete(0xa8a298, 150), { color: 0xc4beb4, roughness: 0.85 }),
@@ -474,7 +474,7 @@ export const bowbridge: RoomDef = {
   area: 'BOW BRIDGE / CENTRAL PARK',
   mood: 'October, oars in the water',
   color: '#6f9a5a',
-  description: 'Bow Bridge on an October afternoon, seen from the east arm of the Lake the way everyone photographs it: the cast iron span in cream, its eight urns, the willows on the banks and the Ramble going gold behind, rowboats from the Loeb Boathouse sliding under the arch, and the twin towers of the San Remo standing over the trees on Central Park West. The New Yorkers hang on painters\' easels along the banks and under the boathouse canopy, facing the paths.',
+  description: 'Bow Bridge on an October afternoon, seen from the east arm of the Lake the way everyone photographs it: the cast iron span in cream, its eight urns, the willows on the banks and the Ramble going gold behind, rowboats from the Loeb Boathouse sliding under the arch, and the twin towers of the San Remo standing over the trees on Central Park West. The N3W YORKERS hang on painters\' easels along the banks and under the boathouse canopy, facing the paths.',
   signatures: 'Calvert Vaux and Jacob Wrey Mould\'s 1862 cast iron bridge with its shallow arch, interlocking circle railing and eight planting urns, the Lake and its schist shore, rowboats with rowers, mallards, weeping willows and autumn trees, the Ramble to the north and Cherry Hill to the south, the Loeb Boathouse and its dock, and the San Remo, the Dakota and the Central Park West skyline over the trees.',
   build(k, ctx) {
     k.sky({ top: 0x3f7fd6, horizon: 0xc4d8ec, ground: 0x6a6a58, fog: 0.0006, sun: { az: 2.3, el: 0.55, color: 0xfff0d6, size: 8 }, env: 0.7 });
