@@ -7,9 +7,10 @@ export const PORTAL = { dist: 8, w: 12, h: 4.4 };   // the plate camera stands 8
 
 export const ROOMS = [
   { id: 'lobby', music: 'shop', name: 'The Record Store, Broadway', film: 'Now spinning', kicker: 'Step onto the platter. Drop the needle.', plate: 'lobby', far: 40, tear: 2.4,
-    floor: 'terrazzo', floorTint: 0x2a2228, wall: 'plaster', ceil: 'plaster', wallTint: 0x2a2a34, sound: 'lobby', fog: 0x0a0612, fogD: 0.008, sky: 0x05030a, frame: 'black',
-    hemi: [0xffc0e0, 0x180a20, 0.26], env: 0.25,
-    lights: [[6, 5.4, -1, 0xff4fa3, 18, 18], [14, 5.4, 2, 0x22d3ee, 16, 18], [10, 3, 5, 0xffd8a0, 10, 14]] },
+    // round 2 audit: the magenta wash tinted even the ceiling. Neutral fill and keys now; the pink comes only from the neon itself
+    floor: 'terrazzo', floorTint: 0x2a2a2c, wall: 'plaster', ceil: 'plaster', down: true, wallTint: 0x2a2a30, sound: 'lobby', fog: 0x0a0a0c, fogD: 0.008, sky: 0x050508, frame: 'black',
+    hemi: [0xffffff, 0x18181a, 0.3], env: 0.3,
+    lights: [[6, 5.4, -1, 0xfff4e8, 16, 18], [14, 5.4, 2, 0xf4f6ff, 14, 18], [10, 3, 5, 0xfff0dc, 10, 14]] },
   { id: 'jones', music: 'folk', name: 'Jones Street in the Snow', film: 'The Freewheelin\' cover, 1963', kicker: 'Stand where the photographer stood. Somebody will take your arm.', plate: 'jones', far: 70, tear: 2.2,
     floor: 'asphalt', floorTint: 0x9aa0a8, wall: 'brick', outdoor: true, sound: 'jones', fog: 0x8a9098, fogD: 0.012, sky: 0xb8bcc4, frame: 'oak',
     hemi: [0xdfe8f4, 0x4a4038, 0.75], env: 0.5, post: { sat: 0.82 },
@@ -24,11 +25,11 @@ export const ROOMS = [
     lights: [[10, 9, -4, 0xfff0c8, 36, 30], [3, 4, 4, 0xffd090, 12, 16], [17, 4, 4, 0xffd090, 12, 16]] },
   { id: 'factory', music: 'drone', name: 'The Silver Loft, East 47th Street', film: 'The Velvet Underground and Nico, 1967', kicker: 'Push the silver clouds. Peel slowly and see.', plate: 'factory', far: 36, tear: 2.4,
     floor: 'concrete', floorTint: 0x8a8a90, wall: 'plaster', ceil: 'plaster', sound: 'factory', fog: 0x101014, fogD: 0.008, sky: 0x0a0a0c, frame: 'steel',
-    hemi: [0xf0f4ff, 0x303034, 0.4], env: 0.9,
+    hemi: [0xf0f4ff, 0x303034, 0.4], env: 0.9, envk: 1.1,
     lights: [[5, 5.4, 0, 0xffffff, 22, 18], [15, 5.4, 0, 0xffffff, 22, 18], [10, 3, -6, 0xfff0d0, 12, 14]] },
   { id: 'cbgb', music: 'punk', name: '315 Bowery', film: 'CBGB, 1977', kicker: 'Get in the pit. Look away and the flyers change.', plate: 'cbgb', far: 30, tear: 2.4,
     floor: 'planks', floorTint: 0x3a3028, wall: 'brick', wallTint: 0x5a4a44, ceil: 'plaster', sound: 'cbgb', fog: 0x140808, fogD: 0.014, sky: 0x080404, frame: 'black', post: { grain: 0.18 },
-    hemi: [0xff8080, 0x100808, 0.16], env: 0.18,
+    hemi: [0xff8080, 0x100808, 0.16], env: 0.18, envk: 14,
     lights: [[10, 5.2, -5, 0xff2030, 22, 16], [4, 5, 2, 0x3060ff, 14, 14], [16, 5, 2, 0xffd060, 10, 14]] },
   { id: 'sedgwick', music: 'break', name: '1520 Sedgwick Avenue, the Rec Room', film: 'The back to school jam, 1973', kicker: 'Two turntables. Keep the break going and the room goes off.', plate: 'sedgwick', far: 34, tear: 2.4,
     floor: 'terrazzo', floorTint: 0x7a7060, wall: 'concrete', wallTint: 0xa89880, ceil: 'plaster', sound: 'sedgwick', fog: 0x10080a, fogD: 0.01, sky: 0x08040a, frame: 'black',
