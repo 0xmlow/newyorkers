@@ -51,6 +51,14 @@ let list: Piece[] = [];
 let shown: Piece[] = [];
 let mountsFilled: (T.Group | null)[] = [];   // null where a mount was too small to hang, index stays aligned with shown[]
 let frame = 0;
+/* A home room (RoomDef.home) hangs its collector's own works whenever the visitor has not chosen a hang,
+   and gives the place hang back when they walk on to a room that is not theirs. */
+let autoHome = false;
+function homeHang(i: number) {
+  if (autoHome) { state.hang = { mode: 'place' }; autoHome = false; }
+  const home = ROOMS[i].home;
+  if (home && (state.hang.mode === 'place' || state.hang.mode === 'launch')) { state.hang = { mode: 'collector', key: home }; autoHome = true; }
+}
 const atlas = atlasLoader(quality);
 
 /* ---------- a collector's own hang ---------- */
@@ -95,6 +103,7 @@ function readHash() {
   if (params.get('export') === 'all') state.room = Math.min(ROOMS.length - 1, Math.max(0, Number(params.get('from') || 0)));
   const hang = h.get('hang');
   if (!hang && newRoomIds.has(ROOMS[state.room].id)) state.hang = { mode: 'place' };
+  if (!hang) homeHang(state.room);
   if (hang) {
     const [mode, ...rest] = hang.split(':');
     state.hang = { mode: mode as Hang['mode'], key: rest.join(':') || undefined };
@@ -106,7 +115,7 @@ function readHash() {
 function writeHash() {
   const h = new URLSearchParams();
   h.set('room', ROOMS[state.room].id);
-  if (state.hang.mode !== 'place') h.set('hang', state.hang.mode + (state.hang.key ? ':' + state.hang.key : ''));
+  if (state.hang.mode !== 'place' && !autoHome) h.set('hang', state.hang.mode + (state.hang.key ? ':' + state.hang.key : ''));
   if (state.page) h.set('page', String(state.page + 1));
   history.replaceState(null, '', '#' + h.toString());
 }
@@ -1122,12 +1131,14 @@ function loadRoom(openN?: string | null): Promise<void> {
 function setRoom(i: number) {
   state.room = i;
   if (newRoomIds.has(ROOMS[i].id) && state.hang.mode === 'launch') state.hang = { mode: 'place' };
+  homeHang(i);
   state.page = 0;
   state.tour = false;
-  return loadRoom();
+  return collectorReady().then(() => loadRoom());
 }
 function setHang(h: Hang) {
   state.hang = h;
+  autoHome = false;
   state.page = 0;
   loadRoom();
 }

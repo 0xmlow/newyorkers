@@ -34,6 +34,8 @@ export type RoomDef = {
   signatures: string;
   /* false for rooms whose hour is part of their identity (after hours, last train, midnight) */
   daylit?: boolean;
+  /* a collector's wallet (or ENS name): with no hang chosen, this room hangs that collector's own N3W YORKERS */
+  home?: string;
   build: (k: Kit, ctx: RoomCtx) => RoomBuild;
 };
 

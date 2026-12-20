@@ -316,7 +316,7 @@ export const unassembly: RoomDef = {
   mood: 'The General Debate, a speaker at the rostrum',
   color: '#d4a93a',
   daylit: false,
-  description: 'The largest room at the United Nations, on the East River at Turtle Bay: eighteen hundred seats in curving tiers, every member state with six of them, facing the green rostrum and the gold wall with the emblem of the world seen from above the North Pole. Two murals by Fernand Leger face each other across the hall, which this room answers in its own flat colours, and the interpreters work behind glass on both sides. The New Yorkers hang on the wood panels of the side aisles and the back wall, where the delegations walk in.',
+  description: 'The largest room at the United Nations, on the East River at Turtle Bay: eighteen hundred seats in curving tiers, every member state with six of them, facing the green rostrum and the gold wall with the emblem of the world seen from above the North Pole. Two murals by Fernand Leger face each other across the hall, which this room answers in its own flat colours, and the interpreters work behind glass on both sides. The N3W YORKERS hang on the wood panels of the side aisles and the back wall, where the delegations walk in.',
   signatures: 'The gold leaf wall and the UN emblem, the green serpentinite rostrum with the speaker\'s lectern below the President\'s desk, the shallow sky blue dome and its ring of lights, the curved tiers of delegate desks with beige and blue chairs, the interpreters\' booths in two rows, the two voting boards, and the two Leger murals, orange and grey on the left, blue and yellow on the right.',
   build(k, ctx) {
     k.sky({ top: 0x2a2620, horizon: 0x5a4a38, ground: 0x1a1612, fog: 0.004, stars: 0, env: 0.55 });
@@ -556,12 +556,13 @@ export const weitsmanyard: RoomDef = {
   area: 'UPSTATE SHREDDING / OWEGO, NEW YORK',
   mood: 'Summer noon, the shredder running',
   color: '#f0b41c',
-  description: 'Seventeen acres of sandy yard in the Tioga County Industrial Park, in a valley of wooded ridges three hours up from the city: the place a great deal of New York\'s scrap steel comes to be shredded and sent back out. A gift room for Adam Weitsman, who opened the yard in 1997 and collects MLow. The New Yorkers hang where a yard can carry them: on steel plates bolted to the canopy columns, on plate stood on end in the yard, on the scale house and on the flanks of the parked trailers.',
+  home: '0x250dc85178fb6859e9ee02c925d46aab946a55e7',
+  description: 'Seventeen acres of sandy yard in the Tioga County Industrial Park, in a valley of wooded ridges three hours up from the city: the place a great deal of New York\'s scrap steel comes to be shredded and sent back out. A gift room for Adam Weitsman, who opened the yard in 1997 and collects MLow. Every MLow he owns is here. His N3W YORKERS hang where a yard can carry them: on steel plates bolted to the canopy columns, on plate stood on end in the yard, on the scale house and on the flanks of the parked trailers. The rest of his collection, ten from THE SOFT CONSPIRACY, a TRANSDIMENSIONAL TRIPPER, ENDLESS PEONIES and NOW SERVING from STILL WAITING, hangs on the front of the office.',
   signatures: 'The long blue canopy and its banner, the mountain of crushed cars under it, yellow material handlers with orange peel grapples, the infeed conveyor climbing to the Mega Shredder and its steam, blue radial stackers pouring frag into dark cones, the Ferrous Downstream System, green Macks with tipping trailers, a hydraulic tipper, the scale house, rail gondolas, and the ridges of the Southern Tier all round.',
   build(k, ctx) {
-    k.sky({ top: 0x2c6fd0, horizon: 0xb4d0ec, ground: 0x7a6a52, fog: 0.0012, sun: { az: 2.6, el: 0.95, color: 0xfff6e2, size: 8 }, env: 0.8 });
-    k.hemi(0xd6e6ff, 0x8a7458, 1.25);
-    k.sun(0xfff2dc, 2.7, 70, 120, 80, true, 95);
+    k.sky({ top: 0x2c6fd0, horizon: 0xbcd2e6, ground: 0x7a6a52, fog: 0.0017, sun: { az: 2.6, el: 0.95, color: 0xfff6e2, size: 8 }, env: 0.8 });
+    k.hemi(0xd6e6ff, 0x8a7458, 0.9);
+    k.sun(0xfff2dc, 3.2, 70, 120, 80, true, 95);
     const R = ctx.reduced;
     /* ---- surfaces ---- */
     const dn = tileNoise(11, 16), dn2 = tileNoise(12, 64);
@@ -575,7 +576,7 @@ export const weitsmanyard: RoomDef = {
     const dirt = sc(k, 'weitsmanyard', 'yard', 5, () => dirtS, { color: 0xe0cca8, roughness: 1 }, 0xa8946c), dirtFar = k.pbr('wyDirt', dirtS, 0.06, { roughness: 1 }), fragGround = k.pbr('wyFragG', fragGroundS, 0.12, { roughness: 1 });
     const greyClad = sc(k, 'weitsmanyard', 'clad', 2.4, () => ribs(0xb3b7ba), { color: 0xd4d8dc, roughness: 0.6, metalness: 0.35 }, 0x9a9ea2), blueClad = sc(k, 'weitsmanyard', 'clad', 2.4, () => ribs(0x2f63a8), { color: 0x4a7ed0, roughness: 0.55, metalness: 0.35 }, 0x2f63a8);
     const concrete = sc(k, 'weitsmanyard', 'blocks', 2.4, () => X.concrete(0xa8a398, 72), { color: 0xd8d2c4 }, 0xa8a398), asphalt = sc(k, 'weitsmanyard', 'road', 6, () => X.asphalt(0x3a3b3c), { color: 0x8a8a8a, roughness: 0.9 }, 0x3a3b3c);
-    const yellow = k.flat(0xf1b407, 0.25, 0.5), cat = k.flat(0xe0a511, 0.25, 0.55), white = k.flat(0xf0f0ea, 0.2, 0.5), glassD = k.flat(0x33424f, 0.85, 0.1),
+    const yellow = k.flat(0xf2cf1f, 0.25, 0.5), cat = k.flat(0xeec424, 0.25, 0.55), white = k.flat(0xf0f0ea, 0.2, 0.5), glassD = k.flat(0x33424f, 0.85, 0.1),
       dark = k.flat(0x2e3033, 0.5, 0.6), tyre = k.flat(0x161616, 0, 0.92), grab = k.flat(0x5a4c40, 0.7, 0.55), blue = k.flat(0x2a62ad, 0.35, 0.5),
       blueDeep = k.flat(0x1d4c8f, 0.35, 0.5), rail = k.flat(0xf2c200, 0.2, 0.5), mack = k.flat(0x1e4b37, 0.45, 0.4), chrome = k.flat(0xd4d8dc, 1, 0.22),
       rust = sc(k, 'weitsmanyard', 'rust', 3, () => X.steel(0x6b3b24, false, 31), { color: 0xc8987a, roughness: 0.85, metalness: 0.3 }, 0x6b3b24), rust2 = sc(k, 'weitsmanyard', 'rust', 2.2, () => X.steel(0x57301e, false, 32), { color: 0x9a7058, roughness: 0.85, metalness: 0.3 }, 0x57301e), tub = k.flat(0x1a1d22, 0.5, 0.5), belt = k.flat(0x1c1c1c, 0, 0.9), orange = k.flat(0xe0671d, 0.2, 0.6);
@@ -613,7 +614,7 @@ export const weitsmanyard: RoomDef = {
         const r = r0 + (r1 - r0) * Math.pow(i / RS, 1.35), a = (j / AS) * PI * 2, y = hAt(r, a);
         pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
         const f = r < 200 ? 0 : 1, nn = n1(a * 30, r * 0.03);
-        c.setHex(f ? 0x4a8a2c : 0x8aa85a).offsetHSL((nn - 0.5) * 0.03, 0, (nn - 0.5) * 0.08);
+        c.setHex(f ? 0x3a5228 : 0x6f8448).offsetHSL((nn - 0.5) * 0.03, 0, (nn - 0.5) * 0.08);
         col.push(c.r, c.g, c.b);
       }
       for (let i = 0; i < RS; i++) for (let j = 0; j < AS; j++) { const a = i * AS + j, b = i * AS + ((j + 1) % AS), c2 = (i + 1) * AS + j, d = (i + 1) * AS + ((j + 1) % AS); idx.push(a, b, c2, b, d, c2); }
@@ -622,7 +623,7 @@ export const weitsmanyard: RoomDef = {
       /* the woods: thousands of leafy blobs on the slopes and a tree line round the yard */
       const rnd = X.mulberry(1997), tm: T.Matrix4[] = [], tc: number[] = [];
       const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3();
-      const put = (x: number, z: number, y: number, sz: number) => { q.setFromAxisAngle(UP, rnd() * 6); s.set(sz * (0.9 + rnd() * 0.4), sz * (0.8 + rnd() * 0.5), sz * (0.9 + rnd() * 0.4)); p.set(x, y + sz * 0.55, z); tm.push(new T.Matrix4().compose(p, q, s)); tc.push([0x2c5a14, 0x366a1a, 0x417a22, 0x24500f, 0x4d8426, 0x305e17][Math.floor(rnd() * 6)]); };
+      const put = (x: number, z: number, y: number, sz: number) => { q.setFromAxisAngle(UP, rnd() * 6); s.set(sz * (0.9 + rnd() * 0.4), sz * (0.8 + rnd() * 0.5), sz * (0.9 + rnd() * 0.4)); p.set(x, y + sz * 0.55, z); tm.push(new T.Matrix4().compose(p, q, s)); tc.push([0x2f4a22, 0x365426, 0x3d5a2b, 0x2a421e, 0x44602f, 0x324d24][Math.floor(rnd() * 6)]); };
       for (let i = 0; i < 3300; i++) { const a = rnd() * PI * 2, r = 200 + Math.pow(rnd(), 0.9) * 380; put(Math.cos(a) * r, Math.sin(a) * r, hAt(r, a) - 2.5, 4 + rnd() * 3.5); }
       for (let i = 0; i < 1300; i++) {
         const a = rnd() * PI * 2, r = 112 + rnd() * 85, x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -630,7 +631,9 @@ export const weitsmanyard: RoomDef = {
         put(x, z, (r > r0 ? hAt(r, a) : 0) + rnd() * 4, 3 + rnd() * 3);
       }
       void m;
-      const trees = k.instances(new T.IcosahedronGeometry(1, 0), new T.MeshLambertMaterial(), tm);
+      /* sphere normals on the twenty facets: the crowns shade round, as leaves do, at no extra triangles */
+      const blob = new T.IcosahedronGeometry(1, 0); { const pa = blob.attributes.position, na = blob.attributes.normal, nv = new T.Vector3(); for (let i = 0; i < pa.count; i++) { nv.fromBufferAttribute(pa, i).normalize(); na.setXYZ(i, nv.x, nv.y, nv.z); } }
+      const trees = k.instances(blob, new T.MeshLambertMaterial(), tm);
       const cc = new T.Color(); tc.forEach((h, i) => trees.setColorAt(i, cc.set(h))); if (trees.instanceColor) trees.instanceColor.needsUpdate = true;
       k.ticks.push(() => { trees.castShadow = false; });
       /* power poles along the road */
@@ -663,8 +666,8 @@ export const weitsmanyard: RoomDef = {
     {
       /* flattened cars, doors, drums and sheet strewn over the mountain so its skyline is jagged */
       const rnd = X.mulberry(77), jm: T.Matrix4[] = [], jc: number[] = [];
-      const pal = [0xffffff, 0xe0e0e0, 0xc8c8c8, 0xd8c8b8, 0xb8c0d0, 0xa8a8a8, 0xf0e8e0];
-      for (const [M, cx, cz, rx, rz, n] of [[M1, -26, -38, 30, 15, 520], [M2, -62, -34, 16, 14, 160], [M3, -40, -60, 26, 10, 140]] as const) for (let i = 0; i < n; i++) {
+      const pal = [0xffffff, 0xe0e0e0, 0xc8c8c8, 0xd8c8b8, 0xb8c0d0, 0xa8a8a8, 0xf0e8e0, 0x6f8fe8, 0xc04a42, 0x7fa08a, 0xf0f4f8, 0x9aa8c8];
+      for (const [M, cx, cz, rx, rz, n] of [[M1, -26, -38, 30, 15, 820], [M2, -62, -34, 16, 14, 160], [M3, -40, -60, 26, 10, 140]] as const) for (let i = 0; i < n; i++) {
         const a = rnd() * PI * 2, d = Math.sqrt(rnd()) * 0.97, x = cx + Math.cos(a) * rx * d, z = cz + Math.sin(a) * rz * d, y = M.H(x, z);
         if (y <= 0.2) continue;
         const L = 1.2 + rnd() * 3.2;
@@ -796,9 +799,10 @@ export const weitsmanyard: RoomDef = {
     k.block(SH.x - 3.2, SH.x + 3.2, SH.z - 5.2, SH.z + 5.2);
     for (const z of [13, 31]) for (const x of [20.6, 27.4]) {
       const gs = [bx(0.3, 3.2, 0.3, x - 0.6, 1.6, z), bx(0.3, 3.2, 0.3, x + 0.6, 1.6, z), bx(1.5, 0.3, 0.3, x, 3.1, z), bx(1.5, 0.3, 0.3, x, 1.6, z)];
-      k.mesh(merge(gs), rail); k.keepOut.push({ x, z, r: 0.9 });
+      k.mesh(merge(gs), k.flat(0x1a1c1f, 0.3, 0.6));
+      k.mesh(merge([bx(0.32, 0.22, 0.32, x - 0.6, 2.4, z), bx(0.32, 0.22, 0.32, x + 0.6, 2.4, z), bx(0.32, 0.22, 0.32, x - 0.6, 0.8, z), bx(0.32, 0.22, 0.32, x + 0.6, 0.8, z)]), k.flat(0x2962ff, 0.3, 0.35)); k.keepOut.push({ x, z, r: 0.9 });
     }
-    k.box(2.4, 0.08, 0.3, 24, 0.3, 12.8, rail);
+    k.box(2.4, 0.08, 0.3, 24, 0.3, 12.8, k.flat(0xf0f4f8, 0.1, 0.5));
 
     /* ---- trucks: the green Mack and the long dark tipping trailer, printed ---- */
     const trailerSide = (() => {
@@ -989,8 +993,8 @@ export const weitsmanyard: RoomDef = {
     /* four light towers: poles with a bank of floods, lit when the clock goes dark */
     for (const [x, z] of [[-40, -8], [-12, 22], [36, -4], [40, 34]] as const) {
       k.cyl(0.25, 22, x, 11, z, dark, 0.35, 8); k.box(3.2, 1.4, 0.6, x, 22.3, z, dark);
-      for (const dx of [-1.1, 0, 1.1]) for (const dy of [-0.35, 0.35]) k.box(0.8, 0.5, 0.1, x + dx, 22.3 + dy, z + 0.33, k.night > 0.5 ? k.glow(0xfff4dc) : k.flat(0xd8dcdf, 0.3, 0.3));
-      if (k.night > 0.3) k.spot(x, 22, z + 1, x * 0.6, 0, z - 14, 0xfff0d8, 1300 * k.night, 0.85, 0.6, 70);
+      for (const dx of [-1.1, 0, 1.1]) for (const dy of [-0.35, 0.35]) k.box(0.8, 0.5, 0.1, x + dx, 22.3 + dy, z + 0.33, k.night > 0.5 ? k.glow(0xeef4ff) : k.flat(0xd8dcdf, 0.3, 0.3));
+      if (k.night > 0.3) k.spot(x, 22, z + 1, x * 0.6, 0, z - 14, 0xdce8ff, 1300 * k.night, 0.85, 0.6, 70);
       k.keepOut.push({ x, z, r: 0.8 });
     }
     /* the yard crew in hi vis, and a few walking the scale */
@@ -1024,22 +1028,20 @@ export const weitsmanyard: RoomDef = {
       for (let i = 0; i < 9; i++) ty.push([-11.5 + rnd() * 5, 0, 21 + rnd() * 1.4, rnd() * 6]);
       many(k, 'weitsmanyard/tyre', { width: 1.05 }, ty, (o) => tintAll(o, 0xb0b0b0, 0.95, 0));
       k.keepOut.push({ x: -8, z: 23.6, r: 2.8 });
-      const dr: number[][] = []; for (let i = 0; i < 8; i++) dr.push([13.2 + (i % 4) * 0.68, 0, 21.2 + Math.floor(i / 4) * 0.68, rnd() * 6]);
+      const dr: number[][] = []; for (let i = 0; i < 8; i++) dr.push([SH.x + 4.4 + (i % 4) * 0.68, 0, SH.z - 4.6 + Math.floor(i / 4) * 0.68, rnd() * 6]);
       many(k, 'weitsmanyard/drum_a', { height: 0.9 }, dr.filter((_, i) => i % 2 === 0));
       many(k, 'weitsmanyard/drum_b', { height: 0.9 }, dr.filter((_, i) => i % 2 === 1));
-      k.keepOut.push({ x: 14.2, z: 21.5, r: 1.5 });
+      k.keepOut.push({ x: SH.x + 5.4, z: SH.z - 4.3, r: 1.5 });
       /* propane by the scale house, condensers on the office roofs, a forklift at the tyre stack */
       many(k, 'weitsmanyard/propane', { height: 1.3 }, [[SH.x + 3.6, 0, SH.z + 3.4, 0.3], [SH.x + 3.6, 0, SH.z + 2.4, 0.1]]);
       many(k, 'weitsmanyard/aircon', { height: 1.1 }, [[-46, 7.45, 37, 0], [-36, 7.45, 37.5, 0.2], [SH.x, 4.15, SH.z + 2.5, PI / 2], [60, 4.4, 34, 0]]);
-      many(k, 'weitsmanyard/forklift', { length: 3.4 }, [[-4.5, 0, 25.5, -0.9]], (o) => tintAll(o, 0xffd060, 0.55, 0.3));
-      k.keepOut.push({ x: -4.5, z: 25.5, r: 2.2 });
       /* the scale house as built: windows on the scale, a door with steps, its signs */
       const glassH = k.flat(0x3a4c5c, 0.85, 0.08), trim = k.flat(0xf0f0ea, 0.2, 0.5);
       for (const z of [SH.z - 2.6, SH.z + 0.6]) { k.box(0.1, 1.3, 2.2, SH.x - 3.04, 2.3, z, glassH); k.box(0.16, 0.12, 2.4, SH.x - 3.04, 1.6, z, trim); }
       k.box(1.0, 2.2, 0.1, SH.x + 1.2, 1.1, SH.z + 5.04, k.flat(0x2a3a4a, 0.4, 0.5));
       for (let i = 0; i < 3; i++) k.box(1.6, 0.18, 0.4, SH.x + 1.2, 0.09 + i * 0.18, SH.z + 5.9 - i * 0.3, concrete);
       k.box(3.2, 0.12, 1.6, SH.x + 1.2, 2.6, SH.z + 5.8, blueDeep);
-      hsign(k, 'SCALE HOUSE', 4.2, 0.6, SH.x - 3.25, 3.55, SH.z, -PI / 2, { fg: '#ffffff', bg: '#1f56a6', lit: false });
+      hsign(k, 'SCALE HOUSE  ·  OWEGO NY', 6.4, 0.6, SH.x - 3.25, 3.55, SH.z, -PI / 2, { fg: '#ffffff', bg: '#1f56a6', lit: false });
       hsign(k, 'ALL TRUCKS STOP', 2.6, 0.62, SH.x - 3.25, 0.95, SH.z + 3.4, -PI / 2, { fg: '#ffffff', bg: '#b3221c', border: '#ffffff', lit: false });
       /* the safety board at the edge of the yard, facing the gate */
       k.mesh(merge([bx(0.14, 3.0, 0.14, -1.6, 1.5, 0), bx(0.14, 3.0, 0.14, 1.6, 1.5, 0)]), dark, -13, 0, 17);
@@ -1050,9 +1052,7 @@ export const weitsmanyard: RoomDef = {
       const lb: number[][] = []; for (let z = 36; z < 60; z += 1.7) lb.push([17.6, 0.4, z, 0, 0.8, 0.8, 1.6]);
       for (let z = 4; z < 12; z += 1.7) lb.push([20.2, 0.4, z, 0, 0.8, 0.8, 1.6]);
       boxes(k, concrete, lb);
-      /* the one trick: OWEGO NY painted on the yard, standing up as a board from the gate */
-      standUp(k, 'OWEGO NY', '#f4f6fa', 6, 30, 3, 0, 0, 9, 6, 1.5);
-      k.egg(v(6, 0.6, 16), { id: 'owego-tioga', title: 'Owego, on the Susquehanna', text: 'Owego is a village on the Susquehanna River in the Southern Tier of New York and the county seat of Tioga County. The yard sits in the Tioga County Industrial Park outside it.', clue: 'Stand at the gate and read the yard floor.', source: { name: 'Owego (village), New York, Wikipedia', url: 'https://en.wikipedia.org/wiki/Owego_(village),_New_York' } }, { r: 2.6 });
+      k.egg(v(SH.x - 3.3, 3.55, SH.z), { id: 'owego-tioga', title: 'Owego, on the Susquehanna', text: 'Owego is a village on the Susquehanna River in the Southern Tier of New York and the county seat of Tioga County. The yard sits in the Tioga County Industrial Park outside it.', clue: 'Read the sign on the scale house.', source: { name: 'Owego (village), New York, Wikipedia', url: 'https://en.wikipedia.org/wiki/Owego_(village),_New_York' } }, { r: 2.6 });
     }
 
     /* ---- the works: plates on the canopy columns, plate stood on end in the yard, the scale house, the trailer flanks ---- */
@@ -1060,7 +1060,7 @@ export const weitsmanyard: RoomDef = {
     const plate = k.pbr('wyPlate', X.steel(0x4a4f55, true, 9), 0.5, { metalness: 0.6, roughness: 0.55 }), rustPlate = k.pbr('wyRustP', X.steel(0x6a4a36, false, 13), 0.35, { metalness: 0.4, roughness: 0.75 });
     for (const x of colsX) { k.box(3.4, 2.6, 0.14, x, 2.5, CZF + 0.68, plate); mounts.push({ position: v(x, 2.5, CZF + 0.8), rotation: 0, target: v(x, 2.5, CZF + 4.2), width: 2.6, height: 1.8, style: 'steel', wash: true }); }
     /* stood plate: an H beam frame with a sheet on each face */
-    for (const [x, z, yaw] of [[-44, 12, 0.45], [-33, 19, 0.3], [-21, 25, 0.12]] as const) {
+    for (const [x, z, yaw] of [[-44, 12, 0.45], [-33, 19, 0.3], [-21, 25, 0.12], [-50, 27.5, 0.5], [-25, 28.6, 0.15], [-13, 32, 0.02]] as const) {
       const g = merge([bx(0.3, 4.2, 0.3, -2.2, 2.1, 0), bx(0.3, 4.2, 0.3, 2.2, 2.1, 0), bx(4.7, 0.3, 0.3, 0, 4.05, 0), bx(0.4, 0.2, 2.4, -2.2, 0.1, 0), bx(0.4, 0.2, 2.4, 2.2, 0.1, 0), rod(v(-2.2, 0.1, 1.1), v(-2.2, 2.2, 0), 0.07), rod(v(2.2, 0.1, 1.1), v(2.2, 2.2, 0), 0.07), rod(v(-2.2, 0.1, -1.1), v(-2.2, 2.2, 0), 0.07), rod(v(2.2, 0.1, -1.1), v(2.2, 2.2, 0), 0.07)]);
       const fr = k.mesh(g, dark, x, 0, z); fr.rotation.y = yaw;
       const pl = k.box(4.1, 3.0, 0.12, x, 2.25, z, rustPlate); pl.rotation.y = yaw;
@@ -1070,7 +1070,118 @@ export const weitsmanyard: RoomDef = {
     }
     for (const z of [SH.z - 1.8, SH.z + 2.6]) mounts.push({ position: v(SH.x - 3.04, 2.0, z), rotation: -PI / 2, target: v(SH.x - 6.5, 2.0, z), width: 2.4, height: 1.65, style: 'steel', wash: true });
     for (const p of parked) for (const dz of [-3.2, 2.2]) mounts.push({ position: v(p.x - 1.42, 2.95, p.z + dz), rotation: -PI / 2, target: v(p.x - 4.6, 2.95, p.z + dz), width: 2.2, height: 1.5, style: 'black', wash: true });
-    k.censusWall({ x: -40, y: 3.4, z: 32.9, rotY: PI, cols: 16, rows: 5, tile: 0.95, gap: 0.08, start: ctx.wallStart(5152, 80), pieces: ctx.all, backing: blueClad });
+    {
+      /* Every other MLow in the collection, read from the chain: ten from THE SOFT CONSPIRACY, a TRANSDIMENSIONAL TRIPPER,
+         ENDLESS PEONIES and NOW SERVING from STILL WAITING. Steel framed on the office front, facing the yard. */
+      const O = 'assets/museum/photos/weitsman/owned/', FZ = 32.9, frameM = k.flat(0x1a1c20, 0.7, 0.45), back = k.flat(0x0d0d0d, 0.2, 0.7);
+      const hang1 = (file: string, x: number, y: number, w: number, h: number) => {
+        k.box(w + 0.16, h + 0.16, 0.08, x, y, FZ - 0.02, frameM);
+        k.box(w + 0.04, h + 0.04, 0.02, x, y, FZ - 0.065, back);
+        const p = k.mesh(new T.PlaneGeometry(w, h), k.image(O + file, { opaque: true, roughness: 0.55 }), x, y, FZ - 0.08); p.rotation.y = PI;
+      };
+      for (let i = 0; i < 10; i++) hang1(`tsc_${1181 + i}.jpg`, -40 + (i - 4.5) * 1.86, 2.25, 1.26, 1.88);
+      hsign(k, 'THE SOFT CONSPIRACY  ·  NUMBERS 1181 TO 1190', 9.4, 0.34, -40, 0.95, FZ - 0.08, PI, { fg: '#f0f4f8', bg: '#0d0d0d', lit: false });
+      hang1('trippers_99.jpg', -46.2, 4.95, 2.7, 1.51); hsign(k, 'TRANSDIMENSIONAL TRIPPERS  ·  99', 2.7, 0.24, -46.2, 3.95, FZ - 0.08, PI, { fg: '#f0f4f8', bg: '#0d0d0d', lit: false });
+      hang1('stillwaiting_10.jpg', -40, 5.05, 1.42, 1.76); hsign(k, 'STILL WAITING  ·  NOW SERVING', 2.4, 0.24, -40, 3.95, FZ - 0.08, PI, { fg: '#f0f4f8', bg: '#0d0d0d', lit: false });
+      hang1('peonies_34.jpg', -33.6, 4.95, 4.2, 1.4); hsign(k, 'ENDLESS PEONIES  ·  EDITION 30', 3.0, 0.24, -33.6, 3.95, FZ - 0.08, PI, { fg: '#f0f4f8', bg: '#0d0d0d', lit: false });
+      hsign(k, "ALSO IN THE COLLECTION  ·  THIRTEEN MORE BY MLOW", 9.6, 0.42, -40, 6.55, FZ - 0.08, PI, { fg: '#ffffff', bg: '#2962ff', lit: false });
+      if (k.night > 0.3) k.spot(-40, 6.0, 24.5, -40, 2.4, FZ, 0xf0f4f8, 150 * k.night, 0.9, 0.7, 16);
+    }
+
+    /* ---- round 3 (Carbon audit): ruts, more scrap, a sign for the house mark, night light, the weigh in ---- */
+    {
+      /* tyre ruts: two soft dark tracks wherever the trucks and the loader run */
+      const ruts = (() => {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d')!, rr = X.mulberry(19);
+        for (let y = 0; y < 256; y++) for (let x = 0; x < 64; x++) {
+          const u = x / 63, a = Math.pow(Math.sin(PI * u), 0.7) * (0.55 + 0.35 * rr()) * (0.8 + 0.2 * Math.sin(y * 0.4));
+          g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; g.fillRect(x, y, 1, 1);
+        }
+        const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+      })();
+      const rutM = new T.MeshStandardMaterial({ color: 0x6e5a44, roughness: 0.7, metalness: 0, alphaMap: ruts, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const track = (pts: T.Vector3[], closed: boolean, gauge: number, w: number, keep: (p: T.Vector3) => boolean) => {
+        const cv = new T.CatmullRomCurve3(pts, closed), N = Math.max(60, Math.round(cv.getLength() / 1.2));
+        const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+        for (const side of [-1, 1]) {
+          let run = -1, along = 0, prev: T.Vector3 | null = null;
+          for (let i = 0; i <= N; i++) {
+            const p = cv.getPointAt(i / N), tg = cv.getTangentAt(i / N), nx = -tg.z, nz = tg.x, l = Math.hypot(nx, nz) || 1;
+            if (prev) along += p.distanceTo(prev); prev = p;
+            if (!keep(p)) { run = -1; continue; }
+            const cx = p.x + (nx / l) * side * gauge, cz = p.z + (nz / l) * side * gauge, base = pos.length / 3;
+            pos.push(cx - (nx / l) * w / 2, 0.045, cz - (nz / l) * w / 2, cx + (nx / l) * w / 2, 0.045, cz + (nz / l) * w / 2);
+            uv.push(0, along / 6, 1, along / 6);
+            if (run >= 0) idx.push(run, run + 1, base, run + 1, base + 1, base);
+            run = base;
+          }
+        }
+        const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+        const m = new T.Mesh(g, rutM); m.receiveShadow = true; k.add(m);
+      };
+      const inYard = (p: T.Vector3) => p.z < 44 && p.z > -24 && Math.abs(p.x) < 74;
+      track([v(25, 0, 60), v(24, 0, 34), v(24, 0, 14), v(20, 0, 2), v(8, 0, -4), v(-8, 0, -3), v(-14, 0, 8), v(-6, 0, 16), v(8, 0, 18), v(15, 0, 32), v(18, 0, 70)], false, 0.95, 0.85, inYard);
+      track([v(23.5, 0, 40), v(22, 0, 6), v(10, 0, -8), v(-12, 0, -9), v(-40, 0, -14), v(-54, 0, -12)], false, 1.05, 0.9, inYard);
+      track([LA.clone(), LB.clone(), v(-19, 0, -3)], false, 1.35, 0.85, inYard);
+
+      /* two more mixed piles: one the trucks loop round, one waiting west by the canopy */
+      const rndP = X.mulberry(2026), extra: number[][] = [];
+      for (const [cx, cz, rx, rz, h, seed] of [[-4, 7, 4.5, 3.5, 3.2, 61], [-46, -16, 5, 4, 4.2, 62]] as const) {
+        const Hh = heap(cx, cz, rx, rz, h, seed, 0.45, 40); k.mesh(Hh.g, seed === 61 ? pile : carsHeap);
+        k.keepOut.push({ x: cx, z: cz, r: Math.max(rx, rz) + 0.6 });
+        for (let i = 0; i < 90; i++) {
+          const a = rndP() * PI * 2, d = Math.sqrt(rndP()) * 0.92, x = cx + Math.cos(a) * rx * d, z = cz + Math.sin(a) * rz * d, y = Hh.H(x, z);
+          if (y > 0.25) extra.push([x, y + 0.1, z, rndP() * 6, 0.8 + rndP() * 2.4, 0.2 + rndP() * 0.5, 0.5 + rndP() * 1.4]);
+        }
+      }
+      { const jm = extra.map((e) => new T.Matrix4().compose(v(e[0], e[1], e[2]), new T.Quaternion().setFromEuler(new T.Euler((rndP() - 0.5) * 1.4, e[3], (rndP() - 0.5) * 1.4)), v(e[4], e[5], e[6])));
+        const jx = k.instances(new T.BoxGeometry(1, 1, 1), carsI, jm), cc = new T.Color(), pal = [0xffffff, 0xd8d8d8, 0x6f8fe8, 0xc04a42, 0xa8a8a8, 0xf0f4f8, 0x7fa08a];
+        jm.forEach((_, i) => jx.setColorAt(i, cc.set(pal[Math.floor(rndP() * pal.length)]))); if (jx.instanceColor) jx.instanceColor.needsUpdate = true; }
+
+      /* the house mark gets a sign to stand on: an ink panel on two steel posts behind the arrival (kit.brand hangs the logo here) */
+      { const sp = v(6, 0, 30), f = v(4 - 6, 0, -30 - 30).normalize(), facing = Math.atan2(-f.x, -f.z), right = v(-f.z, 0, f.x), bx0 = sp.x - f.x * 7.6, bz0 = sp.z - f.z * 7.6;
+        const pn = k.box(7.4, 2.5, 0.16, bx0, 2.95, bz0, k.flat(0x0d0d0d, 0.2, 0.7)); pn.rotation.y = facing;
+        for (const s of [-1, 1]) k.box(0.22, 4.3, 0.22, bx0 + right.x * s * 3.55, 2.15, bz0 + right.z * s * 3.55 - f.z * 0.12, k.flat(0x2a2d31, 0.6, 0.45));
+        k.keepOut.push({ x: bx0, z: bz0, r: 3.9 }); }
+
+      /* night: floods go cool white, the canopy gets high bays, the steam is lit blue from inside the mill */
+      if (k.night > 0.3) {
+        for (const x of [-38, -14]) k.spot(x, CH - 0.4, -36, x, 0, -36, 0xe6f0ff, 900 * k.night, 0.85, 0.55, 26);
+        k.point(46, 10.5, -36.5, 0x2962ff, 260 * k.night, 34, 1.6);
+      }
+
+      /* THE WEIGH IN: the scale board by the truck scale. Trucks get a ticket; a visitor on the scale weighs the collection. */
+      { const W = 1024, H = 384, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!;
+        const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+        const draw = (lines: string[], big: number) => {
+          g.fillStyle = '#0d0d0d'; g.fillRect(0, 0, W, H);
+          g.fillStyle = 'rgba(41,98,255,0.10)'; for (let y = 6; y < H; y += 8) for (let x = 6; x < W; x += 8) g.fillRect(x, y, 4, 4);
+          g.textAlign = 'center'; g.fillStyle = '#5a8cff'; g.shadowColor = '#2962ff'; g.shadowBlur = 18;
+          lines.forEach((ln, i) => { g.font = `700 ${i === big ? 64 : 40}px "Courier New", monospace`; g.fillText(ln, W / 2, 70 + i * 82, W - 60); });
+          g.shadowBlur = 0; tex.needsUpdate = true;
+        };
+        const rr = X.mulberry(1997), tickets = Array.from({ length: 6 }, () => { const tare = 30800 + Math.round(rr() * 2400), net = 38000 + Math.round(rr() * 12000); return { tare, net, gross: tare + net, grade: ['HMS 1', 'HMS 2', 'SHRED', 'P AND S', 'AUTO BODIES', 'TIN'][Math.floor(rr() * 6)] }; });
+        const fmtN = (n: number) => n.toLocaleString('en-US');
+        const truckTicket = (i: number) => { const tk = tickets[i % tickets.length]; draw(['UPSTATE SHREDDING  OWEGO NY', `GROSS ${fmtN(tk.gross)} LB`, `TARE  ${fmtN(tk.tare)} LB`, `NET ${fmtN(tk.net)} LB  ${tk.grade}`], 1); };
+        const collection = () => draw(["ADAM WEITSMAN'S COLLECTION", '35 WORKS BY MLOW', '22 N3W YORKERS  10 SOFT CONSPIRACY', '1 TRIPPER  1 PEONIES  1 STILL WAITING'], 1);
+        truckTicket(0);
+        /* at the far end of the scale, facing back down it: read from the deck and from the gate */
+        const BX = 29.5, BZ = 11.8, RY = -0.3, nx = Math.sin(RY), nz = Math.cos(RY), rx = Math.cos(RY), rz = -Math.sin(RY);
+        const board = k.mesh(new T.PlaneGeometry(3.6, 1.35), new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.4 }), BX, 2.75, BZ, true); board.rotation.y = RY;
+        const bk = k.box(3.8, 1.55, 0.18, BX - nx * 0.1, 2.75, BZ - nz * 0.1, k.flat(0x1a1c1f, 0.5, 0.5)); bk.rotation.y = RY;
+        k.mesh(merge([bx(0.16, 2.1, 0.16, BX - nx * 0.1 - rx * 1.5, 1.05, BZ - nz * 0.1 - rz * 1.5), bx(0.16, 2.1, 0.16, BX - nx * 0.1 + rx * 1.5, 1.05, BZ - nz * 0.1 + rz * 1.5)]), k.flat(0x2a2d31, 0.6, 0.45));
+        k.keepOut.push({ x: BX, z: BZ, r: 2.0 });
+        let mode = '', last = -1;
+        k.ticks.push((t: number) => {
+          const cam = (window as unknown as { __museum?: { camera?: T.Camera } }).__museum?.camera;
+          const on = !!cam && cam.position.x > 21.5 && cam.position.x < 26.5 && cam.position.z > 12.8 && cam.position.z < 31.2;
+          if (on) { if (mode !== 'c') { mode = 'c'; collection(); } return; }
+          const slot = Math.floor(t / 7);
+          if (mode !== 't' || slot !== last) { mode = 't'; last = slot; truckTicket(slot); }
+        });
+        k.egg(v(BX, 2.75, BZ), { id: 'weigh-in', title: 'The weigh in', text: 'Everything that comes into a scrap yard crosses the scale first: gross weight loaded, tare weight empty, and the net is what gets paid for. This board weighs trucks all day. Stand on the scale yourself and it weighs the collection instead.', clue: 'Step onto the truck scale and read the board.', source: { name: 'Upstate Shredding, Weitsman Recycling', url: 'https://www.upstateshredding.com/' } }, { r: 2.4 });
+      }
+    }
 
     /* ---- what the yard knows ---- */
     const wiki = { name: 'Upstate Shredding, Wikipedia', url: 'https://en.wikipedia.org/wiki/Upstate_Shredding' }, site = { name: 'Upstate Shredding, Weitsman Recycling', url: 'https://www.upstateshredding.com/' };
