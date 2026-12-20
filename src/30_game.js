@@ -112,7 +112,14 @@ function badge(ch, col){
 /* ================= player and camera ================= */
 var G = null, RAD = 0.3;
 var P = { x: W.spawn[0], y: 0, z: W.spawn[1], vx: 0, vz: 0, vy: 0, face: 0, ground: true, g: null, stride: 0 };
-var cam = { yaw: Math.PI, pitch: 0.22, dist: 4.3, d: 4.3, y: 1.5 };
+/* Camera (audit round 5, 2026-12-20): the chase camera sat 2.4 m up at 4.3 m, pitched 13 degrees down, so the deck
+   filled half the frame and the ships and the city sat in a band at the top. It is now an over the shoulder camera:
+   3.5 m back, aimed at the shoulders (1.35 m), lens up about 1.8 m and 7 degrees down, 0.45 m to the right of the
+   body, lens 50 degrees, so the horizon sits near 40 percent, the feet stay in frame and the player stands left of
+   centre. After 1.5 s of walking with no look input the pitch eases
+   back to that rest, so one big mouse move cannot leave the view on the boards or the sky. */
+var CAM = { pitch: 0.12, dist: 3.5, aim: 1.35, side: 0.45, fov: 50, ease: 1.5 };
+var cam = { yaw: Math.PI, pitch: CAM.pitch, dist: CAM.dist, d: CAM.dist, y: 1.5, side: 0, look: 0 };
 var state = 'title', paused = false, tNow = 0;
 controls.enabled = false; controls.enableDamping = false; controls.autoRotate = false;
 controls.minDistance = 0; controls.maxDistance = Infinity; controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
@@ -378,21 +385,47 @@ function boom(tx, tz, ox, oz, want, y0, rise){
   }
   return want;
 }
+/* the title camera: the yaw from which the view past the player runs out over the water (the harbour, the ships,
+   Brooklyn across the river) and nothing stands between the lens and the body, so the title is not a lamp post, a
+   wall of windows or the viaduct. Water is anything the grid has below the pier drop. */
+function titleYaw(){
+  var best = cam.yaw, top = -1e9;
+  for (var i = 0; i < 48; i++){
+    var y = i / 48 * Math.PI * 2, fx = -Math.sin(y), fz = -Math.cos(y), rx = fz, rz = -fx, sc = 0, d, x, z, t;
+    for (d = -4.5; d <= 2; d += 0.5) for (var l = -1.4; l <= 1.41; l += 0.7){
+      x = P.x + fx * d + rx * l; z = P.z + fz * d + rz * l; t = G.topAt(x, z) - P.y;
+      if (t > 1.2 && t < 40) sc -= 12;
+    }
+    for (d = 6; d <= 120; d += 3){
+      x = P.x + fx * d; z = P.z + fz * d; t = G.topAt(x, z) - P.y;
+      sc += G.height(x, z) < -0.9 && t < 2 ? (d > 20 ? 2 : 1) : G.tallAt(x, z) || t > 3 ? -1.5 : 0.3;
+    }
+    if (sc > top){ top = sc; best = y; }
+  }
+  return best;
+}
 function moveCamera(dt){
   var title = state === 'title';
-  if (title) cam.yaw += dt * 0.16;
+  if (title){ if (cam.tb == null) cam.tb = titleYaw(); cam.yaw = cam.tb + Math.sin(performance.now() / 1000 * 0.09) * 0.32; }
+  else if (Math.hypot(P.vx, P.vz) > 0.6 && performance.now() - cam.look > CAM.ease * 1000) cam.pitch += (CAM.pitch - cam.pitch) * (1 - Math.exp(-dt * 1.3));
   var v = Math.hypot(P.vx, P.vz), rush = clamp((v - 8) / 22, 0, 1);
   var want = title ? 3.3 : cam.dist * (1 + rush * 0.7 + (fly.on ? 0.35 : 0)), pitch = title ? 0.1 : cam.pitch, cp = Math.cos(pitch);
   var ox = Math.sin(cam.yaw), oz = Math.cos(cam.yaw);
-  cam.y += (P.y + (title ? 1.25 : 1.5) - cam.y) * (1 - Math.exp(-dt * (P.ground ? 10 : 16)));
+  cam.y += (P.y + (title ? 1.25 : CAM.aim) - cam.y) * (1 - Math.exp(-dt * (P.ground ? 10 : 16)));
   var d = boom(P.x, P.z, ox, oz, want * cp, cam.y, Math.tan(pitch)) / cp;
   cam.d += (d - cam.d) * (1 - Math.exp(-dt * (d < cam.d ? 22 : 4)));
   var cx = P.x + ox * cam.d * cp, cz = P.z + oz * cam.d * cp, cy = cam.y + Math.sin(pitch) * cam.d;
+  /* the shoulder: camera and aim both slide to the camera's right (left on the title, so the body clears the logo);
+     it shrinks as the boom closes in, and folds away if the shifted lens would sit inside a wall */
+  var rx = oz, rz = -ox, sw = title ? -0.75 : CAM.side * clamp((cam.d - 1) / 1.8, 0, 1);
+  if (sw && G.inside(cx + rx * sw, cz + rz * sw) && G.topAt(cx + rx * sw, cz + rz * sw) > cy) sw = 0;
+  cam.side += (sw - cam.side) * (1 - Math.exp(-dt * 6));
+  cx += rx * cam.side; cz += rz * cam.side;
   var ct = G.topAt(cx, cz), under = cy > ct - 1 ? ct : Math.max(G.height(cx, cz), -1.6);
   cy = Math.max(cy, under + 0.35);
-  camera.position.set(cx, cy, cz); controls.target.set(P.x, cam.y, P.z); camera.lookAt(controls.target);
+  camera.position.set(cx, cy, cz); controls.target.set(P.x + rx * cam.side, cam.y, P.z + rz * cam.side); camera.lookAt(controls.target);
   /* speed opens the lens */
-  if (!fly.fov) fly.fov = camera.fov;
+  if (!fly.fov) fly.fov = camera.aspect >= 1 ? CAM.fov : camera.fov;
   var fov = fly.fov + rush * 16; if (Math.abs(camera.fov - fov) > 0.05){ camera.fov += (fov - camera.fov) * (1 - Math.exp(-dt * 5)); camera.updateProjectionMatrix(); }
   if (P.g.model) P.g.model.visible = cam.d > 0.85;
 }
@@ -447,9 +480,9 @@ function populate(){
   });
   /* objective beacon */
   beacon = new T.Group();
-  var beam = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 40, 8, 1, true), new T.MeshBasicMaterial({ color: 0xDC6F57, transparent: true, opacity: 0.34, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide }));
+  var beam = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 40, 8, 1, true), new T.MeshBasicMaterial({ color: 0x2962FF, transparent: true, opacity: 0.34, blending: T.AdditiveBlending, depthWrite: false, fog: false, side: T.DoubleSide }));
   beam.position.y = 20; beacon.add(beam);
-  var ring = new T.Mesh(new T.RingGeometry(0.9, 1.05, 40), new T.MeshBasicMaterial({ color: 0xDC6F57, transparent: true, opacity: 0.8, depthWrite: false, fog: false, side: T.DoubleSide }));
+  var ring = new T.Mesh(new T.RingGeometry(0.9, 1.05, 40), new T.MeshBasicMaterial({ color: 0x2962FF, transparent: true, opacity: 0.8, depthWrite: false, fog: false, side: T.DoubleSide }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; beacon.add(ring); beacon.ring = ring; scene.add(beacon);
 }
 
@@ -832,9 +865,9 @@ function drawMini(tg){
   var p;
   tokens.forEach(function(t){ if (!S.tok[t.id] && (p = pt(t.x, t.z))){ x.fillStyle = '#C9A25A'; x.beginPath(); x.arc(p[0], p[1], 3.2, 0, 6.3); x.fill(); } });
   crates.forEach(function(t){ if (t.m.visible && (p = pt(t.x, t.z))){ x.fillStyle = '#ECE8DD'; x.fillRect(p[0] - 5, p[1] - 4, 10, 8); } });
-  npcs.forEach(function(n){ var r = roleOf(n.d.id); if ((p = pt(n.x, n.z, !!r))){ x.fillStyle = r ? (r.kind === 'bang' ? '#DC6F57' : '#61C9E2') : '#8FA7AB'; x.beginPath(); x.arc(p[0], p[1], r ? 8 : 4.5, 0, 6.3); x.fill(); if (r){ x.fillStyle = '#080D16'; x.font = '13px Skyline, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(r.kind === 'bang' ? '!' : '?', p[0], p[1] + 1); } } });
+  npcs.forEach(function(n){ var r = roleOf(n.d.id); if ((p = pt(n.x, n.z, !!r))){ x.fillStyle = r ? (r.kind === 'bang' ? '#2962FF' : '#61C9E2') : '#8FA7AB'; x.beginPath(); x.arc(p[0], p[1], r ? 8 : 4.5, 0, 6.3); x.fill(); if (r){ x.fillStyle = '#080D16'; x.font = '13px Skyline, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(r.kind === 'bang' ? '!' : '?', p[0], p[1] + 1); } } });
   for (var id in peers){ var g = peers[id].g.position; if ((p = pt(g.x, g.z))){ x.fillStyle = '#9CD4F5'; x.beginPath(); x.arc(p[0], p[1], 5, 0, 6.3); x.fill(); } }
-  if (tg.x != null && (p = pt(tg.x, tg.z, true))){ x.strokeStyle = '#DC6F57'; x.lineWidth = 4; x.beginPath(); x.arc(p[0], p[1], 11 + Math.sin(tNow * 4) * 2, 0, 6.3); x.stroke(); }
+  if (tg.x != null && (p = pt(tg.x, tg.z, true))){ x.strokeStyle = '#2962FF'; x.lineWidth = 4; x.beginPath(); x.arc(p[0], p[1], 11 + Math.sin(tNow * 4) * 2, 0, 6.3); x.stroke(); }
   /* the player, drawn pointing where the body faces */
   x.save(); x.translate(c, c); x.rotate(cam.yaw - P.face + Math.PI); x.fillStyle = '#ECE8DD'; x.strokeStyle = '#080D16'; x.lineWidth = 3;
   x.beginPath(); x.moveTo(0, -13); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.stroke(); x.fill(); x.restore();
@@ -870,7 +903,7 @@ function journal(){
 function bigMap(){
   if (panel === 'map'){ closePanel(); return; }
   au('ui', 'open');
-  openPanel('<div class="kick">CHAPTER ' + W.chapter + '</div><h2>' + W.name + '</h2><canvas id="nyoBig" width="1100" height="1100"></canvas><div class="meta">' + (TOUCH ? 'Tap' : 'Click') + ' anywhere on the map to travel there. Coral ring: the job. Bang: someone with a job. Diamonds: power ups. Triangles: sculptures.</div><div class="set warp" id="nyoWarp"></div>', 'map');
+  openPanel('<div class="kick">CHAPTER ' + W.chapter + '</div><h2>' + W.name + '</h2><canvas id="nyoBig" width="1100" height="1100"></canvas><div class="meta">' + (TOUCH ? 'Tap' : 'Click') + ' anywhere on the map to travel there. Blue ring: the job. Bang: someone with a job. Diamonds: power ups. Triangles: sculptures.</div><div class="set warp" id="nyoWarp"></div>', 'map');
   $('nyoWarp').innerHTML = W.places.map(function(pl, i){ return '<button data-i="' + i + '">' + esc(pl.name.toUpperCase()) + '</button>'; }).join('');
   $('nyoWarp').onclick = function(e){ var i = e.target.getAttribute && e.target.getAttribute('data-i'); if (i != null){ var pl = W.places[+i]; warp(pl.at[0], pl.at[1], pl.name); } };
   $('nyoBig').onclick = function(e){ var r = this.getBoundingClientRect(); warp(-235 + (e.clientX - r.left) / r.width * 460, -255 + (e.clientY - r.top) / r.height * 460); };
@@ -881,11 +914,11 @@ function bigMap(){
   var p; x.textAlign = 'center';
   W.places.forEach(function(pl){ p = pt(pl.at[0], pl.at[1]); var got = S.stamp[pl.id]; x.fillStyle = got ? '#080D16' : 'rgba(8,13,22,.45)'; x.fillRect(p[0] - 8, p[1] - 8, 16, 16); if (got){ x.font = '19px Skyline, sans-serif'; x.lineWidth = 5; x.strokeStyle = 'rgba(236,232,221,.9)'; x.strokeText(pl.name, p[0], p[1] - 16); x.fillText(pl.name, p[0], p[1] - 16); } });
   tokens.forEach(function(t){ if (S.tok[t.id]) return; p = pt(t.x, t.z); x.fillStyle = '#9A7430'; x.beginPath(); x.arc(p[0], p[1], 4, 0, 6.3); x.fill(); });
-  npcs.forEach(function(n){ var r = roleOf(n.d.id); p = pt(n.x, n.z); x.fillStyle = r ? (r.kind === 'bang' ? '#DC6F57' : '#61C9E2') : '#5A6E78'; x.beginPath(); x.arc(p[0], p[1], r ? 13 : 7, 0, 6.3); x.fill(); if (r){ x.fillStyle = '#080D16'; x.font = '20px Skyline, sans-serif'; x.textBaseline = 'middle'; x.fillText(r.kind === 'bang' ? '!' : '?', p[0], p[1] + 1); x.textBaseline = 'alphabetic'; } });
-  sculpts.forEach(function(c){ p = pt(c.x, c.z); x.fillStyle = S.sc[c.d.id] ? '#DC6F57' : '#ECE8DD'; x.strokeStyle = '#080D16'; x.lineWidth = 3; x.beginPath(); x.moveTo(p[0], p[1] - 13); x.lineTo(p[0] + 11, p[1] + 8); x.lineTo(p[0] - 11, p[1] + 8); x.closePath(); x.fill(); x.stroke(); });
+  npcs.forEach(function(n){ var r = roleOf(n.d.id); p = pt(n.x, n.z); x.fillStyle = r ? (r.kind === 'bang' ? '#2962FF' : '#61C9E2') : '#5A6E78'; x.beginPath(); x.arc(p[0], p[1], r ? 13 : 7, 0, 6.3); x.fill(); if (r){ x.fillStyle = '#080D16'; x.font = '20px Skyline, sans-serif'; x.textBaseline = 'middle'; x.fillText(r.kind === 'bang' ? '!' : '?', p[0], p[1] + 1); x.textBaseline = 'alphabetic'; } });
+  sculpts.forEach(function(c){ p = pt(c.x, c.z); x.fillStyle = S.sc[c.d.id] ? '#2962FF' : '#ECE8DD'; x.strokeStyle = '#080D16'; x.lineWidth = 3; x.beginPath(); x.moveTo(p[0], p[1] - 13); x.lineTo(p[0] + 11, p[1] + 8); x.lineTo(p[0] - 11, p[1] + 8); x.closePath(); x.fill(); x.stroke(); });
   portals.forEach(function(c){ p = pt(c.x, c.z); x.fillStyle = '#1F6B4A'; x.strokeStyle = '#ECE8DD'; x.lineWidth = 3; x.beginPath(); x.arc(p[0], p[1], 11, 0, 6.3); x.fill(); x.stroke(); x.fillStyle = '#ECE8DD'; x.font = '15px Skyline, sans-serif'; x.textBaseline = 'middle'; x.fillText('S', p[0], p[1] + 1); x.textBaseline = 'alphabetic'; });
   pows.forEach(function(w){ if (w.off) return; p = pt(w.x, w.z); x.fillStyle = '#' + ('00000' + POW[w.kind].c.toString(16)).slice(-6); x.strokeStyle = '#080D16'; x.lineWidth = 2; x.beginPath(); x.moveTo(p[0], p[1] - 9); x.lineTo(p[0] + 7, p[1]); x.lineTo(p[0], p[1] + 9); x.lineTo(p[0] - 7, p[1]); x.closePath(); x.fill(); x.stroke(); });
-  var tg = target(); if (tg.x != null){ p = pt(tg.x, tg.z); x.strokeStyle = '#DC6F57'; x.lineWidth = 6; x.beginPath(); x.arc(p[0], p[1], 20, 0, 6.3); x.stroke(); }
+  var tg = target(); if (tg.x != null){ p = pt(tg.x, tg.z); x.strokeStyle = '#2962FF'; x.lineWidth = 6; x.beginPath(); x.arc(p[0], p[1], 20, 0, 6.3); x.stroke(); }
   p = pt(P.x, P.z); x.save(); x.translate(p[0], p[1]); x.rotate(Math.PI - P.face); x.fillStyle = '#ECE8DD'; x.strokeStyle = '#080D16'; x.lineWidth = 4; x.beginPath(); x.moveTo(0, -20); x.lineTo(14, 15); x.lineTo(0, 8); x.lineTo(-14, 15); x.closePath(); x.stroke(); x.fill(); x.restore();
 }
 function light(){ var L = ['dusk', 'night', 'day'], n = L[(L.indexOf(S.light) + 1) % 3]; S.light = n; S.lit = 1; BB.setPreset(n); au('setMood', n); save(); }
@@ -899,9 +932,12 @@ function hudWake(){ hudLast = performance.now(); var h = $('nyoHud'); if (h.clas
 ['keydown', 'pointermove', 'pointerdown', 'touchstart', 'wheel'].forEach(function(ev){
   window.addEventListener(ev, function(e){ if (!e.repeat) hudWake(); }, { passive: true });
 });
+/* the key hint line has done its job after a minute of play on screen; then it goes for good (audit round 5) */
+var hudPlay = 0;
 setInterval(function(){
   var h = $('nyoHud'), rest = state === 'play' && !panel && !dlg && performance.now() - hudLast > 2500;
   if (rest !== h.classList.contains('idle')) h.classList.toggle('idle', rest);
+  if (state === 'play' && !rest && !h.classList.contains('learned') && (hudPlay += 0.25) > 60) h.classList.add('learned');
 }, 250);
 
 /* ================= input ================= */
@@ -947,7 +983,7 @@ canvas.addEventListener('pointermove', function(e){
     stick.x = dx / R; stick.y = dy / R; $('nyoStick').firstChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
   } else if (e.pointerId === look.id){
     var k = e.pointerType === 'touch' ? 0.0062 : 0.0046;
-    cam.yaw -= (e.clientX - look.x) * k; cam.pitch = clamp(cam.pitch + (e.clientY - look.y) * k * 0.8, -0.22, 1.25); look.x = e.clientX; look.y = e.clientY;
+    cam.yaw -= (e.clientX - look.x) * k; cam.pitch = clamp(cam.pitch + (e.clientY - look.y) * k * 0.8, -0.22, 1.25); look.x = e.clientX; look.y = e.clientY; cam.look = performance.now();
   }
 });
 function up(e){ if (e.pointerId === stick.id){ stick.id = null; stick.x = stick.y = 0; $('nyoStick').hidden = true; } if (e.pointerId === look.id) look.id = null; }
@@ -1023,7 +1059,7 @@ function start(){
   au('start'); au('setMood', S.light); au('ui', 'open');
   /* the logo and the controls stack fade off the world rather than cut (audit 2026-12-19) */
   var tt = $('nyoTitle'); tt.classList.add('out'); setTimeout(function(){ if (state === 'play'){ tt.hidden = true; tt.classList.remove('out'); } }, 650);
-  state = 'play'; $('nyoHud').hidden = false; hudWake(); cam.yaw = P.face + Math.PI; cam.pitch = 0.22;
+  state = 'play'; $('nyoHud').hidden = false; hudWake(); cam.yaw = P.face + Math.PI; cam.pitch = CAM.pitch;
   if (S.seen !== W.id){ S.seen = W.id; save(); setTimeout(function(){ toast('WELCOME TO', W.name, 'job'); }, 700); }
 }
 pickChar(0);

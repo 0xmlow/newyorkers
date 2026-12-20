@@ -7,7 +7,7 @@
 body.nyo #hud,body.nyo #title,body.nyo #chips,body.nyo #labels,body.nyo #panel,body.nyo #eggCard,body.nyo #compare,body.nyo #ny-mintbar{display:none!important}
 body.nyo #view{position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
 body.nyo #stage{position:fixed!important;inset:0!important;width:100%!important;height:100%!important}
-body.nyo{--ink:#080D16;--cloud:#ECE8DD;--coral:#DC6F57;--cyan:#61C9E2;--slate:#8FA7AB;--brass:#C9A25A;--glass:rgba(8,13,22,.78);
+body.nyo{--ink:#080D16;--cloud:#ECE8DD;--eye:#2962FF;--cyan:#61C9E2;--slate:#8FA7AB;--brass:#C9A25A;--glass:rgba(8,13,22,.78);
   --disp:Skyline,Redacted,"Helvetica Neue",sans-serif;--sans:Skyline,"Helvetica Neue",Helvetica,sans-serif;--mono:Skyline,"Helvetica Neue",sans-serif;--red:Redacted,Skyline,sans-serif;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 #nyoTitle,#nyoHud,#nyoPanel{font-family:var(--sans);color:var(--cloud)}
@@ -20,7 +20,7 @@ body.nyo{--ink:#080D16;--cloud:#ECE8DD;--coral:#DC6F57;--cyan:#61C9E2;--slate:#8
 #nyoTitle .kick,#nyoPanel .kick{font:400 15px/1 var(--mono);letter-spacing:.1em;color:var(--cyan)}
 #nyoTitle h1{font:400 clamp(54px,9.5vw,128px)/.9 var(--disp);margin:18px 0 30px;letter-spacing:.01em;text-shadow:0 2px 30px rgba(0,0,0,.5)}
 #nyoTitle .chap{font:400 14px/1 var(--mono);letter-spacing:.1em;margin-bottom:34px}
-#nyoTitle .chap b{background:var(--coral);color:var(--ink);padding:5px 9px;margin-right:10px;letter-spacing:.07em}
+#nyoTitle .chap b{background:var(--eye);color:var(--cloud);padding:5px 9px;margin-right:10px;letter-spacing:.07em}
 #nyoTitle .chap{margin-bottom:12px}
 #nyoTitle .lv{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:26px}
 #nyoTitle .lv button{font:400 14px/1 var(--sans);letter-spacing:.06em;color:var(--cloud);background:none;border:1px solid rgba(236,232,221,.35);padding:9px 11px;cursor:pointer}
@@ -35,26 +35,26 @@ body.nyo{--ink:#080D16;--cloud:#ECE8DD;--coral:#DC6F57;--cyan:#61C9E2;--slate:#8
 #nyoNext i{transform:translate(-70%,-50%) rotate(-135deg)!important}
 #nyoTitle .pick button:hover{background:var(--cloud)}#nyoTitle .pick button:hover i{border-color:var(--ink)}
 #nyoGo{font:400 17px/1 var(--sans);letter-spacing:.08em;color:var(--ink);background:var(--cloud);border:0;padding:20px 34px;min-width:322px;cursor:pointer;transition:background .15s}
-#nyoGo:hover:not(:disabled){background:var(--coral)}
+#nyoGo:hover:not(:disabled){background:var(--eye)}
 #nyoGo:disabled{background:rgba(236,232,221,.25);color:var(--cloud);font-size:12px;cursor:progress}
 #nyoTitle .foot{font:400 14px/1.6 var(--mono);letter-spacing:.08em;color:var(--slate);margin-top:18px}
 
 /* ---------- HUD ---------- */
-#nyoObj{position:fixed;z-index:500;left:18px;top:18px;max-width:min(420px,62vw);background:var(--glass);border-left:4px solid var(--coral);padding:11px 16px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#nyoObj{position:fixed;z-index:500;left:18px;top:18px;max-width:min(420px,62vw);background:var(--glass);border-left:4px solid var(--eye);padding:11px 16px 12px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #nyoObj .q{font:400 22px/1 var(--disp);letter-spacing:.04em}
 #nyoObj .g{font:400 14px/1.35 var(--sans);margin-top:6px}
-#nyoObj .d{font:400 14px/1 var(--mono);letter-spacing:.1em;color:var(--coral);margin-top:7px}
+#nyoObj .d{font:400 14px/1 var(--mono);letter-spacing:.1em;color:var(--eye);margin-top:7px}
 #nyoObj .d:empty{display:none}
 #nyoTop{position:fixed;z-index:500;right:18px;top:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:54vw}
 #nyoTop .c{display:flex;align-items:center;gap:7px;background:var(--glass);padding:8px 11px;font:400 15px/1 var(--mono);letter-spacing:.06em}
 #nyoTop .c i{width:12px;height:12px;display:block}
 #nyoTop .tok i{border-radius:50%;background:var(--brass);box-shadow:inset 0 0 0 2px #8a6a2c}
 #nyoTop .egg i{border-radius:50% 50% 50% 0;background:var(--cyan);transform:rotate(-45deg)}
-#nyoTop .stp i{border:2px solid var(--coral)}
+#nyoTop .stp i{border:2px solid var(--eye)}
 #nyoTop button,#nyoBtns button{font:400 14px/1 var(--mono);letter-spacing:.08em;color:var(--cloud);background:var(--glass);border:1px solid rgba(236,232,221,.3);padding:9px 12px;cursor:pointer}
 #nyoTop button:hover{background:var(--cloud);color:var(--ink)}
-#nyoMini{position:fixed;z-index:500;left:18px;bottom:18px;width:168px;height:168px;border-radius:50%;cursor:pointer;box-shadow:0 6px 26px rgba(0,0,0,.45)}
-#nyoRank{position:fixed;z-index:500;left:200px;bottom:22px;font:400 14px/1 var(--mono);letter-spacing:.08em;color:var(--cloud);text-shadow:0 1px 6px #000}
+#nyoMini{position:fixed;z-index:500;left:18px;bottom:18px;width:132px;height:132px;border-radius:50%;cursor:pointer;box-shadow:0 0 0 1px rgba(240,244,248,.3);opacity:.82}
+#nyoRank{position:fixed;z-index:500;left:164px;bottom:22px;font:400 14px/1 var(--mono);letter-spacing:.08em;color:var(--cloud);text-shadow:0 1px 6px #000}
 #nyoPrompt{position:fixed;z-index:520;left:50%;bottom:22vh;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--glass);padding:9px 16px 9px 9px;font:400 15px/1 var(--sans);white-space:nowrap}
 #nyoPrompt kbd{font:400 15px/1 var(--mono);background:var(--cyan);color:var(--ink);padding:7px 9px;letter-spacing:.06em}
 #nyoToasts{position:fixed;z-index:540;left:50%;top:15vh;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
@@ -62,8 +62,8 @@ body.nyo{--ink:#080D16;--cloud:#ECE8DD;--coral:#DC6F57;--cyan:#61C9E2;--slate:#8
 .toast.out{opacity:0;transform:translateY(-12px)}
 .toast small{display:block;font:400 13px/1 var(--mono);letter-spacing:.12em;color:var(--slate)}
 .toast b{display:block;font:400 30px/1.05 var(--disp);letter-spacing:.04em;margin-top:6px}
-.toast.done{background:var(--coral);border-color:var(--coral);color:var(--ink)}.toast.done small{color:var(--ink)}
-.toast.stamp{background:var(--cloud);color:var(--ink);transform:rotate(-1.5deg);border:3px double var(--coral)}.toast.stamp small{color:var(--coral)}
+.toast.done{background:var(--eye);border-color:var(--eye);color:var(--cloud)}.toast.done small{color:var(--cloud)}
+.toast.stamp{background:var(--cloud);color:var(--ink);transform:rotate(-1.5deg);border:3px double var(--eye)}.toast.stamp small{color:var(--eye)}
 .toast.rank{background:var(--cyan);border-color:var(--cyan);color:var(--ink)}.toast.rank small{color:var(--ink)}
 @keyframes nyoIn{from{opacity:0;transform:scale(.86) translateY(10px)}}
 #nyoDlg{position:fixed;z-index:530;left:50%;bottom:5vh;transform:translateX(-50%);width:min(760px,92vw);background:rgba(8,13,22,.92);border-top:4px solid var(--cyan);padding:16px 22px 14px;cursor:pointer;min-height:118px}
@@ -82,7 +82,7 @@ body.nyo-photo #nyoHud>*{display:none!important}
 #nyoFly .mode{font:400 22px/1 var(--disp);letter-spacing:.06em;color:var(--cyan);min-height:22px;text-shadow:0 1px 8px #000}
 #nyoFly .fuel{height:6px;margin:8px 0 7px;background:rgba(8,13,22,.6);border:1px solid rgba(236,232,221,.3)}
 #nyoFly .fuel i{display:block;height:100%;width:100%;background:var(--cyan);transition:width .15s linear}
-#nyoFly .fuel.low i{background:var(--coral)}#nyoFly .fuel.inf i{background:var(--cloud)}
+#nyoFly .fuel.low i{background:var(--eye)}#nyoFly .fuel.inf i{background:var(--cloud)}
 #nyoFly .fx{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;min-height:0}
 #nyoFly .fx span{font:400 13px/1 var(--mono);letter-spacing:.07em;color:var(--ink);background:var(--c);padding:6px 8px}
 #nyoFly .keys{font:400 13px/1 var(--mono);letter-spacing:.08em;color:var(--cloud);opacity:.6;margin-top:8px;text-shadow:0 1px 5px #000}
@@ -90,7 +90,7 @@ body.talking #nyoFly{opacity:.2}
 #nyoFlash{position:fixed;inset:0;z-index:640;background:var(--cloud);opacity:0;pointer-events:none}
 #nyoFlash.go{animation:nyoFlash .55s ease-out}
 @keyframes nyoFlash{0%{opacity:.95}100%{opacity:0}}
-#nyoBtns #nyoSkB.on,#nyoBtns #nyoFlyB.on{background:var(--coral);color:var(--ink);border-color:var(--coral)}
+#nyoBtns #nyoSkB.on,#nyoBtns #nyoFlyB.on{background:var(--eye);color:var(--cloud);border-color:var(--eye)}
 #nyoPanel .warp{margin-top:12px;justify-content:center}
 #nyoBig{cursor:crosshair}
 
@@ -106,7 +106,7 @@ body.talking #nyoFly{opacity:.2}
 #nyoPanel .job{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid var(--slate);padding:8px 0 8px 14px;margin-bottom:10px;color:var(--cloud);font-family:var(--sans)}
 #nyoPanel .job b{display:block;font:400 22px/1.1 var(--disp);letter-spacing:.04em}
 #nyoPanel .job span{display:block;font:400 13px/1.4 var(--sans);color:var(--slate);margin-top:3px}
-#nyoPanel .job.on{border-color:var(--coral);cursor:pointer}#nyoPanel .job.on span{color:var(--cloud)}
+#nyoPanel .job.on{border-color:var(--eye);cursor:pointer}#nyoPanel .job.on span{color:var(--cloud)}
 #nyoPanel .job.open{border-color:var(--cyan)}
 #nyoPanel .job.done{opacity:.55}#nyoPanel .job.done b{text-decoration:line-through}
 #nyoPanel .job.locked{opacity:.35}
@@ -114,7 +114,7 @@ body.talking #nyoFly{opacity:.2}
 #nyoPanel .stamps span{border:1px dashed rgba(236,232,221,.25);padding:9px 10px;min-height:48px}
 #nyoPanel .stamps b{display:block;font:400 12px/1.2 var(--sans);letter-spacing:.04em;color:var(--slate)}
 #nyoPanel .stamps i{display:block;font:400 13px/1.3 var(--mono);font-style:normal;color:var(--slate);margin-top:3px}
-#nyoPanel .stamps .got{border:3px double var(--coral);transform:rotate(-.6deg)}#nyoPanel .stamps .got b{color:var(--cloud)}
+#nyoPanel .stamps .got{border:3px double var(--eye);transform:rotate(-.6deg)}#nyoPanel .stamps .got b{color:var(--cloud)}
 #nyoPanel .pk{font-size:14px;color:var(--cloud)}
 #nyoPanel .set{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 #nyoPanel .set button,#nyoPanel .set a{font:400 13px/1 var(--mono);letter-spacing:.08em;color:var(--cloud);background:none;border:1px solid rgba(236,232,221,.3);padding:10px 12px;cursor:pointer;text-decoration:none}
@@ -155,3 +155,9 @@ body.talking #nyoFly{opacity:.2}
 #nyoTop,#nyoMini,#nyoRank,#nyoObj,#nyoFly .keys{transition:opacity .9s ease}
 #nyoHud.idle #nyoTop,#nyoHud.idle #nyoMini,#nyoHud.idle #nyoRank,#nyoHud.idle #nyoFly .keys{opacity:0}
 #nyoHud.idle #nyoObj{opacity:.45}
+
+/* audit round 5 (2026-12-20): one accent, Evil Eye Blue (--eye), where coral was (the chapter pill, the job line, the
+   job beacon, stamps, done toasts); a smaller see through minimap; the key hint line goes for good once it has been
+   on screen for a minute of play (#nyoHud.learned, see the HUD rest in 30_game.js) */
+#nyoGo:hover:not(:disabled){color:var(--cloud)}
+#nyoHud.learned #nyoFly .keys{display:none}
