@@ -237,6 +237,42 @@
     var tone = 1 - 0.22 * CU.uNight.value; u.mats.forEach(function(m){ if (!m.userData.c0) m.userData.c0 = m.color.clone(); m.color.copy(m.userData.c0).multiplyScalar(tone); });   /* keep each base tint (the disc is bone grey, not daisy white) */
     if (u.blink > 0){ u.blink = Math.max(0, u.blink - (dt || 0.016)); var k = Math.sin(Math.min(1, (0.45 - u.blink) / 0.45) * Math.PI); setLids(sovereign, Math.max(0, k)); }
   });
+  /* round 5 (audit 2026-12-20): the Open Eye Flower moment at arrival. One sovereign only stays the rule, so the moment
+     is the sovereign itself: when Fulton Street is first on screen its two petal rings unfurl from a tight bud, the head
+     swells to 1.5x and back, and the lids open on the eye, then it settles to the witness it always is. 2.6 s, once.
+     Any key, click, tap or wheel skips it; reduced motion, ?shot=1, film renders and the layer switched off get it
+     settled at once; nothing runs once it has settled. */
+  (function(){
+    var u = sovereign.userData, rings = [sovereign.children[0], sovereign.children[1]], disc = sovereign.children[2];
+    var reduced = BB.Q.shot || new URLSearchParams(location.search).get('film') === '1' || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var B = BB.sovBloom = { state: 'idle', t: 0 }, seen = true, END = 2.6;
+    function ease(x){ return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+    function back(x){ var c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); }
+    function c01(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
+    function pose(t){
+      rings.forEach(function(r, i){ var e = back(c01((t - i * 0.12) / 1.3)); r.scale.setScalar(Math.max(0.05, 0.12 + 0.88 * e)); r.rotation.z = (1 - e) * (i ? -0.8 : 0.8); });
+      disc.scale.setScalar(Math.max(0.05, 0.35 + 0.65 * ease(c01(t / 0.9))));
+      sovereign.scale.setScalar(1 + 0.5 * Math.sin(Math.PI * c01(t / END)));
+      setLids(sovereign, t >= END ? 0 : 1 - ease(c01((t - 0.55) / 0.6)));
+    }
+    var evs = ['keydown', 'pointerdown', 'wheel', 'touchstart'];
+    function skip(){ if (B.state === 'run') finish(); }
+    function finish(){ if (B.state === 'done') return; B.state = 'done'; pose(END); evs.forEach(function(n){ removeEventListener(n, skip, { capture: true }); }); }
+    B.finish = finish;
+    if (reduced || !G.visible){ finish(); return; }
+    pose(0);
+    if ('IntersectionObserver' in window){ seen = false; new IntersectionObserver(function(es){ seen = es[0].intersectionRatio > 0.4; }, { threshold: [0, 0.4, 0.7] }).observe(BB.canvas); }
+    BB.updaters.push(function(t, dt){
+      if (B.state === 'done') return;
+      if (!G.visible){ finish(); return; }
+      if (B.state === 'idle'){
+        if (!window.__BB_READY || !seen || document.visibilityState !== 'visible') return;
+        B.state = 'run'; B.t = 0; evs.forEach(function(n){ addEventListener(n, skip, { passive: true, capture: true }); });
+      }
+      B.t += Math.min(dt || 0, 0.1); pose(B.t);
+      if (B.t >= END) finish();
+    });
+  })();
   var tin = BB.tin;   /* (the two small witness flowers are gone: one sovereign only, audit fix 7) */
 
   /* ================= 3. wheatpaste ================= */

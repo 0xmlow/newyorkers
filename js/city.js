@@ -226,24 +226,32 @@
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n  vFac = uv; vBid = aBid; vUse = aUse; vWN = normalize( mat3( modelMatrix ) * normal );');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uWin, uDay; uniform vec3 uOcc; varying float vBid; varying float vUse; varying vec2 vFac; varying vec3 vWN;\n' +
-          'float ssH(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
+          'float ssH(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }\n' +
+          /* round 5: a box from a to b, filtered over w (the pixel footprint): edges ramp across one pixel instead of stepping */
+          'float aaB(float x, float a, float b, float w){ return clamp((x - a) / w + 0.5, 0.0, 1.0) * clamp((b - x) / w + 0.5, 0.0, 1.0); }')
         .replace('#include <emissivemap_fragment>', [
           '#include <emissivemap_fragment>',
           '{',
           '  float wall = 1.0 - step( 0.35, abs( vWN.y ) );',
           '  vec2 cell = vec2( vFac.x / ' + C.bay.toFixed(3) + ', ( vFac.y - 0.6 ) / ' + C.floor.toFixed(3) + ' );',
           '  vec2 ci = floor( cell ), f = fract( cell );',
-          '  float gf = step( vFac.y, 4.6 );',                                   /* ground floor: shopfront glass band */
-          '  float w = step( ' + C.win[0] + ', f.x ) * step( f.x, ' + C.win[1] + ' ) * step( ' + C.win[2] + ', f.y ) * step( f.y, ' + C.win[3] + ' );',
-          '  float gfw = step( 0.08, fract( vFac.x / 3.2 ) ) * step( fract( vFac.x / 3.2 ), 0.92 ) * step( 0.25, vFac.y ) * step( vFac.y, 3.6 );',
+          /* round 5 (audit 2026-12-20): every window edge was a hard step(), so far facades stair stepped and crawled into
+             moire as you moved. Each edge is filtered over its pixel footprint (fwidth of the continuous cell coordinate, never
+             of fract), and once a cell is under about two pixels the pattern fades to its average so it cannot alias at all. */
+          '  vec2 cw = max( fwidth( cell ), vec2( 1e-4 ) ); float dw = max( cw.x, cw.y ), lodW = smoothstep( 0.3, 0.75, dw ), thin = 1.0 - smoothstep( 0.05, 0.2, dw );',
+          '  float yw = max( fwidth( vFac.y ), 1e-4 );',
+          '  float gf = clamp( ( 4.6 - vFac.y ) / yw + 0.5, 0.0, 1.0 );',                   /* ground floor: shopfront glass band */
+          '  float w = mix( aaB( f.x, ' + C.win[0] + ', ' + C.win[1] + ', cw.x ) * aaB( f.y, ' + C.win[2] + ', ' + C.win[3] + ', cw.y ), ' + ((C.win[1] - C.win[0]) * (C.win[3] - C.win[2])).toFixed(4) + ', lodW );',
+          '  float gx = max( fwidth( vFac.x / 3.2 ), 1e-4 );',
+          '  float gfw = mix( aaB( fract( vFac.x / 3.2 ), 0.08, 0.92, gx ), 0.84, smoothstep( 0.3, 0.75, gx ) ) * aaB( vFac.y, 0.25, 3.6, yw );',
           '  w = mix( w, gfw, gf ) * wall;',
-          '  float edge = w * ( 1.0 - step( 0.06, min( min( f.x - ' + C.win[0] + ', ' + C.win[1] + ' - f.x ), min( f.y - ' + C.win[2] + ', ' + C.win[3] + ' - f.y ) ) * 4.0 ) ) * ( 1.0 - gf );',
+          '  float edge = w * ( 1.0 - clamp( ( min( min( f.x - ' + C.win[0] + ', ' + C.win[1] + ' - f.x ), min( f.y - ' + C.win[2] + ', ' + C.win[3] + ' - f.y ) ) * 4.0 - 0.06 ) / ( 4.0 * dw ) + 0.5, 0.0, 1.0 ) ) * ( 1.0 - gf ) * thin;',
           '  float sky = ssH( vec3( ci, vBid ) );',
           /* audit 2: a reveal and a stone surround so a window is a hole in a wall, not a panel on it */
           '  float dEdge = min( min( f.x - ' + C.win[0] + ', ' + C.win[1] + ' - f.x ), min( f.y - ' + C.win[2] + ', ' + C.win[3] + ' - f.y ) );',
-          '  float sur = ( 1.0 - w ) * wall * ( 1.0 - gf ) * step( -0.045, dEdge ) * step( dEdge, 0.0 );',
+          '  float sur = ( 1.0 - w ) * wall * ( 1.0 - gf ) * aaB( dEdge, -0.045, 0.0, dw ) * thin;',
           '  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.55 + vec3( 0.32, 0.31, 0.29 ), sur * ( vUse < 1.5 ? 0.85 : 0.4 ) );',
-          '  float rev = w * ( 1.0 - gf ) * ( 1.0 - smoothstep( 0.0, 0.05, dEdge ) );',
+          '  float rev = w * ( 1.0 - gf ) * ( 1.0 - smoothstep( 0.0, 0.05, dEdge ) ) * thin;'   /* the thin bands (mullion edge, surround, reveal) fade out first, once under a pixel */,
           '  float bh = ssH( vec3( vBid, 5.0, 9.0 ) );',
           '  vec3 tint = bh < 0.35 ? vec3( 0.05, 0.065, 0.08 ) : bh < 0.6 ? vec3( 0.06, 0.07, 0.065 ) : bh < 0.8 ? vec3( 0.075, 0.065, 0.055 ) : vec3( 0.04, 0.045, 0.05 );',
           '  vec3 glassC = tint * ( 0.95 + 0.1 * sky ) * ( 0.75 + 0.35 * clamp( ( f.y - ' + C.win[2] + ' ) / ' + (C.win[3] - C.win[2]).toFixed(3) + ', 0.0, 1.0 ) );',
@@ -260,7 +268,8 @@
           '  vec3 warm = mix( vec3( 1.0, 0.84, 0.66 ), vec3( 0.88, 0.93, 1.0 ), step( 0.55, ssH( vec3( ci.y, vBid, 3.0 ) ) ) * step( vUse, 0.5 ) );',   /* audit 2: no tan or mustard, offices mostly cool white */
           '  float fy = clamp( ( f.y - ' + C.win[2] + ' ) / ' + (C.win[3] - C.win[2]).toFixed(3) + ', 0.0, 1.0 );',
           '  float inner = ( 0.55 + 0.45 * ssH( vec3( ci, vBid + 13.0 ) ) ) * ( 0.45 + 0.75 * fy * fy ) * ( 1.0 - 0.8 * rev );',   /* the ceiling is lit, the sill is not: no flat paper */
-          '  float slats = step( 0.6, ssH( vec3( ci, vBid + 31.0 ) ) ) * step( 0.5, fract( fy * 9.0 ) ) * step( 0.35, fy );',
+          '  float sw = cw.y * 9.0 / ' + (C.win[3] - C.win[2]).toFixed(3) + ';',
+          '  float slats = step( 0.6, ssH( vec3( ci, vBid + 31.0 ) ) ) * mix( aaB( fract( fy * 9.0 ), 0.5, 1.0, sw ), 0.5, smoothstep( 0.3, 0.7, sw ) ) * step( 0.35, fy );',
           '  inner *= 1.0 - 0.55 * slats;',
           '  float blind = step( 0.82, ssH( vec3( ci, vBid + 21.0 ) ) ) * ( 1.0 - gf );',
           '  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.19, 0.17 ), w * blind * 0.35 );',
