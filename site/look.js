@@ -39,15 +39,14 @@ const blurFrag = `uniform sampler2D tAO;uniform vec2 uTexel;varying vec2 vUv;voi
 for(int x=-2;x<=2;x++)for(int y=-2;y<=2;y++)s+=texture2D(tAO,vUv+vec2(float(x),float(y))*uTexel).r;gl_FragColor=vec4(vec3(s/25.),1.);}`;
 
 const finishFrag = `uniform sampler2D tScene,tAO;uniform float uExposure,uAO,uTime;uniform vec2 uRes;varying vec2 vUv;
-vec3 RRT(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
-vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));
-const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602));
-c*=uExposure/.6;c=I*c;c=RRT(c);c=O*c;return clamp(c,0.,1.);}
+// Khronos PBR Neutral (round 2 audit), was ACES: blue stays blue, warm stays out of mustard
+vec3 neutral(vec3 c){c*=uExposure;const float S=.76;const float D=.15;float x=min(c.r,min(c.g,c.b));float off=x<.08?x-6.25*x*x:.04;c-=off;
+float pk=max(c.r,max(c.g,c.b));if(pk<S)return clamp(c,0.,1.);float d=1.-S;float np=1.-d*d/(pk+d-S);c*=np/pk;float g=1.-1./(D*(pk-np)+1.);return clamp(mix(c,vec3(np),g),0.,1.);}
 vec3 srgb(vec3 c){return mix(pow(c,vec3(1./2.4))*1.055-.055,c*12.92,vec3(lessThanEqual(c,vec3(.0031308))));}
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){vec4 s=texture2D(tScene,vUv);
 if(s.a<.75){gl_FragColor=vec4(srgb(clamp(s.rgb,0.,1.)),1.);return;}
-vec3 c=s.rgb*mix(1.,texture2D(tAO,vUv).r,uAO);c=srgb(aces(c));
+vec3 c=s.rgb*mix(1.,texture2D(tAO,vUv).r,uAO);c=srgb(neutral(c));
 float l=dot(c,vec3(.2126,.7152,.0722));vec3 sc=c*c*(3.-2.*c);c=mix(c,sc,.14);
 c+=vec3(.022,.008,-.018)*smoothstep(.45,1.,l);c+=vec3(-.012,0.,.02)*(1.-smoothstep(0.,.35,l));
 float l2=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l2),c,1.04);

@@ -1,12 +1,13 @@
 import * as THREE from './vendor/three.module.js';
 import {expandBodega} from './expansion.js';
-import {makeLook} from './look.js';
+import {makeLook} from './look.js?v=r2_1219';
 import {upgradeBodega} from './upgrade.js';
 // The house fonts (Archivo Narrow, Permanent Marker, JetBrains Mono) load before any sign is painted; a failed font falls back to Arial.
 await Promise.all([['Archivo Narrow','ArchivoNarrow-700','700'],['Permanent Marker','PermanentMarker-400','400'],['JetBrains Mono','JetBrainsMono','400 800']].map(async([f,u,w])=>{try{const ff=new FontFace(f,`url(assets/fonts/${u}.woff2)`,{weight:w});await ff.load();document.fonts.add(ff)}catch(e){}}));
 const $=s=>document.querySelector(s), canvas=$('#world');
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});}catch(e){$('#loading').innerHTML='<h1>The collection is still open.</h1><p>This device could not start the 3D world.</p><a href="collection.html">View all twelve artworks</a>';throw e;}
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;// Khronos PBR Neutral (round 2 audit; look.js tone maps the same way). Neutral needs about 1.1x the ACES exposure. ?ex= scales it.
+renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.23*(parseFloat(new URLSearchParams(location.search).get('ex'))||1);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#080f17');scene.fog=new THREE.FogExp2('#080f17',.009);
 const camera=new THREE.PerspectiveCamera(49,innerWidth/innerHeight,.1,240);const clock=new THREE.Clock();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let motion=!reduce,mode='overview',zone='store',started=false,time=0,selected=null,drag=false,moved=false,yaw=0,pitch=0,transition=null,audio=null,sound=false;
@@ -23,9 +24,10 @@ function grit(ctx,w,h,amount=1800){for(let i=0;i<amount;i++){ctx.fillStyle=rand(
 function sign(lines,p,w,h,{bg='#e8dfbe',fg='#183e32',size=48,rotation=0,font='bold',border=true}={}){const ar=w/h;const TW=ar>4?2048:1024;const tex=texture(TW,Math.round(TW/ar),(c,W,H)=>{c.fillStyle=bg;c.fillRect(0,0,W,H);grit(c,W,H,1100);if(border){c.strokeStyle=fg;c.lineWidth=3;c.strokeRect(14,14,W-28,H-28)}c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';let list=Array.isArray(lines)?lines:[lines];const n=list.length,lh=Math.min(size*1024/600*1.18,(H-(border?44:16))/n),px=lh/1.18;c.font=font==='italic'?`400 ${px}px "Permanent Marker", Georgia`:font==='mono'?`700 ${px*.86}px "JetBrains Mono", monospace`:`700 ${px}px "Archivo Narrow", Arial`;list.forEach((t,i)=>c.fillText(t,W/2,H/2+(i-(n-1)/2)*lh,W-55));});const material=new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide});const m=mesh(new THREE.PlaneGeometry(w,h),material,p);m.rotation.y=rotation;return m;}
 function glow(c){return new THREE.MeshBasicMaterial({color:c})}
 const warm=glow('#fff0b2'),mint=glow('#b0f6c0'),cyan=glow('#48d6e7');
-scene.add(new THREE.HemisphereLight('#a5b9d2','#38412c',2.2));const sun=new THREE.DirectionalLight('#ffdcaa',3.3);sun.position.set(4,15,8);scene.add(sun);const blue=new THREE.DirectionalLight('#7198f5',1.7);blue.position.set(-8,7,-15);scene.add(blue);
+// round 2 audit, kelvin discipline: neutral white keys, no olive ground bounce, no amber key
+scene.add(new THREE.HemisphereLight('#b4c3d6','#3a3d40',2.2));const sun=new THREE.DirectionalLight('#fff1e0',3.3);sun.position.set(4,15,8);scene.add(sun);const blue=new THREE.DirectionalLight('#7198f5',1.7);blue.position.set(-8,7,-15);scene.add(blue);
 function light(c,p,power,dist){const l=new THREE.PointLight(c,power,dist,1.5);l.position.set(...p);scene.add(l);return l;}
-light('#ffdd8c',[0,4,2],45,18);light('#7ef7dc',[-3,3,-5],15,12);light('#47bddd',[0,3,-19],25,18);
+light('#fff4e8',[0,4,2],45,18);light('#7ef7dc',[-3,3,-5],15,12);light('#47bddd',[0,3,-19],25,18);
 // Hand-built ceramic, enamel, concrete and wood: real geometry at all visible edges.
 const tileTex=texture(1024,1024,(c,w,h)=>{c.fillStyle='#a4a392';c.fillRect(0,0,w,h);for(let y=0;y<8;y++)for(let x=0;x<8;x++){c.fillStyle=(x+y)%2?'#485d50':'#d6ceb0';c.fillRect(x*128+3,y*128+3,122,122);c.strokeStyle='#ffffff20';c.strokeRect(x*128+5,y*128+5,117,117);}grit(c,w,h,22000);for(let i=0;i<75;i++){c.strokeStyle='#353b2830';c.beginPath();let x=rand()*w,y=rand()*h;c.moveTo(x,y);c.lineTo(x+rand()*50,y+rand()*30);c.stroke()}});tileTex.wrapS=tileTex.wrapT=THREE.RepeatWrapping;tileTex.repeat.set(2,2.7);const tile=new THREE.MeshStandardMaterial({map:tileTex,roughness:.72});
 const wallTex=texture(512,512,(c,w,h)=>{c.fillStyle='#cfccb6';c.fillRect(0,0,w,h);for(let y=0;y<8;y++){for(let x=0;x<4;x++){c.fillStyle=`rgba(70,75,52,${rand()*.08})`;c.fillRect(x*128+2,y*64+2,124,60)}c.strokeStyle='#8c927566';c.beginPath();c.moveTo(0,y*64);c.lineTo(w,y*64);c.stroke()}grit(c,w,h,12000)});wallTex.wrapS=wallTex.wrapT=THREE.RepeatWrapping;wallTex.repeat.set(3,2);const ceramic=new THREE.MeshStandardMaterial({map:wallTex,roughness:.83});
@@ -161,8 +163,17 @@ const dest=new THREE.Vector3();function go(where){
  for(let id of ['overview','walk','archive'])$('#'+id).classList.toggle('active',id===where);$('#rooms').classList.toggle('active',!!expansion?.rooms[zone]);
 }
 
-function initial(){camera.position.set(...(innerWidth<750?[20,13,26]:[19,12,24]));camera.lookAt(-3,1,-1);}
-initial();upgrade?.room('store','overview');look.room('store',Promise.all([expansion?.allReady,upgrade?.ready('store')]));
+// round 2 audit: the visitor opens at street level, at the door under the awning, not on the isometric cutaway
+// (that stays one click away as Overview). The start card enters on any click or key, and by itself after 5 s idle,
+// with a dolly from the kerb through the door.
+function initial(){mode='street';camera.position.set(...(innerWidth<750?[0.6,1.65,15]:[0.8,1.65,14]));camera.lookAt(0,1.7,4);}
+initial();upgrade?.room('store','walk');
+{let idleEnter=0,swallow=false;const enterNow=()=>{if(started)return;clearTimeout(idleEnter);go('walk');};
+ const arm=()=>{clearTimeout(idleEnter);if(!started)idleEnter=setTimeout(enterNow,5000);};
+ addEventListener('pointerdown',e=>{if(started)return;if(e.target.closest('header,footer,dialog,#receipt,#touch-controls,a,button:not(#enter)'))return arm();swallow=true;e.stopPropagation();e.preventDefault();enterNow();},true);
+ addEventListener('pointerup',e=>{if(swallow){swallow=false;e.stopPropagation();}},true);
+ addEventListener('keydown',e=>{if(started||e.key==='Tab'||e.metaKey||e.ctrlKey||e.altKey)return arm();enterNow();},true);
+ for(const ev of ['mousemove','wheel','touchmove'])addEventListener(ev,arm,{passive:true});arm();}look.room('store',Promise.all([expansion?.allReady,upgrade?.ready('store')]));
 let keys=new Set();const ray=new THREE.Raycaster(),pointer=new THREE.Vector2();let pointerActive=false,lastPointer={x:0,y:0};
 function rayPick(x,y){pointer.set(x/innerWidth*2-1,-y/innerHeight*2+1);ray.setFromCamera(pointer,camera);let hits=ray.intersectObjects(targets,false);return hits.find(h=>{let o=h.object;while(o){if(!o.visible)return false;o=o.parent;}return (mode==='overview'||h.distance<6.5);})?.object||null;}
 canvas.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag=true;moved=false;lastPointer={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
