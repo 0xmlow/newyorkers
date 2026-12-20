@@ -29,8 +29,10 @@ const FOV = MOBILE ? 72 : 68;
 export const renderer = new THREE.WebGLRenderer({ antialias: false, stencil: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.25 : 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = +(Q.get('ex') || 1.0);
+// Khronos PBR Neutral (round 2 audit): ACES pushed the seats and lamps toward mustard and blue toward purple.
+// Neutral needs about 1.1x the ACES exposure; ?ex= still overrides.
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = +(Q.get('ex') || 1.1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.localClippingEnabled = false;
 export const scene = new THREE.Scene();
@@ -50,7 +52,7 @@ const rt = mkRT(1, 1, MOBILE ? 0 : 4);
 const LITE = Q.has('lite');
 const bloomA = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), bloomB = bloomA.clone();
 const FSV = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const brightMat = new THREE.ShaderMaterial({ uniforms: { tScene: { value: rt.texture }, uThr: { value: 0.62 } }, vertexShader: FSV, depthTest: false, depthWrite: false,
+const brightMat = new THREE.ShaderMaterial({ uniforms: { tScene: { value: rt.texture }, uThr: { value: 0.8 } }, vertexShader: FSV, depthTest: false, depthWrite: false,
   fragmentShader: `uniform sampler2D tScene; uniform float uThr; varying vec2 vUv;
     void main(){ vec3 c = texture2D(tScene, vUv).rgb; float l = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(uThr, uThr + 0.35, l), 1.); }` });
 const blurMat = new THREE.ShaderMaterial({ uniforms: { tIn: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: FSV, depthTest: false, depthWrite: false,
@@ -651,14 +653,15 @@ let locked = false;
 const lock = () => { try { const p = cnv.requestPointerLock?.(); p && p.catch && p.catch(() => {}); } catch (e) {} };
 cnv.addEventListener('click', (e) => { if (!started) return; if (!MOBILE && !locked && !Q.has('nolock')) { lock(); return; } interact(locked ? null : e); });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cnv; $('#hud').classList.toggle('locked', locked); });
-addEventListener('mousemove', (e) => { if (!locked || P.ride) return; P.yaw -= e.movementX * 0.0022; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - e.movementY * 0.0022)); });
+let lastLook = 0;   // walking with no look input for 1.5 s eases the pitch back toward level (round 2 audit)
+addEventListener('mousemove', (e) => { if (!locked || P.ride) return; P.yaw -= e.movementX * 0.0022; P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch - e.movementY * 0.0022)); lastLook = performance.now(); });
 const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, look = { id: null, x: 0, y: 0, t: 0, moved: 0 };
 cnv.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) { if (t.clientX < innerWidth * 0.42 && stick.id === null) { Object.assign(stick, { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0 }); $('#stick').style.cssText = `display:block;left:${t.clientX - 50}px;top:${t.clientY - 50}px`; } else if (look.id === null) Object.assign(look, { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now(), moved: 0 }); } e.preventDefault(); }, { passive: false });
-cnv.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.dx = Math.max(-1, Math.min(1, (t.clientX - stick.x) / 50)); stick.dy = Math.max(-1, Math.min(1, (t.clientY - stick.y) / 50)); $('#knob').style.transform = `translate(${stick.dx * 30}px,${stick.dy * 30}px)`; } if (t.identifier === look.id) { const dx = t.clientX - look.x, dy = t.clientY - look.y; look.moved += Math.abs(dx) + Math.abs(dy); P.yaw -= dx * 0.005; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch - dy * 0.004)); look.x = t.clientX; look.y = t.clientY; } } e.preventDefault(); }, { passive: false });
+cnv.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.dx = Math.max(-1, Math.min(1, (t.clientX - stick.x) / 50)); stick.dy = Math.max(-1, Math.min(1, (t.clientY - stick.y) / 50)); $('#knob').style.transform = `translate(${stick.dx * 30}px,${stick.dy * 30}px)`; } if (t.identifier === look.id) { const dx = t.clientX - look.x, dy = t.clientY - look.y; look.moved += Math.abs(dx) + Math.abs(dy); P.yaw -= dx * 0.005; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch - dy * 0.004)); lastLook = performance.now(); look.x = t.clientX; look.y = t.clientY; } } e.preventDefault(); }, { passive: false });
 cnv.addEventListener('touchend', (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.id = null; stick.dx = stick.dy = 0; $('#stick').style.display = 'none'; $('#knob').style.transform = ''; } if (t.identifier === look.id) { if (look.moved < 12 && performance.now() - look.t < 350) interact({ clientX: t.clientX, clientY: t.clientY }); look.id = null; } } });
 // a drag with the mouse looks round too, for anyone who will not take the pointer lock
 { let drag = null; cnv.addEventListener('mousedown', (e) => { if (!locked && started) drag = { x: e.clientX, y: e.clientY, m: 0 }; }); addEventListener('mouseup', () => { drag = null; });
-  addEventListener('mousemove', (e) => { if (!drag || locked || P.ride) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; P.yaw -= dx * 0.004; P.pitch = Math.max(-1.3, Math.min(1.3, P.pitch - dy * 0.003)); }); }
+  addEventListener('mousemove', (e) => { if (!drag || locked || P.ride) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; P.yaw -= dx * 0.004; P.pitch = Math.max(-1.3, Math.min(1.3, P.pitch - dy * 0.003)); lastLook = performance.now(); }); }
 
 function collide(R, nx, nz) {
   const RR = 0.3;
@@ -751,6 +754,7 @@ function frame() {
     let nx = P.x - R.x0 + (-Math.sin(P.yaw) * f + Math.cos(P.yaw) * s) * sp, nz = P.z + (-Math.cos(P.yaw) * f - Math.sin(P.yaw) * s) * sp;
     if (R.move) [nx, nz] = R.move(P, nx, nz, dt);   // a room may bend the walk: the infinite car, the stairs
     [nx, nz] = collide(R, nx, nz); P.x = R.x0 + nx; P.z = nz; P.bob += sp * 2.4;
+    if (performance.now() - lastLook > 1500 && !R.camera && !P.up) P.pitch += (-0.02 - P.pitch) * Math.min(1, dt * 1.5);
   }
   if (P.settle) { const S = P.settle; S.t = Math.min(1, S.t + dt * 1.2); const e = S.t * S.t * (3 - 2 * S.t); P.x += (S.x - P.x) * e * 0.2; P.z += (S.z - P.z) * e * 0.2; P.y += (S.y - P.y) * e * 0.2; if (S.t >= 1) P.settle = null; }
   else if (!P.ride) { const lx = P.x - R.x0, gy = (R.ground ? R.ground(lx, P.z) : 0) + EYE * (R.eyeK || 1) + P.lift; P.y += (gy - P.y) * Math.min(1, dt * 12); }
@@ -780,7 +784,9 @@ function frame() {
   FX.wake += ((RIDING && P.ride?.through ? 0.0 : 0) - FX.wake) * Math.min(1, dt * 3);
   const U = postMat.uniforms; U.uSat.value = POST.sat; U.uDream.value = REDUCED ? 0 : POST.dream; U.uWarp.value = REDUCED ? 0 : POST.warp; U.uGrain.value = LITE ? 0 : POST.grain; U.uTime.value = t; U.uWake.value = FX.wake;
   const bl = LITE ? 0 : pp.bloom ?? (MOBILE ? 0.5 : 0.8);
-  U.uBloom.value = bl; U.uVig.value = LITE ? 0 : pp.vig ?? 0.45; U.uCA.value = LITE || MOBILE ? 0 : pp.ca ?? 0.003;
+  U.uBloom.value = bl;
+  // base look capped (round 2 audit): vignette at most 0.25 and fringe at most 0.0015; DREAM and WAKE keep their own strength
+  U.uVig.value = LITE ? 0 : Math.min(0.25, pp.vig ?? 0.25); U.uCA.value = LITE || MOBILE ? 0 : Math.min(0.0015, pp.ca ?? 0.0015);
   if (pp.tint) U.uTint.value.set(pp.tint); else U.uTint.value.setRGB(1, 1, 1);
   $('#flash').style.opacity = (FX.flash || 0) > 0.02 ? FX.flash.toFixed(2) : 0; FX.flash = (FX.flash || 0) * 0.86;
   SCREEN.value.set(rt.width, rt.height);

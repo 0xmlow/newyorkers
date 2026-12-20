@@ -8,7 +8,7 @@ export default {
   id: 'car', name: 'Last Stop, 3:33 A.M.', scale: 'I · The dream', sound: 'train',
   kicker: 'You fell asleep on the N. The train is crossing the sky. The car goes on forever, and every car is this one.',
   sky: 0x05081a, fog: 0x0a1030, fogD: 0.012, hemi: [0x9fb4ff, 0x2a1d10, 0.5], env: 0.5,
-  post: { dream: 0.3, bloom: 0.9, vig: 0.5 },
+  post: { dream: 0.3, bloom: 0.7, vig: 0.25 },
   spawn: [0, 5.5, 0],
   build(c) {
     const { THREE, R } = c;
@@ -16,8 +16,10 @@ export default {
     const steel = new THREE.MeshStandardMaterial({ color: 0xb9c0c8, metalness: 0.9, roughness: 0.32 });
     const wallM = c.surf('subway_wall', 2.6, { tint: 0xe9e6de });
     const floorM = c.surf('subway_floor', 1.4);
-    const seatM = new THREE.MeshPhysicalMaterial({ color: 0xf29a1e, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.2 });
-    const seatM2 = new THREE.MeshPhysicalMaterial({ color: 0xf6c21a, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+    // round 2 audit: the orange and yellow seats were the strongest colour in frame (mustard). R160 style slate blue
+    // buckets with Cloud grey inserts keep the car NYC and on brand.
+    const seatM = new THREE.MeshPhysicalMaterial({ color: 0x3d5a8a, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+    const seatM2 = new THREE.MeshPhysicalMaterial({ color: 0xd8dde4, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x14161c, roughness: 0.8 });
     // floor, ceiling, the long walls with real holes for the windows
     c.box(W, 0.1, L, floorM, 0, -0.05, 0, { collide: false });
@@ -60,7 +62,8 @@ export default {
     const straps = []; const strapM = new THREE.MeshStandardMaterial({ color: 0x1b1d24, roughness: 0.6 });
     for (let z = -8; z <= 8; z += 0.8) for (const sx of [-0.62, 0.62]) { const g = new THREE.Group(); g.position.set(sx, 2.0, z); const s = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.012), strapM); s.position.y = -0.13; g.add(s); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 16), strapM); ring.position.y = -0.29; g.add(ring); c.add(g); straps.push(g); }
     // fluorescent strips, the light the whole car is lit by
-    const tube = new THREE.MeshBasicMaterial({ color: 0xf2f6ff, toneMapped: false });
+    // the tubes were 1.0 untonemapped and bloomed to white bars; at about 0.6 they still read lit but stop clipping
+    const tube = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xf2f6ff).multiplyScalar(0.6), toneMapped: false });
     for (const sx of [-0.85, 0.85]) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, L - 1), tube); t.position.set(sx, HH - 0.02, 0); c.add(t); }
     c.light(0, 2.1, -5, 0xe6eeff, 2.2, 9); c.light(0, 2.1, 0, 0xe6eeff, 2.2, 9); c.light(0, 2.1, 5, 0xe6eeff, 2.2, 9);
     c.light(-2.5, 1.5, 0, 0x6f8dff, 1.6, 8, (t) => 0.7 + 0.3 * Math.sin(t * 0.7));
