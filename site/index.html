@@ -133,6 +133,14 @@ button{font:inherit;color:inherit;cursor:pointer}
   #rooms button span{display:inline!important}
   #rooms button i{width:auto;min-width:30px;padding:0 6px;border-radius:999px}
 }
+/* round 2 audit: the room rail is a chip, n / N, that opens on hover or a click; the HUD chrome rests after 2.5 s */
+@media (min-width:701px) and (not (pointer:coarse)){
+  #setsbtn{display:block}
+  #rooms{display:none;top:40px;padding-top:6px}
+  #setsbtn:hover+#rooms,#rooms:hover,#rooms.open{display:flex}
+}
+#hud>*{transition:opacity .6s}
+#hud.rest:not(.skating)>:not(#cross):not(#toast):not(#bubbles):not(#hint):not(#peek){opacity:0}
 </style>
 </head>
 <body>
@@ -186,8 +194,8 @@ button{font:inherit;color:inherit;cursor:pointer}
   <p><span id="f-sets">9</span> rooms of the city switching itself on, built by NEW YORKERS by MLow. The facts are real: the workers' tree in 1931, the first lighting in 1933, the angels since 1954, the rink since Christmas Day 1936, Prometheus in 1934, the star since 2018, the menorah at Fifth and 59th lit since 1977, Brooklyn's since 1985, Dyker Heights since 1986. Everything else is the city talking.</p>
   <div class="acts"><a class="btn gold" href="https://n3wyorkers.com/census" target="_blank" rel="noopener">The census</a><a class="btn" href="https://n3wyorkers.com/museum" target="_blank" rel="noopener">The museum</a><button class="btn" type="button" onclick="document.querySelector('#finale').classList.remove('on')">Keep walking</button></div></div>
 </div>
-<script src="assets/data.js?v=20261116004343"></script>
-<script type="module" src="assets/gallery.js?v=20261116004343"></script>
+<script src="assets/data.js?v=20261220000459"></script>
+<script type="module" src="assets/gallery.js?v=20261220000459"></script>
 <script src="title-plate.js" data-v="6ef17752b7" data-kick="A walkable gallery by MLow" data-title="THE LIGHTINGS" data-line="The tree, the menorahs and the city that switches itself on. Nine rooms, one night, you do the lighting."></script>
 </body>
 </html>

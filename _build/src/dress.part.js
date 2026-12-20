@@ -378,11 +378,11 @@ function ivShow(c, r, g, X, { side = -1, z0 = -8, z1 = 1.9, y0 = 5.05, y1 = 9.9,
         gl_FragColor = vec4(col * uAmt * edge * .3, 1.); }` });
   const p = new THREE.Mesh(new THREE.PlaneGeometry(L, Hh), m); p.position.set(x, (y0 + y1) / 2, (z0 + z1) / 2); p.rotation.y = side < 0 ? PI / 2 : -PI / 2; p.renderOrder = 4; g.add(p);
   let mode = 0, want = 0, auto = 18 + Math.random() * 20, autoT = 0;
-  const set = (k) => { mode = k; want = [0, 0.55, 1, 1.25][k]; U.uMode.value = k; c.toast(`IMPERMANENT VISION · ${IV_MODE[k]}`, 1800); snd(c, 'whoosh', 0.3 + k * 0.2, 1); if (k === 3) c.egg('melt', 'MELT: the building gives up being a building for a moment. Contour rivers pour out of every window toward the one eye that is watching the street. Impermanent Vision, by MLow.'); };
+  const set = (k, quiet) => { mode = k; want = [0, 0.55, 1, 1.25][k]; U.uMode.value = k; if (!quiet) c.toast(`IMPERMANENT VISION · ${IV_MODE[k]}`, 1800);   /* round 2 audit: the timed bloom runs without a toast plate */ snd(c, 'whoosh', 0.3 + k * 0.2, 1); if (k === 3) c.egg('melt', 'MELT: the building gives up being a building for a moment. Contour rivers pour out of every window toward the one eye that is watching the street. Impermanent Vision, by MLow.'); };
   if (proj) { const pr = prop(c, r, g, X, 'ph_filmstrip_projector_8mm', proj[0], proj[1], { h: 0.5, y: proj[2] || 0, ry: proj[3] || 0, r: 0.3 });
     c.clickable(pr, () => { auto = 9999; set((mode + 1) % 4); }, 'A projector'); }
   c.tick((t, dt, P, ri) => { if (ri !== r.i) return; U.uT.value = t;
-    if (auto < 9999) { auto -= dt; if (auto <= 0 && mode === 0) { set(2); autoT = 14; auto = 40 + Math.random() * 20; } if (autoT > 0) { autoT -= dt; if (autoT <= 0) set(0); } }
+    if (auto < 9999) { auto -= dt; if (auto <= 0 && mode === 0) { set(2, true); autoT = 14; auto = 40 + Math.random() * 20; } if (autoT > 0) { autoT -= dt; if (autoT <= 0) set(0, true); } }
     U.uAmt.value += (want * (r.dress ? Math.min(1, r.dress.level + 0.3) : 1) - U.uAmt.value) * Math.min(1, dt * 1.5);
     U.uOpen.value += ((mode >= 2 ? (mode === 3 ? 1 : 0.55) : 0) - U.uOpen.value) * Math.min(1, dt * 0.8); });
 }

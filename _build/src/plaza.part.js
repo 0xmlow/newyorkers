@@ -211,7 +211,7 @@ function realPlaza(c, r, g, X, o) {
   for (let i = 0; i < (o.skaters || 0); i++) { const s = new THREE.Group(); G.add(s); const m = c.glb(i % 3 === 2 ? 'lt_wobbler' : 'lt_skater', { h: 1.75, parent: s }); sk.push({ s, m, ph: i / (o.skaters) * PI * 2, w: 0.16 + (i % 3) * 0.035, ax: e - 2.6 - (i % 2) * 1.4, az: (o.ska ?? PL / 2 - 4) - (i % 3) * 1.2 }); }
   const rail = [];
   for (let i = 0; i < (o.railers || 0); i++) { const side = i % 2 ? 1 : -1, pz = -3 - (i * 7.3) % (PL - 6); if (inBand(pz - 1, pz + 1)) continue;
-    const ex = extra(c, G, RX(side * (e + 0.75)), RZ(pz), { col: [0x3a3a4a, 0x6a2a2a, 0x2a3a5a, 0x4a4a2a][i % 4], ry: side > 0 ? -PI / 2 : PI / 2, pool: 'night' }); ex.position.y = RY(0); rail.push(ex); }
+    const ex = extra(c, G, RX(side * (e + 0.75)), RZ(pz), { col: [0x1c1d22, 0x2b2d33, 0x1d2a44, 0x3a3c42, 0x23283a][i % 5],   /* winter ink, charcoal and navy coats (round 2 audit) */ ry: side > 0 ? -PI / 2 : PI / 2, pool: 'night' }); ex.position.y = RY(0); rail.push(ex); }
   c.tick((t, dt, P, ri) => { if (ri !== r.i) return; sk.forEach((q) => { if (!q.go && q.m.userData.play) { q.m.userData.play('walk', 1.1); q.go = 1; } const a = t * q.w + q.ph;
     q.s.position.set(RX(Math.cos(a) * q.ax), RY(-PD), RZ((o.skc ?? -PL / 2) + Math.sin(a) * q.az)); q.s.rotation.y = Math.atan2(-Math.sin(a) * q.ax, Math.cos(a) * q.az); }); });
   return G;

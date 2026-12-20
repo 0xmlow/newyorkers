@@ -293,9 +293,9 @@ const ROOM = {
   // THE SHOW ACROSS THE STREET. Stand on the X and the facade plays; it resolves into one enormous eye flower only from there.
   fifth(c, r, g, X) {
     const { THREE } = c, U = plateFX(c, r);
-    const xm = decal(c, 1.3, 1.3, (q, w, h) => { q.strokeStyle = '#ff6b00'; q.lineWidth = w * 0.13; q.lineCap = 'round'; q.beginPath(); q.moveTo(w * 0.18, h * 0.18); q.lineTo(w * 0.82, h * 0.82); q.moveTo(w * 0.82, h * 0.18); q.lineTo(w * 0.18, h * 0.82); q.stroke(); });
+    const xm = decal(c, 1.3, 1.3, (q, w, h) => { q.strokeStyle = '#2962ff';   /* round 2 audit: the mark is Evil Eye Blue, not orange */ q.lineWidth = w * 0.13; q.lineCap = 'round'; q.beginPath(); q.moveTo(w * 0.18, h * 0.18); q.lineTo(w * 0.82, h * 0.82); q.moveTo(w * 0.82, h * 0.18); q.lineTo(w * 0.18, h * 0.82); q.stroke(); });
     xm.rotation.x = -PI / 2; xm.position.set(W / 2, 0.012, 0); g.add(xm);
-    const lbl = decal(c, 1.6, 0.34, (q, w, h) => { q.fillStyle = '#ff6b00'; q.font = `700 ${h * 0.5}px ${c.MONO}`; q.textAlign = 'center'; q.fillText('"X"   STAND HERE', w / 2, h * 0.68); });
+    const lbl = decal(c, 1.6, 0.34, (q, w, h) => { q.fillStyle = '#2962ff'; q.font = `700 ${h * 0.5}px ${c.MONO}`; q.textAlign = 'center'; q.fillText('"X"   STAND HERE', w / 2, h * 0.68); });
     lbl.rotation.x = -PI / 2; lbl.position.set(W / 2, 0.012, 1.0); g.add(lbl);
     const sign = notice(c, g, '"THE SHOW"\nEVERY TEN MINUTES, OR WHENEVER YOU STAND ON THE X', 18.6, 2.6, -4.4, -PI / 2, 2.0, 0.6); c.clickable(sign, () => c.egg('compass', 'The store is on the east side of the avenue and faces the gardens. Manhattan still expects you to know which way east is, at night, in December.'), 'A sign');
     let on = -1, told = false;
@@ -437,7 +437,7 @@ const ROOM = {
     const show = (big, small) => { const { q, W: w, H: h } = scr; q.fillStyle = '#06070c'; q.fillRect(0, 0, w, h); q.textAlign = 'center'; q.fillStyle = '#f5c542'; q.font = `900 ${h * (big.length > 3 ? 0.24 : 0.6)}px ${c.SERIF}`; q.fillText(big, w / 2, h * (big.length > 3 ? 0.52 : 0.66)); q.fillStyle = '#f4ead2'; q.font = `600 ${h * 0.075}px ${c.MONO}`; q.fillText(small, w / 2, h * 0.88); scr.up(); };
     show('THE LIGHTING', 'PRESS THE SWITCH ON THE PODIUM');
     const crowd = [];
-    for (let i = 0; i < 16; i++) { const side = i % 2, x = side ? 16.2 + (i % 4) * 0.8 : 1.4 + (i % 4) * 0.8, z = -6.0 + Math.floor(i / 4) * 0.9 + Math.sin(i) * 0.2; if (side && x > 15 && z < -4.4) continue; const e = extra(c, g, x, z, { col: [0x3a3a4a, 0x6a2a2a, 0x2a3a5a, 0x4a4a2a][i % 4], ry: Math.atan2(W / 2 - x, -16 - z) + PI }); c.post(X(x), z, 0.3); crowd.push(e); }
+    for (let i = 0; i < 16; i++) { const side = i % 2, x = side ? 16.2 + (i % 4) * 0.8 : 1.4 + (i % 4) * 0.8, z = -6.0 + Math.floor(i / 4) * 0.9 + Math.sin(i) * 0.2; if (side && x > 15 && z < -4.4) continue; const e = extra(c, g, x, z, { col: [0x1c1d22, 0x2b2d33, 0x1d2a44, 0x3a3c42, 0x23283a][i % 5], ry: Math.atan2(W / 2 - x, -16 - z) + PI }); c.post(X(x), z, 0.3); crowd.push(e); }
     walkers(c, g, 8, { x1: 3, x2: 17, z1: 2.4, z2: 6.8, pool: 'night' });
     let st = LT.tree ? 'lit' : 'dark', k = 0, v = LT.tree ? 1.04 : 0;
     const go = () => {

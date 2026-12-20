@@ -10,9 +10,10 @@ export const PORTAL = { dist: 8, w: 12, h: 4.4 };
 
 export const ROOMS = [
   { id: 'fifth', hdri: 'nightcity', floorKind: 'snowy', lvl: '1', music: 'carol',  name: 'The Show Across the Street', film: 'Fifth Avenue at 50th Street, most Decembers since 2004', kicker: 'Your spot is marked. A seasonal first.', plate: 'fifth', far: 44, tear: 1.6, outdoor: true,
-    floor: 'acg_asphalt033', floorRep: 4, floorTint: 0x50505a, wall: 'ashlar', wallTint: 0x8a8478, sound: 'walking', fog: 0x0d1621, fogD: 0.008, sky: 0x09131f, frame: 'gilt', post: { bloom: 1.0, vig: 0.3 },
-    hemi: [0xa8b8d0, 0x2a2018, 0.60], env: 0.17, night: true, snow: 500,
-    lights: [[5, 6, -2, 0xffd8a0, 26, 22], [15, 6, -2, 0xffd8a0, 26, 22], [10, 4, 4, 0xfff0e0, 12, 16]] },
+    // round 2 audit: the plaza was flat dark asphalt; now granite pavers, less bloom, keys less amber, a neutral ground bounce
+    floor: 'acg_pavingstones128', floorRep: 2, floorTint: 0x6a6c74, wall: 'ashlar', wallTint: 0x8a8478, sound: 'walking', fog: 0x0d1621, fogD: 0.008, sky: 0x09131f, frame: 'gilt', post: { bloom: 0.7, vig: 0.3 },
+    hemi: [0xa8b8d0, 0x1c1c20, 0.60], env: 0.17, night: true, snow: 500,
+    lights: [[5, 6, -2, 0xffe8cc, 26, 22], [15, 6, -2, 0xffe8cc, 26, 22], [10, 4, 4, 0xfff0e0, 12, 16]] },
   { id: 'channel', hdri: 'nightcity', floorKind: 'snowy', lvl: '2', music: 'choir', name: 'The Channel Gardens', film: 'Rockefeller Center, the herald angels since 1954', kicker: 'Eleven introductions. One musician.', plate: 'channel', far: 60, tear: 1.25, outdoor: true, noRope: true, edge: true, openNorth: true, noPlate: true, isolate: true, rp: { dz: -28, tree: true, eastLip: true, gardens: [2, 60], railers: 10, skaters: 6, lights: 16000 },
     floor: 'acg_pavingstones128', floorRep: 3.2, floorTint: 0x6e6a64, wall: 'ashlar', wallTint: 0x9a9284, sound: 'walking', fog: 0x0d1621, fogD: 0.007, sky: 0x09131f, frame: 'gilt', post: { bloom: 1.1, vig: 0.3 },
     hemi: [0xa8b8d0, 0x2a2018, 0.56], env: 0.17, night: true, snow: 400,

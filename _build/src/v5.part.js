@@ -56,7 +56,7 @@ function storeLine(c, r, g, X, { x0, z0, len = 6, lanes = 3, dir = 1, door = [0,
     c.wall(X(xl), z0, X(xl), z0 + len); }
   // people waiting, each lane alternating direction; the crowd pool characters, still, a little sway
   const ppl = []; for (let l = 0; l < lanes; l++) for (let k = 0; k < len / 0.75; k++) { const xx = x0 + dir * (l + 0.5) * W1 + (Math.random() - 0.5) * 0.2, zz = z0 + 0.4 + k * 0.75; if (Math.random() < 0.12) continue;
-    const e = extra(c, g, xx, zz, { col: [0x3a3a4a, 0x6a2a2a, 0x2a3a5a, 0x4a4a2a, 0x2a4a3a][(l + k) % 5], ry: l % 2 ? PI : 0, crowd: true }); ppl.push(e); }
+    const e = extra(c, g, xx, zz, { col: [0x1c1d22, 0x2b2d33, 0x1d2a44, 0x3a3c42, 0x23283a][(l + k) % 5],   /* winter ink, charcoal and navy coats (round 2 audit) */ ry: l % 2 ? PI : 0, crowd: true }); ppl.push(e); }
   // the bouncer, the list, the door
   const lst = c.sign(`THE LIST\n${name}\nEST. WAIT 2 HRS`, { w: 0.55, h: 0.5, bg: '#0a0a0c', fg: '#f2ebdd', font: c.MONO, weight: 800 }); lst.position.set(door[0] - dir * 0.6, 1.25, door[1] + 0.6); lst.rotation.y = dir > 0 ? -PI / 2 : PI / 2; g.add(lst);
   g.add(c.slab(0.05, 1.05, 0.05, std(c, 0x111111), door[0] - dir * 0.6, 0.52, door[1] + 0.6));
