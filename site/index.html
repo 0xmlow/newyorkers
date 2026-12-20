@@ -33,6 +33,9 @@
   #brand { display: flex; align-items: center; gap: 10px; font-size: 13px; letter-spacing: .08em; text-shadow: 0 1px 6px #000; }
   #brand img { height: 22px; }
   #zone { font-size: 13px; letter-spacing: .1em; opacity: .85; text-shadow: 0 1px 6px #000; text-align: right; }
+  /* persistent chrome fades after 2.5 s without input and returns on mouse or key (round 2 audit: the world first) */
+  #hud, #spots, #mode { transition: opacity .6s ease; }
+  body.idle #hud, body.idle #spots, body.idle #mode { opacity: 0; pointer-events: none; }
   #spots { position: fixed; left: 16px; top: 56px; display: flex; flex-direction: column; gap: 4px; z-index: 6; }
   #spots button { pointer-events: auto; text-align: left; font: inherit; font-size: 13px; color: var(--cloud); background: var(--panel);
     border: 1px solid var(--line); padding: 7px 12px; border-radius: 2px; cursor: pointer; letter-spacing: .03em; }
@@ -96,7 +99,7 @@
 <div id="mode"></div>
 <div id="joy"><i></i></div>
 <button id="flybtn">fly</button>
-<script type="module" src="main.js?v=up1124"></script>
+<script type="module" src="main.js?v=r2_1219"></script>
 <script>
 /* phones: the places list opens from the PLACES button and closes once a place is picked */
 (function () { var b = document.getElementById('places'), l = document.getElementById('spots');

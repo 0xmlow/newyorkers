@@ -9,7 +9,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { MeshBVH } from 'three-mesh-bvh';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import './assets/rig/rigcast.js?v=face1028';   // FACE table: five rig files turned to +Z
-import { upgrade } from './upgrade.js?v=up1124';   // THE BIG UPGRADE (2026-11-24): scans, look, real models, signs, illusions
+import { upgrade } from './upgrade.js?v=r2_1219';   // THE BIG UPGRADE (2026-11-24): scans, look, real models, signs, illusions
 
 const SUN_DIR = new THREE.Vector3(-0.551, 0.276, -0.787).normalize();   // bake sun: elev 16°, az 215°
 const EYE = 1.65, RADIUS = 0.35, STEP = 0.5, GRAVITY = 22;
@@ -20,8 +20,11 @@ const touch = matchMedia('(pointer: coarse)').matches;
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // two device pixels on a 4K laptop screen is a space heater; 1.5 reads the same
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.AgXToneMapping;
+// Khronos PBR Neutral (round 2 audit): AgX and ACES both pushed the blossoms and the sky off colour. The post grade in
+// upgrade.js tone maps the same way, so the look holds with or without it. ?ex= scales every exposure.
+renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.0;
+const EX = parseFloat(new URLSearchParams(location.search).get('ex')) || 1;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.body.prepend(renderer.domElement);
 
@@ -46,6 +49,20 @@ const hemi = new THREE.HemisphereLight(0xbcd3ff, 0x6b5a48, 1.1);
 const sun = new THREE.DirectionalLight(0xffc89a, 2.6);
 sun.position.copy(SUN_DIR).multiplyScalar(100);
 scene.add(hemi, sun);
+// The bake cannot take shadows (baked surfaces are unlit), so the props near the departures curb drop theirs onto a
+// shadow catcher: a 64 by 42 m sheet of ShadowMaterial over the plaza and the kerb (it stops at the doors), lit by the bake's own sun in a fitted 2048 box.
+const SHADOW_AT = new THREE.Vector3(2, 0, 44);
+if (!touch) {
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const sc = sun.shadow.camera; sc.left = -34; sc.right = 34; sc.top = 34; sc.bottom = -34; sc.near = 1; sc.far = 260;
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.radius = 3;
+  sun.target.position.copy(SHADOW_AT); sun.position.copy(SHADOW_AT).addScaledVector(SUN_DIR, 120);
+  scene.add(sun.target);
+  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(64, 42), new THREE.ShadowMaterial({ opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  catcher.rotation.x = -Math.PI / 2; catcher.position.set(SHADOW_AT.x, 0.2, 55); catcher.receiveShadow = true; catcher.renderOrder = 1; catcher.name = 'shadow_catcher';
+  scene.add(catcher);
+}
 
 // --------------------------------------------------------------------- load
 const manager = new THREE.LoadingManager();
@@ -221,6 +238,10 @@ const spotLabels = {
   INT_arrivals: 'Arrivals', EXT_apron: 'Apron', EXT_tower: 'Control tower', EXT_hero: 'Fly-over', EXT_aerial: 'Aerial: the eye',
 };
 const order = ['EXT_dropoff', 'INT_checkin', 'INT_gallery', 'INT_gatehub', 'INT_arrivals', 'EXT_apron', 'EXT_tower', 'EXT_hero', 'EXT_aerial'];
+// spawn at the departures curb, facing the rotunda doors at about 8 m (round 2 audit: the old drop off spot stood
+// 150 m out on the asphalt, staring at a distant terminal)
+const dropoff = meta.spots.find((s) => s.name === 'EXT_dropoff');
+if (dropoff) Object.assign(dropoff, { pos: [2.5, 2.2, 38.2], yaw: 0.12, pitch: 0.15 });
 const spots = order.map((n) => meta.spots.find((s) => s.name === n)).filter(Boolean);
 
 function goTo(s) {
@@ -289,7 +310,7 @@ function toggleFly() {
 }
 
 // --------------------------------------------------------------------- input
-let locked = false, started = false;
+let locked = false, started = false, lastLook = 0;
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'KeyF') toggleFly();
@@ -305,6 +326,7 @@ document.addEventListener('pointerlockchange', () => {
 document.addEventListener('mousemove', (e) => {
   if (!locked) return;
   P.yaw -= e.movementX * 0.0022; P.pitch = THREE.MathUtils.clamp(P.pitch - e.movementY * 0.0022, -1.45, 1.45);
+  lastLook = performance.now();
 });
 const lock = () => { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch (e) { /* embedded frames may refuse */ } };
 $('go').onclick = () => {
@@ -328,7 +350,7 @@ if (touch) {
         const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
         joy.x = dx; joy.y = dy; knob.style.transform = `translate(${dx * 40}px, ${dy * 40}px)`;
       } else if (t.identifier === look.id) {
-        P.yaw -= (t.clientX - look.x) * 0.005; P.pitch = THREE.MathUtils.clamp(P.pitch - (t.clientY - look.y) * 0.005, -1.45, 1.45);
+        P.yaw -= (t.clientX - look.x) * 0.005; P.pitch = THREE.MathUtils.clamp(P.pitch - (t.clientY - look.y) * 0.005, -1.45, 1.45); lastLook = performance.now();
         look.x = t.clientX; look.y = t.clientY;
       }
     }
@@ -344,7 +366,7 @@ if (touch) {
 
 // --------------------------------------------------------------------- loop
 const raycaster = new THREE.Raycaster(); raycaster.far = 12;
-let exposure = 1, lastPlaque = null, zoneT = 0;
+let exposure = EX, lastPlaque = null, zoneT = 0;
 const clock = new THREE.Clock();
 function tick(dt) {
   const fwd = new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
@@ -355,6 +377,8 @@ function tick(dt) {
   if (wish.lengthSq() > 1) wish.normalize();
   wish.x0 = x0; wish.z0 = z0;
   if (started) (P.fly ? moveFly : moveWalk)(dt, wish);
+  // walking with no look input for 1.5 s eases the view back toward level, so one big mouse move cannot leave it on the ceiling
+  if (started && !P.fly && (x0 || z0) && performance.now() - lastLook > 1500) P.pitch += (-0.02 - P.pitch) * Math.min(1, dt * 1.5);
   camera.position.copy(P.pos).add(new THREE.Vector3(0, EYE, 0));
   camera.rotation.set(P.pitch, P.yaw, 0);
 
@@ -367,7 +391,7 @@ function tick(dt) {
     for (const [dx, dz] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]])
       if (cast(camera.position.clone().add(new THREE.Vector3(dx, 0, dz)), UP, 40)) roofs++;
     const inside = roofs >= 2 && !P.fly;
-    exposure = inside ? 1.0 : 1.23;
+    exposure = (inside ? 1.08 : 0.92) * EX;   // Neutral: inside about 1.1x the old 1.0; outside lower than the old 1.23 so the sky stops clipping
     $('zone').textContent = P.fly ? 'FLYING' : inside ? 'INSIDE · TERMINAL B' : 'OUTSIDE';
     $('mode').textContent = P.fly ? 'fly mode · F to land' : 'walk mode · F to fly';
   }
@@ -396,6 +420,10 @@ function tick(dt) {
 const POWER = { last: performance.now(), drawn: 0, blurred: !document.hasFocus(), frames: 0 };
 const touched = () => { POWER.last = performance.now(); };
 for (const ev of ['keydown', 'mousemove', 'mousedown', 'touchstart', 'touchmove', 'wheel']) addEventListener(ev, touched, { passive: true });
+let idleT = 0;
+const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); if (!touch) idleT = setTimeout(() => document.body.classList.add('idle'), 2500); };
+for (const ev of ['keydown', 'mousemove', 'mousedown', 'wheel']) addEventListener(ev, wake, { passive: true });
+wake();
 addEventListener('blur', () => { POWER.blurred = true; }); addEventListener('focus', () => { POWER.blurred = false; touched(); });
 function powerBudget() { return POWER.blurred ? 160 : performance.now() - POWER.last < 20000 ? 15.5 : 32; }
 window.__POWER = POWER; window.__powerBudget = powerBudget;
@@ -409,6 +437,10 @@ addEventListener('resize', () => {
 let up = null;
 try { up = await upgrade({ scene, renderer, camera, gltf, mergedRoot, envMap, touch, cast, lightmaps, travellers: travellerSpots, addSolids }); }
 catch (e) { console.warn('upgrade failed', e); }
+if (!touch) {   // real time props cast onto the catcher; baked and see through surfaces do not
+  const castAll = () => scene.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o.material && !o.material.isMeshBasicMaterial && !o.material.isShadowMaterial && !o.material.transparent) o.castShadow = true; });
+  castAll(); setTimeout(castAll, 6000); setTimeout(castAll, 15000);
+}
 goTo(spots[0]);
 $('loading').style.display = 'none';
 $('start').style.display = 'flex';

@@ -203,11 +203,15 @@ diffuseColor.rgb *= clamp(sD, 0.35, 1.8);\n`;
       depthTest: false, depthWrite: false, toneMapped: false,
       fragmentShader: `
         uniform sampler2D tColor, tAO; uniform float uExposure, uTime, uAOk; uniform vec2 uTexel; varying vec2 vUv;
-        vec3 RRTAndODTFit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
-        vec3 aces(vec3 c){
-          const mat3 IN = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
-          const mat3 OUT = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
-          c *= uExposure / 0.6; c = IN * c; c = RRTAndODTFit(c); c = OUT * c; return clamp(c, 0., 1.);
+        // Khronos PBR Neutral (round 2 audit): ACES turned Evil Eye Blue purple and the blossoms candy pink.
+        // 1.1 is the gain that keeps the old ACES midtones (ACES carried a 1 / 0.6 pre gain of its own).
+        vec3 neutral(vec3 c){
+          c *= uExposure * 1.1;
+          const float S = 0.8 - 0.04; const float D = 0.15;
+          float x = min(c.r, min(c.g, c.b)); float off = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= off;
+          float pk = max(c.r, max(c.g, c.b)); if (pk < S) return clamp(c, 0., 1.);
+          float d = 1. - S; float np = 1. - d * d / (pk + d - S); c *= np / pk;
+          float g = 1. - 1. / (D * (pk - np) + 1.); return clamp(mix(c, vec3(np), g), 0., 1.);
         }
         vec3 toSRGB(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - 0.055, step(0.0031308, c)); }
         float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime) * 43758.5453); }
@@ -216,10 +220,10 @@ diffuseColor.rgb *= clamp(sD, 0.35, 1.8);\n`;
           float ao = 0.;   // 3 x 3 blur of the half size occlusion
           for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) ao += texture2D(tAO, vUv + vec2(float(x), float(y)) * uTexel).r;
           c *= mix(1., ao / 9., uAOk);
-          c = aces(c);
+          c = neutral(c);
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
           c = mix(c, c * vec3(0.96, 1.0, 1.05), (1. - smoothstep(0.0, 0.45, l)) * 0.5);   // cool shadows
-          c = mix(c, c * vec3(1.04, 1.0, 0.95), smoothstep(0.55, 1.0, l) * 0.5);         // warm highlights
+          c = mix(c, c * vec3(1.015, 1.0, 0.985), smoothstep(0.55, 1.0, l) * 0.5);       // a breath of warmth in the highlights, no more
           c = mix(c, c * c * (3. - 2. * c), 0.18);                                       // a soft S curve
           vec2 q = vUv - 0.5; c *= 1. - dot(q, q) * 0.42;                                // vignette
           c = toSRGB(c);
@@ -323,6 +327,11 @@ diffuseColor.rgb *= clamp(sD, 0.35, 1.8);\n`;
       gltf.scene.traverse((o) => { if (o.isInstancedMesh && /^t(pink2?|green)$/.test(o.material.name || '')) crowns.push(o); });
       pending.push(model('tree_cherry').then((tree) => {
         if (!tree || !crowns.length) return;
+        // blossom saturation down about 30% (round 2 audit: candy pink), petals toward Cloud
+        tree.traverse((o) => { if (!o.isMesh || o.material.userData.desat) return; o.material.userData.desat = true;
+          o.material.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
+            '#include <map_fragment>\n  diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))), diffuseColor.rgb, 0.7) * vec3(0.98, 0.99, 1.02);'); };
+          o.material.needsUpdate = true; });
         const th = sizeOf(tree).y, places = [];
         for (const cr of crowns) {
           cr.geometry.computeBoundingBox(); const bb = cr.geometry.boundingBox, m4 = new THREE.Matrix4(), w4 = new THREE.Matrix4();
