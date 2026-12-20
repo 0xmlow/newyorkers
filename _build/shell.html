@@ -59,6 +59,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 #intro .wrap{max-width:760px;width:100%;min-width:0;max-height:100vh;overflow-x:hidden;overflow-y:auto;padding:12px 4px}
 #intro .k{overflow-wrap:anywhere}
 #intro .stats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;margin:16px auto 10px}
+#intro .ways{margin-top:18px}#intro #lbar{margin:14px auto 0}
+@media (max-height:780px){#intro img.logo{width:60px;height:60px;margin-bottom:8px}#intro h1{font-size:clamp(40px,7vw,72px)}#intro h1 span{font-size:16px;margin-top:8px}#intro .ways{margin-top:12px}#go,#goskate{padding:13px 28px}}
 #intro .stats span{font:600 11px var(--mono);letter-spacing:.14em;color:#cfc6b0;border:1px solid rgba(245,197,66,.35);border-radius:999px;padding:7px 12px;background:rgba(0,0,0,.25)}
 #intro .stats b{color:var(--gold);font-weight:800;margin-right:6px}
 #intro .tick{overflow:hidden;white-space:nowrap;margin:6px auto 4px;max-width:720px;mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
@@ -131,6 +133,14 @@ button{font:inherit;color:inherit;cursor:pointer}
   #rooms button span{display:inline!important}
   #rooms button i{width:auto;min-width:30px;padding:0 6px;border-radius:999px}
 }
+/* round 2 audit: the room rail is a chip, n / N, that opens on hover or a click; the HUD chrome rests after 2.5 s */
+@media (min-width:701px) and (not (pointer:coarse)){
+  #setsbtn{display:block}
+  #rooms{display:none;top:40px;padding-top:6px}
+  #setsbtn:hover+#rooms,#rooms:hover,#rooms.open{display:flex}
+}
+#hud>*{transition:opacity .6s}
+#hud.rest:not(.skating)>:not(#cross):not(#toast):not(#bubbles):not(#hint):not(#peek){opacity:0}
 </style>
 </head>
 <body>
@@ -159,12 +169,13 @@ button{font:inherit;color:inherit;cursor:pointer}
     <img class="logo" src="assets/logo.png" alt="N3W YORKERS by MLow">
     <div class="k">NEW YORKERS by MLow · A walkable museum</div>
     <h1>ONLY IN NEW YORK<span>The museum of everything that could not have happened anywhere else. <b id="i-sets">17</b> rooms of the most iconic, hilarious and ridiculous things the city ever did, each one real, each one rebuilt so you can stand in it, with one trick you can only get by being there. Everybody here has an eye flower for a head.</span></h1>
+    <!-- the way in comes first, right under the title (2026-11-01, MLow: you should not have to scroll to find it) -->
+    <div class="ways"><button id="go" type="button" disabled>Swiping in</button><button id="goskate" type="button" disabled>Skate the city</button></div>
+    <div id="lbar"><div id="lp"></div></div>
     <div class="stats"><span><b id="i-sets2">12</b>ROOMS</span><span><b id="i-eggs">0</b>EASTER EGGS</span><span><b id="i-years">1994 TO TODAY</b></span><span><b id="i-faces">0</b>NEW YORKERS ON THE WALLS</span></div>
     <div class="tick" aria-hidden="true"><div id="i-films"></div></div>
     <p>A turnstile that says please swipe again until it does not. A subway car where it is showtime. A platform where nobody has pants on and one man does. Grand Central frozen for five minutes in 2008. Pizza Rat on the First Avenue stairs, dinner handled. The cronut line on Spring Street. A 300 square foot studio with the bathtub in the kitchen and a rent meter that will not stop. The sixteen ounce soda that grows you. The bull, the girl and the pug at Bowling Green. The lookalike contest where everyone looks exactly the same. The Hot Duck and his press corps. A sixteen foot pigeon on the High Line. SantaCon. The Times Square characters, and a billboard that films you. The Rat Czar and the trash bin that got a press conference. The historic blizzard that was not. Seventy six hot dogs at Coney Island. Census New Yorkers by MLow hang on every wall, from the block it happened on.</p>
     <div class="tricks"><i>swipe until it opens</i><i>clap on the beat</i><i>find the one with pants</i><i>stand still and the city moves</i><i>clear the stairs for the rat</i><i>look away and the line grows</i><i>watch the rent climb</i><i>drink and grow</i><i>look away and the pug moves</i><i>lose to your own reflection</i><i>steer the duck with your eyes</i><i>scatter four hundred pigeons</i><i>lead the Santas</i><i>get on the billboard</i><i>put out the bins</i><i>look away and the shelves empty</i><i>eat on the beat to seventy six</i></div>
-    <div id="lbar"><div id="lp"></div></div>
-    <div class="ways"><button id="go" type="button" disabled>Swiping in</button><button id="goskate" type="button" disabled>Skate the city</button></div>
     <p class="skateline">SKATE MODE: every room is a skate spot, with three goals in each of the <b id="i-sets3">12</b> rooms, <b id="i-goals">51</b> goals in all. Ride as the pantsless commuter, the showtime captain, a Santa, the cowboy, Pizza Rat or the Hot Duck. K or the SKATE button switches any time.</p>
     <small>Desktop: WASD to walk, mouse to look, click anything, V for the vertical clip of any room, M for sound, Z for binoculars, N for a line on the floor to the next door, [ and ] for the previous and next room, R for a random room, or pick one from the list. K to skate: W pushes, S brakes, A and D steer, SPACE ollies, 1, 2 and 3 flip, C picks your rider. Phone: left thumb walks, right thumb looks, tap anything, ROOMS for the list.</small>
   </div>

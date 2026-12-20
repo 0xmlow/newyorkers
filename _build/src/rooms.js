@@ -7,9 +7,10 @@ export const PORTAL = { dist: 8, w: 12, h: 4.4 };
 
 export const ROOMS = [
   { id: 'swipe', hdri: 'day', ceilH: 4.6, ceilImg: 'subway', ceilRep: 3, floorKind: 'subway', lvl: 'A', music: 'drip', name: 'Please Swipe Again', film: 'Any turnstile in the city, 1994 to 2025', kicker: 'You have enough money. That was never the question.', plate: 'swipe', far: 34, tear: 2.2,
-    floor: 'concrete', floorTint: 0x8a8a86, wall: 'plaster', ceil: 'concrete', wallTint: 0xd8d4c8, sound: 'lobby', fog: 0x101210, fogD: 0.009, sky: 0x0a0c0a, frame: 'steel', post: { grain: 0.05, vig: 0.3 },
-    hemi: [0xeaf4ff, 0x1a1c18, 0.5], env: 0.35,
-    lights: [[5, 5.6, -2, 0xf4fff4, 22, 18], [15, 5.6, -2, 0xf4fff4, 22, 18], [10, 3.2, 4, 0xffe0a0, 8, 12]] },
+    // round 2 audit: the olive cast goes. Cool 4100K fluorescents in place of the green tinted ones, neutral fog and ground bounce
+    floor: 'concrete', floorTint: 0x8a8a86, wall: 'plaster', ceil: 'concrete', wallTint: 0xd8d4c8, sound: 'lobby', fog: 0x101012, fogD: 0.009, sky: 0x0a0a0c, frame: 'steel', post: { grain: 0.05, vig: 0.3 },
+    hemi: [0xeef2ff, 0x1a1a1c, 0.5], env: 0.35,
+    lights: [[5, 5.6, -2, 0xf4f6ff, 22, 18], [15, 5.6, -2, 0xf4f6ff, 22, 18], [10, 3.2, 4, 0xfff0dc, 8, 12]] },
   { id: 'showtime', hdri: 'day', ceilH: 4.6, ceilImg: 'subway', ceilRep: 3, floorKind: 'subway', lvl: '1', music: 'showtime', name: 'Showtime', film: 'The downtown A, any car, 2014', kicker: 'Please keep your applause clear of the closing doors.', plate: 'showtime', far: 30, tear: 2.4,
     floor: 'concrete', floorTint: 0x8a8a86, wall: 'steel', ceil: 'plaster', wallTint: 0xd0d0d0, sound: 'lobby', fog: 0x0e0e12, fogD: 0.008, sky: 0x080810, frame: 'steel',
     hemi: [0xf0f4ff, 0x202020, 0.5], env: 0.4,
