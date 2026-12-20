@@ -573,13 +573,13 @@ export const weitsmanyard: RoomDef = {
     });
     const fragGroundS = canvasSurface(256, (u, v) => { const a = dn(u * 16, v * 16), b = dn2(u * 64, v * 64), s = 0.6 + a * 0.3 + b * 0.3; return [104 * s, 94 * s, 82 * s]; });
     const ribs = (tint: number) => { const [r, g, b] = X.hex(tint); return canvasSurface(256, (u, v) => { const s = 0.78 + 0.22 * Math.abs(Math.sin(u * PI * 16)) + (dn(u * 16, v * 16) - 0.5) * 0.08 - (v > 0.97 ? 0.2 : 0); return [r * s, g * s, b * s]; }); };
-    const dirt = sc(k, 'weitsmanyard', 'yard', 5, () => dirtS, { color: 0xe0cca8, roughness: 1 }, 0xa8946c), dirtFar = k.pbr('wyDirt', dirtS, 0.06, { roughness: 1 }), fragGround = k.pbr('wyFragG', fragGroundS, 0.12, { roughness: 1 });
+    const dirt = sc(k, 'weitsmanyard', 'yard', 4.5, () => dirtS, { color: 0xf2ebe2, roughness: 1 }, 0xa8946c), dirtFar = k.pbr('wyDirt', dirtS, 0.06, { roughness: 1 }), fragGround = k.pbr('wyFragG', fragGroundS, 0.12, { roughness: 1 });
     const greyClad = sc(k, 'weitsmanyard', 'clad', 2.4, () => ribs(0xb3b7ba), { color: 0xd4d8dc, roughness: 0.6, metalness: 0.35 }, 0x9a9ea2), blueClad = sc(k, 'weitsmanyard', 'clad', 2.4, () => ribs(0x2f63a8), { color: 0x4a7ed0, roughness: 0.55, metalness: 0.35 }, 0x2f63a8);
     const concrete = sc(k, 'weitsmanyard', 'blocks', 2.4, () => X.concrete(0xa8a398, 72), { color: 0xd8d2c4 }, 0xa8a398), asphalt = sc(k, 'weitsmanyard', 'road', 6, () => X.asphalt(0x3a3b3c), { color: 0x8a8a8a, roughness: 0.9 }, 0x3a3b3c);
     const yellow = k.flat(0xf2cf1f, 0.25, 0.5), cat = k.flat(0xeec424, 0.25, 0.55), white = k.flat(0xf0f0ea, 0.2, 0.5), glassD = k.flat(0x33424f, 0.85, 0.1),
       dark = k.flat(0x2e3033, 0.5, 0.6), tyre = k.flat(0x161616, 0, 0.92), grab = k.flat(0x5a4c40, 0.7, 0.55), blue = k.flat(0x2a62ad, 0.35, 0.5),
       blueDeep = k.flat(0x1d4c8f, 0.35, 0.5), rail = k.flat(0xf2c200, 0.2, 0.5), mack = k.flat(0x1e4b37, 0.45, 0.4), chrome = k.flat(0xd4d8dc, 1, 0.22),
-      rust = sc(k, 'weitsmanyard', 'rust', 3, () => X.steel(0x6b3b24, false, 31), { color: 0xc8987a, roughness: 0.85, metalness: 0.3 }, 0x6b3b24), rust2 = sc(k, 'weitsmanyard', 'rust', 2.2, () => X.steel(0x57301e, false, 32), { color: 0x9a7058, roughness: 0.85, metalness: 0.3 }, 0x57301e), tub = k.flat(0x1a1d22, 0.5, 0.5), belt = k.flat(0x1c1c1c, 0, 0.9), orange = k.flat(0xe0671d, 0.2, 0.6);
+      rust = sc(k, 'weitsmanyard', 'rust', 3, () => X.steel(0x6b3b24, false, 31), { color: 0xf4ece6, roughness: 0.9, metalness: 0.25 }, 0x6b3b24), rust2 = sc(k, 'weitsmanyard', 'rust', 2.2, () => X.steel(0x57301e, false, 32), { color: 0xb8a69a, roughness: 0.9, metalness: 0.25 }, 0x57301e), tub = k.flat(0x1a1d22, 0.5, 0.5), belt = k.flat(0x1c1c1c, 0, 0.9), orange = k.flat(0xe0671d, 0.2, 0.6);
     const cars = photo(k, 'cars.jpg', 1 / 10), carsHeap = photo(k, 'cars.jpg', 1 / 8, { color: 0x8a8682 }), pile = photo(k, 'pile.jpg', 1 / 6, { crop: [0, 0, 1, 0.66], mirror: true, color: 0x8e8a86 }),
       frag = photo(k, 'frag.jpg', 1 / 3, { crop: [0, 0.1, 0.85, 1], mirror: true, color: 0x7a7672 }), carsI = photo(k, 'cars.jpg', 0, { rough: 0.6 }), cans = photo(k, 'cans.jpg', 1 / 4, { mirror: true }), briq = photo(k, 'briquettes.jpg', 1 / 3, { mirror: true });
 
@@ -695,7 +695,11 @@ export const weitsmanyard: RoomDef = {
     for (const x of colsX) k.keepOut.push({ x, z: CZF, r: 1.2 });
 
     /* ---- the shredder plant: infeed trough and conveyor, the Mega Shredder, its tower and sheds ---- */
-    const IA = v(22, 1.4, -19), IB = v(43, 13.5, -35);
+    /* round 3: the Mega Shredder is a generated model (props/weitsmanyard/mega_shredder.glb, Tripo from a Krea picture) with its
+       own steep infeed pointing back down this belt; the long flat feed belt from the first handler drops onto its foot */
+    const MILL = v(47, 0, -39), SD = v(22 - 47, 0, -19 + 39).normalize(), SROT = Math.atan2(SD.x, SD.z);
+    const SO = MILL.clone().addScaledVector(SD, 2.15), SFOOT = SO.clone().addScaledVector(SD, 12.5).setY(2.4), SENTRY = SO.clone().addScaledVector(SD, 2.5).setY(9.55);
+    const IA = v(22, 1.4, -19), IB = SFOOT.clone().addScaledVector(SD, 0.8).setY(3.3);
     k.box(3.6, 3.2, 12, 20.3, 1.6, -16, concrete).rotation.y = -0.92; k.box(3.6, 3.2, 12, 24.8, 1.6, -21.6, concrete).rotation.y = -0.92;
     {
       const d = IB.clone().sub(IA), L = d.length(), mid = IA.clone().add(IB).multiplyScalar(0.5), q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), d.clone().normalize());
@@ -705,10 +709,10 @@ export const weitsmanyard: RoomDef = {
       for (let i = 1; i < 4; i++) { const p = IA.clone().lerp(IB, i / 4); k.box(0.5, p.y - 1.5, 0.5, p.x - 1.4, (p.y - 1.5) / 2, p.z, blue); k.box(0.5, p.y - 1.5, 0.5, p.x + 1.4, (p.y - 1.5) / 2, p.z, blue); }
     }
     /* the shredder: concrete base, the dark housing and hood, the blue tower with yellow stairs, grey sheds */
-    k.box(12, 5, 11, 47, 2.5, -39, concrete);
-    k.box(9, 6, 8, 47, 8, -39, k.flat(0x3c3f44, 0.6, 0.5));
-    { const hood = k.box(7, 3, 6, 45.5, 12.2, -37.5, k.flat(0x4a4e54, 0.6, 0.5)); hood.rotation.x = -0.25; }
-    k.box(8, 3, 9, 47, 12.5, -41, greyClad);
+    const millCode: T.Object3D[] = [k.box(12, 5, 11, 47, 2.5, -39, concrete), k.box(9, 6, 8, 47, 8, -39, k.flat(0x3c3f44, 0.6, 0.5))];
+    { const hood = k.box(7, 3, 6, 45.5, 12.2, -37.5, k.flat(0x4a4e54, 0.6, 0.5)); hood.rotation.x = -0.25; millCode.push(hood); }
+    millCode.push(k.box(8, 3, 9, 47, 12.5, -41, greyClad));
+    if (HAS_DOM) void k.prop('weitsmanyard/mega_shredder', SO.x, 0, SO.z, { scale: 1, rotY: SROT }).then((o) => { if (o && k.live) millCode.forEach((m) => (m.visible = false)); });
     {
       const TX = 55.5, TZ = -45, TW = 7, TH = 24;
       const gs: T.BufferGeometry[] = [];
@@ -844,14 +848,17 @@ export const weitsmanyard: RoomDef = {
     const pourN = 90, pour = k.instances(new T.IcosahedronGeometry(0.35, 0), new T.MeshStandardMaterial({ color: 0x7a7470, roughness: 0.7, metalness: 0.4 }), Array.from({ length: pourN }, () => new T.Matrix4()));
     pour.frustumCulled = false;
     /* the truck that comes and goes: in from the road, over the scale, round the yard, out again */
-    const truck = new T.Group(); { const tr = mkTractor(); tr.position.z = 6.6; truck.add(tr); const tl = mkTrailer(); tl.position.z = -4.2; truck.add(tl); } k.add(truck);
+    const truck = new T.Group(), truckCode: T.Object3D[] = []; { const tr = mkTractor(); tr.position.z = 6.6; truck.add(tr); const tl = mkTrailer(); tl.position.z = -4.2; truck.add(tl); truckCode.push(tr, tl); } k.add(truck);
+    /* round 3: the loop truck is a generated green day cab and scrap trailer loaded with flattened cars (props/weitsmanyard/scrap_truck.glb, 16 m) */
+    if (HAS_DOM) void k.prop('weitsmanyard/scrap_truck', 0, -500, 0, { scale: 1 }).then((o) => { if (!o || !k.live) return; truck.add(o); o.position.set(0, 0, 1.2); o.rotation.set(0, 0, 0); truckCode.forEach((c) => (c.visible = false)); });
     const route = k.spline([v(26, 0, 190), v(25, 0, 60), v(24, 0, 34), v(24, 0, 14), v(20, 0, 2), v(8, 0, -4), v(-8, 0, -3), v(-14, 0, 8), v(-6, 0, 16), v(8, 0, 18), v(15, 0, 32), v(18, 0, 70), v(20, 0, 190)], true);
     if (!R) k.rider(truck, route, 6.5, 120); else truck.position.set(24, 0, 22);
 
     /* ---- the material handlers: three long reach machines with orange peel grapples, on a loop ---- */
     type Handler = { turret: T.Group; boom: T.Group; stick: T.Group; grip: T.Group; tines: T.Object3D[]; load: T.Mesh; keys: number[][]; per: number; off: number };
     const handlers: Handler[] = [];
-    const L1 = 11.5, L2 = 8.5, FOOT = v(0, 3.9, 1.3), HANG = 2.4;
+    /* the arm as measured off the generated handler (boom stretched 1.6 along its axis for the reach) */
+    const L1 = 13.31, L2 = 8.08, FOOT = v(0.02, 2.44, 0.12), HANG = 1.5;
     const hGeo = {
       under: merge([bx(2.8, 1.1, 5.2, 0, 1.15, 0), bx(4.6, 0.3, 0.5, 0, 0.9, 2.2), bx(4.6, 0.3, 0.5, 0, 0.9, -2.2), bx(0.5, 0.9, 0.6, 2.3, 0.45, 2.2), bx(0.5, 0.9, 0.6, -2.3, 0.45, 2.2), bx(0.5, 0.9, 0.6, 2.3, 0.45, -2.2), bx(0.5, 0.9, 0.6, -2.3, 0.45, -2.2), cyl(1.1, 0.5, 0, 1.9, 0, 'y', 16)]),
       wheels: merge([cyl(0.62, 0.55, 1.35, 0.62, 1.5, 'x', 14), cyl(0.62, 0.55, -1.35, 0.62, 1.5, 'x', 14), cyl(0.62, 0.55, 1.35, 0.62, -1.5, 'x', 14), cyl(0.62, 0.55, -1.35, 0.62, -1.5, 'x', 14)]),
@@ -895,6 +902,23 @@ export const weitsmanyard: RoomDef = {
     mkHandler(H1.x, H1.z, yellow, kf(v(1, 3.6, -27.5), v(22, 3.5, -18.5)), 17, 0);
     mkHandler(H2.x, H2.z, cat, kf(v(-30, M1.H(-30, -28.5) + 0.4, -28.5), v(-19, 2.5, -4)), 19, 7);
     mkHandler(H3.x, H3.z, yellow, kf(v(63, 5.5, -5), v(84, 3.6, 6)), 15, 3);
+    /* round 3: each handler wears the generated machine (props/weitsmanyard/material_handler.glb), cut in Blender into
+       undercarriage, turret, boom, stick and grapple with every pivot at its origin, so place() poses it as it posed the code parts */
+    if (HAS_DOM) void k.prop('weitsmanyard/material_handler', 0, -500, 0, { scale: 1 }).then((src) => {
+      if (!src || !k.live) return;
+      src.visible = false;
+      const pc = (n: string) => src.getObjectByName('h_' + n);
+      if (!['under', 'turret', 'boom', 'stick', 'grapple'].every((n) => pc(n))) return;
+      const meshes = (g: T.Object3D, keep: T.Object3D[]) => g.children.filter((c) => c instanceof T.Mesh && !keep.includes(c));
+      handlers.forEach((h, i) => {
+        const base = h.turret.parent!;
+        [...meshes(base, []), ...meshes(h.turret, []), ...meshes(h.boom, []), ...meshes(h.stick, []), ...meshes(h.grip, [h.load])].forEach((m) => (m.visible = false));
+        const put = (n: string, g: T.Object3D) => { const c = pc(n)!.clone(); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(1); g.add(c); return c; };
+        put('under', base); put('turret', h.turret); put('boom', h.boom); put('stick', h.stick); put('grapple', h.grip);
+        if (i === 1) base.traverse((c) => { if (c instanceof T.Mesh && c.material instanceof T.MeshStandardMaterial && !c.userData.tinted) { c.material = c.material.clone(); c.material.color.setRGB(0.86, 0.8, 0.72); c.userData.tinted = true; } });
+      });
+      tineMesh.visible = false;
+    });
     const HX = heap(-19, -4, 5, 4, 2.4, 31, 0.3, 24); k.mesh(HX.g, pile); k.keepOut.push({ x: -19, z: -4, r: 5 }, { x: TP.x, z: TP.z - 15, r: 5.5 });
     { const rnd = X.mulberry(41), jm: T.Matrix4[] = []; for (const [Hh, cx, cz, rx, rz] of [[HX, -19, -4, 5, 4], [H3pile, TP.x, TP.z - 15, 6, 5]] as const) for (let i = 0; i < 70; i++) { const a = rnd() * PI * 2, d = Math.sqrt(rnd()) * 0.95, x = cx + Math.cos(a) * rx * d, z = cz + Math.sin(a) * rz * d; jm.push(new T.Matrix4().compose(v(x, Hh.H(x, z) + 0.1, z), new T.Quaternion().setFromEuler(new T.Euler(rnd() * 2, rnd() * 6, rnd() * 2)), v(0.6 + rnd() * 1.6, 0.2 + rnd() * 0.4, 0.4 + rnd() * 0.8))); } const jk2 = k.instances(new T.BoxGeometry(1, 1, 1), k.flat(0x6a6660, 0.5, 0.55), jm); void jk2; }
     const place = (h: Handler, bx0: number, bz0: number, t: number) => {
@@ -949,11 +973,11 @@ export const weitsmanyard: RoomDef = {
       const io = Array.from({ length: NI }, () => ({ o: rnd(), dx: (rnd() - 0.5) * 1.8, s: 0.6 + rnd() * 0.9, r: rnd() * 6 }));
       const fo = Array.from({ length: NS * 2 }, () => ({ o: rnd(), dx: (rnd() - 0.5) * 0.7, dz: (rnd() - 0.5) * 0.7 }));
       const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), s = new T.Vector3(), e = new T.Euler(), side = new T.Vector3().crossVectors(IB.clone().sub(IA).normalize(), UP).normalize(), hp = new T.Vector3();
-      const Li = IA.distanceTo(IB);
+      const Li = IA.distanceTo(IB), Lj = SFOOT.distanceTo(SENTRY);
       const tick = (t: number, dt: number) => {
         for (let i = 0; i < NI; i++) {
-          const a = io[i], u = (t * 1.2 / Li + a.o) % 1;
-          p.copy(IA).lerp(IB, u).addScaledVector(side, a.dx); p.y += 0.45;
+          const a = io[i], d = ((t * 1.2 / (Li + Lj) + a.o) % 1) * (Li + Lj);
+          if (d < Li) p.copy(IA).lerp(IB, d / Li).addScaledVector(side, a.dx); else p.copy(SFOOT).lerp(SENTRY, (d - Li) / Lj).addScaledVector(side, a.dx * 0.6); p.y += 0.45;
           e.set(a.r + t * 0.1, a.r, 0); q.setFromEuler(e); s.set(a.s * 1.4, a.s * 0.6, a.s);
           m.compose(p, q, s); infeed.setMatrixAt(i, m);
         }
@@ -989,7 +1013,7 @@ export const weitsmanyard: RoomDef = {
       if (!R) k.ticks.push(tick);
     }
     steam(k, [v(22, 2, -19), v(-19, 2.5, -4)], 30, { rise: 5, spread: 3, size: 4, opacity: 0.18, seed: 7, speed: 0.12, animate: !R, colour: 0xc8b89c });
-    steam(k, [v(46, 13, -38), v(48, 13.5, -39.5), v(45, 12.5, -40)], 90, { rise: 22, spread: 2.2, size: 7, opacity: 0.32, seed: 1997, speed: 0.07, animate: !R });
+    steam(k, [v(46, 11.4, -38.5), v(48, 11.8, -39.5), v(45.5, 11.2, -40)], 90, { rise: 22, spread: 2.2, size: 7, opacity: 0.32, seed: 1997, speed: 0.07, animate: !R });
     /* four light towers: poles with a bank of floods, lit when the clock goes dark */
     for (const [x, z] of [[-40, -8], [-12, 22], [36, -4], [40, 34]] as const) {
       k.cyl(0.25, 22, x, 11, z, dark, 0.35, 8); k.box(3.2, 1.4, 0.6, x, 22.3, z, dark);
@@ -1034,6 +1058,12 @@ export const weitsmanyard: RoomDef = {
       k.keepOut.push({ x: SH.x + 5.4, z: SH.z - 4.3, r: 1.5 });
       /* propane by the scale house, condensers on the office roofs, a forklift at the tyre stack */
       many(k, 'weitsmanyard/propane', { height: 1.3 }, [[SH.x + 3.6, 0, SH.z + 3.4, 0.3], [SH.x + 3.6, 0, SH.z + 2.4, 0.1]]);
+      /* round 3, CC0 from Poly Haven: a welding cart where the torch cutters work the small heap, a generator by the office,
+         jersey barriers keeping the visitors off the truck lane north of the scale */
+      many(k, 'weitsmanyard/ph_portable_welding_cart', { height: 1.05 }, [[-0.6, 0, 9.8, 2.3]]);
+      many(k, 'weitsmanyard/ph_portable_generator', { height: 0.75 }, [[-28.6, 0, 30.6, -0.3]]);
+      many(k, 'weitsmanyard/ph_concrete_road_barrier', { height: 0.82 }, [[20.4, 0, 33.4, PI / 2], [20.4, 0, 36.2, PI / 2], [20.5, 0, 39, PI / 2 + 0.04]]);
+      k.keepOut.push({ x: -0.6, z: 9.8, r: 0.9 }, { x: -28.6, z: 30.6, r: 0.8 });
       many(k, 'weitsmanyard/aircon', { height: 1.1 }, [[-46, 7.45, 37, 0], [-36, 7.45, 37.5, 0.2], [SH.x, 4.15, SH.z + 2.5, PI / 2], [60, 4.4, 34, 0]]);
       /* the scale house as built: windows on the scale, a door with steps, its signs */
       const glassH = k.flat(0x3a4c5c, 0.85, 0.08), trim = k.flat(0xf0f0ea, 0.2, 0.5);
