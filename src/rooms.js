@@ -33,9 +33,12 @@ function stickers(c, x, y, z, ry = 0, count = 18) { const pool = Object.keys(c.S
 } }
 function eye(c, x, y, z, size = 1.5, parent) { const t = c.tex.load('assets/flower.png'); t.colorSpace = c.THREE.SRGBColorSpace; const m = new c.THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: c.THREE.DoubleSide, toneMapped: false }); return mesh(c, new c.THREE.PlaneGeometry(size, size), m, x, y, z, parent); }
 function artWalls(c, width = 12, depth = 28, n = 10) { const a = c.art(n); a.forEach((p, i) => { const side = i % 2 ? 1 : -1; const z = 7 - Math.floor(i / 2) * 3.6; c.hang(p, side * (width / 2 - .13), 2.2, z, side * -PI / 2, 2.3, 'copper', { light: true }); }); }
-function floor(c, w = 20, d = 30, name = 'terrazzo') { return c.box(w, .16, d, c.surf(name, 2.4), 0, -.08, 0, { collide: false }); }
+// round 2 audit: the terrazzo read as static. Value down about 20% and contrast down about 40%, toward a mid grey.
+function terrazzo(c) { const m = c.surf('terrazzo', 2.4, { tint: 0xd2d3d5 }); if (!m.userData.soft) { m.userData.soft = true; m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = mix(vec3(0.4), diffuseColor.rgb, 0.6);'); }; m.needsUpdate = true; } return m; }
+function floor(c, w = 20, d = 30, name = 'terrazzo') { return c.box(w, .16, d, name === 'terrazzo' ? terrazzo(c) : c.surf(name, 2.4), 0, -.08, 0, { collide: false }); }
 function bounds(c, w = 20, d = 30) { c.wall(-w / 2, -d / 2, -w / 2, d / 2); c.wall(w / 2, -d / 2, w / 2, d / 2); c.wall(-w / 2, d / 2, w / 2, d / 2); c.wall(-w / 2, -d / 2, w / 2, -d / 2); }
-function shell(c, { w = 20, d = 30, h = 8, color = 0xc4c0ae, ceiling = true } = {}) { floor(c, w, d, ({ deli: 'bodega_floor', wash: 'tile', archive: 'subway_floor', pocket: 'velvet', release: 'subway_floor', rent: 'bodega_floor', appeals: 'tile', lost: 'subway_floor' })[c.R.id] || 'terrazzo'); const wall = material(c, color); c.box(.3, h, d, wall, -w / 2 - .15, h / 2, 0); c.box(.3, h, d, wall, w / 2 + .15, h / 2, 0); for (const z of [-d / 2, d / 2])
+// round 2 audit: beige walls went to cool limestone grey (#C8CDD3 and its darker and lighter neighbours)
+function shell(c, { w = 20, d = 30, h = 8, color = 0xc8cdd3, ceiling = true } = {}) { floor(c, w, d, ({ deli: 'bodega_floor', wash: 'tile', archive: 'subway_floor', pocket: 'velvet', release: 'subway_floor', rent: 'bodega_floor', appeals: 'tile', lost: 'subway_floor' })[c.R.id] || 'terrazzo'); const wall = material(c, color); c.box(.3, h, d, wall, -w / 2 - .15, h / 2, 0); c.box(.3, h, d, wall, w / 2 + .15, h / 2, 0); for (const z of [-d / 2, d / 2])
     for (const x of [-1, 1])
         c.box(w / 2 - 2, h, .3, wall, x * (w / 4 + 1), h / 2, z); if (ceiling)
     c.box(w, .2, d, c.surf('ceiling', 3), 0, h, 0, { collide: false }); bounds(c, w, d); for (const x of [-w / 2 + .15, w / 2 - .15])
@@ -43,7 +46,7 @@ function shell(c, { w = 20, d = 30, h = 8, color = 0xc4c0ae, ceiling = true } = 
         c.add(c.slab(.12, .16, d, material(c, 0xbe854c, .35, .75), x, y, 0)); }
 function lamps(c, h = 6) { for (const z of [-9, 0, 9]) {
     c.glb('ph_caged_hanging_light', { h: .55, x: 0, y: h, z });
-    c.light(0, h - .5, z, 0xffdab1, 32, 17);
+    c.light(0, h - .5, z, 0xfff4e8, 32, 17);
 } c.light(-6, 2, 0, 0x2962ff, 13, 14); c.light(6, 2, -7, 0x00e5ff, 13, 14); }
 function doorway(c, to, x, z, back = false) { const ry = back ? PI : 0; const mat = paint(c); for (const s of [-1, 1])
     c.box(.24, 3.8, .5, mat, x + s * 1.95, 1.9, z, { collide: false }); c.box(4.15, .3, .5, mat, x, 3.8, z, { collide: false }); const q = mesh(c, new c.THREE.PlaneGeometry(3.65, 3.5), material(c, 0x06163a), x, 1.75, z); q.rotation.y = ry; const src = new c.THREE.Object3D(); src.position.copy(q.position); src.rotation.y = ry; c.add(src); c.portal({ mesh: q, src, to, at: [0, 1.75, 9, 0], k: 1, ride: true, res: .5, maxDist: 34, hint: 'Enter ' + departments.find(d => d[0] === to)[1] }); text(c, back ? 'PREVIOUS DEPARTMENT' : 'NEXT DEPARTMENT', x, 4.2, z + (back ? -.1 : .1), 3.8, .25, ry); c.door({ x, z: z + (back ? -.5 : .5), r: .85, to, at: [0, 9, 0] }); }
@@ -117,13 +120,8 @@ function buildings(c, parent, { radius = 19, rows = 9 } = {}) { const T = c.THRE
             }
     } win.count = j; parent.add(b, win); }
 const builders = {
-    intake(c) { shell(c, { h: 11, color: 0x998e78 }); lamps(c, 8); colonnade(c, 8, 9, 14); artWalls(c, 20, 30, 10); const brass = material(c, 0xbe854c, .25, .8); const desk = c.box(8, 1.15, 1.2, paint(c), 0, .575, -5); text(c, 'COUNTER 0: UNLICENSED MIRACLES', 0, 1.35, -4.37, 5, .3); const clerk = c.glb('mlowtar', { h: 2, x: 0, z: -6.5 }); action(c, desk, 'Take a number', 'Your number is ∞. We are currently serving yesterday.', () => { c.R.state.called = !c.R.state.called; }); eye(c, 0, 4, -7, 3); for (let i = 0; i < 36; i++) {
-        const a = i * .7, r = 2 + i * .1;
-        const t = text(c, String(1000 + i), Math.cos(a) * r, 3 + i * .12, -5 + Math.sin(a) * r, .8, .35);
-        t.userData.dynamic = true;
-        c.tick((time) => { if (c.REDUCED)
-            return; t.position.y = 3 + i * .12 + Math.sin(time + i) * .16; t.rotation.z = Math.sin(time * .3 + i) * .1; });
-    } for (const x of [-5, 5])
+    intake(c) { shell(c, { h: 11, color: 0xa9b0b8 }); lamps(c, 8); colonnade(c, 8, 9, 14); artWalls(c, 20, 30, 10); const brass = material(c, 0xbe854c, .25, .8); const desk = c.box(8, 1.15, 1.2, paint(c), 0, .575, -5); text(c, 'COUNTER 0: UNLICENSED MIRACLES', 0, 1.35, -4.37, 5, .3); const clerk = c.glb('mlowtar', { h: 2, x: 0, z: -6.5 }); action(c, desk, 'Take a number', 'Your number is ∞. We are currently serving yesterday.', () => { c.R.state.called = !c.R.state.called; }); eye(c, 0, 4, -7, 3); // round 2 audit: 36 floating tickets were noise, not wayfinding. The numbers live on two boards over the counter.
+        text(c, 'NOW SERVING  1036', -3.1, 2.6, -5.45, 2.6, .42, 0, '#0d0d0d', '#ff4a3d'); text(c, 'YOUR NUMBER  ∞', 3.1, 2.6, -5.45, 2.6, .42, 0, '#0d0d0d', '#f0f4f8'); for (const x of [-5, 5])
         for (let z = 1; z < 10; z += 3)
             c.glb('bench', { len: 2, x, z, ry: PI / 2 }); paste(c, -9.8, 1.8, 11, 3, PI / 2); stickers(c, 9.8, 1.3, 11, -PI / 2); const stamp = mesh(c, new c.THREE.CylinderGeometry(1.2, 1.2, .3, 32), brass, 0, 7, -4); stamp.rotation.x = PI / 2; c.tick((t, dt) => { stamp.position.y += ((c.R.state.called ? 2 : 7) - stamp.position.y) * Math.min(1, dt * 3); }); },
     jury(c) { floor(c, 26, 30, 'velvet'); bounds(c, 26, 30); colonnade(c, 10, 8, 18); lamps(c, 7); const dome = mesh(c, new c.THREE.SphereGeometry(13, 40, 20, 0, PI * 2, 0, PI / 2), paint(c), 0, 7, -1); dome.material.side = c.THREE.BackSide; const judge = c.glb('pigeon', { h: 5, x: 0, y: 1.8, z: -8 }); c.box(8, 1.7, 2, material(c, 0x392419, .4), 0, .85, -8); text(c, 'THE PEOPLE v. THE PEOPLE', 0, 3, -6.95, 7, .5); action(c, judge, 'Plead your case', 'Sidewalk privileges renewed. Sentence: one bagel, time served.', () => { c.R.state.verdict = 1; }); for (let side of [-1, 1])
@@ -133,7 +131,7 @@ const builders = {
             c.glb('pigeon', { h: 1, x, y: .8, z, ry: -side * PI / 2 });
         } const a = c.art(10); a.forEach((p, i) => c.hang(p, (i % 2 ? 1 : -1) * 11, 2, 8 - Math.floor(i / 2) * 4, (i % 2 ? -1 : 1) * PI / 2, 2.4, 'gilt')); eye(c, 0, 8, -10, 3); for (let i = 0; i < 15; i++)
         tube(c, [[-12 + i * 1.7, 9, -10], [-10 + i * 1.4, 7, -5], [-7 + i, 9, 3]], .025, 0xbe854c); },
-    rent(c) { shell(c, { w: 20, h: 7, color: 0xdbd4be }); lamps(c, 5); artWalls(c, 20, 30, 10); const warp = new c.THREE.Group(); c.add(warp); const E = new c.THREE.Vector3(0, 1.62, 8); const warpgeo = g => { let p = g.attributes.position; for (let i = 0; i < p.count; i++) {
+    rent(c) { shell(c, { w: 20, h: 7, color: 0xd3d7dc }); lamps(c, 5); artWalls(c, 20, 30, 10); const warp = new c.THREE.Group(); c.add(warp); const E = new c.THREE.Vector3(0, 1.62, 8); const warpgeo = g => { let p = g.attributes.position; for (let i = 0; i < p.count; i++) {
         let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
         let s = 1.15 - .075 * x;
         p.setXYZ(i, E.x + (x - E.x) * s, E.y + (y - E.y) * s, E.z + (z - E.z) * s);
@@ -151,7 +149,7 @@ const builders = {
         c.glb('pigeon', { h: 1.6, x: x * k, y: 1.62 * (1 - k), z: 8 + (-7 - 8) * k });
     } c.post(0, -4, 5.8); text(c, 'IDENTICAL TENANTS. DIFFERENT PERSPECTIVES.', 0, 4, -11, 8, .4); const spot = ring(c, .6, 0, .03, 8, 0xbe854c); spot.rotation.x = -PI / 2; action(c, spot, 'Stand on the eye', 'Two equal-height tenants. The far corner is physically farther away.', () => c.go('rent', [0, 8, 0])); const fridge = c.glb('ph_ornate_mirror_01', { h: 2.7, x: 7, z: -8 }); action(c, fridge, 'Read the lease', 'No guests from other dimensions. Natural light billed separately.'); paste(c, -9.8, 2, 10, 3, PI / 2); },
     deli(c) {
-        shell(c, { w: 20, h: 5, color: 0xc4c8ad });
+        shell(c, { w: 20, h: 5, color: 0xc4cacb });
         floor(c, 20, 30, 'bodega_floor');
         lamps(c, 4);
         artWalls(c, 20, 30, 10);
@@ -260,7 +258,7 @@ const builders = {
         coin.rotation.z = PI / 2;
         c.glb('ph_round_spectacles', { len: 3, x, y: 0, z: 4 });
     } eye(c, 0, 9, -12, 5); },
-    review(c) { shell(c, { w: 24, h: 9, color: 0xd9d8ca }); lamps(c, 7); artWalls(c, 24, 30, 10); const q = mesh(c, new c.THREE.PlaneGeometry(7, 4.7), material(c, 0xffffff), 0, 3.4, -9); const src = new c.THREE.Object3D(); src.position.copy(q.position); c.add(src); c.portal({ mesh: q, src, to: 'review', at: [0, 1.62 + 1.7 * (3.4 - 1.62), -2, 0], k: 1.7, ride: false, recurse: 4, maxDist: 40, res: .6 }); for (const x of [-3.7, 3.7])
+    review(c) { shell(c, { w: 24, h: 9, color: 0xd0d4d9 }); lamps(c, 7); artWalls(c, 24, 30, 10); const q = mesh(c, new c.THREE.PlaneGeometry(7, 4.7), material(c, 0xffffff), 0, 3.4, -9); const src = new c.THREE.Object3D(); src.position.copy(q.position); c.add(src); c.portal({ mesh: q, src, to: 'review', at: [0, 1.62 + 1.7 * (3.4 - 1.62), -2, 0], k: 1.7, ride: false, recurse: 4, maxDist: 40, res: .6 }); for (const x of [-3.7, 3.7])
         c.box(.2, 5, .3, paint(c), x, 3.4, -9, { collide: false }); text(c, 'OIL ON RECURSION / EDITION OF ITSELF', 0, .7, -8.9, 6, .3); const b = text(c, 'EDIT THE REVIEW: “SHALLOW”', 0, 1.2, 3, 5, .6); action(c, b, 'Edit the review', 'The critic called it deep. The room took that literally.', () => { c.R.state.deep = !c.R.state.deep; q.scale.x = c.R.state.deep ? 1.3 : 1; }); eye(c, -8, 5, -9, 2); paste(c, 11.8, 2, 11, 3, -PI / 2); },
     garden(c) { vista(c); floor(c, 30, 30, 'terrazzo'); bounds(c, 30, 30); lamps(c, 6); c.plate('unlicensed', { x: 0, z: -18, far: 100, zMin: 20 }); const witness = eye(c, 0, 6, -8, 8); c.tick((t, dt, me) => { witness.rotation.y = Math.atan2(me.x, me.z + 8) * .25; }); for (const x of [-9, -5, 5, 9])
         for (const z of [-6, 0, 6]) {
