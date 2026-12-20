@@ -6,7 +6,7 @@ import type { Kit, Mount } from '../kit';
 import type { RoomDef } from './types';
 import { street, blockFront } from './f';
 import { hero } from './heroes';
-import { glbs, anamorph } from './a';
+import { glbs, anamorph, backdropMat } from './a';
 
 const PI = Math.PI;
 
@@ -93,7 +93,7 @@ function ffPlate(k: Kit, url: string, w: number, h: number, x: number, y: number
     if (!k.live) { t.dispose(); return; }
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = 8;
-    o.material = lit ? new T.MeshBasicMaterial({ map: t, fog: false }) : new T.MeshStandardMaterial({ map: t, roughness: 0.85 });
+    o.material = lit ? (w >= 100 ? backdropMat(k, t, false) : new T.MeshBasicMaterial({ map: t, fog: false })) : new T.MeshStandardMaterial({ map: t, roughness: 0.85 });
     o.visible = true;
   }, undefined, () => undefined);
   return o;

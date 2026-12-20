@@ -299,7 +299,9 @@ export const chrysler: RoomDef = {
   description: 'Lexington Avenue under the steel crown, then the red marble lobby with its painted ceiling and inlaid elevator doors.',
   signatures: 'The terraced steel crown with triangular windows and its needle, eagle gargoyles at the setbacks, the red Moroccan marble lobby with a ceiling mural and lotus elevator doors.',
   build(k, ctx) {
-    k.sky({ top: 0x2a3d6e, horizon: 0xe8a877, ground: 0x2a2a30, fog: 0.0026, sun: { az: 4.6, el: 0.09, color: 0xffb070, size: 20 }, haze: 0.35, stars: 120, env: 0.8 });
+    k.sky({ top: 0x2a3d6e, horizon: 0xe8a877, ground: 0x2a2a30, fog: 0.0026, sun: { az: 4.6, el: 0.09, color: 0xffb070, size: 5 }, haze: 0.35, stars: 120, env: 0.8 });
+    /* round 5 audit: size 20 drew a pale coin fourteen degrees wide low over the avenue once the first view kept the
+       horizon in frame; at 5 the disc is a low dusk sun and its warm glow still carries the sky */
     k.hemi(0xffdcc0, 0x2a2c34, 0.7);
     k.sun(0xffc08a, 2.0, -60, 26, -30, true, 90);
     /* 2026-11-23: the lobby's Rouge Flamme and amber onyx are a Poly Haven marble scan (marble_01, CC0) tinted, at its
@@ -677,7 +679,7 @@ export const flatiron: RoomDef = {
        building actually looks. Above the canopy it was hidden by the canopy. */
     k.box(6.4, 0.86, 0.12, 0, 4.32, -3.16, lime);
     k.sign('THE PROW GALLERY', 5.4, 0.42, 0, 4.46, -3.08, 'transparent', '#f0e6d2', 62, 0);
-    k.sign('FOURTEEN NEW YORKERS INSIDE  ·  FREE  ·  WALK IN', 5.8, 0.24, 0, 4.08, -3.08, 'transparent', '#c9b79a', 44, 0);
+    k.sign('FOURTEEN N3W YORKERS INSIDE  ·  FREE  ·  WALK IN', 5.8, 0.24, 0, 4.08, -3.08, 'transparent', '#c9b79a', 44, 0);
     /* And a board out on the plaza, turned at the visitor as they arrive. */
     const board = k.box(2.2, 2.6, 0.14, -4.6, 1.3, 6.0, lime); board.rotation.y = 0.5;
     k.sign('ART INSIDE', 1.8, 0.4, -4.53, 1.95, 6.06, 'transparent', '#1c1c1e', 56, 0.5);

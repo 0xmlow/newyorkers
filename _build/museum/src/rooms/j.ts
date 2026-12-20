@@ -237,7 +237,12 @@ export const cyclone: RoomDef = {
     k.box(0.5, 0.06, 0.06, 9.55, 1.37, 19.2, red);
     k.sign('RIDE AT YOUR OWN RISK  KEEP HANDS INSIDE THE CAR', 3.4, 0.5, 5.75, 4.4, 10.7, '#1a1c20', '#f1c531', 40, -PI / 2, { border: true });
     k.censusWall({ x: -5.78, y: 4.6, z: 0, rotY: PI / 2, cols: 30, rows: 3, tile: 0.6, gap: 0.05, start: ctx.wallStart(2100, 90), pieces: ctx.all, backing: dark });
-    k.point(0, 8.6, -6, 0xfff0d0, 20, 14); k.point(0, 8.6, 6, 0xfff0d0, 20, 14);
+    /* round 5 audit: the station ceiling was one flat clapboard plane with two bulbs a metre under it, so the first view
+       opened on a hot beige slab over a third of the frame. White steel rafters now cross it every 1.6 m, and the two
+       lamps hang lower and softer, so the light pools on the platform instead of the boards */
+    for (let z = -11.2; z <= 11.3; z += 1.6) k.box(12.6, 0.34, 0.16, 0, 9.45, z, steelW);
+    for (const x of [-3, 3]) k.box(0.2, 0.42, 23.6, x, 9.41, 0, steelW);
+    k.point(0, 7.6, -6, 0xfff4e8, 13, 14); k.point(0, 7.6, 6, 0xfff4e8, 13, 14);
     // people in the queue and on the boardwalk
     k.crowd([v(18, 0, 18), v(12, 0, 20), v(9.5, 0, 12), v(9.5, 0, 6)], 14, { seed: 42, speed: 0.4, spread: 0.8, animate: !ctx.reduced });
     k.crowd([v(-100, 0.3, 40), v(-40, 0.3, 39), v(0, 0.3, 41), v(50, 0.3, 39), v(100, 0.3, 40)], 40, { seed: 43, speed: 1.1, spread: 6, animate: !ctx.reduced });

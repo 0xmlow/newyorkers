@@ -76,9 +76,24 @@ export function fireflyPlate(k: Kit, url: string, w: number, h: number, x: numbe
     if (!k.live) { t.dispose(); return; }
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = 8;
-    o.material = lit ? new T.MeshBasicMaterial({ map: t }) : new T.MeshStandardMaterial({ map: t, roughness: 0.85 });
+    o.material = lit ? (w >= 100 ? backdropMat(k, t) : new T.MeshBasicMaterial({ map: t })) : new T.MeshStandardMaterial({ map: t, roughness: 0.85 });
   }, undefined, () => {});
   return o;
+}
+/* Round 5 audit (2026-12-20): the big painted backdrops (Liberty's harbour, the TWA airfield, the Palisades, the Met
+   roof skyline) hung as hard edged rectangles against the sky, and stayed a day photo after dark. Now the sides fade
+   out over the outer sixth and the top over its upper third, so the plate dissolves into the dome, and at night it
+   dims toward the night sky. The bottom edge is left hard: every backdrop sinks below the horizon line. */
+export function backdropMat(k: Kit, t: T.Texture, fog = true) {
+  const m = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog });
+  m.color.set(0xffffff).lerp(new T.Color(0x2c3852), k.night * 0.78);
+  m.opacity = 1 - 0.3 * k.night;
+  m.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\n  diffuseColor.a *= smoothstep( 0.0, 0.16, vMapUv.x ) * smoothstep( 1.0, 0.84, vMapUv.x ) * smoothstep( 1.0, 0.64, vMapUv.y );');
+  };
+  m.customProgramCacheKey = () => 'backdropFade';
+  return m;
 }
 /* Anamorphic floor lettering (ON LOCATION rule 9, one trick a room): text painted flat on the ground, stretched so that
    from the eye at (ex, eh, ez) looking along -z it stands up as a sign `H` tall and `W` wide whose foot is `D` ahead.
@@ -114,7 +129,7 @@ export function carBox(k: Kit, x: number, z: number, rotY: number, paint: number
   return g;
 }
 
-/* Shared: lit billboards filled with the room's own New Yorkers beyond the framed page. */
+/* Shared: lit billboards filled with the room's own N3W YORKERS beyond the framed page. */
 export function billboard(k: Kit, ctx: RoomCtx, idx: number, w: number, h: number, x: number, y: number, z: number, rotY: number, frame?: T.Material) {
   const p = ctx.pieces[(24 + idx) % ctx.pieces.length];
   if (!p) return;
@@ -269,7 +284,7 @@ export const bowery: RoomDef = {
     k.box(30, 30, 8, 0, 15, -74, bricks[3]);
     k.box(30.4, 0.6, 8.4, 0, 30, -74, cornice);
     k.sign('MLow / AFTER HOURS', 7, 0.8, 0, 26, -69.9, '#071019', '#83ebff', 90, 0, { border: true });
-    k.sign('NEW YORKERS · THE MUSEUM', 12, 1.1, 0, 22.8, -69.9, 'transparent', '#F0F4F8', 80);
+    k.sign('N3W YORKERS · THE MUSEUM', 12, 1.1, 0, 22.8, -69.9, 'transparent', '#F0F4F8', 80);
     k.skyline({ z: -110, count: 30, spacing: 5, scale: 1.5, base: -6, seed: 3, lit: 0.42, glow: 1.4 });
     // wheatpaste census walls on the last block
     const start = ctx.wallStart(1200, 40);
@@ -316,7 +331,7 @@ export const bowery: RoomDef = {
       carBox(k, x, z, x > 0 ? PI : 0, paint);
       k.keepOut.push({ x, z: z - 1.4, r: 1.0 }, { x, z: z + 1.4, r: 1.0 }, { x, z, r: 1.0 });
     }
-    /* the curb: city trash cans, black bags, a payphone, a utility box (NEW YORKERS edits of Poly Haven CC0 models) */
+    /* the curb: city trash cans, black bags, a payphone, a utility box (N3W YORKERS edits of Poly Haven CC0 models) */
     glbs(k, 'bowery/nyb_trash_dsny', { width: 1.5 }, [[5.7, 0.14, -9, -PI / 2], [-5.7, 0.14, -37, PI / 2], [5.7, 0.14, -41, -PI / 2]]);
     glbs(k, 'bowery/ph_trashbag', { height: 0.62 }, [[5.5, 0.14, -10.4, 0.3], [5.9, 0.14, -10.9, 1.4], [5.4, 0.14, -11.3, 2.2], [-5.5, 0.14, -35.6, 0.8], [-5.9, 0.14, -35.1, 2.6], [5.6, 0.14, -42.6, 1.1], [5.95, 0.14, -43.1, 0.2], [-5.6, 0.14, -9.5, 1.9]]);
     glbs(k, 'bowery/nyb_payphone', { height: 2.0 }, [[5.65, 0.14, -27, -PI / 2]]);
@@ -434,7 +449,7 @@ export const subway: RoomDef = {
       }
       k.box(0.8, 0.9, 0.9, 6.4, 8.35, z, ceiling);
     }
-    // mosaic name plaques and a long mosaic band of New Yorkers
+    // mosaic name plaques and a long mosaic band of N3W YORKERS
     for (let z = 2; z > ZC - L / 2 + 6; z -= 12) {
       k.sign('BROADWAY-LAFAYETTE ST', 4.6, 0.62, 8.96, 5.35, z, '#0b0c0e', '#ffffff', 70, -PI / 2, { border: true });
       k.sign('BROADWAY-LAFAYETTE ST', 4.6, 0.62, -14.96, 5.35, z, '#0b0c0e', '#ffffff', 70, PI / 2, { border: true });
@@ -445,7 +460,7 @@ export const subway: RoomDef = {
     const start = ctx.wallStart(3200, 96);
     k.censusWall({ x: 8.96, y: 7.05, z: -22, rotY: -PI / 2, cols: 48, rows: 2, tile: 0.52, gap: 0.05, start, pieces: ctx.all, backing: k.flat(0x141a1c, 0, 0.9) });
     k.censusWall({ x: -14.96, y: 7.05, z: -22, rotY: PI / 2, cols: 48, rows: 2, tile: 0.52, gap: 0.05, start: ctx.wallStart(start + 96, 96), pieces: ctx.all, backing: k.flat(0x141a1c, 0, 0.9) });
-    // the train: silver car, rounded doors, windows lit with the room's own New Yorkers
+    // the train: silver car, rounded doors, windows lit with the room's own N3W YORKERS
     const train = new T.Group();
     train.position.set(-11.2, 0, ZC);
     const carLen = 66;
@@ -513,7 +528,7 @@ export const subway: RoomDef = {
     }
     k.add(train);
     /* 2026-10-28: the hero car (h_subway_car_lo: the stainless R142 type made 2026-10-09 that v15.ts uses, cut from 40k to 12k triangles for the tiling) tiled
-       four times along the 66 m train instead of one stretched box. The lit windows with the room's New Yorkers,
+       four times along the 66 m train instead of one stretched box. The lit windows with the room's N3W YORKERS,
        their frames and the head lamps stay; a failed load leaves the box train as it was. */
     const CARS = 4, CAR = carLen / CARS;
     void hero(k, 'h_subway_car_lo', { box: [2.75, 4.5, CAR - 0.3] }).then((h) => {
@@ -524,7 +539,7 @@ export const subway: RoomDef = {
     k.sign('DOWNTOWN & BROOKLYN   ↓', 7, 0.7, 0, 5.4, ZC - L / 2 + 0.7, '#0f1a1c', '#f9f8e9', 80, 0, { border: true });
     k.sign('B   D   F   M', 4, 0.7, 0, 4.4, ZC - L / 2 + 0.7, '#152728', '#ffbc69', 150, 0, { border: true });
     k.sign('EXIT  ↑  HOUSTON STREET', 5, 0.62, 0, 6.2, 11.6, '#8f3a2c', '#ffffff', 80, PI, { border: true });
-    /* 2026-11-23: the code benches became the real thing, a slatted platform bench with its litter (a NEW YORKERS edit
+    /* 2026-11-23: the code benches became the real thing, a slatted platform bench with its litter (a N3W YORKERS edit
        of Poly Haven CC0 models) */
     glbs(k, 'subway/nyb_pelham_bench', { width: 4.2 }, [[6.55, 0, -4, -PI / 2], [6.55, 0, -28, -PI / 2], [6.55, 0, -46, -PI / 2]]);
     for (const z of [-4, -28, -46]) k.keepOut.push({ x: 6.4, z: z - 1.2, r: 0.9 }, { x: 6.4, z: z + 1.2, r: 0.9 });
