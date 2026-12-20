@@ -41,8 +41,10 @@ function pull() {
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+// Khronos PBR Neutral (round 2 audit, 2026-12-19): ACES pushed Evil Eye Blue toward purple. ?tm=aces to compare, ?ex= scales.
+const TM_ACES = qs.get('tm') === 'aces';
+renderer.toneMapping = TM_ACES ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
+renderer.toneMappingExposure = (TM_ACES ? 1.05 : 1.15) * (parseFloat(qs.get('ex') || '1') || 1);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -54,13 +56,13 @@ scene.background = new THREE.Color(BG);
 scene.fog = new THREE.Fog(BG, 7, 17);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.32;
+scene.environmentIntensity = 0.6; // round 2: chrome and glass need a room to reflect (was 0.32)
 
-const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.05, 60);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.05, 60); // round 2: a 40 degree hero lens (was 36)
 const HOME = new THREE.Vector3(0.35, 0.55, 5.4);
 camera.position.copy(HOME);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, -0.42, 0.15);
+controls.target.set(0, -0.25, 0.15);
 controls.enableDamping = true; controls.dampingFactor = 0.07;
 controls.minDistance = 2.2; controls.maxDistance = 9;
 controls.minPolarAngle = 0.3; controls.maxPolarAngle = Math.PI * 0.53;
@@ -519,7 +521,7 @@ function terrazzo(base, chips, n, size) {
 const FLOOR_L = FLOOR - box.position.y, CASE_FLOOR_L = -H / 2 + T, LIP_L = -H / 2 + BZ;
 const PB = { w: 3.3, h: 0.13, d: 2.0, z: 0.22 }, PU = { w: 2.8, h: 0.34, d: 1.6, z: 0.2 };   // plinth base and upper tier
 PB.top = FLOOR + PB.h; PU.top = PB.top + PU.h;
-const plTex = terrazzo('#cfd4de', ['#2962FF', '#0a1f8f', '#5ec2ff', '#9aa6ba', '#c9d2e3', '#0d0d0d'], 2400, 7);
+const plTex = terrazzo('#c6ccd6', ['#3a5fc8', '#24346e', '#6f88b0', '#9aa6ba', '#b4bccb', '#2a2e38'], 960, 6); // round 2: 60 percent fewer chips, lower value
 plTex.wrapS = plTex.wrapT = THREE.RepeatWrapping; plTex.repeat.set(1.6, 1.6);
 const plMat = new THREE.MeshPhysicalMaterial({ map: plTex, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.2 });
 for (const t of [PB, PU]) {
@@ -620,11 +622,46 @@ for (let i = 0; i < 3; i++) {
 }
 
 // the floor
-const floorTex = terrazzo('#080d22', ['#16255e', '#2962FF', '#5ec2ff', '#26304d', '#cfd8ea'], 1500, 5);
+const floorTex = terrazzo('#0b0f1c', ['#16234f', '#1c3a8a', '#2b4a78', '#222a40', '#4a5568'], 600, 5); // round 2: the glitter floor read as a starfield
 floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(9, 9);
 const floor = new THREE.Mesh(new THREE.CircleGeometry(16, 64), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.78, metalness: 0 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR; floor.receiveShadow = true; scene.add(floor);
 
+// round 2: a wall, so it is a place and not a starfield. Dark glazed subway tile behind the case, a red fire alarm pull
+// and a lit EXIT sign, all from primitives and canvas. The wall sits beyond the orbit limit.
+const WALL_Z = -6.0, ROOM_X = 6.5, FRONT_Z = 7.0;   // a 13 by 13 m tiled room, beyond the orbit limit on every side
+{
+  const tile = canvasTex(1024, 512, (c, w, h) => {
+    c.fillStyle = '#0e1118'; c.fillRect(0, 0, w, h);
+    const tw = 128, th = 64;   // 15 by 7.5 cm tiles at the repeat below
+    for (let y = 0, r = 0; y < h; y += th, r++) for (let x = -(r % 2) * tw / 2; x < w; x += tw) {
+      const v = 38 + Math.floor(Math.random() * 10); c.fillStyle = `rgb(${v - 6},${v},${v + 14})`; c.fillRect(x + 3, y + 3, tw - 6, th - 6);
+      c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x + 6, y + 5, tw - 12, 5);
+    }
+  });
+  tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(14 / 1.2, 5 / 0.6);
+  const wallM = new THREE.MeshStandardMaterial({ map: tile, roughness: 0.28, metalness: 0, envMapIntensity: 0.8 });
+  const baseM = new THREE.MeshStandardMaterial({ color: 0x0d0d0d, roughness: 0.5 });
+  // back, left, right and front walls, each 14 m by 5 m with a black base
+  for (const [x, z, ry] of [[0, WALL_Z, 0], [-ROOM_X, 0.5, Math.PI / 2], [ROOM_X, 0.5, -Math.PI / 2], [0, FRONT_Z, Math.PI]]) {
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 5), wallM); wall.position.set(x, FLOOR + 2.5, z); wall.rotation.y = ry; wall.receiveShadow = true; scene.add(wall);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(14, 0.16, 0.04), baseM); base.position.set(x, FLOOR + 0.08, z); base.rotation.y = ry; base.translateZ(0.02); scene.add(base);
+  }
+  // a black ceiling closes the box
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0x0a0c12, roughness: 0.9 })); ceil.rotation.x = Math.PI / 2; ceil.position.set(0, FLOOR + 5, 0.5); scene.add(ceil);
+  // fire alarm pull station
+  const red = new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.35 });
+  const pull = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.2, 0.06), red); pull.position.set(-2.1, FLOOR + 1.25, WALL_Z + 0.03); scene.add(pull);
+  const pullLabel = canvasTex(128, 196, (c, w, h) => { c.fillStyle = '#c81e1e'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.font = '900 30px "Arial Black", Impact, sans-serif'; c.fillText('FIRE', w / 2, 44); c.fillStyle = '#f2f2f2'; c.fillRect(30, 80, 68, 40); c.fillStyle = '#c81e1e'; c.font = '700 16px Arial, sans-serif'; c.fillText('PULL', w / 2, 106); c.fillStyle = '#ffffff'; c.font = '700 15px Arial, sans-serif'; c.fillText('DOWN', w / 2, 160); });
+  const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.19), new THREE.MeshStandardMaterial({ map: pullLabel, roughness: 0.4 })); pl.position.set(-2.1, FLOOR + 1.25, WALL_Z + 0.061); scene.add(pl);
+  // EXIT sign, lit
+  const exitT = canvasTex(256, 112, (c, w, h) => { c.fillStyle = '#f4f4f2'; c.fillRect(0, 0, w, h); c.fillStyle = '#d8202a'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 64px "Arial Black", Impact, sans-serif'; c.fillText('EXIT', w / 2, h / 2 + 3); });
+  const ex = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.19, 0.06), new THREE.MeshStandardMaterial({ color: 0xe8e8e6, roughness: 0.5 })); ex.position.set(1.9, FLOOR + 2.55, WALL_Z + 0.03); scene.add(ex);
+  const exF = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.175), new THREE.MeshStandardMaterial({ map: exitT, emissive: 0xffffff, emissiveMap: exitT, emissiveIntensity: 0.9, roughness: 0.4 })); exF.position.set(1.9, FLOOR + 2.55, WALL_Z + 0.061); scene.add(exF);
+  const exL = new THREE.PointLight(0xff3a3a, 0.5, 1.6, 2); exL.position.set(1.9, FLOOR + 2.45, WALL_Z + 0.25); scene.add(exL);
+  // a cool wash grazing down the tile so the wall reads as a surface, not a void
+  const wash = new THREE.SpotLight(0xdfe7f4, 9, 9, 0.9, 0.9, 1.5); wash.position.set(0, FLOOR + 4.6, WALL_Z + 1.6); wash.target.position.set(0, FLOOR + 1.0, WALL_Z); scene.add(wash, wash.target);
+}
 // lights: one hard spot from straight above, a cool rim, a little fill
 scene.add(new THREE.HemisphereLight(0x9fb8ff, 0x050818, 0.42));
 const key = new THREE.SpotLight(0xf4f7ff, 62, 14, 0.36, 0.6, 1.5);
@@ -923,7 +960,7 @@ function turnAround() {
 }
 function toggleSound() { muted = !muted; }
 addEventListener('resize', () => { fireMat.uniforms.uScale.value = innerHeight * Math.min(devicePixelRatio, 1.5) * 0.5; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); fitCam(); });
-function fitCam() { const asp = innerWidth / innerHeight, tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const dist = Math.max(6.3, (asp < 1 ? 1.55 : 2.3) / (tanH * asp), 1.95 / tanH); HOME.set(asp < 1 ? 0.2 : 0.7, 1.05, dist); controls.maxDistance = dist * 1.7; scene.fog.near = dist + 2; scene.fog.far = dist + 12; if (!camTween && camera.position.z > 0 && state === 'armed' && hits === 0) camera.position.copy(HOME); }
+function fitCam() { const asp = innerWidth / innerHeight, tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); const dist = asp < 1 ? Math.max(6.3, 1.55 / (tanH * asp), 1.95 / tanH) : Math.max(3.6, 1.3 / (tanH * asp), 0.95 / tanH); HOME.set(asp < 1 ? 0.2 : 0.3, asp < 1 ? 1.05 : 0.0, dist); controls.maxDistance = Math.min(dist * 1.7, 5.4); /* round 2: landscape hero view at 1.6 m eye height, about 3.4 m from the glass: at 2.5 m a 40 degree lens cannot hold the case and the plinth together */ scene.fog.near = dist + 2; scene.fog.far = dist + 12; if (!camTween && camera.position.z > 0 && state === 'armed' && hits === 0) camera.position.copy(HOME); }
 fitCam();
 
 // the piece opens with a short burst from both units
