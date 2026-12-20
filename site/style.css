@@ -9,3 +9,9 @@ dialog a.census{display:inline-block;text-decoration:none;padding:13px 18px;back
 /* phones (2026-10-18): the controls were 8px buttons in two half width clusters with a gap between, too small to tap and
    lopsided. Now one even grid of four, 38px tall; the room tabs, title and intro step up to make room. */
 @media(max-width:700px){footer{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}footer>div{display:contents}footer button{font-size:10px;min-height:38px;padding:6px 4px;justify-content:center;text-align:center}#rooms{bottom:104px}#room-label{bottom:178px}#intro{bottom:193px}#toast{bottom:272px}}
+
+/* round 2 audit, UI diet: once inside, the room title and one Menu chip; everything else folds into the menu */
+#menuchip{position:fixed;right:24px;bottom:22px;z-index:30;display:none;padding:10px 16px;border:1px solid rgba(240,244,248,.35);background:rgba(13,13,13,.62);color:#f0f4f8;font:inherit;font-size:12px;letter-spacing:.08em;text-transform:uppercase;border-radius:2px;cursor:pointer;backdrop-filter:blur(6px)}
+body.started #menuchip{display:block}
+body.started:not(.menu) #meter,body.started:not(.menu) #rooms,body.started:not(.menu) footer,body.started:not(.menu) .header-tools{display:none!important}
+body.started.menu footer{bottom:64px}

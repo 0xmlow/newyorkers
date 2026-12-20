@@ -22,7 +22,8 @@ void main(){vec4 c=texture2D(tDiffuse,vUv);vec2 p=vUv-.5;
  gl_FragColor=vec4(x,c.a);}`;
 export function atmosphere(renderer,scene,camera,{look=false}={}){
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
- renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=look?1.13:1.05;
+ // Khronos PBR Neutral (round 2 audit), about 1.1x the old ACES exposure; ?ex= scales it
+ renderer.toneMapping=T.NeutralToneMapping;renderer.toneMappingExposure=(look?1.24:1.16)*(parseFloat(new URLSearchParams(location.search).get('ex'))||1);
  const pmrem=new T.PMREMGenerator(renderer),env=new RoomEnvironment();const envRT=pmrem.fromScene(env,.04);scene.environment=envRT.texture;scene.environmentIntensity=.26;env.dispose();pmrem.dispose();
  const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
  const mobile=matchMedia('(pointer:coarse)').matches;const ao=new SSAOPass(scene,camera,innerWidth,innerHeight,mobile?8:16);ao.kernelRadius=look?.55:.38;ao.minDistance=.002;ao.maxDistance=look?.12:.18;ao.enabled=!mobile;composer.addPass(ao);
