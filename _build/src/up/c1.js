@@ -126,7 +126,7 @@ export const ROOM = {
         return col * fade + vec3(0.9, 0.5, 0.2) * (1.0 - fade) * 0.25;
       }`);
     put(g, oc, 10, 5.985, 1, 0, PI / 2);
-    const gold = K.std(0xc9a033, { metalness: 1, roughness: 0.28 });
+    const gold = K.std(0xd9cba3, { metalness: 1, roughness: 0.3 });   // round 2 audit: champagne, so it reflects instead of glowing mustard
     [[0, -2.5, 5.4, 0.3], [0, 2.5, 5.4, 0.3], [-2.5, 0, 0.3, 5.4], [2.5, 0, 0.3, 5.4]].forEach(([dx, dz, w, d]) => g.add(c.slab(w, 0.18, d, gold, 10 + dx, 5.9, 1 + dz)));
     bulbLine(c, g, r, Array.from({ length: 40 }, (_, i) => { const s = i / 10 | 0, u = (i % 10) / 10 * 5.4 - 2.7; return [[10 + u, 1 - 2.75], [10 + 2.75, 1 + u], [10 - u, 1 + 2.75], [10 - 2.75, 1 - u]][s].concat(); }).map(([x, z]) => [x, 5.78, z]), 0xffd9a0, 0.06, 2.4, 3, 7);
     shaft(c, g, 10, 5.9, 1, { r1: 2.3, r2: 3.4, h: 5.9, col: 0xffc890, op: 0.07 });

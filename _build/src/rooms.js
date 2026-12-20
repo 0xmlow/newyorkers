@@ -7,8 +7,9 @@ export const PORTAL = { dist: 8, w: 12, h: 4.4 };   // the plate camera stands 8
 export const ROOMS = [
   { id: 'lobby', name: 'The Lobby', film: 'Now showing', kicker: 'New York at the movies, recast with New Yorkers', plate: 'lobby', far: 34, tear: 2.4,
     floor: 'carpet', wall: 'plaster', ceil: 'plaster', sound: 'lobby', fog: 0x12060a, fogD: 0.008, sky: 0x0a0306, frame: 'gilt',
-    hemi: [0xffd2a0, 0x300a0a, 0.22], env: 0.25,
-    lights: [[6, 5.4, -1, 0xffc890, 22, 18], [14, 5.4, 2, 0xffc890, 20, 18], [10, 3, 6, 0xff9a70, 8, 14]] },
+    // round 2 audit: the lobby drifted orange. Neutral warm keys, and a cool Evil Eye Blue key from the entrance doors for a warm and cool split
+    hemi: [0xfff0e0, 0x1c1010, 0.22], env: 0.3,
+    lights: [[6, 5.4, -1, 0xfff0dc, 22, 18], [14, 5.4, 2, 0xfff0dc, 20, 18], [10, 3, 6, 0x2962ff, 6, 14]] },
   { id: 'taxi', name: 'The Mirror, Hell\'s Kitchen', film: 'Taxi Driver, 1976', kicker: 'Stand at the mirror. Say something.', plate: 'taxi', far: 70, tear: 2.2,
     floor: 'planks', floorTint: 0x6a5a48, wall: 'plaster', ceil: 'plaster', sound: 'taxi', fog: 0x120a06, fogD: 0.01, sky: 0x08060a, frame: 'black',
     hemi: [0xffb070, 0x201008, 0.16], env: 0.18,
