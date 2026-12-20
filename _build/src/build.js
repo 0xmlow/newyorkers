@@ -74,6 +74,18 @@ export function buildRoom(c, r) {
 }
 
 // ---------- surfaces ----------
+// round 5 audit: plaster and concrete ceilings read brownish from their scanned textures. The texture keeps its light and
+// dark (the ceiling is not flattened) but loses its hue, and a warm tint becomes a cool grey of the same lightness, toward
+// Cloud #F0F4F8. A cool tint (a navy room) keeps its hue. One clone per ceiling material.
+function neutralCeil(mat) {
+  if (!mat) return mat;
+  const m = mat.clone(), k = m.color, L = 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b;
+  if (k.r >= k.b) k.setRGB(L * 0.97, L * 0.99, L * 1.03);
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 mp = diffuseColor.rgb / max(diffuse, vec3(1e-4)); mp = mix(vec3(dot(mp, vec3(0.2126, 0.7152, 0.0722))), mp, 0.1); diffuseColor.rgb = diffuse * mp; }`); };
+  m.customProgramCacheKey = () => 'neutralCeil';
+  return m;
+}
 function matsFor(c, r) {
   const { THREE } = c;
   const m = {};
@@ -81,7 +93,7 @@ function matsFor(c, r) {
   else if (r.floor === 'linoleum') m.floor = texMat(c, linoTex(c), 2.4, { color: r.floorTint || 0xffffff, roughness: 0.3 });
   else if (r.floor === 'tar') m.floor = texMat(c, tarTex(c), 4, { color: r.floorTint || 0xffffff, roughness: 0.75, metalness: 0.2 });
   else m.floor = c.surf(r.floor, r.floor === 'asphalt' ? 3 : 2.2, r.floorTint || (r.outdoor ? 0x6a6c76 : 0x9a9a9a));
-  m.ceil = r.ceil ? c.surf(r.ceil, 3, r.ceilTint || 0x5a5650) : null;   // a room may lift its ceiling (round 2 audit)
+  m.ceil = r.ceil ? neutralCeil(c.surf(r.ceil, 3, r.ceilTint || 0x5a5650)) : null;   // a room may lift its ceiling (round 2 audit)
   if ((window.WALLS || []).includes(r.wallFrom || r.id)) {
     const t = c.tex.load(`assets/walls/${r.wallFrom || r.id}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
     m.wall = new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, color: r.muralTint || 0xffffff });
