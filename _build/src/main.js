@@ -36,7 +36,7 @@ renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.0;
 $('#stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x05060f); scene.fog = new THREE.FogExp2(0x161a24, 0.0042);
 const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.08, 2000); camera.rotation.order = 'YXZ';
-const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 }))   /* 4x MSAA: the default target ignored antialias:true (audit 2026-12-19) */; composer.addPass(new RenderPass(scene, camera));
 let gtao = null; if (!PHONE && !Q.has('noao')) { gtao = new GTAOPass(scene, camera, innerWidth, innerHeight); gtao.output = GTAOPass.OUTPUT.Default; gtao.blendIntensity = 0.85; gtao.updateGtaoMaterial({ radius: 0.9, distanceExponent: 1.5, thickness: 1.2, scale: 1.0, samples: 12, distanceFallOff: 1.0 }); gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 12 }); composer.addPass(gtao); }
 const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.22, 0.35, 0.985); composer.addPass(bloom); composer.addPass(new OutputPass());
 const resize = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); if (gtao) gtao.setSize(innerWidth, innerHeight); };
@@ -80,7 +80,7 @@ function wordCanvas(w, h, draw) { return mkCanvas(w, h, draw); }
 
 // ---------- state
 const U = {}; const eggs = new Set(); const EGG_N = window.EGG_N || 0; $('#eggt').textContent = EGG_N; $('#st-egg').textContent = EGG_N;
-const player = { pos: new THREE.Vector3(160, STREET, 74), vy: 0, yaw: 1.12, pitch: 0.2, riding: null };
+const player = { pos: new THREE.Vector3(160, STREET, 74), vy: 0, yaw: 1.12, pitch: 0.06, riding: null };
 let mode = 'court', flipping = null, started = false, houseDown = false;
 const clickables = [];
 
@@ -101,7 +101,7 @@ async function build() {
   tex.stageLed = ff('stage_led', fallbackBand); tex.ringCanvas = ff('ring_canvas', fallbackBand);
   tex.banners = ['banner_1', 'banner_2', 'banner_3', 'banner_4'].filter((n) => FF.has(n)).map((n) => ff(n));
   tex.flower = cvTex(flowerCanvas()); tex.flower.wrapS = tex.flower.wrapT = THREE.ClampToEdgeWrapping;
-  tex.windows = cvTex(curtainCanvas(), 1); tex.windows.repeat.set(4, 14);
+  tex.windows = cvTex(curtainCanvas(), 1); tex.windows.repeat.set(2, 3.5);   /* 8 storeys a tile at 4 m: was 1 m storeys (audit 2026-12-19) */
   tex.windowsCity = cvTex(cityCanvas(), 1);
   tex.menus = [['NEW YORK SLICE', [['PLAIN SLICE', '$9'], ['PEPPERONI', '$11'], ['GARLIC KNOTS', '$8'], ['FOUNTAIN SODA', '$7']]], ['FRANKS', [['ALL BEEF FRANK', '$9'], ['WITH KRAUT', '$10'], ['PRETZEL', '$8'], ['BOTTLED WATER', '$6']]], ['KNISH & CO', [['POTATO KNISH', '$8'], ['PASTRAMI ON RYE', '$19'], ['PICKLE', '$4'], ['EGG CREAM', '$7']]], ['THE BAR', [['DRAFT LAGER', '$16'], ['HARD SELTZER', '$15'], ['RED / WHITE', '$17'], ['CRAFT IPA', '$17']]]].map(([n, it]) => cvTex(menuCanvas(n, it)));
   tex.steps = cvTex(mkCanvas(64, 64, (x) => { x.fillStyle = '#c8cedc'; x.fillRect(0, 0, 64, 64); x.fillStyle = '#5a6074'; for (let i = 0; i < 64; i += 4) x.fillRect(0, i, 64, 2); }), 1); tex.steps.repeat.set(40, 2);
@@ -135,8 +135,8 @@ async function build() {
   U.standLight = new THREE.RectAreaLight(0xffeedd, 1.1, 110, 70); U.standLight.position.set(0, 31, 0); U.standLight.lookAt(0, 0, 0); scene.add(U.standLight);
   for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2, l = new THREE.PointLight(0xffdcb0, 55, 34, 1.5); l.position.set(Math.cos(a) * 57, 6.2, Math.sin(a) * 57); scene.add(l); }
   U.moon = new THREE.DirectionalLight(0x8fa6ff, 0.35); U.moon.position.set(200, 120, -80); scene.add(U.moon);
-  // sky: a dome with a band of city glow and a few stars
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(1400, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, map: cvTex(mkCanvas(2048, 1024, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#02030a'); g.addColorStop(0.4, '#0a1030'); g.addColorStop(0.49, '#2a2350'); g.addColorStop(0.52, '#0b0d18'); g.addColorStop(1, '#05060c'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.6})`; const y = Math.random() * h * 0.36, r = Math.random() < 0.1 ? 1.6 : 0.9; x.beginPath(); x.arc(Math.random() * w, y, r, 0, 7); x.fill(); } })) }));
+  // sky: a dome with a warm band of city glow and a handful of faint zenith stars (Midtown has no starfield)
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(1400, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, map: cvTex(mkCanvas(2048, 1024, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#04060e'); g.addColorStop(0.34, '#0b1024'); g.addColorStop(0.45, '#26243a'); g.addColorStop(0.495, '#4a3c42'); g.addColorStop(0.52, '#0b0d18'); g.addColorStop(1, '#05060c'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 24; i++) { x.fillStyle = `rgba(255,255,255,${0.12 + Math.random() * 0.25})`; const y = Math.random() * h * 0.1, r = 0.8; x.beginPath(); x.arc(Math.random() * w, y, r, 0, 7); x.fill(); } })) }));
   sky.material.map.wrapS = THREE.ClampToEdgeWrapping; sky.material.map.repeat.set(1, 1); scene.add(sky);
   buildWorld(scene, tex, U);
   if (tex.pennWall) scene.traverse((o) => { if (o.isMesh && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.width === 30 && o.geometry.parameters.height === 22) { tex.pennWall.repeat.set(2, 1); o.material = new THREE.MeshStandardMaterial({ map: tex.pennWall, color: 0xb8bcc8, roughness: 0.75 }); } });

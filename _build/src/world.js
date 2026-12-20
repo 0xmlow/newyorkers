@@ -184,7 +184,7 @@ export function buildWorld(scene, tex, U) {
   // the tower on Seventh Avenue over the entrance: a plain office slab, lit windows, the name across the canopy
   const tower = new THREE.Mesh(new THREE.BoxGeometry(18, 112, 64), new THREE.MeshStandardMaterial({ map: tex.windows, color: 0xffffff, emissive: 0xffffff, emissiveMap: tex.windows, emissiveIntensity: 0.16, roughness: 0.4, metalness: 0.3 }));
   tower.position.set(101, STREET + 10 + 56, 0); W.add(tower);
-  tower.material.emissiveIntensity = 0.5; tower.material.metalness = 0.3; tower.material.roughness = 0.3;
+  tower.material.emissiveIntensity = 0.28; tower.material.metalness = 0.3; tower.material.roughness = 0.22;   /* the dark panes stop glowing; lit offices still read (audit 2026-12-19) */
   // the marquee: two big LED screens on the front of the podium over Seventh Avenue, showing the Firefly art
   for (const [z, t] of [[-17, tex.drum], [17, tex.stageLed]]) { const fr = new THREE.Mesh(new THREE.BoxGeometry(0.6, 9.4, 16.4), new THREE.MeshStandardMaterial({ color: 0x08090c, roughness: 0.4 })); fr.position.set(110.2, STREET + 19.5, z); W.add(fr);
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, color: 0xd0d0d0 })); scr.position.set(110.52, STREET + 19.5, z); scr.rotation.y = Math.PI / 2; W.add(scr); }
@@ -213,13 +213,13 @@ export function buildWorld(scene, tex, U) {
   // the city round it: a few hundred lit towers, and the Empire State Building two blocks east and one north
   const city = []; const rnd = (a, b) => a + Math.random() * (b - a);
   for (let i = 0; i < 360; i++) { const a = Math.random() * Math.PI * 2, r = rnd(190, 700); const x = Math.cos(a) * r, z = Math.sin(a) * r; if (x > 100 && x < 200 && Math.abs(z) < 120) continue; const h = rnd(20, 140) * (r < 300 ? 0.8 : 1.3), w = rnd(16, 40), d = rnd(16, 40);
-    const bg = new THREE.BoxGeometry(w, h, d); const uv = bg.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 14, uv.getY(k) * h / 14); bg.translate(x, STREET + h / 2, z); city.push(bg); }
-  for (let i = 0; i < 18; i++) { const z = -190 + i * 22; if (Math.abs(z) < 10) continue; const h = rnd(30, 90); const bg = new THREE.BoxGeometry(20, h, 18); const uv = bg.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * 20 / 14, uv.getY(k) * h / 14); bg.translate(196, STREET + h / 2, z); city.push(bg); }
+    const bg = new THREE.BoxGeometry(w, h, d); const uv = bg.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 56, uv.getY(k) * h / 56); bg.translate(x, STREET + h / 2, z); city.push(bg); }
+  for (let i = 0; i < 18; i++) { const z = -190 + i * 22; if (Math.abs(z) < 10) continue; const h = rnd(30, 90); const bg = new THREE.BoxGeometry(20, h, 18); const uv = bg.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * 20 / 56, uv.getY(k) * h / 56); bg.translate(196, STREET + h / 2, z); city.push(bg); }
   const cityMat = new THREE.MeshStandardMaterial({ map: tex.windowsCity, color: 0xffffff, emissive: 0xffffff, emissiveMap: tex.windowsCity, emissiveIntensity: 0.75, roughness: 0.6 });
   W.add(new THREE.Mesh(mergeGeometries(city), cityMat));
   const esb = new THREE.Group(); esb.position.set(560, STREET, -170); W.add(esb);
   const tiers = [[60, 120, 45], [44, 80, 38], [30, 60, 28], [20, 46, 20], [12, 20, 12], [7, 16, 7]]; let y = 0;
-  tiers.forEach(([w, h, d], i) => { const bg = new THREE.BoxGeometry(w, h, d); const uv = bg.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 10, uv.getY(k) * h / 10); const m = new THREE.Mesh(bg, i < 4 ? cityMat : new THREE.MeshBasicMaterial({ color: i === 4 ? 0x2962ff : 0xeef2f8, toneMapped: false })); m.position.y = y + h / 2; esb.add(m); y += h; });
+  tiers.forEach(([w, h, d], i) => { const bg = new THREE.BoxGeometry(w, h, d); const uv = bg.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * w / 48, uv.getY(k) * h / 48); const m = new THREE.Mesh(bg, i < 4 ? cityMat : new THREE.MeshBasicMaterial({ color: i === 4 ? 0x2962ff : 0xeef2f8, toneMapped: false })); m.position.y = y + h / 2; esb.add(m); y += h; });
   const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 2.4, 62, 8), new THREE.MeshBasicMaterial({ color: 0xff4fa3, toneMapped: false })); spire.position.y = y + 31; esb.add(spire);
   U.esb = esb;
   // taxis on Seventh Avenue, running downtown
