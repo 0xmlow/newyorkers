@@ -1,6 +1,7 @@
 // LIVE FROM THE SEWERS, room by room. The hidden city under New York, told from the rats' side, at rat scale: every
 // human thing is colossal down here. People only ever appear with an eye flower for a head; the residents are rats,
 // one alligator, one goldfish and one bodega cat, cast in 3D from FLORA concepts (Nano Banana 2.1, Tripo H3.1).
+import { REAL, floorFinish, CEIL_TINT } from './real.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { W, D, H_IN, PORTAL } from './rooms.js';
 
@@ -55,6 +56,7 @@ export function buildRoom(c, r) {
   slate(c, r, g);
   if (!r.noRope) rope(c, r, g, X);
   else if (r.edge) c.wall(X(0), -D / 2 + 1.2, X(W), -D / 2 + 1.2);   // an unmarked edge, so nobody walks into the photograph
+  floorFinish(r, mats.floor, c.renderer);
   ROOM[r.id] && ROOM[r.id](c, r, g, X, mats);
   (PROPS[r.id] || []).forEach((q) => prop(c, r, g, X, ...q));
   dressing(c, r, g, X);
@@ -67,7 +69,7 @@ function matsFor(c, r) {
   const m = {};
   if (r.floor === 'carpet') { const t = carpetTex(c); t.repeat.set(5, 4); m.floor = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: r.floorTint || 0xffffff }); m.floor.userData.rep = 4; }
   else m.floor = c.surf(r.floor, r.floor === 'asphalt' ? 3 : r.floor === 'planks' ? 2.2 : 2.2, r.floorTint || (r.outdoor ? 0x6a6c76 : 0x9a9a9a));
-  m.ceil = r.ceil ? c.surf(r.ceil, 3, r.ceilTint || 0x8a847a) : null;
+  m.ceil = r.ceil ? c.surf(r.ceil, 3, r.ceilTint || (REAL.on ? (CEIL_TINT[r.ceil] || 0xa8a096) : 0x8a847a)) : null;   // no downlights in a sewer: the slab is lifted and the probe lights it
   if ((window.WALLS || []).includes(r.id)) {
     const t = c.tex.load(`assets/walls/${r.id}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
     m.wall = new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, color: r.muralTint || 0xffffff });
@@ -295,14 +297,16 @@ function shaft(c, g, x, z, R = 0.9, top = 26) {
   const { THREE } = c;
   const tube = new THREE.Mesh(new THREE.CylinderGeometry(R, R, top - H_IN, 28, 1, true), new THREE.MeshStandardMaterial({ map: c.surf('brick', 1).map, color: 0x8a7a6a, side: THREE.BackSide, roughness: 0.9 }));
   tube.position.set(x, H_IN + (top - H_IN) / 2, z); g.add(tube);
-  const sky = new THREE.Mesh(new THREE.CircleGeometry(R, 32), new THREE.MeshBasicMaterial({ color: 0xfff8e8, toneMapped: false, fog: false })); sky.rotation.x = PI / 2; sky.position.set(x, top - 0.01, z); g.add(sky);
+  const sky = new THREE.Mesh(new THREE.CircleGeometry(R, 32), new THREE.MeshBasicMaterial({ color: 0xeef4ff, toneMapped: false, fog: false })); sky.rotation.x = PI / 2; sky.position.set(x, top - 0.01, z); g.add(sky);
   const grate = new THREE.Mesh(new THREE.RingGeometry(R * 0.96, R * 1.12, 32), std(c, 0x2a2622, { metalness: 0.8, roughness: 0.5 })); grate.rotation.x = PI / 2; grate.position.set(x, H_IN - 0.02, z); g.add(grate);
   const iron = std(c, 0x5a3a2a, { metalness: 0.7, roughness: 0.6 });
   for (let y = H_IN + 0.4; y < top - 0.5; y += 0.45) g.add(c.slab(0.5, 0.04, 0.04, iron, x, y, z - R + 0.12));
   // the beam of daylight down to the floor, and the dust in it
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.9, R * 1.6, H_IN, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.03, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending }));
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.9, R * 1.6, H_IN, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.03, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending }));
   beam.position.set(x, H_IN / 2, z); g.add(beam);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(R * 1.5, 32), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.12, depthWrite: false, toneMapped: false })); disc.rotation.x = -PI / 2; disc.position.set(x, 0.015, z); g.add(disc);
+  // round 2 audit: the pool of daylight is cool and soft edged, not a hard disc
+  const poolT = c.canvasTex(128, 128, (q, w, h) => { const gr = q.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); gr.addColorStop(0, '#fff'); gr.addColorStop(0.55, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = gr; q.fillRect(0, 0, w, h); });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(R * 1.5, 32), new THREE.MeshBasicMaterial({ color: 0xdfe8ff, map: poolT, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false })); disc.rotation.x = -PI / 2; disc.position.set(x, 0.015, z); g.add(disc);
   const N = 60, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = x + (Math.random() - 0.5) * R * 2.4; pos[i * 3 + 1] = Math.random() * H_IN; pos[i * 3 + 2] = z + (Math.random() - 0.5) * R * 2.4; }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const dust = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xfff4dd, size: 0.03, transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false })); g.add(dust);

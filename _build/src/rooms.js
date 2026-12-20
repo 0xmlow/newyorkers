@@ -8,8 +8,9 @@ export const PORTAL = { dist: 8, w: 12, h: 4.4 };
 export const ROOMS = [
   { id: 'arrivals', lvl: 'A', music: 'drip', name: 'Arrivals', film: 'Under the manhole, First Avenue, today', kicker: 'You fell in. Everybody falls in. Customs is to the left and it confiscates anything useful.', plate: 'arrivals', far: 34, tear: 2.2,
     floor: 'cobble', floorTint: 0x8a8070, wall: 'brick', ceil: 'brick', wallTint: 0x8a7060, sound: 'apartment', fog: 0x0e0c0a, fogD: 0.012, sky: 0x080706, frame: 'black', post: { grain: 0.06, vig: 0.3 },
-    hemi: [0xffe8c8, 0x1a1410, 0.34], env: 0.3, well: [10, 4, 2.0],
-    lights: [[10, 5.6, 2, 0xfff2d8, 26, 18], [3, 3.2, -2, 0xffb060, 10, 12], [17, 3.2, -2, 0xffb060, 10, 12]] },
+    // round 2 audit: the sepia cast goes. The key is cool daylight down the manhole; the two lanterns stay warm, smaller, as accents
+    hemi: [0xdfe6f0, 0x141312, 0.34], env: 0.3, well: [10, 4, 2.0],
+    lights: [[10, 5.6, 2, 0xe2eaff, 26, 18], [3, 3.2, -2, 0xffb060, 7, 10], [17, 3.2, -2, 0xffb060, 7, 10]] },
   { id: 'slice', lvl: '1', music: 'saint', name: 'The Slice', film: 'First Avenue L, September 2015', kicker: 'He carried a slice down these stairs once. Now it is a religion. Push the slice. The stairs disagree.', plate: 'slice', far: 30, tear: 2.4,
     floor: 'terrazzo', floorTint: 0xb8b4a8, wall: 'plaster', ceil: 'plaster', wallTint: 0xd8d4c8, sound: 'lobby', fog: 0x141410, fogD: 0.008, sky: 0x0c0c0a, frame: 'gilt',
     hemi: [0xf0fff0, 0x202418, 0.5], env: 0.4,
@@ -20,7 +21,7 @@ export const ROOMS = [
     lights: [[5, 5.4, -3, 0x40e0ff, 22, 18], [15, 5.4, -3, 0x40e0ff, 22, 18], [10, 3, 4, 0xfff0d0, 8, 12]] },
   { id: 'gator', lvl: '3', music: 'lounge', name: 'The Gator Room', film: 'East 123rd Street, February 1935', kicker: 'One alligator, pulled out of the snow in 1935. Ninety years of appearances since. Pull the clipping.', plate: 'gator', far: 30, tear: 2.2,
     floor: 'cobble', floorTint: 0x6a5a4a, wall: 'brick', ceil: 'brick', wallTint: 0x7a5040, sound: 'apartment', fog: 0x120a08, fogD: 0.012, sky: 0x080504, frame: 'gilt', post: { grain: 0.05, vig: 0.35 },
-    hemi: [0xffd0a0, 0x1a1008, 0.26], env: 0.25,
+    hemi: [0xffd0a0, 0x1a1008, 0.26], env: 0.25, envk: 7,   // the lounge is the darkest room: at the gallery's 3.5 its probe left the bottle cap tables black
     lights: [[6, 4.4, -3, 0xffa860, 18, 14], [14, 4.4, -3, 0xffa860, 18, 14], [10, 2.6, 4, 0x40ff80, 6, 10]] },
   { id: 'fatberg', lvl: '4', music: 'choir', name: 'The Fatberg', film: 'A cathedral of everything poured down the drain', kicker: 'Built entirely from donations nobody remembers making. Light a votive. It does not stay small.', plate: 'fatberg', far: 32, tear: 2.0,
     floor: 'marble', floorTint: 0xc8a878, wall: 'plaster', ceil: 'plaster', wallTint: 0xd8b888, sound: 'walking', fog: 0x1a1006, fogD: 0.009, sky: 0x100a04, frame: 'gilt', post: { bloom: 0.25, vig: 0.3 },

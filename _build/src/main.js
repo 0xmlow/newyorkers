@@ -10,6 +10,7 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { ROOMS, W, D, H_IN, PORTAL } from './rooms.js';
 import { Sound } from './sound.js';
+import { REAL, makeProbe, aoMaterial } from './real.js';
 import { Music } from './music.js';
 
 const $ = (s) => document.querySelector(s);
@@ -22,8 +23,10 @@ const CAST = window.CAST || {};
 const renderer = new THREE.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // two device pixels with a bloom chain on a 4K laptop screen is a space heater; 1.5 reads the same
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = +(Q.get('ex') || 0.9);
+// round 2 audit: Khronos PBR Neutral, not ACES. ACES turned Evil Eye Blue purple and warm light mustard. ?tm=aces for side by side.
+const TM_ACES = Q.get('tm') === 'aces', TM_GAIN = TM_ACES ? 1 : 1.1;   // Neutral reads darker in the midtones, so it gets about 1.1x the old exposure
+renderer.toneMapping = TM_ACES ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
+renderer.toneMappingExposure = +(Q.get('ex') || (0.9) * TM_GAIN);   // the photoreal pass keeps the sewer's exposure: it is meant to be dim down here
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 $('#stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -40,12 +43,17 @@ const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, sample
 // it would onto the screen and the plates (toneMapped false) stay untouched. The pass then only finishes the picture,
 // which lets it run in every set: bloom on the practicals and neon, a lens vignette, edge fringing, grain.
 rt.isXRRenderTarget = true; rt.texture.colorSpace = THREE.LinearSRGBColorSpace;
+// the photoreal pass (real.js): the scene's depth feeds a half resolution occlusion pass, desktop only
+const AO_ON = REAL.on && !MOBILE && !Q.has('lite') && Q.get('ao') !== 'off';
+if (AO_ON) rt.depthTexture = new THREE.DepthTexture(1, 1);
+const aoA = new THREE.WebGLRenderTarget(1, 1), aoB = aoA.clone(), aoMat = aoMaterial();
 const LITE = Q.has('lite');
 const bloomA = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), bloomB = bloomA.clone();
 const FSV = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
-const brightMat = new THREE.ShaderMaterial({ uniforms: { tScene: { value: rt.texture }, uThr: { value: 0.66 } }, vertexShader: FSV, depthTest: false, depthWrite: false,
+// round 2 audit: only real light sources bloom (threshold 0.66 to 0.84, a tighter knee), so fixtures stop turning into fireballs
+const brightMat = new THREE.ShaderMaterial({ uniforms: { tScene: { value: rt.texture }, uThr: { value: 0.84 } }, vertexShader: FSV, depthTest: false, depthWrite: false,
   fragmentShader: `uniform sampler2D tScene; uniform float uThr; varying vec2 vUv;
-    void main(){ vec3 c = texture2D(tScene, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(uThr, uThr + 0.35, l); gl_FragColor = vec4(c * k, 1.); }` });
+    void main(){ vec3 c = texture2D(tScene, vUv).rgb; float l = max(c.r, max(c.g, c.b)); float k = smoothstep(uThr, uThr + 0.2, l); gl_FragColor = vec4(c * k, 1.); }` });
 const blurMat = new THREE.ShaderMaterial({ uniforms: { tIn: { value: null }, uDir: { value: new THREE.Vector2() } }, vertexShader: FSV, depthTest: false, depthWrite: false,
   fragmentShader: `uniform sampler2D tIn; uniform vec2 uDir; varying vec2 vUv;
     void main(){ vec3 c = texture2D(tIn, vUv).rgb * 0.227;
@@ -53,10 +61,10 @@ const blurMat = new THREE.ShaderMaterial({ uniforms: { tIn: { value: null }, uDi
       c += (texture2D(tIn, vUv + uDir * 3.231).rgb + texture2D(tIn, vUv - uDir * 3.231).rgb) * 0.07;
       gl_FragColor = vec4(c, 1.); }` });
 const postMat = new THREE.ShaderMaterial({
-  uniforms: { tScene: { value: rt.texture }, tBloom: { value: bloomA.texture }, uBloom: { value: 0 }, uVig: { value: 0 }, uCA: { value: 0 }, uSat: { value: 1 }, uHeat: { value: 0 }, uWarp: { value: 0 }, uGrain: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
+  uniforms: { tScene: { value: rt.texture }, tBloom: { value: bloomA.texture }, tAO: { value: aoA.texture }, uAO: { value: 0 }, uBloom: { value: 0 }, uVig: { value: 0 }, uCA: { value: 0 }, uSat: { value: 1 }, uHeat: { value: 0 }, uWarp: { value: 0 }, uGrain: { value: 0 }, uTime: { value: 0 }, uFlash: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
-    uniform sampler2D tScene, tBloom; uniform float uSat, uHeat, uWarp, uGrain, uTime, uFlash, uBloom, uVig, uCA; uniform vec3 uTint; varying vec2 vUv;
+    uniform sampler2D tScene, tBloom, tAO; uniform float uAO, uSat, uHeat, uWarp, uGrain, uTime, uFlash, uBloom, uVig, uCA; uniform vec3 uTint; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
       vec2 uv = vUv;
@@ -69,6 +77,7 @@ const postMat = new THREE.ShaderMaterial({
       uv += uWarp * 0.004 * vec2(sin(uTime * 1.7 + uv.y * 6.), cos(uTime * 1.3 + uv.x * 6.));
       vec2 ca = (uv - 0.5) * uCA;
       vec4 col = texture2D(tScene, uv); col.r = texture2D(tScene, uv + ca).r; col.b = texture2D(tScene, uv - ca).b;
+      col.rgb *= mix(1., texture2D(tAO, uv).r, uAO);
       col.rgb += texture2D(tBloom, uv).rgb * uBloom;
       float l = dot(col.rgb, vec3(0.2126, 0.7152, 0.0722));
       col.rgb = mix(vec3(l), col.rgb, uSat) * uTint;
@@ -87,7 +96,7 @@ const postQuad = new THREE.Mesh(tri, postMat); postQuad.frustumCulled = false; p
 const _tint = new THREE.Color();
 const POST = { sat: 1, heat: 0, warp: 0, grain: 0, flash: 0 };   // eased toward the room's targets
 const FX = { warp: 0, sat: null, flash: 0, tint: null };                      // one off pushes from the rooms
-function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); const pr = renderer.getPixelRatio(); rt.setSize(Math.round(innerWidth * pr), Math.round(innerHeight * pr)); const bw = Math.max(1, Math.round(innerWidth * pr / 4)), bh = Math.max(1, Math.round(innerHeight * pr / 4)); bloomA.setSize(bw, bh); bloomB.setSize(bw, bh); blurMat.userData.px = [1 / bw, 1 / bh]; }
+function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); const pr = renderer.getPixelRatio(); rt.setSize(Math.round(innerWidth * pr), Math.round(innerHeight * pr)); const bw = Math.max(1, Math.round(innerWidth * pr / 4)), bh = Math.max(1, Math.round(innerHeight * pr / 4)); bloomA.setSize(bw, bh); bloomB.setSize(bw, bh); blurMat.userData.px = [1 / bw, 1 / bh]; const aw = Math.max(1, Math.round(innerWidth * pr / 2)), ah = Math.max(1, Math.round(innerHeight * pr / 2)); aoA.setSize(aw, ah); aoB.setSize(aw, ah); aoMat.userData.px = [1 / aw, 1 / ah]; }
 addEventListener('resize', resize); resize();
 
 const loading = { total: 0, done: 0 };
@@ -100,9 +109,11 @@ const tex = new THREE.TextureLoader(mgr);
 const gltf = new GLTFLoader(mgr);
 // round twelve: the CC0 props ship Draco compressed (_build/draco.py), the decoder is three's own, served from assets/draco
 const draco = new DRACOLoader(); draco.setDecoderPath('assets/draco/'); gltf.setDRACOLoader(draco);
+const ENVK = { k: +(Q.get('envk') || 3.5), min: +(Q.get('envmin') || 0.6) };
+const NIGHT = { env: null }, PROBE = makeProbe(renderer, scene);
 new HDRLoader(mgr).load('assets/env/night.hdr', (h) => {
   h.mapping = THREE.EquirectangularReflectionMapping;
-  const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromEquirectangular(h).texture; h.dispose(); pm.dispose();
+  const pm = new THREE.PMREMGenerator(renderer); NIGHT.env = scene.environment = pm.fromEquirectangular(h).texture; h.dispose(); pm.dispose();
 });
 scene.environmentIntensity = 0.35;
 
@@ -249,7 +260,7 @@ function hang(p, x, y, z, ry, w, style, parent = scene) {
   const f = FRAMES[style] || FRAMES.black;
   const fm = new THREE.MeshStandardMaterial({ color: f.c, metalness: f.m, roughness: f.r });
   const fr = new THREE.Mesh(new THREE.BoxGeometry(1, 1, f.d), fm); fr.position.z = f.d / 2; g.add(fr);
-  const mat = new THREE.MeshStandardMaterial({ emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.4 });
+  const mat = new THREE.MeshStandardMaterial({ emissive: 0xffffff, emissiveIntensity: 0.3, roughness: 0.4 });
   const art = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); art.position.z = f.d + 0.002; g.add(art);
   const fit = (asp) => { const h = w / asp; art.scale.set(w, h, 1); fr.scale.set(w + f.b * 2, h + f.b * 2, 1); pl.position.y = -h / 2 - 0.2; };
   const t = tex.load(`assets/art/${p.f}`, (tt) => fit(tt.image.width / tt.image.height)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -265,11 +276,12 @@ function hang(p, x, y, z, ry, w, style, parent = scene) {
 
 const lights = [];
 for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffffff, 0, 26, 1.6); scene.add(l); lights.push(l); }
-const hemi = new THREE.HemisphereLight(0x8899bb, 0x221a12, 0.4); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0x8899bb, 0x1c1b1a, 0.4); scene.add(hemi);
 
 // ---------- player ----------
 const EYE = 1.62;
 const P = { x: W / 2, z: D / 2 - 2.2, yaw: 0, pitch: -0.02, y: EYE, bob: 0, scale: 1, lift: 0, speed: 1, fov: FOV, back: 0, zoom: false, ride: null };
+const LOOKT = { t: -1e9 };   // round 2 audit: when the visitor last looked; walking with no look input eases the view back to level
 // the clock the sets run on: bullet time slows it, the strobe and the rides read it
 const TIME = { scale: 1, target: 1, t: 0 };
 
@@ -361,6 +373,7 @@ function pad(dt) {
   const dz = (v) => Math.abs(v) < 0.15 ? 0 : v, b = (i) => !!gp.buttons[i]?.pressed, hit = (i) => b(i) && !PAD.prev[i];
   PAD.on = true; PAD.lx = dz(gp.axes[0] || 0); PAD.ly = dz(gp.axes[1] || 0); PAD.rt = gp.buttons[7]?.value || 0; PAD.lt = gp.buttons[6]?.value || 0;
   const rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+  if (Math.abs(ry) > 0.05) LOOKT.t = performance.now();
   if (!SKATE.active || P.ride) { P.yaw -= rx * 2.6 * dt; P.pitch = Math.max(-1.3, Math.min(1.3, P.pitch - ry * 1.8 * dt)); }
   else P.yaw -= rx * 1.2 * dt;
   if (started) {
@@ -395,10 +408,27 @@ window.__clickables = clickables; window.__EGGSET = () => [...EGGS];
 // Round thirteen: sets are built when you come near them, not all 105 at load. Building every set up front put
 // 105 plates, 1,260 paintings and every wallpaper on the GPU at once, and a phone gave up before the first frame.
 const NEAR = MOBILE ? 1 : 2, KEEP = MOBILE ? 2 : 5;
+// round 2 audit: open cone and cylinder light beams (transparent basic material) fade toward their silhouette and their
+// two ends, so the hard geometric edge of the beam disappears
+function softCones(root) {
+  root && root.traverse((m) => {
+    const g = m.geometry, mt = m.material;
+    if (!g || !mt || Array.isArray(mt) || !mt.isMeshBasicMaterial || !mt.transparent || mt.userData.soft) return;
+    if ((g.type !== 'ConeGeometry' && g.type !== 'CylinderGeometry') || !g.parameters.openEnded) return;
+    mt.userData.soft = true; const hh = g.parameters.height || 1;
+    mt.onBeforeCompile = (s) => {
+      s.uniforms.uConeH = { value: hh };
+      s.vertexShader = 'uniform float uConeH; varying vec3 vConeN; varying vec3 vConeV; varying float vConeY;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vConeN = normalize(normalMatrix * normal); vConeV = -mvPosition.xyz; vConeY = position.y / uConeH + 0.5;');
+      s.fragmentShader = 'varying vec3 vConeN; varying vec3 vConeV; varying float vConeY;\n' + s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a *= pow(abs(dot(normalize(vConeN), normalize(vConeV))), 1.6) * smoothstep(0.0, 0.22, vConeY) * smoothstep(1.0, 0.8, vConeY);\n#include <opaque_fragment>');
+    };
+    mt.needsUpdate = true;
+  });
+}
 function ensure(i) {
   const r = ROOMS[i]; if (!r || r.built) return;
   r.built = true; BUILDING.i = i;
   try { buildRoom(ctx, r); } catch (e) { console.error('set ' + r.id, e); }
+  softCones(r.group);
   BUILDING.i = -1;
   if (r.freed) r.freed = false;
 }
@@ -421,6 +451,7 @@ function wakeRoom(r) {
 function near3(i) {
   for (let d = 0; d <= NEAR; d++) for (const j of d ? [i + d, i - d] : [i]) { const r = ROOMS[j]; if (!r) continue; ensure(j); wakeRoom(r); }
   ROOMS.forEach((r) => { if (Math.abs(r.i - i) > KEEP) freeRoom(r); });
+  if (MOBILE) ROOMS.forEach((r) => { if (Math.abs(r.i - i) > 2 && r.probeRT) { if (scene.environment === r.probe) scene.environment = NIGHT.env; PROBE.drop(r); } });   // a phone keeps five probes at most
 }
 
 if (Q.get('room')) { const r = ROOMS.find((q) => q.id === Q.get('room')); if (r) P.x = r.x0 + W / 2; }
@@ -454,10 +485,10 @@ cnv.addEventListener('click', (e) => {
   interact(locked ? null : e);
 });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cnv; $('#hud').classList.toggle('locked', locked); });
-addEventListener('mousemove', (e) => { if (!locked || P.ride) return; const k = P.zoom ? 0.0005 : 0.0022; if (SKATE.active) { SK.orbit = Math.max(-2.8, Math.min(2.8, SK.orbit - e.movementX * k)); P.pitch = Math.max(-1.0, Math.min(0.6, P.pitch - e.movementY * k)); return; } P.yaw -= e.movementX * k; P.pitch = Math.max(-1.3, Math.min(1.3, P.pitch - e.movementY * k)); });
+addEventListener('mousemove', (e) => { if (!locked || P.ride) return; LOOKT.t = performance.now(); const k = P.zoom ? 0.0005 : 0.0022; if (SKATE.active) { SK.orbit = Math.max(-2.8, Math.min(2.8, SK.orbit - e.movementX * k)); P.pitch = Math.max(-1.0, Math.min(0.6, P.pitch - e.movementY * k)); return; } P.yaw -= e.movementX * k; P.pitch = Math.max(-1.3, Math.min(1.3, P.pitch - e.movementY * k)); });
 const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, look = { id: null, x: 0, y: 0, t: 0, moved: 0 };
 cnv.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) { if (t.clientX < innerWidth * 0.42 && stick.id === null) { Object.assign(stick, { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0 }); $('#stick').style.cssText = `display:block;left:${t.clientX - 50}px;top:${t.clientY - 50}px`; } else if (look.id === null) Object.assign(look, { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now(), moved: 0 }); } e.preventDefault(); }, { passive: false });
-cnv.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.dx = Math.max(-1, Math.min(1, (t.clientX - stick.x) / 50)); stick.dy = Math.max(-1, Math.min(1, (t.clientY - stick.y) / 50)); $('#knob').style.transform = `translate(${stick.dx * 30}px,${stick.dy * 30}px)`; } if (t.identifier === look.id) { const dx = t.clientX - look.x, dy = t.clientY - look.y; look.moved += Math.abs(dx) + Math.abs(dy); if (SKATE.active) SK.orbit = Math.max(-2.8, Math.min(2.8, SK.orbit - dx * 0.005)); else P.yaw -= dx * 0.005; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch - dy * 0.004)); look.x = t.clientX; look.y = t.clientY; } } e.preventDefault(); }, { passive: false });
+cnv.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.dx = Math.max(-1, Math.min(1, (t.clientX - stick.x) / 50)); stick.dy = Math.max(-1, Math.min(1, (t.clientY - stick.y) / 50)); $('#knob').style.transform = `translate(${stick.dx * 30}px,${stick.dy * 30}px)`; } if (t.identifier === look.id) { LOOKT.t = performance.now(); const dx = t.clientX - look.x, dy = t.clientY - look.y; look.moved += Math.abs(dx) + Math.abs(dy); if (SKATE.active) SK.orbit = Math.max(-2.8, Math.min(2.8, SK.orbit - dx * 0.005)); else P.yaw -= dx * 0.005; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch - dy * 0.004)); look.x = t.clientX; look.y = t.clientY; } } e.preventDefault(); }, { passive: false });
 cnv.addEventListener('touchend', (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.id = null; stick.dx = stick.dy = 0; $('#stick').style.display = 'none'; $('#knob').style.transform = ''; } if (t.identifier === look.id) { if (look.moved < 12 && performance.now() - look.t < 350) interact({ clientX: t.clientX, clientY: t.clientY }); look.id = null; } } });
 
 function collide(nx, nz) {
@@ -623,13 +654,22 @@ const nav = $('#rooms');
 const COARSE = matchMedia('(pointer:coarse),(max-width:700px)').matches;
 ROOMS.forEach((r, i) => { const b = document.createElement('button'); b.innerHTML = `<i>${COARSE ? i + 1 : (i + 1) % 10}</i><span>${COARSE && r.film ? r.name + ' · ' + r.film : r.name}</span>`; b.onclick = (e) => { e.stopPropagation(); go(i); nav.classList.remove('open'); }; nav.appendChild(b); });
 $('#setsbtn').onclick = (e) => { e.stopPropagation(); nav.classList.toggle('open'); if (nav.classList.contains('open')) nav.children[cur]?.scrollIntoView({ block: 'center' }); };
+// round 2 audit: the world comes first. The HUD chrome rests 2.5 s after the last deliberate input (a click, a key that is
+// not walking, the pointer moving while it is free) and comes back on the next one. Looking and walking do not wake it.
+{ const hud = $('#hud'); let restT = 0;
+  const wakeHud = () => { hud.classList.remove('rest'); clearTimeout(restT); restT = setTimeout(() => { if (nav.classList.contains('open')) wakeHud(); else hud.classList.add('rest'); }, 2500); };
+  const WALKKEY = /^(Key[WASD]|Arrow\w+|Shift\w+)$/;
+  addEventListener('keydown', (e) => { if (!WALKKEY.test(e.code)) wakeHud(); });
+  addEventListener('mousemove', () => { if (!locked) wakeHud(); }, { passive: true });
+  for (const ev of ['mousedown', 'touchstart', 'wheel']) addEventListener(ev, wakeHud, { passive: true });
+  wakeHud(); }
 let cur = -1;
 function enter(i) {
   cur = i; const r = ROOMS[i]; r.enteredAt = performance.now(); near3(i); wake(i); settle(); if (SKATE.active) SK.greet = i; WAY.room = -1;
   [...nav.children].forEach((b, j) => b.classList.toggle('on', j === i)); $('#setsn').textContent = `${i + 1} / ${ROOMS.length}`;
   $('#rname').textContent = r.name; $('#rk').textContent = r.kicker; $('#rf').textContent = r.film;
   scene.fog.color.set(r.fog || 0x07080d); scene.fog.density = r.fogD || 0.018; scene.background.set(r.sky || 0x05060a);
-  hemi.color.set(r.hemi?.[0] ?? 0x8899bb); hemi.groundColor.set(r.hemi?.[1] ?? 0x221a12); hemi.intensity = r.hemi?.[2] ?? 0.4;
+  hemi.color.set(r.hemi?.[0] ?? 0x8899bb); hemi.groundColor.set(r.hemi?.[1] ?? 0x1c1b1a); hemi.intensity = r.hemi?.[2] ?? 0.4;
   scene.environmentIntensity = r.env ?? 0.35;
   (r.lights || []).forEach((L, k) => { const l = lights[k]; l.position.set(r.x0 + L[0], L[1], L[2]); l.color.set(L[3]); l.userData.i = L[4]; l.distance = L[5] || 26; });
   for (let k = (r.lights || []).length; k < lights.length; k++) lights[k].userData.i = 0;
@@ -694,6 +734,7 @@ function frame() {
     P.lift = SKATE.height;
   } else if (len > 0.01 && started) {
     const k = Math.min(1, len) / len; f *= k; s *= k;
+    if (performance.now() - LOOKT.t > 1500) P.pitch += (-0.02 - P.pitch) * Math.min(1, dt * 1.6);   // one big mouse move can no longer leave the view on the ceiling
     let nx = P.x + (-Math.sin(P.yaw) * f + Math.cos(P.yaw) * s) * sp, nz = P.z + (-Math.cos(P.yaw) * f - Math.sin(P.yaw) * s) * sp;
     if (R0.move) [nx, nz] = R0.move(P, nx, nz, dt);   // a room may bend the walk (the staircase)
     const ox = P.x, oz = P.z, s0 = parkSurf(R0, ox, oz);
@@ -768,6 +809,13 @@ function frame() {
   if (locked || MOBILE) { const o = pick(null); $('#cross').classList.toggle('hot', !!o); $('#hint').textContent = o ? (o.userData.hint || '') : ''; }
   const now = performance.now();
   for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; if (now > b.until) { b.el.remove(); bubbles.splice(i, 1); continue; } b.anchor.getWorldPosition(_w); _w.y += b.dy; _w.project(camera); const on = _w.z < 1 && Math.abs(_w.x) < 1.1; b.el.style.display = on ? 'block' : 'none'; b.el.style.transform = `translate(${(_w.x * 0.5 + 0.5) * innerWidth}px,${(-_w.y * 0.5 + 0.5) * innerHeight}px) translate(-50%,-100%)`; }
+  // the photoreal pass: the room's own light, captured into a reflection probe once its models have landed (real.js)
+  if (REAL.on && R.built && !R.outdoor && !R.noProbe) {
+    if (!(R.loadingN > 0)) { R.probeReady ||= t; const age = t - R.probeReady;
+      if ((R.probeN || 0) < 1 && age > 0.6 || (R.probeN || 0) < 2 && age > 3) { PROBE.capture(R, R.x0 + W / 2, 1.8, 0.5, [rider, avatar]); R.probeN = (R.probeN || 0) + 1; } }
+    if (R.probe && scene.environment !== R.probe) scene.environment = R.probe;
+    scene.environmentIntensity = R.probe ? Math.max(ENVK.min, (R.env ?? 0.35) * (R.envk ?? ENVK.k)) : (R.env ?? 0.35);
+  } else if (NIGHT.env && scene.environment !== NIGHT.env) { scene.environment = NIGHT.env; scene.environmentIntensity = R.env ?? 0.35; }
   // the screen pass eases to the room's look
   const pp = R.post || {}, e = Math.min(1, dt * 2);
   POST.sat += ((FX.sat ?? pp.sat ?? 1) - POST.sat) * e; POST.heat += ((pp.heat || 0) - POST.heat) * e; POST.grain += ((pp.grain || 0) - POST.grain) * e;
@@ -777,11 +825,20 @@ function frame() {
   // the pass only runs when a room asks for it: going through the target would tone map the plates twice over
   // the finish: every set gets bloom, vignette, fringing and a little grain unless it asks otherwise (R.post.bloom etc.)
   const bl = LITE ? 0 : pp.bloom ?? (MOBILE ? 0.55 : 0.85);
-  U.uBloom.value = bl; U.uVig.value = LITE ? 0 : pp.vig ?? 0.42; U.uCA.value = LITE || MOBILE ? 0 : (pp.ca ?? 0.0035) + (SKATE.active ? SKATE.v * 0.0005 : 0);
+  U.uBloom.value = bl; U.uVig.value = LITE ? 0 : pp.vig ?? (REAL.on ? 0.3 : 0.42); U.uCA.value = LITE || MOBILE ? 0 : (pp.ca ?? (REAL.on ? 0.0006 : 0.0035)) + (SKATE.active ? SKATE.v * 0.0005 : 0);
   U.uGrain.value = Math.max(POST.grain, LITE ? 0 : 0.12);
   const usePost = !LITE || FX.tint !== null || U.uTint.value.b < 0.99 || POST.heat > 0.005 || POST.warp > 0.005 || Math.abs(POST.sat - 1) > 0.01 || POST.grain > 0.01;
   if (usePost) {
     renderer.setRenderTarget(rt); renderer.render(scene, camera);
+    U.uAO.value = AO_ON ? (pp.ao ?? (R.outdoor ? 0.6 : 0.85)) : 0;
+    if (AO_ON) {
+      const A = aoMat.uniforms; A.tDepth.value = rt.depthTexture; A.uProj.value.copy(camera.projectionMatrix); A.uInv.value.copy(camera.projectionMatrixInverse);
+      postQuad.material = aoMat; renderer.setRenderTarget(aoA); renderer.render(postScene, postCam);
+      postQuad.material = blurMat; const [ax, ay] = aoMat.userData.px;
+      blurMat.uniforms.tIn.value = aoA.texture; blurMat.uniforms.uDir.value.set(ax, 0); renderer.setRenderTarget(aoB); renderer.render(postScene, postCam);
+      blurMat.uniforms.tIn.value = aoB.texture; blurMat.uniforms.uDir.value.set(0, ay); renderer.setRenderTarget(aoA); renderer.render(postScene, postCam);
+      postQuad.material = postMat;
+    }
     if (bl > 0) {
       postQuad.material = brightMat; renderer.setRenderTarget(bloomA); renderer.render(postScene, postCam);
       postQuad.material = blurMat; const [px, py] = blurMat.userData.px;
@@ -810,6 +867,9 @@ function enterFilm(skate) {
   else toast(MOBILE ? 'Left thumb walks. Right thumb looks. Tap anything. SKATE to ride.' : 'WASD to walk. Shift to hurry. Click anything. 1 to 0 jumps sets. K to skate.', 4200);
 }
 $('#go').onclick = () => enterFilm(Q.has('skate')); $('#goskate').onclick = () => enterFilm(true);
+// round 2 audit: the start card lets you in on any click or key, not only the button
+$('#intro').addEventListener('click', (e) => { if (started || $('#go').disabled || e.target.closest('button,a,input,label')) return; $('#go').click(); });
+addEventListener('keydown', (e) => { if (started || $('#go').disabled || e.metaKey || e.ctrlKey || e.altKey || e.code === 'Tab' || $('#intro').classList.contains('off')) return; $('#go').click(); });
 tally();
 if (Q.has('auto')) { started = true; $('#intro').classList.add('off'); if (Q.has('skate')) setSkate(true); }
 $('#snd').onclick = (e) => { e.stopPropagation(); sound.toggle(); $('#snd').textContent = sound.on ? 'SOUND ON' : 'SOUND OFF'; };

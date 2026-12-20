@@ -131,6 +131,14 @@ button{font:inherit;color:inherit;cursor:pointer}
   #rooms button span{display:inline!important}
   #rooms button i{width:auto;min-width:30px;padding:0 6px;border-radius:999px}
 }
+/* round 2 audit: the room rail is a chip, n / N, that opens on hover or a click; the HUD chrome rests after 2.5 s */
+@media (min-width:701px) and (not (pointer:coarse)){
+  #setsbtn{display:block}
+  #rooms{display:none;top:40px;padding-top:6px}
+  #setsbtn:hover+#rooms,#rooms:hover,#rooms.open{display:flex}
+}
+#hud>*{transition:opacity .6s}
+#hud.rest:not(.skating)>:not(#cross):not(#toast):not(#bubbles):not(#hint):not(#peek){opacity:0}
 </style>
 </head>
 <body>
