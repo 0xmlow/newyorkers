@@ -81,7 +81,7 @@ function matsFor(c, r) {
   else if (r.floor === 'linoleum') m.floor = texMat(c, linoTex(c), 2.4, { color: r.floorTint || 0xffffff, roughness: 0.3 });
   else if (r.floor === 'tar') m.floor = texMat(c, tarTex(c), 4, { color: r.floorTint || 0xffffff, roughness: 0.75, metalness: 0.2 });
   else m.floor = c.surf(r.floor, r.floor === 'asphalt' ? 3 : 2.2, r.floorTint || (r.outdoor ? 0x6a6c76 : 0x9a9a9a));
-  m.ceil = r.ceil ? c.surf(r.ceil, 3, 0x5a5650) : null;
+  m.ceil = r.ceil ? c.surf(r.ceil, 3, r.ceilTint || 0x5a5650) : null;   // a room may lift its ceiling (round 2 audit)
   if ((window.WALLS || []).includes(r.wallFrom || r.id)) {
     const t = c.tex.load(`assets/walls/${r.wallFrom || r.id}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
     m.wall = new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, color: r.muralTint || 0xffffff });

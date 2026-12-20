@@ -10,10 +10,11 @@ export const PORTAL = { dist: 8, w: 12, h: 4.4 };
 
 const ROOM = { noRope: true, noBoxes: true };
 export const ROOMS = [
-  { ...ROOM, id: 'platform', plate: 'platform', far: 60, tear: 2.4, music: 'el', name: 'Coming // Going', film: 'Lenticular, a subway platform', kicker: 'Walk past a picture one way, then the other. Stand dead centre and you get both.', h: 4.6,
-    floor: 'concrete', floorTint: 0x8a8a84, wall: 'plaster', ceil: 'concrete', wallTint: 0xd8d4c8, sound: 'el', fog: 0x0c0c10, fogD: 0.01, sky: 0x06060a, frame: 'black',
-    hemi: [0xf0f4ff, 0x302820, 0.5], env: 0.35,
-    lights: [[5, 4.2, -3, 0xf4f8ff, 16, 14], [15, 4.2, -3, 0xf4f8ff, 16, 14], [10, 4.2, 4, 0xfff0d8, 14, 14]] },
+  { ...ROOM, id: 'platform', plate: 'platform', far: 60, tear: 2.4, music: 'el', name: 'Coming // Going', film: 'Lenticular, a subway platform', kicker: 'Walk past a picture one way, then the other. Stand dead centre and you get both.', h: 3.6,
+    // round 2 audit: the ceiling read as a black void at 4.6 m. It comes down to 3.6 m, lit concrete with bounce fill, and the keys go neutral
+    floor: 'concrete', floorTint: 0x8a8a84, wall: 'plaster', ceil: 'concrete', ceilTint: 0xb4b4ae, wallTint: 0xd8d4c8, sound: 'el', fog: 0x0c0c10, fogD: 0.01, sky: 0x06060a, frame: 'black',
+    hemi: [0xf0f4ff, 0x2c2c2e, 0.6], env: 0.35,
+    lights: [[5, 3.3, -3, 0xf4f8ff, 16, 14], [15, 3.3, -3, 0xf4f8ff, 16, 14], [10, 3.3, 4, 0xfff4e8, 14, 14]] },
   { ...ROOM, id: 'departures', plate: 'departures', far: 70, tear: 2.4, music: 'swing', name: 'Departures', film: 'Split flap, the main concourse', kicker: 'Every board flips on its own clock. Click one to flip it now. On the New York hour, they all go.', h: 7,
     floor: 'marble', floorTint: 0xd8cdb4, wall: 'plaster', ceil: 'plaster', wallTint: 0xc8b48a, sound: 'court', fog: 0x14100a, fogD: 0.006, sky: 0x0a0806, frame: 'gilt',
     hemi: [0xffe8c0, 0x2a2014, 0.5], env: 0.45,
