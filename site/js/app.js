@@ -107,7 +107,7 @@
   var probe = new THREE.Mesh(new THREE.SphereGeometry(1.7, 14, 12),
     new THREE.MeshStandardMaterial({ color: 0x5fc9d6, emissive: 0x1d6d7a, emissiveIntensity: 0.9 }));
   probe.position.set(0, BB.cableY(0), 0);
-  probe.visible = !BB.Q.shot;
+  probe.visible = BB.Q.dev === true || new URLSearchParams(location.search).get('dev') === '1';   /* the cyan cable probe is a survey tool, not part of the view (audit 2026-12-19) */
   scene.add(probe);
 
   /* ============ CAPTURE rig (Phase 1) ============ */
@@ -236,7 +236,7 @@
   zRange.addEventListener('input', function(){
     var z = +zRange.value, y = BB.cableY(z);
     zOut.textContent = 'z = ' + z + ', y = ' + y.toFixed(1);
-    probe.position.set(0, y, z);
+    probe.position.set(0, y, z); probe.visible = true;
   });
 
   /* ============ resize + loop ============ */

@@ -589,7 +589,7 @@
   ].join('\n');
   M.bld2 = worldMapped(new THREE.MeshStandardMaterial({ emissive: 0xffffff, emissiveIntensity: 0, color: 0xffffff, roughness: 0.2, metalness: 0.5 }),
     { name: 'bld2', scale: [1, 1], pre: curtPre, color: curtColor,
-      rough: 'roughnessFactor = mix(mix(0.55, 0.05 + 0.1 * bbCh * (1.0 - bbFar), bbWin), 0.92, bbRoof);',
+      rough: 'roughnessFactor = mix(mix(0.55, 0.14 + 0.1 * bbCh * (1.0 - bbFar), bbWin), 0.92, bbRoof);',
       metal: 'metalnessFactor = mix(0.85 * bbWin, 0.0, bbRoof);',
       emis: FAC_EMIS });
 
@@ -599,7 +599,8 @@
   /* window glow follows the light preset (lighting.js sets BB.preset) */
   var GLOW = { day: 0.0, dusk: 0.35, night: 1.05 };   /* round 6 (Carbon r5c): 1.25 still mapped to white checkerboards */
   BB.updaters.push(function(){
-    var g = GLOW[BB.preset]; if (g === undefined) g = 1.0;
+    /* follow the blended sky (sky.js scrubs time continuously); the preset table is only the fallback (audit 2026-12-19) */
+    var g = (BB.sky && typeof BB.sky.windows === 'number') ? BB.sky.windows * 0.8 : GLOW[BB.preset]; if (g === undefined) g = 1.0;
     M.bld.emissiveIntensity = g; M.bld2.emissiveIntensity = g * 0.8;
   });
 
