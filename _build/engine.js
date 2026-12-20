@@ -21,8 +21,24 @@ const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // 1.75 cooked laptops; 1.5 reads the same
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.9;
+// Khronos PBR Neutral (round 2 audit, 2026-12-19) through CustomToneMapping, since r128 has none; ?tm=aces to compare, ?ex= scales
+const TM_ACES = /tm=aces/.test(location.search), TM_EX = +(new URLSearchParams(location.search).get('ex') || 1);
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', `vec3 CustomToneMapping( vec3 color ) {
+  const float StartCompression = 0.8 - 0.04; const float Desaturation = 0.15;
+  color *= toneMappingExposure;
+  float x = min( color.r, min( color.g, color.b ) );
+  float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+  color -= offset;
+  float peak = max( color.r, max( color.g, color.b ) );
+  if ( peak < StartCompression ) return color;
+  float d = 1. - StartCompression;
+  float newPeak = 1. - d * d / ( peak + d - StartCompression );
+  color *= newPeak / peak;
+  float g = 1. - 1. / ( Desaturation * ( peak - newPeak ) + 1. );
+  return mix( color, vec3( newPeak ), g );
+}`);
+renderer.toneMapping = TM_ACES ? THREE.ACESFilmicToneMapping : THREE.CustomToneMapping;
+renderer.toneMappingExposure = (TM_ACES ? 0.9 : 0.78) * TM_EX;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.getElementById('stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -321,7 +337,7 @@ function placeModel(s, obj) {
 }
 
 /* ---------------- light: the Monaverse way. Two real lights with shadows, everything else is a practical or a bake ---------------- */
-const hemi = new THREE.HemisphereLight(0x5a4a3a, 0x1a1410, 0.17 * LS); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0x4a4642, 0x141210, 0.1 * LS); scene.add(hemi); // round 2: ambient down and neutral, the bulbs do the work
 const KEY = new THREE.SpotLight(0xffd3a0, 0, 16, 1.25, 0.6, 1.6); KEY.castShadow = true; KEY.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048); KEY.shadow.bias = -0.0008; KEY.shadow.normalBias = 0.03; KEY.shadow.camera.near = 0.3; KEY.shadow.camera.far = 18; scene.add(KEY); scene.add(KEY.target);
 const practicals = []; const BULBS = [];
 function practical(x, y, z, color, base = 6, dist = 7, decay = 2) { base *= 0.5 * LS; const l = new THREE.PointLight(color, base, dist, decay); l.position.set(x, y, z); l.userData.base = base; scene.add(l); practicals.push(l); return l; }

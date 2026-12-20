@@ -31,7 +31,7 @@ u3swap(MAT.brick, 'red_brick_plaster_patch_02', { pre: 0x8a5a48, color: 0xe0d6cc
 u3swap(MAT.plaster, 'white_rough_plaster', { pre: 0xc8c2b6, color: 0xffffff, rep: 0.6, ns: 0.8, boost: 1.35 });
 u3swap(MAT.vinyl, 'old_linoleum_flooring_01', { pre: 0xa89670, color: 0xffffff, rough: 1, env: 0.5, boost: 1.4 });
 // the knotty pine was a traffic cone: pull its orange back towards varnished pine, in every clone of it
-(function panelTone() { const nm = MAT.panel.normalMap; const desat = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'vec4 texelColor = mapTexelToLinear(texture2D(map, vUv)); float pL = dot(texelColor.rgb, vec3(0.2126, 0.7152, 0.0722)); texelColor.rgb = mix(vec3(pL), texelColor.rgb, 0.5) * vec3(1.0, 0.9, 0.8); diffuseColor *= texelColor;'); };
+(function panelTone() { const nm = MAT.panel.normalMap; const desat = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'vec4 texelColor = mapTexelToLinear(texture2D(map, vUv)); float pL = dot(texelColor.rgb, vec3(0.2126, 0.7152, 0.0722)); texelColor.rgb = mix(vec3(pL), texelColor.rgb, 0.36) * vec3(1.0, 0.94, 0.9); diffuseColor *= texelColor;'); };
   scene.traverse(o => { if (!o.isMesh) return; [].concat(o.material).forEach(m => { if (m && (m === MAT.panel || m.normalMap === nm) && !m.userData.u3tone) { m.userData.u3tone = true; m.color.set(0xc4b8ae); m.roughness = 0.48; m.onBeforeCompile = desat; m.needsUpdate = true; } }); }); })();
 // the laundry and court ceilings were a lumpy FLORA texture: the subfloor and the new joists are sawn planks now
 u3swap(MAT.joist, 'stair_planks', { pre: 0x9a8670, color: 0xf0dcc0, rough: 1, rep: 0.8, boost: 1.6 });
@@ -311,3 +311,11 @@ function v3Tick(dt, t) {
 }
 { const _v2t = v2Tick; v2Tick = (dt, t) => { _v2t(dt, t); v3Tick(dt, t); }; }
 window.__u3 = U3;
+
+/* ---------------- round 2 audit (2026-12-19): a readable source on the landing ----------------
+   One bare bulb over the stair landing (the key spot follows it, so it throws the shadow) and a cold streetlight
+   shaft through the window well onto the landing floor. Both kept out of the zone recolour. */
+(function round2Light() {
+  const l = bulb(0.1, 2.2, 22.7, 0xffd2a8, 3.5, 6); l.userData.keep = true; BULBS[BULBS.length - 1].color = 0xffd2a8;
+  const well = new THREE.SpotLight(0x9fb4ff, 2.2 * LS, 7, 0.42, 0.75, 1.6); well.position.set(1.7, 2.1, 22); well.target.position.set(-0.4, 0, 22.3); scene.add(well); scene.add(well.target);
+})();

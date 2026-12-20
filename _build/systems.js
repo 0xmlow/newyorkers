@@ -5,7 +5,8 @@ const state = { mom: 0, seen: new Set(), hung: 0, rats: 0, idle: 0, under: 0, st
 const $ = id => document.getElementById(id);
 let T = 0, last = 0, tilt = 0, locked = false, aimT = 0, zoneName = '', slotTarget = -1;
 const keys = {}; const P = { x: 0, y: 0, z: 22, yaw: PI, pitch: -0.04, vy: 0, ground: true, fallFrom: 0 };
-function toast(t, cls) { const d = document.createElement('div'); d.className = 'toast' + (cls ? ' ' + cls : ''); d.textContent = t; $('toasts').appendChild(d); setTimeout(() => d.remove(), 5200); while ($('toasts').children.length > 4) $('toasts').firstChild.remove(); }
+// one toast at a time, gone after 4 s (round 2 UI diet)
+function toast(t, cls) { const box = $('toasts'), last = box.lastChild; if (last && last.textContent === t) return; while (box.firstChild) box.firstChild.remove(); const d = document.createElement('div'); d.className = 'toast' + (cls ? ' ' + cls : ''); d.textContent = t; box.appendChild(d); setTimeout(() => d.remove(), 4000); }
 function flash(c = '#fff') { const f = $('flash'); f.style.background = c; f.style.opacity = 0.7; setTimeout(() => f.style.opacity = 0, 120); }
 function hud() { $('sMom').textContent = state.mom; $('sSeen').textContent = state.seen.size + '/' + HUNG.length; $('sHung').textContent = state.hung + '/12'; $('sRats').textContent = state.rats; const m = Math.floor(state.under / 60), s = Math.floor(state.under % 60); $('sTime').textContent = m + ':' + (s < 10 ? '0' : '') + s; }
 function dialog(title, html) { $('dlgT').textContent = title; $('dlgBody').innerHTML = html; $('dlg').style.display = 'flex'; try { document.exitPointerLock(); } catch (e) { } }
@@ -148,7 +149,7 @@ const TP = [['THE STAIRS', 0, 22, PI], ['THE TV DEN', 0, 15.5, 0], ['THE WRONG R
 TP.forEach(([n, x, z, yaw]) => { const b = document.createElement('button'); b.textContent = n.charAt(0) + n.slice(1).toLowerCase(); b.onclick = e => { e.stopPropagation(); if (n.includes('FREEZER') && !W.freezer.open) { W.freezer.open = true; W.freezerLight.intensity = 3; } teleport(x, z, yaw); startMenu(false); }; $('tp').appendChild(b); });
 function showHud(on) { $('hud').style.display = on ? '' : 'none'; $('hudHide').classList.toggle('on', on); }
 // a phone starts with the window on the taskbar: open it covered half the screen
-if (matchMedia('(pointer:coarse)').matches || innerWidth < 640) showHud(false);
+showHud(false); // round 2: the window starts on the taskbar everywhere; click it there to open
 $('hide').onclick = e => { e.stopPropagation(); showHud(false); }; $('hudX').onclick = e => { e.stopPropagation(); showHud(false); }; $('hudHide').onclick = e => { e.stopPropagation(); showHud($('hud').style.display === 'none'); };
 function startMenu(on) { $('startmenu').hidden = !on; $('start').classList.toggle('on', on); }
 $('start').onclick = e => { e.stopPropagation(); startMenu($('startmenu').hidden); }; document.addEventListener('pointerdown', e => { if (!e.target.closest('#startmenu') && !e.target.closest('#start')) startMenu(false); });
@@ -173,11 +174,12 @@ $('chatIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key ==
 function say(v) { const w = v.toLowerCase().replace(/[^a-z0-9 ]/g, ''); let hit = false; for (const k in EGGS) if (w === k || w.split(' ').includes(k) || (k.includes(' ') && w.includes(k))) { EGGS[k](); hit = true; break; } if (!hit) { toast('YOU: ' + v); setTimeout(() => toast(momLine('door')), 900); state.mom++; hud(); } }
 const cv = renderer.domElement; let drag = null;
 cv.addEventListener('pointerdown', e => { if (!state.started) return; drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, id: e.pointerId }; try { cv.setPointerCapture(e.pointerId); } catch (er) { } });
-cv.addEventListener('pointermove', e => { if (locked || !drag || drag.id !== e.pointerId) return; P.yaw -= (e.clientX - drag.x) * 0.0042; P.pitch = clamp(P.pitch - (e.clientY - drag.y) * 0.0042, -1.35, 1.35); drag.x = e.clientX; drag.y = e.clientY; });
+let lookInT = 0;
+cv.addEventListener('pointermove', e => { if (locked || !drag || drag.id !== e.pointerId) return; lookInT = performance.now(); P.yaw -= (e.clientX - drag.x) * 0.0042; P.pitch = clamp(P.pitch - (e.clientY - drag.y) * 0.0042, -1.35, 1.35); drag.x = e.clientX; drag.y = e.clientY; });
 cv.addEventListener('pointerup', e => { if (!drag) return; const moved = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy); drag = null; if (moved < 6) { const p = locked ? pickAt(innerWidth / 2, innerHeight / 2) : pickAt(e.clientX, e.clientY); if (p && p.kind === 'slot') { slotTarget = p.slot; $('file').click(); } else if (p) openCard(p); else if (!locked && !isMobile) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (er) { } } } });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; });
-document.addEventListener('mousemove', e => { if (!locked) return; P.yaw -= e.movementX * 0.0022; P.pitch = clamp(P.pitch - e.movementY * 0.0022, -1.35, 1.35); });
+document.addEventListener('mousemove', e => { if (!locked) return; lookInT = performance.now(); P.yaw -= e.movementX * 0.0022; P.pitch = clamp(P.pitch - e.movementY * 0.0022, -1.35, 1.35); });
 const joy = { x: 0, y: 0, id: null }; if (isMobile) { $('joy').style.display = 'block'; $('mbtn').style.display = 'flex'; }
 $('joy').addEventListener('pointerdown', e => { joy.id = e.pointerId; $('joy').setPointerCapture(e.pointerId); joyMove(e); }); $('joy').addEventListener('pointermove', e => { if (joy.id === e.pointerId) joyMove(e); }); $('joy').addEventListener('pointerup', () => { joy.id = null; joy.x = joy.y = 0; $('joy').firstElementChild.style.transform = ''; });
 function joyMove(e) { const r = $('joy').getBoundingClientRect(); let dx = e.clientX - r.left - 60, dy = e.clientY - r.top - 60; const d = Math.hypot(dx, dy); if (d > 44) { dx *= 44 / d; dy *= 44 / d; } joy.x = dx / 44; joy.y = dy / 44; $('joy').firstElementChild.style.transform = `translate(${dx}px,${dy}px)`; }
@@ -189,6 +191,7 @@ function stepPlayer(dt) {
   if (keys.KeyW || keys.ArrowUp) fz -= 1; if (keys.KeyS || keys.ArrowDown) fz += 1; if (keys.KeyA) fx -= 1; if (keys.KeyD) fx += 1; fx += joy.x; fz += joy.y;
   if (keys.ArrowLeft) P.yaw += 2.6 * dt; if (keys.ArrowRight) P.yaw -= 2.6 * dt; if (keys.PageUp) P.pitch = clamp(P.pitch + 1.6 * dt, -1.35, 1.35); if (keys.PageDown) P.pitch = clamp(P.pitch - 1.6 * dt, -1.35, 1.35);
   const len = Math.hypot(fx, fz), moving = len > 0.05; if (moving) { fx /= Math.max(1, len); fz /= Math.max(1, len); }
+  if (moving && !keys.PageUp && !keys.PageDown && performance.now() - lookInT > 1500) P.pitch += (-0.02 - P.pitch) * Math.min(1, dt * 1.5); // ease back to level
   const spd = (keys.ShiftLeft || keys.ShiftRight ? 6.2 : 3.4), s = Math.sin(P.yaw), c = Math.cos(P.yaw), dx = (fx * c + fz * s) * spd * dt, dz = (-fx * s + fz * c) * spd * dt;
   const tryMove = (nx, nz) => { const f = floorAt(nx, nz, P.y); if (f.block) return false; if (f.f === null && P.ground) return false; return true; };
   if (tryMove(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; } else if (tryMove(P.x + dx, P.z)) P.x += dx; else if (tryMove(P.x, P.z + dz)) P.z += dz;
@@ -273,7 +276,7 @@ window.__POWER = POWER; window.__powerBudget = powerBudget;
 function loop(now) { if (now - POWER.drawn < powerBudget()) { requestAnimationFrame(loop); return; } POWER.drawn = now; POWER.frames++; const dt = clamp((now - last) / 1000, 0, 0.05); last = now; if (!window.__pauseLoop) frame(dt); requestAnimationFrame(loop); }
 
 /* ---------------- boot ---------------- */
-buildCards(); teleport(0, 22.2, PI); P.pitch = 0.02;
+buildCards(); teleport(0.2, 21.4, PI - 0.06); P.pitch = 0.0; // round 2: about 0.8 m further back, square on the stair landing
 addEventListener('resize', () => { if (window.__lockSize) return; camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (POST.on) POST.comp.setSize(innerWidth, innerHeight); });
 setupPost(); hud();
 $('go').onclick = () => { $('enter').style.display = 'none'; state.started = true; setupEnv(); toast("WELCOME TO YOUR MOM'S BASEMENT. 120 NEW YORKERS. 20 TROPHIES. ONE BAGEL. SHE IS UPSTAIRS.", 'blue'); setTimeout(() => toast('TRY TYPING gm. PRESS ENTER FIRST.'), 2600); if (!isMobile) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => { }); } catch (e) { } } };
