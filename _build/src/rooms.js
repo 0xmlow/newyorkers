@@ -9,8 +9,9 @@ export const PORTAL = { dist: 8, w: 12, h: 4.4 };   // the plate camera stands 8
 export const ROOMS = [
   { id: 'street', music: 'el', name: 'Broadway under the J', film: 'Marcy Avenue, Williamsburg, Brooklyn', kicker: 'Wait for the train. Everything that leaves 4F ends up on this curb.', plate: 'street', video: 'street', far: 60, tear: 2.2,
     floor: 'asphalt', floorTint: 0x6a6c76, wall: 'brick', outdoor: true, sound: 'el', fog: 0x0a0c14, fogD: 0.012, sky: 0x05070d, frame: 'black', post: { grain: 0.08 },
-    hemi: [0x8aa0d8, 0x2a1a10, 0.36], env: 0.35,
-    lights: [[10, 6.6, -2, 0xffa040, 26, 22], [17, 3.4, 1, 0xff4fa3, 10, 12], [3, 3.4, 2, 0x22d3ee, 8, 12]] },
+    // round 2 audit: sodium turned the asphalt mustard. The key is a 4000K LED head like the city runs now; one sodium lamp stays as an accent
+    hemi: [0x8aa0d8, 0x1c1a1a, 0.36], env: 0.35,
+    lights: [[10, 6.6, 3, 0xffeedd, 24, 22], [17, 3.4, 1, 0xff4fa3, 10, 12], [3, 3.4, 2, 0x22d3ee, 8, 12], [10, 5.4, -2.5, 0xffa040, 10, 12]] },
   { id: 'vestibule', music: 'stair', name: 'The Vestibule', film: 'A walk up, 1911, five floors, no lift', kicker: 'Twenty mailboxes. Look through the peephole of 1A.', plate: 'vestibule', far: 26, tear: 2.4, h: 4.2,
     floor: 'tile', floorTint: 0xe8e2d4, wall: 'plaster', ceil: 'plaster', wallTint: 0x9a9480, sound: 'tenement', fog: 0x0e0a08, fogD: 0.014, sky: 0x060403, frame: 'oak',
     hemi: [0xffe0b0, 0x201810, 0.24], env: 0.25,

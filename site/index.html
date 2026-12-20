@@ -130,6 +130,14 @@ button{font:inherit;color:inherit;cursor:pointer}
   #rooms button span{display:inline!important}
   #rooms button i{width:auto;min-width:30px;padding:0 6px;border-radius:999px}
 }
+/* round 2 audit: the room rail is a chip, n / N, that opens on hover or a click; the HUD chrome rests after 2.5 s */
+@media (min-width:701px) and (not (pointer:coarse)){
+  #setsbtn{display:block}
+  #rooms{display:none;top:40px;padding-top:6px}
+  #setsbtn:hover+#rooms,#rooms:hover,#rooms.open{display:flex}
+}
+#hud>*{transition:opacity .6s}
+#hud.rest:not(.skating)>:not(#cross):not(#toast):not(#bubbles):not(#hint):not(#peek){opacity:0}
 </style>
 </head>
 <body>
@@ -181,7 +189,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <p><span id="f-sets">7</span> rooms in one building in Williamsburg, and a year of 4F. The Eviction (No. 47) and The Landlord (No. 39) are NEW YORKERS by MLow. The rent rolls, the courts and the curbs belong to the city.</p>
   <div class="acts"><a class="btn gold" href="https://n3wyorkers.com/census" target="_blank" rel="noopener">Meet the cast</a><button class="btn" type="button" onclick="document.querySelector('#finale').classList.remove('on')">Keep walking</button></div></div>
 </div>
-<script src="assets/data.js?v=20261028084835"></script>
-<script type="module" src="assets/gallery.js?v=20261028084835"></script>
+<script src="assets/data.js?v=20261220000211"></script>
+<script type="module" src="assets/gallery.js?v=20261220000211"></script>
 </body>
 </html>
