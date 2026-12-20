@@ -109,7 +109,7 @@ const UP = {
       q.fillStyle = '#ff4fa3'; q.fillRect(w * 0.08, h * 0.12, w * 0.84, h * 0.76);
       q.fillStyle = '#0b1020'; q.fillRect(w * 0.1, h * 0.15, w * 0.8, h * 0.7);
       q.fillStyle = '#f4ead2'; q.font = `700 ${h * 0.2}px ${ARCH}`; q.fillText('YOU WERE', w / 2, h * 0.35);
-      q.fillStyle = '#f5c542'; let fs = h * 0.26; q.font = `400 ${fs}px ${MARKER}`; const mw = q.measureText('NOT COUNTED').width; if (mw > w * 0.74) { fs *= w * 0.74 / mw; q.font = `400 ${fs}px ${MARKER}`; } q.fillText('NOT COUNTED', w / 2, h * 0.62);
+      q.fillStyle = '#2962ff'; let fs = h * 0.26; q.font = `400 ${fs}px ${MARKER}`; const mw = q.measureText('NOT COUNTED').width; if (mw > w * 0.74) { fs *= w * 0.74 / mw; q.font = `400 ${fs}px ${MARKER}`; } q.fillText('NOT COUNTED', w / 2, h * 0.62);
       q.strokeStyle = '#f4ead2'; q.lineWidth = 9; q.lineCap = 'round'; for (let i = 0; i < 4; i++) { q.beginPath(); q.moveTo(w * 0.15 + i * 24, h * 0.72); q.lineTo(w * 0.15 + i * 24 + 6, h * 0.82); q.stroke(); } q.beginPath(); q.moveTo(w * 0.135, h * 0.8); q.lineTo(w * 0.24, h * 0.73); q.stroke();
     });
     projDecal(c, g, { eye: [10, 1.62, 5.8], at: [10, 0.15, -1.2], fov: 15, aspect: 1.6, tex: t, glow: 0.5, rough: 0.35, planes: [{ x: 10, y: 0.006, z: -2.6, w: 9, h: 10.8, rx: -PI / 2 }] });

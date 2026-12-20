@@ -21,8 +21,10 @@ const DATA = window.MARKS;
 const renderer = new THREE.WebGLRenderer({ antialias: !MOBILE, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // two device pixels on a 4K laptop screen is a space heater; 1.5 reads the same
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = +(Q.get('ex') || 0.85);
+// round 2 audit: Khronos PBR Neutral, not ACES. ACES turned Evil Eye Blue purple and warm light mustard. ?tm=aces for side by side.
+const TM_ACES = Q.get('tm') === 'aces', TM_GAIN = TM_ACES ? 1 : 1.1;   // Neutral reads darker in the midtones, so it gets about 1.1x the old exposure
+renderer.toneMapping = TM_ACES ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
+renderer.toneMappingExposure = +(Q.get('ex') || 0.85 * TM_GAIN);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 $('#stage').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
@@ -156,9 +158,9 @@ function plate(room) {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); geo.setIndex(idx);
     const map = tex.load(`assets/plates/${room.plate}.jpg`); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
     const fade = canvasTex(256, 128, (q, w, h) => {   // soft edges so the plate dissolves into the night at its borders
-      const gx = q.createLinearGradient(0, 0, w, 0); gx.addColorStop(0, '#000'); gx.addColorStop(0.035, '#fff'); gx.addColorStop(0.965, '#fff'); gx.addColorStop(1, '#000');
+      const gx = q.createLinearGradient(0, 0, w, 0); gx.addColorStop(0, '#000'); gx.addColorStop(0.1, '#fff'); gx.addColorStop(0.9, '#fff'); gx.addColorStop(1, '#000');
       q.fillStyle = gx; q.fillRect(0, 0, w, h); q.globalCompositeOperation = 'multiply';
-      const gy = q.createLinearGradient(0, 0, 0, h); gy.addColorStop(0, '#000'); gy.addColorStop(0.06, '#fff'); gy.addColorStop(1, '#fff'); q.fillStyle = gy; q.fillRect(0, 0, w, h);
+      const gy = q.createLinearGradient(0, 0, 0, h); gy.addColorStop(0, '#000'); gy.addColorStop(0.15, '#fff'); gy.addColorStop(1, '#fff'); q.fillStyle = gy; q.fillRect(0, 0, w, h);
     });
     const mat = new THREE.MeshBasicMaterial({ map, alphaMap: fade, transparent: true, fog: false, toneMapped: false, side: THREE.DoubleSide, color: new THREE.Color(room.plateTint || 0xffffff) });
     const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = -1; g.add(mesh);
@@ -187,7 +189,7 @@ function hang(m, x, y, z, ry, w, style, parent = scene) {
     const fr = new THREE.Mesh(new THREE.BoxGeometry(w + f.b * 2, w * 9 / 16 + f.b * 2, f.d), fm); fr.position.z = f.d / 2; g.add(fr);
   }
   const t = tex.load(`assets/art/th/${m.c}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const mat = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: style === 'paste' ? 0.95 : 0.4, side: style === 'line' ? THREE.DoubleSide : THREE.FrontSide });
+  const mat = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: style === 'paste' ? 0.95 : 0.4, side: style === 'line' ? THREE.DoubleSide : THREE.FrontSide });
   const art = new THREE.Mesh(ART_GEO, mat); art.scale.set(w, w, 1); art.position.z = (f ? f.d : 0.005) + 0.002;
   if (style === 'paste') { art.rotation.z = (Math.random() - 0.5) * 0.04; }
   g.add(art);
@@ -203,7 +205,7 @@ function hang(m, x, y, z, ry, w, style, parent = scene) {
 
 const lights = [];
 for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffffff, 0, 26, 1.6); scene.add(l); lights.push(l); }
-const hemi = new THREE.HemisphereLight(0x8899bb, 0x221a12, 0.4); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0x8899bb, 0x1c1b1a, 0.4); scene.add(hemi);
 
 import { buildRoom } from './build.js';
 const ctx = { look: LOOK, renderer, P: null, THREE, scene, surf, slab, sign, canvasTex, glb, wall, post, tick, clickable, hang, plate, tex, egg, toast, say, sound: null, MOBILE, camera, openMark, shake, FONT, SERIF, MONO };
@@ -216,6 +218,7 @@ ROOMS.forEach((r) => buildRoom(ctx, r));
 
 // ---------- player ----------
 const P = { x: ROOMS[0].x0 + W / 2, z: D / 2 - 2.2, yaw: 0, pitch: -0.02, vy: 0, y: 1.62, bob: 0 }; ctx.P = P;
+const LOOKT = { t: -1e9 };   // round 2 audit: when the visitor last looked; walking with no look input eases the view back to level
 if (Q.get('room')) { const r = ROOMS.find((q) => q.id === Q.get('room')); if (r) P.x = r.x0 + W / 2; }
 if (Q.get('cam')) { const [x, z, yaw, pitch] = Q.get('cam').split(',').map(Number); P.x = x; P.z = z; P.yaw = yaw || 0; P.pitch = pitch || 0; }
 const keys = {};
@@ -231,11 +234,11 @@ cnv.addEventListener('click', (e) => {
   interact(locked ? null : e);
 });
 document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cnv; $('#hud').classList.toggle('locked', locked); });
-addEventListener('mousemove', (e) => { if (!locked) return; P.yaw -= e.movementX * 0.0022; P.pitch = Math.max(-1.3, Math.min(1.3, P.pitch - e.movementY * 0.0022)); });
+addEventListener('mousemove', (e) => { if (!locked) return; LOOKT.t = performance.now(); P.yaw -= e.movementX * 0.0022; P.pitch = Math.max(-1.3, Math.min(1.3, P.pitch - e.movementY * 0.0022)); });
 // touch: left half is a stick, right half looks, a short tap interacts
 const stick = { id: null, x: 0, y: 0, dx: 0, dy: 0 }, look = { id: null, x: 0, y: 0, t: 0, moved: 0 };
 cnv.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) { if (t.clientX < innerWidth * 0.42 && stick.id === null) { Object.assign(stick, { id: t.identifier, x: t.clientX, y: t.clientY, dx: 0, dy: 0 }); $('#stick').style.cssText = `display:block;left:${t.clientX - 50}px;top:${t.clientY - 50}px`; } else if (look.id === null) Object.assign(look, { id: t.identifier, x: t.clientX, y: t.clientY, t: performance.now(), moved: 0 }); } e.preventDefault(); }, { passive: false });
-cnv.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.dx = Math.max(-1, Math.min(1, (t.clientX - stick.x) / 50)); stick.dy = Math.max(-1, Math.min(1, (t.clientY - stick.y) / 50)); $('#knob').style.transform = `translate(${stick.dx * 30}px,${stick.dy * 30}px)`; } if (t.identifier === look.id) { const dx = t.clientX - look.x, dy = t.clientY - look.y; look.moved += Math.abs(dx) + Math.abs(dy); P.yaw -= dx * 0.005; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch - dy * 0.004)); look.x = t.clientX; look.y = t.clientY; } } e.preventDefault(); }, { passive: false });
+cnv.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.dx = Math.max(-1, Math.min(1, (t.clientX - stick.x) / 50)); stick.dy = Math.max(-1, Math.min(1, (t.clientY - stick.y) / 50)); $('#knob').style.transform = `translate(${stick.dx * 30}px,${stick.dy * 30}px)`; } if (t.identifier === look.id) { LOOKT.t = performance.now(); const dx = t.clientX - look.x, dy = t.clientY - look.y; look.moved += Math.abs(dx) + Math.abs(dy); P.yaw -= dx * 0.005; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch - dy * 0.004)); look.x = t.clientX; look.y = t.clientY; } } e.preventDefault(); }, { passive: false });
 cnv.addEventListener('touchend', (e) => { for (const t of e.changedTouches) { if (t.identifier === stick.id) { stick.id = null; stick.dx = stick.dy = 0; $('#stick').style.display = 'none'; $('#knob').style.transform = ''; } if (t.identifier === look.id) { if (look.moved < 12 && performance.now() - look.t < 350) interact({ clientX: t.clientX, clientY: t.clientY }); look.id = null; } } });
 
 function collide(nx, nz) {
@@ -310,6 +313,14 @@ function wake() {
 // ---------- rooms ui ----------
 const nav = $('#rooms');
 ROOMS.forEach((r, i) => { const b = document.createElement('button'); b.innerHTML = `<i>${i + 1}</i><span>${r.name}</span>`; b.onclick = (e) => { e.stopPropagation(); go(i); }; nav.appendChild(b); });
+// round 2 audit: the world comes first. The HUD chrome rests 2.5 s after the last deliberate input and comes back on the next one.
+{ const hud = $('#hud'); let restT = 0;
+  const wakeHud = () => { hud.classList.remove('rest'); clearTimeout(restT); restT = setTimeout(() => hud.classList.add('rest'), 2500); };
+  const WALKKEY = /^(Key[WASD]|Arrow\w+|Shift\w+)$/;
+  addEventListener('keydown', (e) => { if (!WALKKEY.test(e.code)) wakeHud(); });
+  addEventListener('mousemove', () => { if (!locked) wakeHud(); }, { passive: true });
+  for (const ev of ['mousedown', 'touchstart', 'wheel']) addEventListener(ev, wakeHud, { passive: true });
+  wakeHud(); }
 let cur = -1;
 function enter(i) {
   cur = i; const r = ROOMS[i];
@@ -358,6 +369,7 @@ function frame() {
   const sp = (keys.ShiftLeft || keys.ShiftRight ? 6.2 : 3.4) * dt, len = Math.hypot(f, s);
   if (len > 0.01 && started) {
     const k = Math.min(1, len) / len; f *= k; s *= k;
+    if (performance.now() - LOOKT.t > 1500) P.pitch += (-0.02 - P.pitch) * Math.min(1, dt * 1.6);   // one big mouse move can no longer leave the view on the ceiling
     const nx = P.x + (-Math.sin(P.yaw) * f + Math.cos(P.yaw) * s) * sp, nz = P.z + (-Math.cos(P.yaw) * f - Math.sin(P.yaw) * s) * sp;
     [P.x, P.z] = collide(nx, nz); P.bob += sp * 2.4;
   }
@@ -384,6 +396,9 @@ const sound = new Sound(); ctx.sound = sound;
 mgr.onLoad = () => { $('#go').disabled = false; $('#go').textContent = 'Walk in'; };
 setTimeout(() => { $('#go').disabled = false; $('#go').textContent = 'Walk in'; }, 15000);
 $('#go').onclick = () => { started = true; $('#intro').classList.add('off'); sound.start(); if (!MOBILE && !Q.has('nolock')) lock(); toast(MOBILE ? 'Left thumb walks. Right thumb looks. Tap anything.' : 'WASD to walk. Shift to hurry. Click anything. 1 to 7 jumps rooms.', 4200); };
+// round 2 audit: the start card lets you in on any click or key, not only the button
+$('#intro').addEventListener('click', (e) => { if (started || $('#go').disabled || e.target.closest('button,a,input,label')) return; $('#go').click(); });
+addEventListener('keydown', (e) => { if (started || $('#go').disabled || e.metaKey || e.ctrlKey || e.altKey || e.code === 'Tab' || $('#intro').classList.contains('off')) return; $('#go').click(); });
 if (Q.has('auto')) { started = true; $('#intro').classList.add('off'); }
 $('#snd').onclick = (e) => { e.stopPropagation(); sound.toggle(); $('#snd').textContent = sound.on ? 'SOUND ON' : 'SOUND OFF'; };
 window.__P = P; window.__scene = scene; window.__settled = () => cur >= 0 && (!LOOK.on || ROOMS[cur].probeN >= 2); window.__ready = () => loading.done >= loading.total;
