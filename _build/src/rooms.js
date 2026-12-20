@@ -21,8 +21,9 @@ export const ROOMS = [
   // THE STYLE MACHINE: the way in. One New Yorker, ten hands: 219 of MLow's portraits exist in all ten styles; pick one,
   // press an artist, and watch it change; hang your own wall.
   { id: 'machine', g: 'machine', lvl: '0', hdri: 'day', floorKind: 'gallery', music: 'ticker', name: 'The Style Machine', film: 'One New Yorker, ten hands', noRope: true,
-    floor: 'terrazzo', floorTint: 0x2a2a30, ceil: 'plaster', ceilTint: 0x1a1a1e, wall: 'plaster', wallTint: 0x34343e, sound: 'lobby', ...IN, fog: 0x0a0a0e, frame: 'black', post: { bloom: 0.6 }, hemi: [0xffffff, 0x202028, 0.75], env: 0.55,
-    lights: [[5, 5.4, -1, 0xff4fa3, 14, 16], [15, 5.4, -1, 0x22d3ee, 14, 16], [10, 4.6, 4, 0xfff4e4, 10, 14]] },
+    // round 2 audit: a gallery, not a black box. Warm grey plaster, a light ceiling, a concrete floor, neutral keys (the pink and cyan washes went)
+    floor: 'concrete', floorTint: 0x8e8c88, ceil: 'plaster', ceilTint: 0xffffff, wall: 'plaster', wallTint: 0xa4a6a8, sound: 'lobby', ...IN, fog: 0x2a2a2c, sky: 0x2a2a2c, frame: 'black', post: { bloom: 0.5 }, hemi: [0xf4f6ff, 0x5a5856, 1.0], env: 0.55,
+    lights: [[5, 5.4, -1, 0xfff4e8, 12, 16], [15, 5.4, -1, 0xf4f6ff, 12, 16], [10, 4.6, 4, 0xfff4e4, 10, 14]] },
   // KUSAMA
   { id: 'kusama_a', g: 'kusama', lvl: '1A', hdri: 'day', sun: [0xfff4e4, 1.4, -18, 30, 14], outdoor: true, floorKind: 'dots', music: 'council', name: 'Anatomic Explosion', film: 'Wall Street, November 1968', plate: 'kusama_a', far: 44, tear: 1.6,
     floor: 'cobble', floorTint: 0x8a8480, wall: 'ashlar', wallTint: 0xc0b8a8, sound: 'walking', fog: 0xd8d4c8, fogD: 0.006, sky: 0xd0d8e4, frame: 'black', hemi: [0xfff8ec, 0x60605a, 0.9], env: 0.55, lights: OUT(0xfff4e0) },

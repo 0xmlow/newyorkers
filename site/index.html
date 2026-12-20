@@ -159,6 +159,14 @@ button{font:inherit;color:inherit;cursor:pointer}
   #rooms button span{display:inline!important}
   #rooms button i{width:auto;min-width:30px;padding:0 6px;border-radius:999px}
 }
+/* round 2 audit: the room rail is a chip, n / N, that opens on hover or a click; the HUD chrome rests after 2.5 s */
+@media (min-width:701px) and (not (pointer:coarse)){
+  #setsbtn{display:block}
+  #rooms{display:none;top:40px;padding-top:6px}
+  #setsbtn:hover+#rooms,#rooms:hover,#rooms.open{display:flex}
+}
+#hud>*{transition:opacity .6s}
+#hud.rest:not(.skating)>:not(#cross):not(#toast):not(#bubbles):not(#hint):not(#peek){opacity:0}
 </style>
 </head>
 <body>
@@ -218,7 +226,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <p><span id="f-sets">42</span> rooms, ten artists, one city, ten shows and a fairground, built by NEW YORKERS by MLow with art direction and facts checked by GPT-6 Astra on FLORA. The moments are real: Anatomic Explosion on Wall Street in 1968, SAMO in SoHo, the subway chalk drawings and Crack is Wack, Lichtenstein at Castelli in February 1962, Dali and the Bonwit Teller window in March 1939, the Silver Factory and Empire in 1964, The Starry Night at MoMA since 1941, Le Tricorne at the Four Seasons from 1959 to 2014, the sixty dollar stall on October 12, 2013 and Sirens of the Lambs. The wraps are what the city would look like if they had painted it overnight. The shows are real exhibitions, rebuilt to hang the New Yorkers: every one of the 2,207 restyled pieces is in a vault, and every piece on a wall opens beside the census portrait it came from.</p>
   <div class="acts"><a class="btn gold" href="https://n3wyorkers.com/census" target="_blank" rel="noopener">The census</a><a class="btn" href="https://n3wyorkers.com/museum" target="_blank" rel="noopener">The museum</a><button class="btn" type="button" onclick="document.querySelector('#finale').classList.remove('on')">Keep walking</button></div></div>
 </div>
-<script src="assets/data.js?v=20261104155904"></script>
-<script type="module" src="assets/gallery.js?v=20261104155904"></script>
+<script src="assets/data.js?v=20261219235359"></script>
+<script type="module" src="assets/gallery.js?v=20261219235359"></script>
 </body>
 </html>
