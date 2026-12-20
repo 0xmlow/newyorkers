@@ -44,6 +44,7 @@ a{color:var(--cloud);text-decoration:none;border-bottom:1px solid rgba(236,232,2
 body.riding #bar,body.riding #help,body.riding #cross{display:none}body.riding #rideHud{display:block}
 #help{left:20px;bottom:42px;display:flex;flex-wrap:wrap;gap:6px 14px;max-width:46vw;font:400 11.5px var(--sans);color:rgba(236,232,221,.78);text-shadow:0 1px 8px rgba(0,0,0,.7);transition:opacity 1.2s}
 #help.off{opacity:0}
+body.calm #help,body.calm #bar{opacity:0;transition:opacity .8s}#bar{transition:opacity .3s}
 .panel{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(5,8,14,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:18px}
 .panel.on{display:flex}
 .card{background:var(--card);border:1px solid var(--divider);max-width:1100px;width:100%;max-height:92vh;overflow:auto;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
@@ -212,8 +213,17 @@ var MOBILE = matchMedia("(pointer:coarse)").matches || innerWidth < 760;
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));   // two device pixels on a 4K laptop screen is a space heater; 1.5 reads the same
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05 * LIGHT;
+// Khronos PBR Neutral (round 2 audit, 2026-12-19): r128 has none, so it goes in as CustomToneMapping before any material compiles.
+// ?tm=aces for the old look, ?ex= scales exposure. TM_GAIN carries every preset's exposure across.
+var TM_ACES = Q.get("tm") === "aces", TM_GAIN = (TM_ACES ? 1 : 1.1) * (parseFloat(Q.get("ex") || "1") || 1);
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", "vec3 CustomToneMapping( vec3 color ) {\n" +
+  "  const float StartCompression = 0.8 - 0.04; const float Desaturation = 0.15;\n  color *= toneMappingExposure;\n" +
+  "  float x = min( color.r, min( color.g, color.b ) );\n  float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;\n  color -= offset;\n" +
+  "  float peak = max( color.r, max( color.g, color.b ) );\n  if ( peak < StartCompression ) return color;\n" +
+  "  float d = 1. - StartCompression;\n  float newPeak = 1. - d * d / ( peak + d - StartCompression );\n  color *= newPeak / peak;\n" +
+  "  float g = 1. - 1. / ( Desaturation * ( peak - newPeak ) + 1. );\n  return mix( color, vec3( newPeak ), g );\n}");
+renderer.toneMapping = TM_ACES ? THREE.ACESFilmicToneMapping : THREE.CustomToneMapping;
+renderer.toneMappingExposure = 1.05 * LIGHT * TM_GAIN;
 var scene = new THREE.Scene();
 var camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.08, 1400);
 scene.fog = new THREE.FogExp2(0x1a1626, 0.0042);
@@ -224,6 +234,10 @@ scene.add(hemi, sun);
 var oculusLight = new THREE.PointLight(0xfff1d6, 1.2, 120, 1.6); scene.add(oculusLight);
 var practical = []; for (var p0 = 0; p0 < 5; p0++) { var pl = new THREE.PointLight(0xffe2c0, 0.9, 18, 2); scene.add(pl); practical.push(pl); }
 var champSpot = new THREE.SpotLight(0xffffff, 2.2, 22, 0.55, 0.6, 1.5); scene.add(champSpot, champSpot.target);
+// round 2: a skylight key, neutral daylight straight down the oculus, so the ramp walls have a lit side and a shade side
+var skyKey = new THREE.SpotLight(0xf4f6ff, 1.5, 0, 0.62, 0.85, 1); scene.add(skyKey, skyKey.target);
+// round 2: the lobby was flat grey; two neutral downlights under its low ceiling and a cove slot along each wall head
+var lobbyLights = [new THREE.PointLight(0xfff4e8, 0.9, 9, 2), new THREE.PointLight(0xfff4e8, 0.9, 9, 2)]; lobbyLights[0].position.set(0, 2.3, 14.2); lobbyLights[1].position.set(0, 2.3, 19.0); scene.add(lobbyLights[0], lobbyLights[1]);
 
 /* image based light: a soft sky with a bright ring overhead, so marbles, chrome and terrazzo reflect something */
 function buildEnv(){
@@ -688,6 +702,7 @@ function buildCrown(){
     g.position.set((RI - .4) * Math.cos(a), Y_TOP + 1.6, (RI - .4) * Math.sin(a)); tower.add(g); gateMarbles.push(g);
   });
   oculusLight.position.set(0, Y_TOP + 4, 0);
+  skyKey.position.set(0, Y_TOP + 30, 0); skyKey.target.position.set(0, 0, 0); skyKey.angle = Math.atan((RO - 1.5) / (Y_TOP + 30)); skyKey.penumbra = .45; // the cone stays inside the rotunda
 }
 
 /* ---------- the void: jumbotron, the cups, the card mobile ---------- */
@@ -868,10 +883,10 @@ function buildStreet(){
       TREES.push(g);
     });
     treeLOD(true); trunk.visible = crown.visible = false; });
-  var lineM = new THREE.MeshBasicMaterial({color: 0xf2bf27}); for (var k = -40; k < 40; k++) { var l = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .14), lineM); l.rotation.x = -Math.PI / 2; l.position.set(k * 5, .02, 41); scene.add(l); }
+  /* round 2: the centre line in Cloud, not yellow */ var lineM = new THREE.MeshStandardMaterial({color: 0xdfe4ea, roughness: .62, transparent: true, opacity: .8}); for (var k = -40; k < 40; k++) { var l = new THREE.Mesh(new THREE.PlaneGeometry(2.4, .14), lineM); l.rotation.x = -Math.PI / 2; l.position.set(k * 5, .02, 41); scene.add(l); }
   // five chalk lanes from the avenue into the low door, and across the plaza to the paddock
   LANES.forEach(function(L, i){
-    var m = new THREE.MeshBasicMaterial({color: LANE[L].c, transparent: true, opacity: .55});
+    var m = new THREE.MeshStandardMaterial({color: i === 2 ? 0x2962ff : 0xc9d0d8, roughness: .7, transparent: true, opacity: i === 2 ? .55 : .42}); // round 2: worn Cloud paint, one Evil Eye Blue lane
     var s1 = new THREE.Mesh(new THREE.PlaneGeometry(.42, 14), m); s1.rotation.x = -Math.PI / 2; s1.position.set(-1.6 + i * .8, .02, 28); scene.add(s1);
     var s2 = new THREE.Mesh(new THREE.PlaneGeometry(19, .42), m); s2.rotation.x = -Math.PI / 2; s2.position.set(23.6, .021, PAD.z - 1.6 + i * .8); scene.add(s2);
   });
@@ -880,6 +895,7 @@ function buildStreet(){
   box(4.8, 2.9, 0.4, lob, -4.4, 0, 21, false); box(4.8, 2.9, .4, lob, 4.4, 0, 21, false);
   box(4.6, .5, 8.5, lob, 0, 2.7, 16.6, false); // the low ceiling
   box(.4, 2.7, 8, lob, -2.5, 0, 16.6, false); box(.4, 2.7, 8, lob, 2.5, 0, 16.6, false);
+  [-2.28, 2.28].forEach(function(cx){ var cv = new THREE.Mesh(new THREE.BoxGeometry(.04, .05, 7.6), new THREE.MeshBasicMaterial({color: 0xfff1e0})); cv.position.set(cx, 2.42, 16.6); scene.add(cv); }); // cove slots
   OBST.push({x0: -8, x1: -2.3, z0: 12, z1: 21.3}, {x0: 2.3, x1: 8, z0: 12, z1: 21.3});
   var canopy = box(9, .3, 3, MAT.ink, 0, 3.1, 22.4, false);
   var fas = canvasTex(1024, 128), x = fas.x; x.fillStyle = "#0d0d0d"; x.fillRect(0, 0, 1024, 128);
@@ -937,6 +953,8 @@ function buildStreet(){
   wc.t.needsUpdate = true; wc.t.wrapS = wc.t.wrapT = THREE.RepeatWrapping; wc.t.repeat.set(2, 6);
   var sky = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({color: 0x8a8f9c, map: wc.t, roughness: .7, emissive: 0xffffff, emissiveMap: wc.t, emissiveIntensity: 0}), 340);
   MAT.skyline = sky.material; var dm = new THREE.Object3D();
+  // round 2: the skyline boxes read as a game backdrop; fog them about twice as hard so they sit in the haze as silhouettes
+  sky.material.onBeforeCompile = function(sh){ sh.fragmentShader = sh.fragmentShader.replace("#include <fog_fragment>", "#ifdef USE_FOG\n float fdk = fogDensity * 2.2; float fogFactor = max(0.35, 1.0 - exp(- fdk * fdk * fogDepth * fogDepth)); gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, fogFactor);\n#endif"); };
   for (k = 0; k < 340; k++) { var a = r() * TAU, rr = 175 + r() * 300, hh = 20 + Math.pow(r(), 2.2) * 260; dm.position.set(Math.cos(a) * rr, hh / 2, Math.sin(a) * rr); dm.scale.set(14 + r() * 26, hh, 14 + r() * 26); dm.rotation.y = r() * 3; dm.updateMatrix(); sky.setMatrixAt(k, dm.matrix); }
   scene.add(sky);
   buildPaddock();
@@ -1231,6 +1249,7 @@ canvas.addEventListener("pointerdown", function(e){
 });
 canvas.addEventListener("pointermove", function(e){
   if (MODE) { if (MODE.pointer) MODE.pointer("move", e); return; }
+  lookInT = performance.now();
   if (document.pointerLockElement === canvas) { P.yaw -= e.movementX * .0022; P.pitch -= e.movementY * .0022; clampPitch(); return; }
   if (!drag || drag.id !== e.pointerId) return;
   var dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -1242,6 +1261,11 @@ canvas.addEventListener("pointerup", function(e){
 });
 canvas.addEventListener("dblclick", function(){ if (!MOBILE && !RIDE.on && !document.pointerLockElement && Q.get("lock") !== "0") { try { canvas.requestPointerLock(); } catch (er) {} } });
 function clampPitch(){ P.pitch = Math.max(-1.45, Math.min(1.45, P.pitch)); }
+// round 2: persistent HUD fades after 2.5 s without input and comes back on any move or key
+var calmT = 0; function wake(){ document.body.classList.remove("calm"); clearTimeout(calmT); calmT = setTimeout(function(){ document.body.classList.add("calm"); }, 2500); }
+["mousemove", "keydown", "pointerdown", "touchstart"].forEach(function(ev){ addEventListener(ev, wake, {passive: true}); }); wake();
+// round 2: pitch eases back to level after 1.5 s of walking with no look input
+var lookInT = 0; addEventListener("mousemove", function(){ lookInT = performance.now(); }, {passive: true});
 var joy = {id: null, x: 0, y: 0}, joyEl = $("joy"), nub = joyEl.firstElementChild;
 joyEl.addEventListener("pointerdown", function(e){ joy.id = e.pointerId; joyEl.setPointerCapture(e.pointerId); joyMove(e); e.stopPropagation(); });
 joyEl.addEventListener("pointermove", function(e){ if (e.pointerId === joy.id) joyMove(e); });
@@ -1421,7 +1445,7 @@ function setPreset(k, user){
   sun.intensity = p.sun * LIGHT; sun.color.setHex(p.sc); hemi.intensity = p.hemi * LIGHT;
   MAT.glassBand.emissiveIntensity = p.glass; if (MAT.skyline) MAT.skyline.emissiveIntensity = p.glass * .35;
   if (MAT.lampHead) MAT.lampHead.color.setHex(p.lamps > .5 ? 0xffe0b0 : 0x888070);
-  renderer.toneMappingExposure = p.exp * LIGHT;
+  renderer.toneMappingExposure = p.exp * LIGHT * TM_GAIN;
 }
 
 /* ---------- sound: a hum in the void, the rumble when they pass ---------- */
@@ -1854,6 +1878,7 @@ function step(dt){
     if (keys.ArrowLeft) P.yaw += tr; if (keys.ArrowRight) P.yaw -= tr; if (keys.ArrowUp) P.pitch += tr * .6; if (keys.ArrowDown) P.pitch -= tr * .6; if (keys.KeyQ) P.yaw += tr; clampPitch();
     var f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0) - joy.y, s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
     var sp = (keys.ShiftLeft || keys.ShiftRight ? 9 : 4.4) * dt, l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; }
+    if (l > .05 && !keys.ArrowUp && !keys.ArrowDown && performance.now() - lookInT > 1500) P.pitch += (-.02 - P.pitch) * Math.min(1, dt * 1.5);
     var sy = Math.sin(P.yaw), cy = Math.cos(P.yaw), dx = (-sy * f + cy * s) * sp, dz = (-cy * f - sy * s) * sp;
     var fl = move(dx, dz);
     if (fl === null) fl = P.y;
