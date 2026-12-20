@@ -10,10 +10,10 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import './assets/rig/rigcast.js?v=face1028';   // FACE table: five rig files turned to +Z
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { makeLook } from './look.js?v=up1123';
-import { takeOut, buildUpgrade } from './upgrade.js?v=up1123';
+import { makeLook } from './look.js?v=r2_1219';
+import { takeOut, buildUpgrade } from './upgrade.js?v=r2_1219';
 
-const SUN_DIR = new THREE.Vector3(-0.8, 0.16, 0.58).normalize();    // low golden sun (about 9 degrees) from the west south west
+const SUN_DIR = new THREE.Vector3(-0.8, 0.21, 0.58).normalize();    // low golden sun (about 12 degrees) from the west south west
 const EYE = 1.65, RADIUS = 0.35, STEP = 0.5, GRAVITY = 22;
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia('(pointer: coarse)').matches;
@@ -23,8 +23,11 @@ const PIECE = /\/assets\/gardens\//.test(location.pathname) ? '/n/' : 'https://n
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+// Khronos PBR Neutral (round 2 audit): ACES pushed the golden hour to mustard and Evil Eye Blue to purple. The post
+// finish in look.js includes the same tone map chunk, so this one line sets both. ?ex= scales exposure.
+renderer.toneMapping = THREE.NeutralToneMapping;
+const EX = parseFloat(new URLSearchParams(location.search).get('ex')) || 1;
+renderer.toneMappingExposure = 1.2 * EX;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -180,6 +183,8 @@ function upgrade(src) {
   } else {
     m = src; if (m.isMeshStandardMaterial) m.envMapIntensity = 0.8;
   }
+  // the gate slab was 0x0d0d0d under a concrete map and read as a black hole: painted charcoal steel that takes the sky
+  if (src.name === 'gate_ink' && m.color) { m.color.setHex(0x4a4e57); m.roughness = Math.min(m.roughness ?? 1, 0.62); m.metalness = 0.25; m.envMapIntensity = 1.2; }
   m.userData.kind = kind;
   m.name = src.name;
   matCache.set(src, m);
@@ -497,7 +502,7 @@ function openPiece() {
 }
 
 // --------------------------------------------------------------------- input
-let locked = false, started = false;
+let locked = false, started = false, lastLook = 0;
 addEventListener('keydown', (e) => {
   keys[e.code] = true;
   if (e.code === 'KeyF') toggleFly();
@@ -519,7 +524,7 @@ document.addEventListener('pointerlockchange', () => {
 document.addEventListener('mousemove', (e) => {
   if (!locked) return;
   if (P.ride) { P.ry -= e.movementX * 0.0022; P.rp = THREE.MathUtils.clamp(P.rp - e.movementY * 0.0022, -1.2, 1.2); return; }
-  P.yaw -= e.movementX * 0.0022; P.pitch = THREE.MathUtils.clamp(P.pitch - e.movementY * 0.0022, -1.45, 1.45);
+  P.yaw -= e.movementX * 0.0022; P.pitch = THREE.MathUtils.clamp(P.pitch - e.movementY * 0.0022, -1.45, 1.45); lastLook = performance.now();
 });
 const lock = () => { try { canvas.requestPointerLock()?.catch?.(() => {}); } catch (e) { /* embedded frames may refuse */ } };
 $('go').onclick = () => { started = true; $('start').style.display = 'none'; if (!touch) lock(); };
@@ -542,7 +547,7 @@ if (touch) {
       } else if (t.identifier === look.id) {
         const ddx = (t.clientX - look.x) * 0.005, ddy = (t.clientY - look.y) * 0.005;
         if (P.ride) { P.ry -= ddx; P.rp = THREE.MathUtils.clamp(P.rp - ddy, -1.2, 1.2); }
-        else { P.yaw -= ddx; P.pitch = THREE.MathUtils.clamp(P.pitch - ddy, -1.45, 1.45); }
+        else { P.yaw -= ddx; P.pitch = THREE.MathUtils.clamp(P.pitch - ddy, -1.45, 1.45); lastLook = performance.now(); }
         look.x = t.clientX; look.y = t.clientY;
       }
     }
@@ -568,7 +573,7 @@ function zoneOf(p) {
   return 'MLOW GARDENS';
 }
 const raycaster = new THREE.Raycaster(); raycaster.far = 16;
-let lastPlaque = null, zoneT = 0, streamT = 0, shadowT = 0, shadowDirty = true, exposure = 1.2;
+let lastPlaque = null, zoneT = 0, streamT = 0, shadowT = 0, shadowDirty = true, exposure = 1.2 * EX;
 const lastShadowPos = new THREE.Vector3(1e9, 0, 0);
 const clock = new THREE.Clock();
 function tick(dt) {
@@ -584,6 +589,8 @@ function tick(dt) {
     if (wish.lengthSq() > 1) wish.normalize();
     wish.x0 = x0; wish.z0 = z0;
     if (started) (P.fly ? moveFly : moveWalk)(dt, wish);
+    // walking with no look input for 1.5 s eases the view back toward level
+    if (started && !P.fly && (x0 || z0) && performance.now() - lastLook > 1500) P.pitch += (-0.02 - P.pitch) * Math.min(1, dt * 1.5);
     camera.position.copy(P.pos).add(new THREE.Vector3(0, EYE, 0));
     camera.rotation.set(P.pitch, P.yaw, 0);
   }
@@ -602,7 +609,7 @@ function tick(dt) {
   if (zoneT <= 0) {
     zoneT = 0.25;
     const inside = !P.fly && !P.ride && Math.abs(camera.position.x - HALL.x) < 36 && Math.abs(camera.position.z - HALL.z) < 14;
-    exposure = inside ? 1.25 : 1.2;
+    exposure = (inside ? 1.28 : 1.22) * EX;   // Neutral, judged by render (the old ACES values were 1.25 and 1.2)
     $('zone').textContent = zoneOf(camera.position);
     $('mode').textContent = P.ride ? 'R next ride · X get off' : P.fly ? 'fly mode · F to land' : 'walk mode · F to fly · R to ride';
   }
@@ -634,6 +641,11 @@ let probeZone = '';
 const POWER = { last: performance.now(), drawn: 0, blurred: !document.hasFocus(), frames: 0 };
 const touched = () => { POWER.last = performance.now(); };
 for (const ev of ['keydown', 'mousemove', 'mousedown', 'touchstart', 'touchmove', 'wheel']) addEventListener(ev, touched, { passive: true });
+// persistent chrome fades after 2.5 s without input and returns on mouse or key (round 2 audit)
+let idleT = 0;
+const wake = () => { document.body.classList.remove('idle'); clearTimeout(idleT); if (!touch) idleT = setTimeout(() => document.body.classList.add('idle'), 2500); };
+for (const ev of ['keydown', 'mousemove', 'mousedown', 'wheel']) addEventListener(ev, wake, { passive: true });
+wake();
 addEventListener('blur', () => { POWER.blurred = true; }); addEventListener('focus', () => { POWER.blurred = false; touched(); });
 function powerBudget() { return POWER.blurred ? 160 : (performance.now() - POWER.last < 20000 || P.ride) ? 15.5 : 32; }
 window.__POWER = POWER; window.__powerBudget = powerBudget;

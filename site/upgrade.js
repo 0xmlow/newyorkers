@@ -318,17 +318,20 @@ export async function buildUpgrade(ctx) {
     if (hot) { place(hot, 14.5, gy, 246, -0.5); box(14.5, gy + 1, 246, 1.6, 2, 1.6); }
     if (pop) { place(pop, -14.5, gy, 246, 0.5); box(-14.5, gy + 1, 246, 1.3, 2, 1.6); }
     if (sign) { place(sign, 7.4, gy, 257, 0.35); place(sign, -7.4, gy, 257, -0.35); }
-    // THE ILLUSION: STEP RIGHT UP, painted flat on the grass, stands up as a board seven metres ahead from the gate spot
-    const ey = ground(0, 262) + 1.65;
-    const art = signTex(1024, 212, { bg: null, lines: [
-      { t: 'STEP RIGHT UP', size: 0.5, color: '#f0f4f8', y: 0.36, font: 'Archivo Expanded', weight: 900 },
-      { t: 'the first New Yorker is waiting', size: 0.2, color: '#d7ff1f', y: 0.8, font: 'Permanent Marker', weight: 400 }] }, ANISO);
-    const backing = signTex(1024, 212, { bg: 'rgba(214,30,70,0.82)' }, ANISO);
-    // the board's top must stay well under the eye, or its projection runs off through the gate: 0.95 m at 8 m ahead
-    // paints about 14 m of grass, from 254 to 240
-    const g0 = ground(0, 254), E = V3(0, ey, 262);
-    anamorph({ eye: E, o: V3(-2.4, g0 + 0.04, 254), right: V3(1, 0, 0), up: V3(0, 1, 0), w: 4.8, h: 0.95, tex: backing, gy: g0 });
-    anamorph({ eye: E, o: V3(-2.25, g0 + 0.1, 254), right: V3(1, 0, 0), up: V3(0, 1, 0), w: 4.5, h: 0.82, tex: art, gy: g0 + 0.006 });
+    // STEP RIGHT UP moved out of the spawn sightline (round 2 audit) and onto the gate: a lit plaque on the face of
+    // each pylon, Cloud on Ink with an Evil Eye Blue rule, read as you walk up to the arch.
+    const plaque = signTex(1024, 240, { bg: '#0d0d0d', border: '#2962ff', lines: [
+      { t: 'STEP RIGHT UP', size: 0.4, color: '#f0f4f8', y: 0.42, font: 'Archivo Expanded', weight: 900 },
+      { t: 'the first New Yorker is waiting', size: 0.17, color: '#8fb0ff', y: 0.78, font: 'Permanent Marker', weight: 400 }] }, ANISO);
+    for (const px of [-10, 10]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.3 * 240 / 1024), new THREE.MeshStandardMaterial({ map: plaque, roughness: 0.5, emissive: 0xffffff, emissiveMap: plaque, emissiveIntensity: 0.3 }));
+      m.position.set(px, 3.3, gz + 1.86); root.add(m);
+    }
+    // the forecourt: the boardwalk starts at the street, not at the arch. Weathered grey planks (the boardwalk's own
+    // scan) over the lawn from the spawn to the gate, so the first thing underfoot is Coney Island and not a golf green.
+    const deck = T('weathered_brown_planks', 0xf2ebe2, 2.2);
+    deck.roughness = 0.9; deck.envMapIntensity = 0.35;
+    piece(B(44, 0.06, 33.5), deck, { x: 0, y: 0.03, z: gz + 2.2 + 16.75 });
   })());
 
   // =========================================================== THE BOARDWALK
