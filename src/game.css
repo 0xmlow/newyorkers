@@ -148,3 +148,10 @@ body.talking #nyoFly{opacity:.2}
 .toast small{font:400 16px/1 var(--red);letter-spacing:.08em}
 #nyoPanel h3{font:400 17px/1 var(--red)}
 #nyoDlg .t{font-size:20px;letter-spacing:.02em}#nyoObj .g{letter-spacing:.03em}
+
+/* audit 2026-12-19: the title fades off the world; the HUD corners rest when there is no input (see hudWake) */
+#nyoTitle{transition:opacity .6s ease}
+#nyoTitle.out{opacity:0;pointer-events:none}
+#nyoTop,#nyoMini,#nyoRank,#nyoObj,#nyoFly .keys{transition:opacity .9s ease}
+#nyoHud.idle #nyoTop,#nyoHud.idle #nyoMini,#nyoHud.idle #nyoRank,#nyoHud.idle #nyoFly .keys{opacity:0}
+#nyoHud.idle #nyoObj{opacity:.45}

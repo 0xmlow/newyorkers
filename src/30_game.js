@@ -864,7 +864,7 @@ function journal(){
   [].forEach.call(document.querySelectorAll('#nyoPB .job.on'), function(b){ b.onclick = function(){ S.track = b.dataset.q; save(); closePanel(); }; });
   $('nyoLight').onclick = function(){ light(); journal(); journal(); };
   $('nyoSnd').onclick = function(){ if (NYO.audio) NYO.audio.setMute(!NYO.audio.muted); journal(); journal(); };
-  $('nyoChar').onclick = function(){ closePanel(); state = 'title'; $('nyoTitle').hidden = false; $('nyoHud').hidden = true; };
+  $('nyoChar').onclick = function(){ closePanel(); state = 'title'; $('nyoTitle').classList.remove('out'); $('nyoTitle').hidden = false; $('nyoHud').hidden = true; };
   $('nyoStuck').onclick = function(){ warp(W.spawn[0], W.spawn[1]); };
 }
 function bigMap(){
@@ -890,11 +890,30 @@ function bigMap(){
 }
 function light(){ var L = ['dusk', 'night', 'day'], n = L[(L.indexOf(S.light) + 1) % 3]; S.light = n; S.lit = 1; BB.setPreset(n); au('setMood', n); save(); }
 
+/* ================= HUD rest (audit 2026-12-19) =================
+   The world comes first: the counters, minimap, rank and key hints fade after 2.5 s with no new input (a held
+   walking key counts once, so they also rest while you walk) and come back on any key, mouse move, touch or wheel.
+   The job line only dims. Prompts, dialogue, toasts and the touch buttons never fade. */
+var hudLast = 0;
+function hudWake(){ hudLast = performance.now(); var h = $('nyoHud'); if (h.classList.contains('idle')) h.classList.remove('idle'); }
+['keydown', 'pointermove', 'pointerdown', 'touchstart', 'wheel'].forEach(function(ev){
+  window.addEventListener(ev, function(e){ if (!e.repeat) hudWake(); }, { passive: true });
+});
+setInterval(function(){
+  var h = $('nyoHud'), rest = state === 'play' && !panel && !dlg && performance.now() - hudLast > 2500;
+  if (rest !== h.classList.contains('idle')) h.classList.toggle('idle', rest);
+}, 250);
+
 /* ================= input ================= */
 var canvas = $('view');
 window.addEventListener('keydown', function(e){
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-  if (state === 'title'){ if (e.code === 'Enter' || e.code === 'Space'){ if (!$('nyoGo').disabled) start(); e.preventDefault(); } if (e.code === 'ArrowLeft') pickChar(-1); if (e.code === 'ArrowRight') pickChar(1); return; }
+  if (state === 'title'){
+    if (e.code === 'Enter' || e.code === 'Space'){ if (!$('nyoGo').disabled) start(); e.preventDefault(); }
+    /* walking is the start: a movement key enters the game and the step is not lost (audit 2026-12-19) */
+    else if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown)$/.test(e.code) && !$('nyoGo').disabled){ start(); keys[e.code] = true; }
+    if (e.code === 'ArrowLeft') pickChar(-1); if (e.code === 'ArrowRight') pickChar(1); return;
+  }
   keys[e.code] = true;
   if (e.repeat) return;
   if (e.code === 'KeyE' || e.code === 'Enter') act();
@@ -998,15 +1017,45 @@ function pickChar(d){
 $('nyoPrev').onclick = function(){ pickChar(-1); }; $('nyoNext').onclick = function(){ pickChar(1); };
 $('nyoGo').onclick = function(){ start(); };
 $('nyoLv').onclick = function(e){ var id = e.target.getAttribute && e.target.getAttribute('data-lv'); if (id && id !== W.id) location.href = NYO.levelUrl(id); };
+/* a click anywhere on the title that is not one of its buttons also starts */
+$('nyoTitle').addEventListener('click', function(e){ if (state !== 'title' || (e.target.closest && e.target.closest('button'))) return; if (!$('nyoGo').disabled) start(); });
 function start(){
   au('start'); au('setMood', S.light); au('ui', 'open');
-  state = 'play'; $('nyoTitle').hidden = true; $('nyoHud').hidden = false; cam.yaw = P.face + Math.PI; cam.pitch = 0.22;
+  /* the logo and the controls stack fade off the world rather than cut (audit 2026-12-19) */
+  var tt = $('nyoTitle'); tt.classList.add('out'); setTimeout(function(){ if (state === 'play'){ tt.hidden = true; tt.classList.remove('out'); } }, 650);
+  state = 'play'; $('nyoHud').hidden = false; hudWake(); cam.yaw = P.face + Math.PI; cam.pitch = 0.22;
   if (S.seen !== W.id){ S.seen = W.id; save(); setTimeout(function(){ toast('WELCOME TO', W.name, 'job'); }, 700); }
 }
 pickChar(0);
 
+/* Blue hour (audit 2026-12-19): under the game camera, which looks down at the deck, the Seaport's dusk read dark and
+   muddy. Around sunset (sun -12 to +14 degrees, full from -6 to +6) lift exposure about a fifth, pull sky, fog, fill and
+   water toward a cooler blue, and raise the sky fill. Only the game page wraps BB.applySky; /seaport is unchanged. */
+function blueHour(){
+  if (!BB.applySky || BB.__nyoBlue || W.id !== 'seaport') return; BB.__nyoBlue = 1;
+  var orig = BB.applySky;
+  function to(a, b, t){ return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+  BB.applySky = function(p, a, b, o){
+    var el = BB.sun ? BB.sun.el : (BB.preset === 'dusk' ? 2 : BB.preset === 'night' ? -20 : 40);
+    var w = el < -6 ? Math.max(0, (el + 12) / 6) : el > 6 ? Math.max(0, 1 - (el - 6) / 8) : 1;
+    if (w > 0 && Array.isArray(p.zenith)){
+      var q = {}; for (var k in p) q[k] = p[k];
+      q.expo = p.expo * (1 + 0.2 * w);
+      q.zenith = to(p.zenith, [0.035, 0.11, 0.36], 0.6 * w);
+      q.horizon = to(p.horizon, [0.30, 0.38, 0.56], 0.5 * w);
+      q.fog = to(p.fog, [0.20, 0.25, 0.36], 0.5 * w);
+      if (Array.isArray(p.hemiSky)) q.hemiSky = to(p.hemiSky, [0.56, 0.64, 0.86], 0.5 * w);
+      q.hemiI = p.hemiI * (1 + 0.6 * w);
+      if (Array.isArray(p.water)) q.water = to(p.water, [0.08, 0.11, 0.14], 0.6 * w);
+      p = q;
+    }
+    return orig.call(this, p, a, b, o);
+  };
+}
+
 function boot(){
   if (!window.__BB_READY){ setTimeout(boot, 150); return; }
+  blueHour();
   G = NYO.bake({});
   NYO.reachFrom(P.x, P.z);
   base = NYO.mapCanvas(1024); mini = $('nyoMini'); miniX = mini.getContext('2d');
@@ -1014,7 +1063,10 @@ function boot(){
   P.x = p[0]; P.z = p[1]; P.y = p[2]; cam.y = P.y + 1.5; if (S.pos && S.pos[3] === W.id) P.face = S.pos[2] || 0;
   P.g = actor(P.x, P.z, P.y);
   buildPack(); deckBuild(); parkBuild(); populate(); powers(); sculptures(); buildPortals(); buildGull(); marks();
-  if (W.light && !S.lit){ S.light = W.light; } if (S.light !== 'dusk' || W.light) BB.setPreset(S.light);
+  if (W.light && !S.lit){ S.light = W.light; }
+  if (S.light !== 'dusk' || W.light) BB.setPreset(S.light);
+  else if (BB.setWeather) BB.setWeather(BB.weather || 'fair');   /* re-applies the current time through blueHour */
+  else BB.setPreset('dusk');
   dress(P.g, S.avatar).then(function(){ var b = $('nyoGo'); b.disabled = false; b.textContent = S.seen ? 'CONTINUE' : 'PLAY'; });
   netOpen(); setInterval(netTick, 125);
   setInterval(function(){ if (state === 'play'){ S.pos = [+P.x.toFixed(1), +P.z.toFixed(1), +P.face.toFixed(2), W.id]; save(); } }, 4000);
