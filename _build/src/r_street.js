@@ -21,8 +21,23 @@ export function street(c, r, g, X) {
   for (let i = 0; i < 9; i++) { const s = c.slab(0.5, 0.012, 2.6, zebra, 4.6 + i * 1.3, 0.006, -3.0); g.add(s); }
   for (let i = 0; i < 16; i++) g.add(c.slab(0.14, 0.012, 1.4, std(c, 0xe8c020, { roughness: 0.7 }), W / 2 + (i % 2 ? 0.12 : -0.12), 0.006, 7.4 - i * 1.0 - (i % 2) * 0.0));
 
-  // ---- the el: riveted green columns, girders, ties overhead ----
-  const green = std(c, 0x2c4a3c, { roughness: 0.55, metalness: 0.55 }), rivet = std(c, 0x3a5a48, { metalness: 0.6, roughness: 0.4 });
+  // ---- the el: riveted steel columns, girders, ties overhead ----
+  // round 5 audit: the el read as flat dark green boxes. Now weathered steel: a gunmetal paint, metal enough to catch the
+  // lamps, with rust streaks running down in world space (so long girders do not stretch them) and street grime at the feet
+  const green = std(c, 0x4c5158, { roughness: 0.46, metalness: 0.72 }), rivet = std(c, 0x5c6168, { metalness: 0.75, roughness: 0.38 });
+  green.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;\nfloat elRust = 0.0;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        { float h = fract(sin(floor((vWP.x + vWP.z) * 7.0) * 12.9898) * 43758.5453), h2 = fract(h * 91.7);
+          float streak = smoothstep(0.58, 1.0, h) * (0.55 + 0.45 * sin(vWP.y * (0.6 + h2) + h * 6.28));
+          float grime = smoothstep(2.4, 0.0, vWP.y) * 0.3;
+          elRust = clamp(streak * 0.5 + grime, 0.0, 0.7);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.15, 0.085, 0.06), elRust); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.85, elRust);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.25, elRust);');
+  };
+  green.customProgramCacheKey = () => 'elSteel';
   const DECK = 7.6;
   for (const x of COLS) for (const z of ZS) {
     const col = new THREE.Group(); col.position.set(x, 0, z); g.add(col);
