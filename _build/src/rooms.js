@@ -6,9 +6,10 @@ export const PORTAL = { dist: 8, w: 12, h: 4.4 };
 
 export const ROOMS = [
   { id: 'lobby', lvl: 'L', music: 'lobby', name: 'The Lobby', film: '10 Hudson Yards, 2016', kicker: 'A tower with the dirt in the basement and the clouds on the roof. Press 5.', plate: 'lobby', far: 44, tear: 2.4,
-    floor: 'terrazzo', floorTint: 0xd8d4cc, wall: 'plaster', ceil: 'plaster', wallTint: 0x9a8a70, sound: 'lobby', fog: 0x14120e, fogD: 0.006, sky: 0x0a0906, frame: 'black',
-    hemi: [0xfff0d8, 0x2a2018, 0.5], env: 0.4,
-    lights: [[6, 5.4, -1, 0xffd9a8, 20, 20], [14, 5.4, 1, 0xffd9a8, 20, 20], [10, 3, 5, 0xfff4e0, 10, 14]] },
+    // round 2 audit: the honey beige cast goes. A Cloud ceiling, a cooler floor and walls, 4000K keys, one cool accent from the doors
+    floor: 'terrazzo', floorTint: 0xc4c8cc, wall: 'plaster', ceil: 'plaster', ceilTint: 0xf0f4f8, wallTint: 0x8e8c88, sound: 'lobby', fog: 0x121214, fogD: 0.006, sky: 0x0a0a0c, frame: 'black',
+    hemi: [0xf4f4f0, 0x1e1e20, 0.5], env: 0.4,
+    lights: [[6, 5.4, -1, 0xfff0e0, 20, 20], [14, 5.4, 1, 0xfff0e0, 20, 20], [10, 3, 5, 0xdfe6ff, 10, 14]] },
   { id: 'dirt', lvl: 'B1', music: 'basement', name: 'The Dirt', film: 'Shoppers Discount Liquors, Springfield NJ, 1994', kicker: 'A basement, a folding table, a dial up tone. Flip something.', plate: 'dirt', far: 50, tear: 2.4,
     floor: 'concrete', floorTint: 0x8a8580, wall: 'concrete', ceil: 'plaster', wallTint: 0x8a8070, sound: 'apartment', fog: 0x0e0d0a, fogD: 0.009, sky: 0x070605, frame: 'oak',
     hemi: [0xe8f0e0, 0x1a1a14, 0.32], env: 0.22,

@@ -1,6 +1,7 @@
 // CLOUDS AND DIRT, floor by floor. A tower for Gary Vaynerchuk built by NEW YORKERS: the dirt in the basement, the clouds on
 // the roof, VaynerMedia on 25, VeeFriends on 268. Every member of the cast has an eye flower for a head: the man himself
 // appears only as MLow painted him, and the only faces are his portraits.
+import { REAL, ceilingKit, floorFinish, CEIL_TINT } from './real.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { W, D, H_IN, PORTAL } from './rooms.js';
 import { crowdBody, crowdParts, CROWD } from './crowd.js';
@@ -57,6 +58,7 @@ export function buildRoom(c, r) {
   slate(c, r, g);
   if (!r.noRope) rope(c, r, g, X);
   else if (r.edge) c.wall(X(0), -D / 2 + 1.2, X(W), -D / 2 + 1.2);   // an unmarked edge, so nobody walks into the photograph
+  ceilingKit(r, g, W, D, H_IN); floorFinish(r, mats.floor, c.renderer);
   ROOM[r.id] && ROOM[r.id](c, r, g, X, mats);
   (PROPS[r.id] || []).forEach((q) => prop(c, r, g, X, ...q));
   dressing(c, r, g, X);
@@ -69,7 +71,7 @@ function matsFor(c, r) {
   const m = {};
   if (r.floor === 'carpet') { const t = carpetTex(c); t.repeat.set(5, 4); m.floor = new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, color: r.floorTint || 0xffffff }); m.floor.userData.rep = 4; }
   else m.floor = c.surf(r.floor, r.floor === 'asphalt' ? 3 : r.floor === 'planks' ? 2.2 : 2.2, r.floorTint || (r.outdoor ? 0x6a6c76 : 0x9a9a9a));
-  m.ceil = r.ceil ? c.surf(r.ceil, 3, 0x5a5650) : null;
+  m.ceil = r.ceil ? (REAL.on && r.ceil === 'plaster' ? new THREE.MeshStandardMaterial({ color: r.ceilTint || CEIL_TINT.plaster, roughness: 0.92 }) : c.surf(r.ceil, 3, REAL.on ? (CEIL_TINT[r.ceil] || 0x9a948a) : 0x5a5650)) : null;
   if ((window.WALLS || []).includes(r.id)) {
     const t = c.tex.load(`assets/walls/${r.id}.jpg`); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
     m.wall = new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, color: r.muralTint || 0xffffff });
