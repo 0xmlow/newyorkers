@@ -281,5 +281,28 @@
     document.querySelectorAll('[data-light]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.dataset.light === BB.preset)); }); }
   BB.setCam(BB.Q.cam || 'river');
   applyPhase(4, false);
+
+  /* ============ the Open Eye Flower at arrival (audit round 5, 2026-12-20) ============
+     On the Brooklyn tower's crown, between the near saddles, MLow's Open Eye Flower with the brand evil eye blooms once
+     (14 m across) when the plate lifts and the bridge is on screen, then settles to 5.5 m and stays there, turning to
+     the visitor. Any key, click, tap or wheel skips it; reduced motion and ?shot=1 get it settled at once. */
+  if (window.EyeFlower){
+    var flower = BB.flower = EyeFlower.create(THREE, { dir: 'assets/ui/', size: 1, stem: 0.38, bloomScale: 14, restScale: 5.5, reduced: BB.reduced });
+    var fP = new THREE.Vector3(8.2, 83.1, HALF), seen = true, plate = document.getElementById('plate'), upAt = 0;
+    flower.group.position.copy(fP); scene.add(flower.group);
+    var faceCam = function(){ flower.group.rotation.y = Math.atan2(camera.position.x - fP.x, camera.position.z - fP.z); };
+    faceCam();
+    if (BB.reduced) flower.finish();
+    else if ('IntersectionObserver' in window){ seen = false; new IntersectionObserver(function(es){ seen = es[0].intersectionRatio > 0.4; }, { threshold: [0, 0.4, 0.7] }).observe(canvas); }
+    BB.updaters.push(function(t, dt){
+      if (flower.state === 'idle'){
+        var plateUp = plate && !plate.classList.contains('off') && !document.documentElement.classList.contains('noplate') && getComputedStyle(plate).display !== 'none';
+        if (plateUp || !window.__BB_READY || !seen || document.visibilityState !== 'visible'){ upAt = 0; return; }
+        upAt += dt; if (upAt > 0.45) flower.start();   /* the plate's fade is 0.6 s: open as it clears */
+        return;
+      }
+      flower.update(dt); faceCam();
+    });
+  }
   tick();
 })();

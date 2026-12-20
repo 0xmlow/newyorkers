@@ -213,6 +213,36 @@
   scene.add(sun); scene.add(sun.target);
   var sunDir = new THREE.Vector3();
 
+  /* round 5 (audit 2026-12-20): the shadow box follows the view instead of one 1960 m box (0.48 m a texel, so railings,
+     walkers and cars cast nothing readable). It sits on the orbit target and takes one of four fixed sizes picked from the
+     camera's distance, with hysteresis, so its scale only ever changes in a whole step and never breathes as you zoom.
+     Its centre is snapped to whole shadow texels in the light's own frame (not world x and z, which is not the texel
+     grid for a slanted sun), so moving the view slides the map by exact texels and shadow edges hold still instead of
+     crawling. normalBias scales with the texel. ?shadow=fixed restores the old box to compare. */
+  var SH_LEVELS = [170, 340, 640, 980], shR = 980, shFixed = new URLSearchParams(location.search).get('shadow') === 'fixed';
+  var shDir = new THREE.Vector3(), shC = new THREE.Vector3(), shM = new THREE.Matrix4(), shMi = new THREE.Matrix4(), shO = new THREE.Vector3(), shUp = new THREE.Vector3(0, 1, 0);
+  function setShadowSize(r){
+    shR = r; sc.left = -r; sc.right = r; sc.top = r; sc.bottom = -r; sc.updateProjectionMatrix();
+    var texel = 2 * r / sun.shadow.mapSize.x;
+    sun.shadow.normalBias = Math.max(0.04, 0.73 * texel);   /* 0.35 at the old 980 m box, 0.06 at 170 m */
+  }
+  BB.shadowFollow = function(){
+    if (shFixed || !BB.controls) return;
+    var t = BB.controls.target, d = BB.camera.position.distanceTo(t), need = d * 1.4, r = SH_LEVELS[SH_LEVELS.length - 1], i;
+    for (i = 0; i < SH_LEVELS.length; i++) if (SH_LEVELS[i] >= need){ r = SH_LEVELS[i]; break; }
+    /* grow at once; shrink only when the smaller box clears the need by 25 percent */
+    if (r > shR || (r < shR && r >= need * 1.25)) setShadowSize(r);
+    shDir.subVectors(sun.position, sun.target.position); if (shDir.lengthSq() < 1e-6) return; shDir.normalize();
+    /* the light's frame, as DirectionalLightShadow builds it: looking along -shDir with world up */
+    shM.lookAt(shDir, shO.set(0, 0, 0), Math.abs(shDir.y) > 0.999 ? shUp.set(0, 0, 1) : shUp.set(0, 1, 0)); shMi.copy(shM).invert();
+    var step = 2 * shR / sun.shadow.mapSize.x;
+    shC.set(t.x, Math.min(t.y, 60), t.z).applyMatrix4(shMi);
+    shC.x = Math.round(shC.x / step) * step; shC.y = Math.round(shC.y / step) * step;
+    shC.applyMatrix4(shM);
+    sun.target.position.copy(shC); sun.target.updateMatrixWorld();
+    sun.position.copy(shDir).multiplyScalar(2000).add(shC);
+  };
+
   /* night floodlights on the tower faces the cameras see (+x side and +z arch face); off by day */
   var floods = [];
   [-BB.SPEC.HALF, BB.SPEC.HALF].forEach(function(tz){
@@ -449,11 +479,12 @@
         composer.setSize(lastW, lastH);
       }
       if (!BB.Q.shot) grade.uniforms.uSeed.value = (grade.uniforms.uSeed.value + 0.618) % 10;
+      BB.shadowFollow();
       renderReflection();
       composer.render();
     };
   } else {
-    BB.render = function(){ renderReflection(); renderer.render(scene, camera); };
+    BB.render = function(){ BB.shadowFollow(); renderReflection(); renderer.render(scene, camera); };
   }
 
   /* ================= 6. presets ================= */
