@@ -212,7 +212,7 @@
   var leafG = new THREE.ShapeGeometry(leafS, 16), lp = leafG.attributes.position; for (var li = 0; li < lp.count; li++) lp.setZ(li, Math.abs(lp.getX(li)) * 0.5);
   leafG.computeVertexNormals();
   var leaf = new THREE.Mesh(leafG, new THREE.MeshStandardMaterial({ color: 0x14261d, roughness: 0.55, side: THREE.DoubleSide })); leaf.position.copy(stemCurve.getPoint(0.42)); leaf.rotation.set(0.3, 0.8, -0.9); leaf.castShadow = true; G.add(leaf);
-  var sovereign = flowerHead(0, 3.3); sovereign.position.copy(SOV); G.add(sovereign);
+  var sovereign = BB.sovereign = flowerHead(0, 3.3); sovereign.position.copy(SOV); G.add(sovereign);
   var look = new THREE.Quaternion(), tmpO = new THREE.Object3D(), restDir = V(0, 0, -1), eyeTgt = V(0, 0, 0), eyeQ = new THREE.Quaternion(), Z1 = V(0, 0, 1);
   BB.updaters.push(function(t, dt){
     if (!G.visible) return;

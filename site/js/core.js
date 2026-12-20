@@ -13,7 +13,9 @@
   window.addEventListener('error', function(e){ BB.fail('Error: ' + (e.message || e.type)); });
 
   var q = new URLSearchParams(location.search);
-  BB.Q = { cam: q.get('cam'), preset: q.get('preset'), shot: q.get('shot') === '1', labels: q.get('labels'), phase: q.get('phase'), ao: q.get('ao'), eggs: q.get('eggs') };
+  BB.Q = { cam: q.get('cam'), preset: q.get('preset'), shot: q.get('shot') === '1', labels: q.get('labels'), phase: q.get('phase'), ao: q.get('ao'), eggs: q.get('eggs'), dev: q.get('dev') === '1' };
+  /* visitors see the place; the survey tools (phases, dimension chips, build notes, labels) live behind ?dev=1 */
+  if (BB.Q.dev) document.documentElement.classList.add('dev');
   if (BB.Q.shot) document.documentElement.classList.add('shot');
   /* phone tier (audit fix 9): a touch device with a small screen, or ?tier=lite, gets 1k textures, a 2048 shadow map,
      no GTAO and a 1.25 pixel ratio cap; ?tier=full forces the desktop build anywhere */
@@ -50,7 +52,11 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  /* Khronos Neutral keeps Evil Eye Blue blue and dusk haze out of mustard; ?tm=aces brings back the old look to compare (audit 2026-12-19) */
+  var tmQ = new URLSearchParams(location.search).get('tm');
+  BB.TM = tmQ === 'aces' ? THREE.ACESFilmicToneMapping : tmQ === 'agx' ? THREE.AgXToneMapping : THREE.NeutralToneMapping;
+  BB.TM_GAIN = { aces: 1.0, agx: 1.35 }[tmQ] || 1.1;
+  renderer.toneMapping = BB.TM;
 
   var scene = BB.scene = new THREE.Scene();
   var camera = BB.camera = new THREE.PerspectiveCamera(55, 2, 0.25, 9000);

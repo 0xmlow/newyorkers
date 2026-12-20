@@ -8,7 +8,7 @@ OUT = os.path.join(ROOT, "site")
 if os.path.isdir(OUT): shutil.rmtree(OUT)
 os.makedirs(os.path.join(OUT, "shots"))
 shutil.copy2(os.path.join(ROOT, "index.html"), OUT)
-ign = shutil.ignore_patterns(".*", "PROVENANCE.json")
+ign = shutil.ignore_patterns(".*", "PROVENANCE.json", "flora_refs.json")   # working file of FLORA upload links, never public
 for sub in ("js", "assets", "tex", "refs"):
     shutil.copytree(os.path.join(ROOT, sub), os.path.join(OUT, sub), ignore=ign)
 for name in ("fulton_day", "fulton_dusk", "fulton_night", "pier16_day", "pier16_dusk", "pier16_night", "aerial_day", "aerial_night", "wall_day", "wall_night"):
