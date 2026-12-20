@@ -171,7 +171,7 @@
     scene.fog.color.setRGB(p.fog[0], p.fog[1], p.fog[2]); scene.fog.density = p.fogD;
     domeU.uHaze.value.copy(scene.fog.color);
     domeU.uSunDir.value.copy(sunDir);
-    renderer.toneMappingExposure = p.exposure;
+    renderer.toneMappingExposure = p.exposure * (NY.TM_GAIN || 1);
     scene.environmentIntensity = p.env;
     NY.lightLevel = { flood: p.flood, windows: p.windows, lamps: p.lamps, night: name === 'Night' ? 1 : name === 'Dusk' ? 0.55 : 0 };
     if (p.file){

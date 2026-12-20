@@ -14,7 +14,7 @@
   function fedLocal(x, y, z){ var v = V(x, y, z); if (NY.fedFrame){ NY.fedFrame.updateMatrixWorld(true); NY.fedFrame.localToWorld(v); } return v; }
 
   var CAMS = {
-    broad:   function(){ return { p: V(27, 1.6, 29.3), t: V(-3, 17.5, 3), fov: 64 }; },
+    broad:   function(){ return { p: V(27, 1.7, 29.3), t: V(-3, 12, 3), fov: 52 }; },   /* eye height, 15 degrees up, a calmer lens: the columns stop leaning (audit 2026-12-19) */
     federal: function(){ return { p: fedLocal(0.8, 4.9, -6.2), t: V(4, 14, 4), fov: 62 }; },
     wall:    function(){ return { p: V(-60.5, 1.7, -68), t: V(-52, 58, 40), fov: 72 }; },
     aerial:  function(){ return { p: V(150, 150, 140), t: V(-10, 20, 10), fov: 45 }; },
@@ -75,7 +75,7 @@
     var d = document.createElement('div'); d.className = 'lab k-' + L.kind; d.innerHTML = '<b>' + L.text + '</b>' + (L.sub ? '<span>' + L.sub + '</span>' : '');
     var o = new THREE.CSS2DObject(d); o.position.copy(L.pos); (L.kind === 'interior' ? NY.G.int : NY.scene).add(o); o.userData.L = L; o.userData.vis = true; labelObjs.push(o);
   });
-  var showLabels = NY.Q.get('labels') ? NY.Q.get('labels') === '1' : !NY.shot;
+  var showLabels = NY.Q.get('labels') ? NY.Q.get('labels') === '1' : NY.Q.get('dev') === '1';
   var li = 0, tmp = new THREE.Vector3();
   function testLabel(o){
     if (!occluders.length) NY.G.ext.traverse(function(m){ if (m.isMesh && m.geometry && m.geometry.attributes.position.count > 200 && !(m.material && m.material.transparent)) occluders.push(m); });

@@ -10,14 +10,14 @@
   @font-face{font-family:Skyline;src:url(assets/fonts/N3W-Skyline.woff2) format('woff2');font-display:swap}
   @font-face{font-family:Archivo;src:url(assets/fonts/Archivo.ttf) format('truetype');font-weight:100 900;font-display:swap}
   @font-face{font-family:'JetBrains Mono';src:url(assets/fonts/JetBrainsMono.ttf) format('truetype');font-weight:100 800;font-display:swap}
-  :root{--ink:#080D16;--card:#0F1A26;--line:#24394A;--cloud:#ECE8DD;--slate:#8FA7AB;--blue:#4692C2;--coral:#DC6F57;--acid:#ECC981;--up:#5FD38A;--dn:#FF6B5C;
+  :root{--ink:#080D16;--card:#0F1A26;--line:#24394A;--cloud:#ECE8DD;--slate:#8FA7AB;--blue:#4692C2;--coral:#DC6F57;--acid:#6E95FF; --eye:#2962FF;--up:#5FD38A;--dn:#FF6B5C;
     --sans:Archivo,"Helvetica Neue",Helvetica,sans-serif;--mono:'JetBrains Mono',Menlo,monospace}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--ink);color:var(--cloud);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
   #view{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;outline:none}
   button{font:600 10.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--cloud);background:rgba(8,13,22,.72);border:1px solid var(--line);border-radius:6px;
     padding:9px 11px;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);white-space:nowrap}
-  button:hover{border-color:var(--blue)} button[aria-pressed="true"]{background:var(--acid);border-color:var(--acid);color:var(--ink)}
+  button:hover{border-color:var(--blue)} button[aria-pressed="true"]{background:var(--eye);border-color:var(--eye);color:#F0F4F8}
   .grp{display:flex;gap:4px;flex-wrap:wrap}
   .panel{background:rgba(8,13,22,.68);border:1px solid var(--line);border-radius:12px;padding:9px 11px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
   #brand{position:fixed;left:18px;top:14px;z-index:5;pointer-events:none;text-shadow:0 2px 16px rgba(0,0,0,.6)}
@@ -73,6 +73,8 @@
   #plate small{margin-top:1.4em;font:500 10px/1.6 var(--mono);letter-spacing:.24em;color:var(--slate)}
   html.shot #brand,html.shot #views,html.shot #ctl,html.shot #plate,html.shot #phase,html.shot #notesBtn{display:none!important}
   html.shot.hud #brand{display:block!important}
+  /* the survey tools (phases, build notes, labels) are for ?dev=1; visitors get the place (audit 2026-12-19) */
+  html:not(.dev) #phasesGrp,html:not(.dev) #notesBtn,html:not(.dev) #bannerTag{display:none!important}
   @media (max-width:760px){
     #brand{left:12px;top:10px}#brand b{font-size:21px}#brand span{display:none}
     #mkt{left:12px;top:40px;right:12px;max-width:none;grid-template-columns:auto 1fr;font-size:9.5px;background:rgba(8,13,22,.6);border-radius:8px;padding:6px 8px}
@@ -104,7 +106,7 @@
   <div class="grp" role="group" aria-label="Interior">
     <button data-int="ext" aria-pressed="true">Exterior</button><button data-int="cut">Cutaway floor</button><button data-int="full">Trading floor</button><button data-cam="posts">Posts</button><button data-cam="balcony">Bell podium</button>
   </div>
-  <div class="grp" role="group" aria-label="Phases">
+  <div class="grp" role="group" aria-label="Phases" id="phasesGrp">
     <button data-phase="01">01 Capture</button><button data-phase="02">02 Splat ground truth</button><button data-phase="03">03 Measure</button><button data-phase="04">04 Rebuild</button><button data-phase="05">05 Side by side</button>
     <button id="runBtn">Run all 5 phases</button>
   </div>

@@ -13,6 +13,7 @@
   NY.BEARING = 25.5;                                   // compass bearing of local -x
   var q = new URLSearchParams(location.search);
   NY.Q = q;
+  if (q.get('dev') === '1') document.documentElement.classList.add('dev');
   NY.shot = q.get('shot') === '1';
   NY.mobile = matchMedia('(max-width:760px)').matches;
   NY.updaters = [];
@@ -22,7 +23,9 @@
   var renderer = NY.renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, preserveDrawingBuffer: NY.shot, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, NY.mobile ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  /* Khronos Neutral keeps Evil Eye Blue blue and the stone out of mustard; ?tm=aces or ?tm=agx to compare (audit 2026-12-19) */
+  renderer.toneMapping = (function(){ var q = new URLSearchParams(location.search).get('tm'); return q === 'aces' ? THREE.ACESFilmicToneMapping : q === 'agx' ? THREE.AgXToneMapping : THREE.NeutralToneMapping; })();
+  NY.TM_GAIN = ({ aces: 1.0, agx: 1.35 }[new URLSearchParams(location.search).get('tm')] || 1.1);
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
