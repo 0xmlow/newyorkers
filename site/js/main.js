@@ -86,6 +86,11 @@
   addEventListener("keyup", e => { keys[e.code] = false; });
   const canvas = M.canvas; let dragging = false, dragMoved = 0, last = null;
   canvas.addEventListener("pointerdown", e => { if (M.MOBILE) return; dragging = true; dragMoved = 0; last = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); $("help").classList.add("off"); });
+  // round 2: the key hints and buttons fade after 2.5 s without input; pitch eases level after 1.5 s of walking with no look
+  let calmT = 0, lookInT = 0; const wake = () => { document.body.classList.remove("calm"); clearTimeout(calmT); calmT = setTimeout(() => document.body.classList.add("calm"), 2500); };
+  for (const ev of ["mousemove", "keydown", "pointerdown", "touchstart"]) addEventListener(ev, wake, { passive: true }); wake();
+  canvas.addEventListener("pointermove", () => { lookInT = performance.now(); }, { passive: true });
+  canvas.addEventListener("touchmove", () => { lookInT = performance.now(); }, { passive: true });
   canvas.addEventListener("pointermove", e => { if (locked) { P.yaw -= e.movementX * 0.0022; P.pitch = clamp(P.pitch - e.movementY * 0.0022, -1.45, 1.45); return; } if (!dragging || !last) return; const dx = e.clientX - last.x, dy = e.clientY - last.y; dragMoved += Math.abs(dx) + Math.abs(dy); P.yaw -= dx * 0.004; P.pitch = clamp(P.pitch - dy * 0.004, -1.45, 1.45); last = { x: e.clientX, y: e.clientY }; });
   canvas.addEventListener("pointerup", e => { if (M.MOBILE) return; dragging = false; if (dragMoved < 5) { if (!interact(e) && M.LOCK && !locked) canvas.requestPointerLock && canvas.requestPointerLock(); } });
   document.addEventListener("pointerlockchange", () => { locked = document.pointerLockElement === canvas; });
@@ -234,6 +239,7 @@
     if (keys.ArrowLeft) P.yaw += 1.8 * dt; if (keys.ArrowRight) P.yaw -= 1.8 * dt;
     mx += stickVec.x; mz -= stickVec.y;
     const mag = Math.hypot(mx, mz);
+    if (mag > 0.01 && !riding && performance.now() - lookInT > 1500) P.pitch += (-0.02 - P.pitch) * Math.min(1, dt * 1.5);
     if (riding) {
       riding.t += dt; const k = Math.min(1, riding.t / riding.dur), s = k * k * (3 - 2 * k); const y = M.lerp(riding.y0, riding.y1, s); P.y = y + EYE; M.liftY = y; if (k >= 1) riding = null;
     } else {

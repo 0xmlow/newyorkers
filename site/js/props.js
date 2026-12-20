@@ -178,7 +178,7 @@
   P("sealion_swim", 0, 0.2, 57.7, { w: 1.6, solid: false, shadow: false }).then(o => { if (o) M.swimmers.push({ o, cx: 19, cz: 57.75, rx: 13, rz: 1.0, t: 5, k: 0.35 }); });
   P("turtle", 2.5, 0.37, 50.5, { w: 0.5, solid: false, shadow: false });
   // the lamps in the garden
-  for (const [x, z] of [[-4, 52], [16, 46], [30, 60], [-16, 64]]) P("cp_gaslamp", x, 0, z, { h: 3.4 }).then(o => { if (o) M.point(x, 3.2, z, 0.9, 12, 0xffe2b0); });
+  for (const [x, z] of [[-4, 52], [16, 46], [30, 60], [-16, 64]]) P("cp_gaslamp", x, 0, z, { h: 3.4 }).then(o => { if (o) M.point(x, 3.2, z, 0.9, 12, 0xfff0e2); });
 
   /* ---------- animation ---------- */
   M.tickProps = function (dt, t, Pl) {

@@ -42,6 +42,7 @@ button,select{font-family:inherit;cursor:pointer}
 #toast.on{opacity:1;transform:translate(-50%,0)}#toast b{font-weight:600;color:var(--gold)}
 #help{left:20px;bottom:42px;display:flex;flex-wrap:wrap;gap:6px 14px;max-width:46vw;font:400 11.5px var(--sans);color:rgba(236,232,221,.78);text-shadow:0 1px 8px rgba(0,0,0,.7);transition:opacity 1.2s}
 #help.off{opacity:0}
+body.calm #help,body.calm #bar{opacity:0;transition:opacity .8s}#bar{transition:opacity .3s}
 .panel{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(5,8,14,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:18px}
 .panel.on{display:flex}
 .card{background:var(--card);border:1px solid var(--divider);max-width:1100px;width:100%;max-height:92vh;overflow:auto;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.5);position:relative}

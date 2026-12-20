@@ -62,9 +62,9 @@
   // brownstones and towers across both streets, lit at night, and a skyline further out
   function winMat(col, w, h) {
     const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(1.6), map: M.WIN_DAY.clone(), emissiveMap: M.WIN_NIGHT.clone(), emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.9 });
-    m.map.needsUpdate = true; m.map.repeat.set(w / 7, h / 7); m.emissiveMap.needsUpdate = true; m.emissiveMap.repeat.set(w / 7, h / 7); M.windowMats.push(m); return m;
+    m.map.needsUpdate = true; m.map.repeat.set(w / 24, h / 24); m.emissiveMap.needsUpdate = true; m.emissiveMap.repeat.set(w / 24, h / 24); m.map.anisotropy = m.emissiveMap.anisotropy = M.ANISO; M.windowMats.push(m); return m; // round 2: a 24 m tile of 8 windows, one window per 3 m (was 0.9 m, which moired)
   }
-  M.WIN_DAY = M.canvasTex((g) => { g.fillStyle = "#cfc6b8"; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 32) for (let x = 0; x < 256; x += 32) { g.fillStyle = "#b8ad9c"; g.fillRect(x, y + 27, 256, 2); g.fillStyle = Math.random() < 0.08 ? "#f6e3b0" : "#2a3038"; g.fillRect(x + 7, y + 6, 18, 20); g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(x + 7, y + 6, 18, 5); } }, 256, 256);
+  M.WIN_DAY = M.canvasTex((g) => { g.fillStyle = "#bdb8b0"; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 32) for (let x = 0; x < 256; x += 32) { g.fillStyle = "#aca69c"; g.fillRect(x, y + 27, 256, 2); g.fillStyle = Math.random() < 0.08 ? "#e8e2d2" : (Math.random() < 0.5 ? "#4c535c" : "#5a616a"); g.fillRect(x + 7, y + 6, 18, 20); g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(x + 7, y + 6, 18, 5); } }, 256, 256);
   M.WIN_NIGHT = M.canvasTex((g) => { g.fillStyle = "#101216"; g.fillRect(0, 0, 256, 256); for (let y = 0; y < 256; y += 32) for (let x = 0; x < 256; x += 32) { const on = Math.random() < 0.62; g.fillStyle = on ? (Math.random() < 0.5 ? "#f6e3b0" : "#d8e6ff") : "#0a0b0e"; g.fillRect(x + 7, y + 6, 18, 20); } }, 256, 256);
   for (const t of [M.WIN_DAY, M.WIN_NIGHT]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
   const facades53 = [[-96, 30, 26, 0x70665c], [-62, 30, 34, 0x5d6066], [-30, 28, 22, 0x7a6a58], [0, 26, 44, 0x60564e], [30, 28, 30, 0x6b6b64], [62, 30, 38, 0x6e655b], [96, 30, 26, 0x5a5550]];
@@ -227,6 +227,8 @@
   for (let x = -10; x <= 10; x += 2.2) box(x, ROOF + 0.2, 20, 0.12, 0.3, 20, MAT.blackSteel, false, false);
   for (let z = 11; z <= 29; z += 2.0) box(0, ROOF + 0.2, z, 22, 0.3, 0.12, MAT.blackSteel, false, false);
   const sky = new THREE.Mesh(new THREE.BoxGeometry(22, 0.06, 20), MAT.glass); sky.position.set(0, ROOF + 0.3, 20); M.world.add(sky);
+  // round 2: the skylight is a real area light down the void (neutral daylight), not only a white cutout
+  { const sk = new THREE.RectAreaLight(0xf4f6ff, 2.2, 22, 20); sk.position.set(0, ROOF - 0.05, 20); sk.lookAt(0, 0, 20); M.world.add(sk); M.skyArea = sk; }
   M.skylightLight = point(0, ROOF - 1.5, 20, 1.6, 40, 0xf4f6ff); point(0, 20, 20, 1.2, 36, 0xf4f6ff); point(0, 10, 20, 1.0, 30, 0xfff1dc);
   // the facade above the ground floor: curtain glass for the atrium bay, stone with window bands for the wings
   glassPane(0, (F[5] + F[1]) / 2, -0.2, 28, F[5] - F[1], "z", false, 2.4);

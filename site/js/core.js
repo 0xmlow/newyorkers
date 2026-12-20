@@ -25,8 +25,26 @@ window.M = (function () {
   renderer.setPixelRatio(Math.min(devicePixelRatio, M.lo() ? 1.25 : 1.5));   // 1.5 at most: HANDOFF_POWER_2026-10-12.md
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.9;
+  // Khronos PBR Neutral (round 2 audit, 2026-12-19): r128 has none, so it goes in as CustomToneMapping before any material
+  // compiles. ?tm=aces for the old look, ?ex= scales. M.TM_GAIN carries every preset's exposure across.
+  M.TM_ACES = Q.get("tm") === "aces"; M.TM_GAIN = (M.TM_ACES ? 1 : 1.1) * (parseFloat(Q.get("ex") || "1") || 1);
+  THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace("vec3 CustomToneMapping( vec3 color ) { return color; }", [
+    "vec3 CustomToneMapping( vec3 color ) {",
+    "  const float StartCompression = 0.8 - 0.04; const float Desaturation = 0.15;",
+    "  color *= toneMappingExposure;",
+    "  float x = min( color.r, min( color.g, color.b ) );",
+    "  float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;",
+    "  color -= offset;",
+    "  float peak = max( color.r, max( color.g, color.b ) );",
+    "  if ( peak < StartCompression ) return color;",
+    "  float d = 1. - StartCompression;",
+    "  float newPeak = 1. - d * d / ( peak + d - StartCompression );",
+    "  color *= newPeak / peak;",
+    "  float g = 1. - 1. / ( Desaturation * ( peak - newPeak ) + 1. );",
+    "  return mix( color, vec3( newPeak ), g );",
+    "}"].join("\n"));
+  renderer.toneMapping = M.TM_ACES ? THREE.ACESFilmicToneMapping : THREE.CustomToneMapping;
+  renderer.toneMappingExposure = 0.9 * M.TM_GAIN;
   renderer.shadowMap.enabled = M.hi();
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.physicallyCorrectLights = false;
@@ -98,7 +116,7 @@ window.M = (function () {
   /* ---- materials (before any geometry uses them) ---- */
   const MAT = M.MAT = {
     bone: new THREE.MeshStandardMaterial({ color: 0xf0efea, roughness: 0.85 }),
-    white: new THREE.MeshStandardMaterial({ color: 0xf6f5f1, roughness: 0.9 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf6f5f1, roughness: 0.9, envMapIntensity: 0.45 }), // round 2: the night and golden HDRIs washed the white walls peach and lilac
     shellDark: new THREE.MeshStandardMaterial({ color: 0x2a2d33, roughness: 0.7 }),
     charcoal: new THREE.MeshStandardMaterial({ color: 0x1b1d21, roughness: 0.55, metalness: 0.2 }),
     ink: new THREE.MeshStandardMaterial({ color: 0x0d0d0d, roughness: 0.6 }),
@@ -109,7 +127,7 @@ window.M = (function () {
     brass: new THREE.MeshStandardMaterial({ color: 0xb08d57, roughness: 0.3, metalness: 0.9 }),
     steel: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.3, metalness: 0.95 }),
     blackSteel: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.4, metalness: 0.8 }),
-    glass: new THREE.MeshPhysicalMaterial({ color: 0xd4e6ee, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.2 }),
+    glass: new THREE.MeshPhysicalMaterial({ color: 0xd4e6ee, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.3 }), // round 2: at 1.2 the HDRI reflection tinted every room seen through glass peach or lilac under Neutral
     glassRail: new THREE.MeshPhysicalMaterial({ color: 0xd8ecf2, roughness: 0.04, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.2 }),
     water: new THREE.MeshStandardMaterial({ color: 0x1f5a73, roughness: 0.06, metalness: 0.25, transparent: true, opacity: 0.88, envMapIntensity: 1.3 }),
     strip: new THREE.MeshBasicMaterial({ color: 0xfff6e4 }),
@@ -152,7 +170,7 @@ window.M = (function () {
   const practicals = M.practicals = [];
   M.strip = function (x, z, y, len, alongZ, w) { return M.box(x, y - 0.02, z, alongZ ? (w || 0.22) : len, 0.04, alongZ ? len : (w || 0.22), MAT.strip, false, false); };
   M.point = function (x, y, z, intensity, dist, color) {
-    const l = new THREE.PointLight(color || 0xfff1dc, intensity * 1.7, dist || 18, 2); l.position.set(x, y, z); world.add(l);
+    const l = new THREE.PointLight(color || 0xfff5ec, intensity * 1.7, dist || 18, 2); // round 2: neutral white (was 0xfff1dc) l.position.set(x, y, z); world.add(l);
     practicals.push({ l, base: intensity * 1.7 }); return l;
   };
   /* a laylight: an emissive panel in the ceiling. The light itself comes from one point per room (room()), because
@@ -194,15 +212,15 @@ window.M = (function () {
 
   /* ---- sky, HDRI environment, time of day ---- */
   M.PRESETS = {
-    day:    { hdr: "day", sunI: 1.15, sunEl: 0.95, sunAz: 2.3, sun: 0xfff2dd, hemiSky: 0xeef1f4, hemiGround: 0x9a948a, hemiI: 0.45, fog: 0xd8e4ee, fogN: 160, fogF: 520, prac: 0.55, win: 0, exp: 0.9, art: 1.0, envI: 0.5 },
-    golden: { hdr: "golden", sunI: 1.1, sunEl: 0.2, sunAz: 2.0, sun: 0xffb073, hemiSky: 0xf1c1a0, hemiGround: 0x6f5a4a, hemiI: 0.4, fog: 0xe8c4a0, fogN: 130, fogF: 480, prac: 0.75, win: 0.5, exp: 0.95, art: 0.97, envI: 0.6 },
-    night:  { hdr: "night", sunI: 0.2, sunEl: 0.65, sunAz: 2.6, sun: 0x8fa6d8, hemiSky: 0x55668a, hemiGround: 0x1a1b22, hemiI: 0.5, fog: 0x0f1626, fogN: 110, fogF: 420, prac: 1.0, win: 1, exp: 1.0, art: 0.8, envI: 0.45 }
+    day:    { hdr: "day", sunI: 1.15, sunEl: 0.95, sunAz: 2.3, sun: 0xfff2dd, hemiSky: 0xeef1f4, hemiGround: 0x9a948a, hemiI: 0.45, fog: 0xa9b4c0, fogN: 40, fogF: 220, prac: 0.55, win: 0, exp: 0.9, art: 1.0, envI: 0.5 },
+    golden: { hdr: "golden", sunI: 1.1, sunEl: 0.2, sunAz: 2.0, sun: 0xffb073, hemiSky: 0xf1c1a0, hemiGround: 0x6f5a4a, hemiI: 0.4, fog: 0xa89c94, fogN: 40, fogF: 220, prac: 0.75, win: 0.5, exp: 0.95, art: 0.97, envI: 0.6 },
+    night:  { hdr: "night", sunI: 0.2, sunEl: 0.65, sunAz: 2.6, sun: 0x8fa6d8, hemiSky: 0x55668a, hemiGround: 0x1a1b22, hemiI: 0.5, fog: 0x0c111d, fogN: 40, fogF: 220, prac: 1.0, win: 1, exp: 1.0, art: 0.8, envI: 0.45 }
   };
   function nyHour() { try { return parseInt(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: "America/New_York" }).format(new Date()), 10) % 24; } catch (e) { return new Date().getHours(); } }
   M.ORDER = ["day", "golden", "night"];
   M.presetName = Q.get("time") || (() => { const h = nyHour(); return h >= 7 && h < 17 ? "day" : (h >= 17 && h < 20) || (h >= 5 && h < 7) ? "golden" : "night"; })();
   if (!M.PRESETS[M.presetName]) M.presetName = "day";
-  scene.fog = new THREE.Fog(0xd8e4ee, 160, 520);
+  scene.fog = new THREE.Fog(0xa9b4c0, 40, 220); // round 2: nearer and darker, so the towers sit in the air
   const hemi = M.hemi = new THREE.HemisphereLight(0xeef1f4, 0x9a948a, 0.45); scene.add(hemi);
   const sun = M.sun = new THREE.DirectionalLight(0xfff2dd, 1.1); scene.add(sun); scene.add(sun.target); sun.target.position.set(0, 0, 30);
   if (M.hi()) { sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); const c = sun.shadow.camera; c.left = -110; c.right = 110; c.top = 110; c.bottom = -110; c.near = 10; c.far = 420; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; }
@@ -226,7 +244,7 @@ window.M = (function () {
     sun.position.set(Math.cos(c.sunEl) * Math.sin(c.sunAz) * 220, Math.sin(c.sunEl) * 220 + 10, Math.cos(c.sunEl) * Math.cos(c.sunAz) * 220).add(sun.target.position);
     hemi.intensity = c.hemiI; hemi.color.lerp(new THREE.Color(p.hemiSky), t); hemi.groundColor.lerp(new THREE.Color(p.hemiGround), t);
     scene.fog.color.lerp(new THREE.Color(p.fog), t); scene.fog.near = c.fogN; scene.fog.far = c.fogF;
-    renderer.toneMappingExposure = c.exp;
+    renderer.toneMappingExposure = c.exp * M.TM_GAIN;
     for (const pr of practicals) pr.l.intensity = pr.base * c.prac;
     for (const m of M.windowMats) m.emissiveIntensity = c.win * 1.1;
     for (const m of M.artMats) m.color.setScalar(c.art);
