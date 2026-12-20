@@ -66,9 +66,18 @@ function part(f) {
 export function crowdParts(names, kind = 'lite') {
   return Promise.all(names.map((n) => part(kind ? `crowd_${n}_${kind}` : `crowd_${n}`).then((p) => p && { name: n, ...p }))).then((l) => l.filter(Boolean));
 }
+// round 5 audit: the crowd's lilac, violet and magenta coats are painted into the model textures. Texels whose red and
+// blue both stand clear of green, with blue at least 0.8 of red (violet and lilac; not pink, not skin, not the blue or the
+// white) go to a cool slate of the same lightness.
+function noPurple(m) {
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 cc = diffuseColor.rgb; float pu = smoothstep(0.03, 0.12, min(cc.r, cc.b) - cc.g) * step(0.8 * cc.r, cc.b) * step(0.4 * cc.b, cc.r);   // violet and lilac only: pink petals keep
+      diffuseColor.rgb = mix(cc, vec3(dot(cc, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.80, 0.88, 1.06), pu); }`); };
+  m.customProgramCacheKey = () => 'noPurple';
+}
 export function tint(mat, col, k = 0.22) {
   const key = mat.uuid + ':' + col + ':' + k; let m = CROWD.mats.get(key);
-  if (!m) { m = mat.clone(); m.color = new T.Color(0xffffff).lerp(new T.Color(col), k); m.envMapIntensity = 1.0; CROWD.mats.set(key, m); }
+  if (!m) { m = mat.clone(); m.color = new T.Color(0xffffff).lerp(new T.Color(col), k); m.envMapIntensity = 1.0; noPurple(m); CROWD.mats.set(key, m); }
   return m;
 }
 

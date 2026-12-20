@@ -48,7 +48,7 @@ function litter(c, r, g, { zones, n = 140 } = {}) {
 // THE LINE (like a club): brass stanchions folding three lanes, extras waiting in them, a bouncer with the list, an elf on the
 // door, warm light spilling out each time it opens, breath steam, and the funny ones
 function storeLine(c, r, g, X, { x0, z0, len = 6, lanes = 3, dir = 1, door = [0, 0], name = 'THE SHOP' } = {}) {
-  const { THREE } = c, brass = std(c, 0xc8a040, { metalness: 1, roughness: 0.28 }), rope = std(c, 0x6a0f14, { roughness: 0.7 });
+  const { THREE } = c, brass = std(c, 0xc8a040, { metalness: 1, roughness: 0.28 }), rope = std(c, 0x16171c, { roughness: 0.62 });   /* round 5 audit: ropes in Ink, not red */
   const post = (x, z) => { g.add(c.slab(0.055, 0.92, 0.055, brass, x, 0.46, z)); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.04, 20), brass); b.position.set(x, 0.02, z); g.add(b); const t = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), brass); t.position.set(x, 0.95, z); g.add(t); };
   const ropeAt = (a, b) => { const cv = new THREE.CatmullRomCurve3([new THREE.Vector3(a[0], 0.88, a[1]), new THREE.Vector3((a[0] + b[0]) / 2, 0.7, (a[1] + b[1]) / 2), new THREE.Vector3(b[0], 0.88, b[1])]); g.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 10, 0.022, 6), rope)); };
   const W1 = 1.1; let prev = null;
@@ -66,7 +66,7 @@ function storeLine(c, r, g, X, { x0, z0, len = 6, lanes = 3, dir = 1, door = [0,
   c.tick((t, dt, P, ri) => { if (ri !== r.i) return; tt += dt; const open = (tt % 11) < 2.4; spill.intensity += ((open ? 6 : 0.6) - spill.intensity) * Math.min(1, dt * 4); ppl.forEach((e, i) => { e.rotation.z = Math.sin(t * 0.8 + i) * 0.02; }); });
   // the funny ones: a pigeon holding a place, a present too wide for the rope, a man with three cocoa cups
   c.glb('pigeon', { h: 0.28, x: x0 + dir * 0.55, z: z0 + len - 0.3, parent: g, shadow: false });
-  { const gift = c.slab(1.4, 0.7, 0.6, std(c, 0x2962ff, { roughness: 0.5 }), x0 + dir * (lanes - 0.5) * W1, 1.05, z0 + 1.2); g.add(gift); g.add(c.slab(1.42, 0.08, 0.62, std(c, 0xd8a640, { metalness: 0.6 }), x0 + dir * (lanes - 0.5) * W1, 1.05, z0 + 1.2));
+  { const gift = c.slab(1.4, 0.7, 0.6, std(c, 0x2962ff, { roughness: 0.35 }), x0 + dir * (lanes - 0.5) * W1, 1.05, z0 + 1.2); g.add(gift); g.add(c.slab(1.42, 0.08, 0.62, std(c, 0xf0f4f8, { roughness: 0.3 })   /* round 5 audit: a Cloud satin ribbon */, x0 + dir * (lanes - 0.5) * W1, 1.05, z0 + 1.2));
     c.clickable(gift, () => c.egg('wide', 'A present too wide for the rope. He will be in this line until Valentine\'s Day.'), 'A very wide present'); }
   return { ppl };
 }
@@ -118,7 +118,7 @@ const FEST = {
 };
 function v5Room(c, r, g, X) {
   const F = FEST[r.id] || {}, { THREE } = c;
-  (F.gifts || []).forEach(([x, z]) => prop(c, r, g, X, 'lt_gifts', x, z, { h: 2.3, ry: Math.random() * 6, r: 0.8 }));
+  (F.gifts || []).forEach(([x, z]) => prop(c, r, g, X, 'lt_gifts', x, z, { h: 2.3, ry: Math.random() * 6, r: 0.8, onload: (gg, sc) => sc.traverse((q) => q.isMesh && redToCloud(q.material)) }));
   (F.santa || []).forEach(([x, z, ry]) => { const s = c.glb('lt_santa_ef', { h: 1.95, x, z, ry, parent: g }); c.post(X(x), z, 0.4); c.clickable(s, () => c.egg('santas', 'One of many Santas in the city tonight. Statistically, at least one of them is in the wrong line.'), 'A Santa'); });
   (F.elf || []).forEach(([x, z, ry]) => { const s = c.glb('lt_elf', { h: 1.45, x, z, ry, parent: g }); c.post(X(x), z, 0.3); c.clickable(s, () => c.egg('elves', 'An elf on a cigarette break that is actually a cocoa break. The union negotiated it in 1987.'), 'An elf'); });
   if (F.line) storeLine(c, r, g, X, F.line);

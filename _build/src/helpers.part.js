@@ -102,10 +102,19 @@ function dressing(c, r, g, X) {
   c.clickable(hyd, () => c.say(hyd, 'Do not park here. Do not sit here. Do not open me. Thank you for visiting.', 3000, 1.1), 'A hydrant');
   if (!r.outdoor) steam(c, g, 3.4, 0.2, D / 2 - 2.6, 0.5);
 }
+// round 5 audit: the brand is Ink, Cloud, Evil Eye Blue and one holiday gold. Pure red texels (red well over twice green
+// and blue, so gold and skin are left alone) go to a Cloud satin of the same lightness. One patch per shared material.
+function redToCloud(m) {
+  if (!m || m.userData.r2c) return; m.userData.r2c = true; m.roughness = Math.min(m.roughness ?? 1, 0.45);
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 cc = diffuseColor.rgb; float rd = smoothstep(2.0, 2.8, cc.r / max(max(cc.g, cc.b), 0.004)) * step(0.04, cc.r);
+      diffuseColor.rgb = mix(cc, vec3(0.86, 0.89, 0.93) * clamp(0.35 + 1.4 * cc.r, 0.0, 1.0), rd); }`); };
+  m.customProgramCacheKey = () => 'redToCloud'; m.needsUpdate = true;
+}
 // a velvet rope a step in front of the photograph: plates are made to be seen from the room
 function rope(c, r, g, X) {
   const { THREE } = c, z = -D / 2 + 1.25, x1 = (W - PORTAL.w) / 2 + 0.3, x2 = (W + PORTAL.w) / 2 - 0.3, n = 6;
-  const brass = std(c, 0xd6a640, { metalness: 1, roughness: 0.25 }), red = std(c, 0x8a1a1a, { roughness: 0.85 });
+  const brass = std(c, 0xd6a640, { metalness: 1, roughness: 0.25 }), red = std(c, 0x16171c, { roughness: 0.62 });   /* round 5 audit: the rope is Ink */
   const post = new THREE.CylinderGeometry(0.035, 0.05, 0.95, 12), base = new THREE.CylinderGeometry(0.16, 0.18, 0.04, 20), knob = new THREE.SphereGeometry(0.06, 12, 10);
   for (let i = 0; i <= n; i++) {
     const x = x1 + (x2 - x1) * i / n, p = new THREE.Mesh(post, brass); p.position.set(x, 0.48, z); g.add(p);
@@ -125,7 +134,7 @@ function steam(c, g, x, y, z, s = 1) {
 // [name, x, z, { h | len, ry, y, r: collider radius, egg: [hint, id, line], snd }]. Names are Poly Haven ids, files ph_<id>.glb.
 function prop(c, r, g, X, name, x, z, o = {}) {
   const y = o.y === 'ceil' ? (r.ceilH || H_IN) - 0.12 : (o.y || 0);
-  const m = c.glb(/^(nyb_|ph_|oy_|sw_|lt_)/.test(name) || o.raw ? name : 'ph_' + name, { h: o.h, len: o.len, x, y, z, ry: o.ry || 0, parent: g, shadow: !o.y });
+  const m = c.glb(/^(nyb_|ph_|oy_|sw_|lt_)/.test(name) || o.raw ? name : 'ph_' + name, { h: o.h, len: o.len, x, y, z, ry: o.ry || 0, parent: g, shadow: !o.y, onload: o.onload });
   if (o.r) c.post(X(x), z, o.r);
   if (o.egg) c.clickable(m, () => { if (o.snd) c.sound[o.snd](); c.egg(o.egg[1], o.egg[2]); o.fn && o.fn(c); }, o.egg[0]);
   if (o.spin) c.tick((t) => { m.rotation.y = (o.ry || 0) + Math.sin(t * o.spin) * 0.3; });

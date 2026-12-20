@@ -174,10 +174,19 @@ function dressing(c, r, g, X) {
   c.clickable(hyd, () => c.say(hyd, 'Do not park here. Do not sit here. Do not open me. Thank you for visiting.', 3000, 1.1), 'A hydrant');
   if (!r.outdoor) steam(c, g, 3.4, 0.2, D / 2 - 2.6, 0.5);
 }
+// round 5 audit: the brand is Ink, Cloud, Evil Eye Blue and one holiday gold. Pure red texels (red well over twice green
+// and blue, so gold and skin are left alone) go to a Cloud satin of the same lightness. One patch per shared material.
+function redToCloud(m) {
+  if (!m || m.userData.r2c) return; m.userData.r2c = true; m.roughness = Math.min(m.roughness ?? 1, 0.45);
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    { vec3 cc = diffuseColor.rgb; float rd = smoothstep(2.0, 2.8, cc.r / max(max(cc.g, cc.b), 0.004)) * step(0.04, cc.r);
+      diffuseColor.rgb = mix(cc, vec3(0.86, 0.89, 0.93) * clamp(0.35 + 1.4 * cc.r, 0.0, 1.0), rd); }`); };
+  m.customProgramCacheKey = () => 'redToCloud'; m.needsUpdate = true;
+}
 // a velvet rope a step in front of the photograph: plates are made to be seen from the room
 function rope(c, r, g, X) {
   const { THREE } = c, z = -D / 2 + 1.25, x1 = (W - PORTAL.w) / 2 + 0.3, x2 = (W + PORTAL.w) / 2 - 0.3, n = 6;
-  const brass = std(c, 0xd6a640, { metalness: 1, roughness: 0.25 }), red = std(c, 0x8a1a1a, { roughness: 0.85 });
+  const brass = std(c, 0xd6a640, { metalness: 1, roughness: 0.25 }), red = std(c, 0x16171c, { roughness: 0.62 });   /* round 5 audit: the rope is Ink */
   const post = new THREE.CylinderGeometry(0.035, 0.05, 0.95, 12), base = new THREE.CylinderGeometry(0.16, 0.18, 0.04, 20), knob = new THREE.SphereGeometry(0.06, 12, 10);
   for (let i = 0; i <= n; i++) {
     const x = x1 + (x2 - x1) * i / n, p = new THREE.Mesh(post, brass); p.position.set(x, 0.48, z); g.add(p);
@@ -197,7 +206,7 @@ function steam(c, g, x, y, z, s = 1) {
 // [name, x, z, { h | len, ry, y, r: collider radius, egg: [hint, id, line], snd }]. Names are Poly Haven ids, files ph_<id>.glb.
 function prop(c, r, g, X, name, x, z, o = {}) {
   const y = o.y === 'ceil' ? (r.ceilH || H_IN) - 0.12 : (o.y || 0);
-  const m = c.glb(/^(nyb_|ph_|oy_|sw_|lt_)/.test(name) || o.raw ? name : 'ph_' + name, { h: o.h, len: o.len, x, y, z, ry: o.ry || 0, parent: g, shadow: !o.y });
+  const m = c.glb(/^(nyb_|ph_|oy_|sw_|lt_)/.test(name) || o.raw ? name : 'ph_' + name, { h: o.h, len: o.len, x, y, z, ry: o.ry || 0, parent: g, shadow: !o.y, onload: o.onload });
   if (o.r) c.post(X(x), z, o.r);
   if (o.egg) c.clickable(m, () => { if (o.snd) c.sound[o.snd](); c.egg(o.egg[1], o.egg[2]); o.fn && o.fn(c); }, o.egg[0]);
   if (o.spin) c.tick((t) => { m.rotation.y = (o.ry || 0) + Math.sin(t * o.spin) * 0.3; });
@@ -738,7 +747,7 @@ const ROOM = {
       c.clickable(d, () => c.openPiece ? c.openPiece(p) : null, `${p.t}, an ornament`); o.userData.m = dm; }
     // the plaza dressing: barricades along the line, the switch on its podium, the countdown screen
     for (const i of [0, 1, 10, 11]) prop(c, r, g, X, 'nyb_barrier', 1.2 + i * 1.6, -6.85, { len: 1.55 });   // v4: four, not twelve
-    { const brass = std(c, 0xc8a040, { metalness: 1, roughness: 0.3 }), rope = std(c, 0x6a0f14, { roughness: 0.7 }); for (let i = 0; i < 9; i++) { const x = 4.4 + i * 1.4; g.add(c.slab(0.07, 0.95, 0.07, brass, x, 0.47, -6.85)); g.add(c.slab(0.16, 0.05, 0.16, brass, x, 0.97, -6.85)); if (i < 8) { const cv = new THREE.CatmullRomCurve3([new THREE.Vector3(x, 0.9, -6.85), new THREE.Vector3(x + 0.7, 0.72, -6.85), new THREE.Vector3(x + 1.4, 0.9, -6.85)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 12, 0.025, 6), rope)); } } c.wall(X(4.4), -6.85, X(15.6), -6.85); }
+    { const brass = std(c, 0xc8a040, { metalness: 1, roughness: 0.3 }), rope = std(c, 0x16171c, { roughness: 0.62 });   /* round 5 audit: ropes in Ink, not red */ for (let i = 0; i < 9; i++) { const x = 4.4 + i * 1.4; g.add(c.slab(0.07, 0.95, 0.07, brass, x, 0.47, -6.85)); g.add(c.slab(0.16, 0.05, 0.16, brass, x, 0.97, -6.85)); if (i < 8) { const cv = new THREE.CatmullRomCurve3([new THREE.Vector3(x, 0.9, -6.85), new THREE.Vector3(x + 0.7, 0.72, -6.85), new THREE.Vector3(x + 1.4, 0.9, -6.85)]); g.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 12, 0.025, 6), rope)); } } c.wall(X(4.4), -6.85, X(15.6), -6.85); }
     const pod = new THREE.Group(); pod.position.set(15.6, 0, -5.2); g.add(pod); pod.add(c.slab(1.0, 1.1, 0.7, std(c, 0x15161c, { roughness: 0.5 }), 0, 0.55, 0)); c.post(X(15.6), -5.2, 0.6);
     const sw = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.12, 24), std(c, 0xc8102e, { roughness: 0.35, emissive: 0x400000 })); sw.position.y = 1.17; pod.add(sw);
     const plq = c.sign('"THE SWITCH"', { w: 0.9, h: 0.2, bg: '#15161c', fg: '#f5c542', font: c.MONO, weight: 700 }); plq.position.set(0, 0.85, 0.36); pod.add(plq);
@@ -1940,7 +1949,7 @@ function litter(c, r, g, { zones, n = 140 } = {}) {
 // THE LINE (like a club): brass stanchions folding three lanes, extras waiting in them, a bouncer with the list, an elf on the
 // door, warm light spilling out each time it opens, breath steam, and the funny ones
 function storeLine(c, r, g, X, { x0, z0, len = 6, lanes = 3, dir = 1, door = [0, 0], name = 'THE SHOP' } = {}) {
-  const { THREE } = c, brass = std(c, 0xc8a040, { metalness: 1, roughness: 0.28 }), rope = std(c, 0x6a0f14, { roughness: 0.7 });
+  const { THREE } = c, brass = std(c, 0xc8a040, { metalness: 1, roughness: 0.28 }), rope = std(c, 0x16171c, { roughness: 0.62 });   /* round 5 audit: ropes in Ink, not red */
   const post = (x, z) => { g.add(c.slab(0.055, 0.92, 0.055, brass, x, 0.46, z)); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.04, 20), brass); b.position.set(x, 0.02, z); g.add(b); const t = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), brass); t.position.set(x, 0.95, z); g.add(t); };
   const ropeAt = (a, b) => { const cv = new THREE.CatmullRomCurve3([new THREE.Vector3(a[0], 0.88, a[1]), new THREE.Vector3((a[0] + b[0]) / 2, 0.7, (a[1] + b[1]) / 2), new THREE.Vector3(b[0], 0.88, b[1])]); g.add(new THREE.Mesh(new THREE.TubeGeometry(cv, 10, 0.022, 6), rope)); };
   const W1 = 1.1; let prev = null;
@@ -1958,7 +1967,7 @@ function storeLine(c, r, g, X, { x0, z0, len = 6, lanes = 3, dir = 1, door = [0,
   c.tick((t, dt, P, ri) => { if (ri !== r.i) return; tt += dt; const open = (tt % 11) < 2.4; spill.intensity += ((open ? 6 : 0.6) - spill.intensity) * Math.min(1, dt * 4); ppl.forEach((e, i) => { e.rotation.z = Math.sin(t * 0.8 + i) * 0.02; }); });
   // the funny ones: a pigeon holding a place, a present too wide for the rope, a man with three cocoa cups
   c.glb('pigeon', { h: 0.28, x: x0 + dir * 0.55, z: z0 + len - 0.3, parent: g, shadow: false });
-  { const gift = c.slab(1.4, 0.7, 0.6, std(c, 0x2962ff, { roughness: 0.5 }), x0 + dir * (lanes - 0.5) * W1, 1.05, z0 + 1.2); g.add(gift); g.add(c.slab(1.42, 0.08, 0.62, std(c, 0xd8a640, { metalness: 0.6 }), x0 + dir * (lanes - 0.5) * W1, 1.05, z0 + 1.2));
+  { const gift = c.slab(1.4, 0.7, 0.6, std(c, 0x2962ff, { roughness: 0.35 }), x0 + dir * (lanes - 0.5) * W1, 1.05, z0 + 1.2); g.add(gift); g.add(c.slab(1.42, 0.08, 0.62, std(c, 0xf0f4f8, { roughness: 0.3 })   /* round 5 audit: a Cloud satin ribbon */, x0 + dir * (lanes - 0.5) * W1, 1.05, z0 + 1.2));
     c.clickable(gift, () => c.egg('wide', 'A present too wide for the rope. He will be in this line until Valentine\'s Day.'), 'A very wide present'); }
   return { ppl };
 }
@@ -2010,7 +2019,7 @@ const FEST = {
 };
 function v5Room(c, r, g, X) {
   const F = FEST[r.id] || {}, { THREE } = c;
-  (F.gifts || []).forEach(([x, z]) => prop(c, r, g, X, 'lt_gifts', x, z, { h: 2.3, ry: Math.random() * 6, r: 0.8 }));
+  (F.gifts || []).forEach(([x, z]) => prop(c, r, g, X, 'lt_gifts', x, z, { h: 2.3, ry: Math.random() * 6, r: 0.8, onload: (gg, sc) => sc.traverse((q) => q.isMesh && redToCloud(q.material)) }));
   (F.santa || []).forEach(([x, z, ry]) => { const s = c.glb('lt_santa_ef', { h: 1.95, x, z, ry, parent: g }); c.post(X(x), z, 0.4); c.clickable(s, () => c.egg('santas', 'One of many Santas in the city tonight. Statistically, at least one of them is in the wrong line.'), 'A Santa'); });
   (F.elf || []).forEach(([x, z, ry]) => { const s = c.glb('lt_elf', { h: 1.45, x, z, ry, parent: g }); c.post(X(x), z, 0.3); c.clickable(s, () => c.egg('elves', 'An elf on a cigarette break that is actually a cocoa break. The union negotiated it in 1987.'), 'An elf'); });
   if (F.line) storeLine(c, r, g, X, F.line);
