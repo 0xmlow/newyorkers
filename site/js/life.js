@@ -125,7 +125,7 @@
   TYPES.forEach(function(T){
     var parts = [[bodyGeo(T), paint], [glassGeo(T), glassM], [tyres(T), M.rubber], [rims(T), rimM], [pillarGeo(T), trimM], [lamps(T, true), head], [lamps(T, false), tail]];
     T.inst = parts.map(function(p, k){
-      var im = new THREE.InstancedMesh(p[0], p[1], MAXI); im.count = 0; im.castShadow = k < 3; im.receiveShadow = true; im.frustumCulled = false;
+      var im = new THREE.InstancedMesh(p[0], p[1], MAXI); im.count = 0; im.castShadow = BB.LITE ? k === 0 : k < 3; im.receiveShadow = true; im.frustumCulled = false;
       if (k === 0) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXI * 3), 3);
       G.life.add(im); return im;
     });

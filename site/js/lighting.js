@@ -336,6 +336,7 @@
     if (!sun.shadow.map) return;
     var visible = refl.meshes.some(function(m){ var o = m; while (o){ if (!o.visible) return false; o = o.parent; } return true; });
     if (!visible) return;
+    if (BB.LITE && refl.rt && (refl.n = (refl.n || 0) + 1) % 3) return;   /* round 6: a phone mirrors the river every third frame */
     renderer.getDrawingBufferSize(refl.sz);
     var w = Math.max(2, Math.floor(refl.sz.x * 0.5)), h = Math.max(2, Math.floor(refl.sz.y * 0.5));
     if (!refl.rt){
@@ -374,6 +375,9 @@
     e[2] = rClip.x; e[6] = rClip.y; e[10] = rClip.z + 1.0; e[14] = rClip.w;
 
     refl.meshes.forEach(function(m){ m.visible = false; });
+    /* round 6: people, cars, hydrants and the art layer stand inland and never show in the river */
+    var inland = [BB.G.life, BB.G.deck, BB.G.props, BB.G.mlow].filter(function(g){ return g && g.visible; });
+    inland.forEach(function(g){ g.visible = false; });
     var oldRT = renderer.getRenderTarget(), oldSAU = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false;
     renderer.setRenderTarget(refl.rt);
@@ -382,6 +386,7 @@
     renderer.setRenderTarget(oldRT);
     renderer.shadowMap.autoUpdate = oldSAU;
     refl.meshes.forEach(function(m){ m.visible = true; });
+    inland.forEach(function(g){ g.visible = true; });
     waterU.uReflOn.value = 1;
   }
   BB.updaters.push(function(t){ waterU.uTime.value = t; skyU.uTime.value = t; });
@@ -440,6 +445,11 @@
   } else {
     BB.render = function(){ renderReflection(); renderer.render(scene, camera); };
   }
+
+  /* round 6: the sun barely moves, so its shadow map (six million triangles of street) is redrawn every second frame, every
+     sixth on a phone. three keeps the old light matrix with the old map, so nothing swims. Stills and film draw every frame. */
+  var shN = 0, shEvery = BB.Q.shot || /[?&]film=1/.test(location.search) ? 1 : BB.LITE ? 6 : 2, draw0 = BB.render;
+  if (shEvery > 1) BB.render = function(){ renderer.shadowMap.autoUpdate = false; if (shN++ % shEvery === 0) renderer.shadowMap.needsUpdate = true; draw0(); };
 
   /* ================= 6. presets ================= */
   function dirFrom(azDeg, elDeg){

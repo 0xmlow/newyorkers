@@ -10,7 +10,7 @@
 (function(){
   var BB = window.BB, THREE = window.THREE, data = window.BB_WALKERS;
   if (!BB || !data || !THREE.GLTFLoader) return;
-  var NEAR_PER = 6, NEAR_R = 90, MAXP = 420;
+  var NEAR_PER = BB.LITE ? 1 : 6, NEAR_R = 90, MAXP = 420;
   var loader = new THREE.GLTFLoader(), types = [], ready = false;
   BB.pending = (BB.pending || 0) + 1;
 

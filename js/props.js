@@ -9,11 +9,14 @@
   var loader = new THREE.GLTFLoader(), cache = {};
   var group = new THREE.Group(); group.name = 'props'; BB.scene.add(group);
   BB.G.props = group;
+  var diet = window.MeshDiet ? window.MeshDiet.ready : Promise.resolve();
   function load(id){
     if (cache[id]) return cache[id];
     BB.pending++;
     cache[id] = new Promise(function(res){
-      loader.load('assets/models/' + id + '/' + id + '.gltf', function(g){
+      loader.load('assets/models/' + id + '/' + id + '.gltf', function(g){ diet.then(function(){
+        /* round 6: scanned hydrants and lamps came at 20,000 triangles each; the street reads the same at a third */
+        if (window.MeshDiet) MeshDiet.tree(g.scene, BB.LITE ? 1800 : 7000, BB.LITE ? 0.02 : 0.004);
         g.scene.traverse(function(o){
           if (!o.isMesh) return;
           o.castShadow = true; o.receiveShadow = true;
@@ -21,7 +24,7 @@
           if (m && m.transparent && /glass/i.test(o.name)) { m.depthWrite = false; }
         });
         BB.pending--; res(g.scene);
-      }, undefined, function(){ BB.pending--; BB.fail('model missing: ' + id); res(null); });
+      }); }, undefined, function(){ BB.pending--; BB.fail('model missing: ' + id); res(null); });
     });
     return cache[id];
   }

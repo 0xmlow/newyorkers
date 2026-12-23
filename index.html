@@ -73,22 +73,27 @@
   #cmpSlide{position:absolute;left:50%;transform:translateX(-50%);bottom:70px;width:min(420px,70vw);pointer-events:auto}
   #walkBox input{width:150px}
   #moreBtn{display:none}
-  /* ---- phone: the scene on top, every control below it, nothing over the scene except the dimension chips strip ---- */
+  /* ---- phone (round 6, 2026-12-23): the street fills the screen. One row of places sits at the foot of it, 44 px tall, and
+     everything else opens from CONTROLS. Before this the panel took the bottom quarter and could not be put away. ---- */
   @media (max-width:760px){
-    body{overflow:auto}
-    #stage{position:relative;height:58vh;inset:auto}
-    #title{top:8px;left:10px} #title h1{font-size:17px} #title p{display:none}
-    #chips{position:static;flex-direction:row;overflow-x:auto;gap:5px;padding:7px 8px;align-items:stretch;background:var(--ink);border-bottom:1px solid var(--line)}
-    #hud{position:static;padding:8px;gap:6px}
-    #panel{position:static;width:auto;max-height:none;margin:0 8px 16px;display:none}
+    body{overflow:hidden}
+    #stage{position:fixed;inset:0;height:auto}
+    #title{top:calc(10px + env(safe-area-inset-top));left:12px} #title h1{font-size:19px} #title p{display:none}
+    #chips{position:fixed;top:44px;left:0;right:0;bottom:auto;flex-direction:row;overflow-x:auto;gap:5px;padding:7px 8px}
+    #hud{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(10px + env(safe-area-inset-bottom));gap:6px;max-height:64vh;overflow-y:auto;display:flex;flex-direction:column;background:none}
+    #hud button{min-height:44px;padding:0 13px;flex:0 0 auto}
+    #hud .grp{flex-wrap:wrap}
+    #moreBtn{display:block;order:9;align-self:flex-start;background:var(--ink)}
+    body:not(.more) #hud .grp{display:none}
+    body:not(.more) #hud .grp.places{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;background:none;border:0;padding:0}
+    body:not(.more) .places::-webkit-scrollbar{display:none}
+    body:not(.more) .places button{background:rgba(8,13,22,.78)}
+    body:not(.more) #orbit,body:not(.more) #reset,body:not(.more) #walkBox{display:none}
+    body.more #hud{background:rgba(8,13,22,.9)}
+    #panel{position:fixed;left:8px;right:8px;top:auto;bottom:calc(124px + env(safe-area-inset-bottom));width:auto;max-height:52vh;overflow:auto;margin:0;display:none}
     #panel.on{display:block}
-    .grp{flex-wrap:wrap}
-    #phases{flex-wrap:wrap}
-    #cmpSlide{bottom:12px}
-    #stage{height:70vh}
-    #moreBtn{display:block}
-    body:not(.more) #phases, body:not(.more) #lightGrp{display:none}
-    .lb{font-size:9px}
+    #cmpSlide{bottom:130px}
+    .lb{font-size:10px}
   }
   html.shot .lb{transition:none}
   /* ---- MLow layer: egg card ---- */
@@ -113,7 +118,7 @@
 </div>
 <div id="chips"></div>
 <div id="hud">
-  <button id="moreBtn" aria-expanded="false" onclick="var o=document.body.classList.toggle('more');this.setAttribute('aria-expanded',o);this.textContent=o?'Fewer controls':'Time, light and phases'">Time, light and phases</button>
+  <button id="moreBtn" aria-expanded="false" onclick="var o=document.body.classList.toggle('more');this.setAttribute('aria-expanded',o);this.textContent=o?'Close controls':'Controls'">Controls</button>
   <div class="grp" id="phases" role="group" aria-label="Phases">
     <button data-phase="1"><span>01</span>Capture</button>
     <button data-phase="2"><span>02</span>Splat ground truth</button>
@@ -128,7 +133,7 @@
     <input id="skyTime" type="range" min="0" max="1439" step="1" aria-label="Time of day" /><span id="skyTimeOut"></span>
     <button id="skyLive" aria-pressed="false">Live</button><button id="skyLapse" aria-pressed="false">Time lapse</button><span id="skyInfo"></span>
   </div>
-  <div class="grp" role="group" aria-label="View">
+  <div class="grp places" role="group" aria-label="View">
     <button data-cam="fulton">Fulton St</button><button data-cam="pier16">Pier 16</button><button data-cam="aerial">Aerial</button><button data-cam="wall" id="camWall" title="The MLow wheatpaste wall at 250 Water Street">MLow wall</button>
     <button id="orbit" aria-pressed="false">Auto orbit</button><button id="reset">Reset view</button>
     <span id="walkBox"><label for="walk">Walk Pier 16</label><input id="walk" type="range" min="0" max="1000" value="0" /></span>
@@ -146,6 +151,7 @@
 <div id="eggCard" aria-live="polite"></div>
 
 <script src="js/three.bundle.js"></script>
+<script src="js/mesh-diet.js"></script>
 <script src="js/core.js"></script>
 <script src="js/tex.js"></script>
 <script src="js/lighting.js"></script>
