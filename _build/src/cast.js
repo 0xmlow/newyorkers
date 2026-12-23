@@ -3,12 +3,24 @@
 // person is an instance whose geometry swaps between the baked figure (near) and a decimated one (far) as you walk.
 // The capsule crowd stays up until this loads, then hides.
 import * as THREE from 'three';
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
+
+// round 6 (2026-12-23): a third, far level. The bowl seats twelve thousand at 300 triangles each and most of them are sixty
+// metres away; past FAR they need a third of that. Same vertices, shorter index, so the atlas and the colours are untouched.
+const PHONE = matchMedia('(pointer: coarse)').matches || innerWidth < 760;
+let canSlim = false; const slimUp = MeshoptSimplifier.supported ? MeshoptSimplifier.ready.then(() => { canSlim = true; }, () => {}) : Promise.resolve();
+export function slim(geo, max, err = 0.02) {
+  if (!canSlim || !geo.index || geo.index.count / 3 <= max * 1.15) return geo;
+  const p = geo.attributes.position, xyz = p.array instanceof Float32Array ? p.array : Float32Array.from(p.array);
+  const out = MeshoptSimplifier.simplify(new Uint32Array(geo.index.array), xyz, 3, Math.floor(max) * 3, err)[0]; if (!out.length) return geo;
+  const g = geo.clone(); g.setIndex(new THREE.BufferAttribute(p.count < 65536 ? new Uint16Array(out) : new Uint32Array(out), 1)); return g;
+}
 
 let DATA = null;
 export function loadCast(base = 'assets/cast/') {
   if (DATA) return DATA;
   DATA = Promise.all([fetch(base + 'crowd.json').then((r) => r.json()), fetch(base + 'crowd.bin').then((r) => r.arrayBuffer()),
-    new THREE.TextureLoader().loadAsync(base + 'atlas.jpg')]).then(([J, buf, tex]) => {
+    new THREE.TextureLoader().loadAsync(base + 'atlas.jpg'), slimUp]).then(([J, buf, tex]) => {
     tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.generateMipmaps = true;
     const geos = {};
     for (const g of J.geo) {
@@ -22,6 +34,7 @@ export function loadCast(base = 'assets/cast/') {
       geo.setIndex(new THREE.BufferAttribute(I, 1));
       (geos[g.name] ||= {})[g.lvl] = geo; geos[g.name].pose = g.pose; geos[g.name].ch = g.ch;
     }
+    for (const n in geos) { if (PHONE) geos[n].hi = slim(geos[n].hi, 1100); geos[n].far = slim(geos[n].lo, PHONE ? 70 : 110, 0.12); }
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, metalness: 0 });
     return { geos, mat };
   });
@@ -33,12 +46,12 @@ const W = { sit: 0.30, sitL: 0.08, sitR: 0.08, sit_clap: 0.12, sit_clapL: 0.04, 
 
 // list: [x, y, z, yaw] in the walk's space; stand: true for a standing crowd. Returns { mesh, update(camera, t) }.
 
-export async function castCrowd(list, { stand = false, near = 22, focus = null, wave = null, poses = null } = {}) {
+export async function castCrowd(list, { stand = false, near = 22, far = PHONE ? 26 : 45, focus = null, wave = null, poses = null } = {}) {
   const { geos, mat } = await loadCast();
   const names = Object.keys(geos).filter((n) => (stand ? geos[n].pose === 'stand' : geos[n].pose !== 'stand') && (!poses || poses.includes(geos[n].pose)));
-  let nv = 0, ni = 0; for (const n of names) for (const l of ['hi', 'lo']) { nv += geos[n][l].attributes.position.count; ni += geos[n][l].index.count; }
+  let nv = 0, ni = 0; for (const n of names) for (const l of ['hi', 'lo', 'far']) { nv += geos[n][l].attributes.position.count; ni += geos[n][l].index.count; }
   const bm = new THREE.BatchedMesh(list.length, nv, ni, mat); bm.sortObjects = false; bm.perObjectFrustumCulled = true; bm.frustumCulled = false;
-  const id = {}; for (const n of names) id[n] = { hi: bm.addGeometry(geos[n].hi), lo: bm.addGeometry(geos[n].lo), ch: geos[n].ch };
+  const id = {}; for (const n of names) id[n] = { hi: bm.addGeometry(geos[n].hi), lo: bm.addGeometry(geos[n].lo), far: bm.addGeometry(geos[n].far), ch: geos[n].ch };
   const wsum = names.reduce((a, n) => a + (stand ? 1 : W[geos[n].pose] || 0.02), 0);
   const pickName = () => { let r = Math.random() * wsum; for (const n of names) { r -= stand ? 1 : W[geos[n].pose] || 0.02; if (r <= 0) return n; } return names[0]; };
   // no two neighbours the same character: a 1.25 m grid of who sits where, least used of eight candidates
@@ -58,13 +71,13 @@ export async function castCrowd(list, { stand = false, near = 22, focus = null, 
     const i = bm.addInstance(id[best].lo); bm.setMatrixAt(i, m4);
     // Astra 7: the bowl is a darker mass than the court
     const b = stand ? 0.8 + Math.random() * 0.22 : 0.66 + Math.random() * 0.26; bm.setColorAt(i, col.setRGB(b, b * (0.97 + Math.random() * 0.06), b * (0.97 + Math.random() * 0.06)));
-    inst.push({ i, g: id[best], x: s[0], y: s[1], z: s[2], yaw, k, hi: false, up: 0 });
+    inst.push({ i, g: id[best], x: s[0], y: s[1], z: s[2], yaw, k, lv: 'lo', up: 0 });
   }
-  let last = -1; const cp = new THREE.Vector3(), n2 = near * near;
+  let last = -1; const cp = new THREE.Vector3(), n2 = near * near, f2 = far * far;
   function update(camera, t) {
     // the near ring gets the baked figures; checked a few times a second, not every frame
     if (t - last > 0.25) { last = t; camera.getWorldPosition(cp);
-      for (const o of inst) { const dx = o.x - cp.x, dy = o.y - cp.y, dz = o.z - cp.z, h = dx * dx + dy * dy + dz * dz < n2; if (h !== o.hi) { o.hi = h; bm.setGeometryIdAt(o.i, h ? o.g.hi : o.g.lo); } } }
+      for (const o of inst) { const dx = o.x - cp.x, dy = o.y - cp.y, dz = o.z - cp.z, d2 = dx * dx + dy * dy + dz * dz, h = d2 < n2 ? 'hi' : d2 < f2 ? 'lo' : 'far'; if (h !== o.lv) { o.lv = h; bm.setGeometryIdAt(o.i, o.g[h]); } } }
     // the wave: the seated crowd rises in a band that runs round the bowl (the uniforms the capsule shader read)
     if (wave) { const on = wave.uWaveOn.value, w = wave.uWave.value;
       for (const o of inst) { let up = 0;
@@ -84,8 +97,8 @@ export function loadBodies(base = 'assets/cast/') {
       G.setAttribute('position', new THREE.BufferAttribute(pos, 3)); G.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(buf, g.ofs[1], g.v * 3), 3, true));
       if (uv) G.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(buf, g.ofs[2], g.v * 2), 2, true));
       const io = g.ofs[uv ? 3 : 2]; G.setIndex(new THREE.BufferAttribute(g.i32 ? new Uint32Array(buf, io, g.i) : new Uint16Array(buf, io, g.i), 1)); return G; };
-    const sets = {}; for (const k in J.sets) sets[k] = J.sets[k].map((p) => ({ bone: p.bone, key: p.key, geo: geo(p, false) }));
-    return { rig: J.rig, sets, heads: J.heads.map((h) => geo(h, true)), headMat: C.mat };
+    const sets = {}; for (const k in J.sets) sets[k] = J.sets[k].map((p) => ({ bone: p.bone, key: p.key, geo: slim(geo(p, false), PHONE ? 450 : 1500, 0.01) }));
+    return { rig: J.rig, sets, heads: J.heads.map((h) => slim(geo(h, true), PHONE ? 420 : 1500, 0.02)), headMat: C.mat };
   });
   return BODIES;
 }

@@ -68,10 +68,23 @@ export function buildBowl(scene, tex, U) {
   const rb = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 2, r);
   const seatG = mergeGeometries([rb(0.47, 0.07, 0.42, 0.03).translate(0, 0.44, 0.02), rb(0.47, 0.54, 0.06, 0.03).rotateX(-0.16).translate(0, 0.74, -0.22),
     new THREE.BoxGeometry(0.05, 0.62, 0.5).translate(0.265, 0.31, -0.02), new THREE.BoxGeometry(0.06, 0.04, 0.34).translate(0.265, 0.64, 0.0)].map((g) => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
-  const seats = new THREE.InstancedMesh(seatG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.0 }), seatPos.length);
+  // round 6 (2026-12-23): the rounded chair is 624 triangles and there are 12,550 of them, 7.8 million a frame, most of them under
+  // somebody. The rounded one is kept for the seats around you; the rest are the same four pieces as plain blocks, 36 triangles.
+  const plainG = mergeGeometries([new THREE.BoxGeometry(0.47, 0.07, 0.42).translate(0, 0.44, 0.02), new THREE.BoxGeometry(0.47, 0.54, 0.06).rotateX(-0.16).translate(0, 0.74, -0.22),
+    new THREE.BoxGeometry(0.05, 0.62, 0.5).translate(0.265, 0.33, -0.02)].map((g) => { g.deleteAttribute('uv'); return g.toNonIndexed(); }));
+  const seatM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72, metalness: 0.0 }), NEAR_N = PHONE ? 160 : 900, NEAR_R = PHONE ? 7 : 16;
+  const seats = new THREE.InstancedMesh(plainG, seatM, seatPos.length), seatsNear = new THREE.InstancedMesh(seatG, seatM, NEAR_N);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
-  seatPos.forEach((s, i) => { q.setFromEuler(e.set(0, s[3], 0)); m4.compose(new THREE.Vector3(s[0], s[1], s[2]), q, one); seats.setMatrixAt(i, m4); seats.setColorAt(i, c.setHSL(0.63, 0.28, s[4] ? 0.035 : 0.045 + Math.random() * 0.006)); });
-  g.add(seats);
+  const seatMx = new Float32Array(seatPos.length * 16), seatCo = new Float32Array(seatPos.length * 3);
+  seatPos.forEach((s, i) => { q.setFromEuler(e.set(0, s[3], 0)); m4.compose(new THREE.Vector3(s[0], s[1], s[2]), q, one).toArray(seatMx, i * 16); seats.setMatrixAt(i, m4); c.setHSL(0.63, 0.28, s[4] ? 0.035 : 0.045 + Math.random() * 0.006).toArray(seatCo, i * 3); seats.setColorAt(i, c); });
+  seatsNear.setColorAt(0, c); seatsNear.count = 0; seats.frustumCulled = seatsNear.frustumCulled = false; g.add(seats, seatsNear);
+  const seatAt = new THREE.Vector3(1e4, 0, 0), seatCam = new THREE.Vector3();
+  (U.castUpdates ||= []).push((camera) => { camera.getWorldPosition(seatCam); if (seatCam.distanceToSquared(seatAt) < 4) return; seatAt.copy(seatCam);
+    let a = 0, b = 0; const r2 = NEAR_R * NEAR_R, SM = seats.instanceMatrix.array, SC = seats.instanceColor.array, NM = seatsNear.instanceMatrix.array, NC = seatsNear.instanceColor.array;
+    for (let i = 0; i < seatPos.length; i++) { const s = seatPos[i], dx = s[0] - seatCam.x, dy = s[1] - seatCam.y, dz = s[2] - seatCam.z, n = a < NEAR_N && dx * dx + dy * dy + dz * dz < r2, M = n ? NM : SM, C = n ? NC : SC, k = n ? a++ : b++;
+      for (let j = 0; j < 16; j++) M[k * 16 + j] = seatMx[i * 16 + j]; for (let j = 0; j < 3; j++) C[k * 3 + j] = seatCo[i * 3 + j]; }
+    seatsNear.count = a; seats.count = b; for (const m of [seats, seatsNear]) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } });
+  
   // the aisles: a half step in each, a lit nosing, a handrail down the middle
   const aisles = []; for (const s of [-1, 1]) { for (const x of AX) aisles.push((d) => [x, s * (FR + d), 0, -s]); for (const ph of AP) aisles.push((d) => { const R = FR + d; return [s * (FL + R * Math.cos(ph)), R * Math.sin(ph), -s * Math.cos(ph), -Math.sin(ph)]; }); }
   const stepM = [], noseM = [];
