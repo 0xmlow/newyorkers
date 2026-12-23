@@ -1697,7 +1697,9 @@ function u3lally(x, z, top) { cyl(0.055, 0.055, top - 0.02, U3MAT.lally, x, (top
 })();
 
 /* --- Firefly plates (queued in NEW YORKERS SITE/_build/museum/FIREFLY_QUEUE.md): replacing the file in assets/v3/ff/ is all it takes --- */
-function u3ff(file, ok) { TL.load('assets/v3/ff/' + file, t => { t.encoding = THREE.sRGBEncoding; t.anisotropy = U3MAXA; ok(t); }, undefined, () => { }); }
+// only plates that exist are asked for (the bagel mural and the frost are queued, not made): add the name here when one lands
+const FF_READY = ['ff_wrongroom_wallpaper.webp'];
+function u3ff(file, ok) { if (!FF_READY.includes(file)) return; TL.load('assets/v3/ff/' + file, t => { t.encoding = THREE.sRGBEncoding; t.anisotropy = U3MAXA; ok(t); }, undefined, () => { }); }
 // the wrong room's wallpaper: a PIL placeholder sits at the path now
 u3ff('ff_wrongroom_wallpaper.webp', t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }); scene.children.filter(o => o.isMesh && o.material === MAT.peach && o.position.x < -4.7 && o.position.x > -9.4).forEach(o => { worldUV(o.geometry, 0.9); o.material = m; }); });
 // the bagel cavern's mural on the brick patch, and the cold room's frost: invisible until the file exists
