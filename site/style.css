@@ -9,3 +9,7 @@ body:not(.exploring) #place{display:none}
 /* round 2 audit: the start card now sits over the street level shop, so the type gets a soft Ink scrim */
 body:not(.exploring)::before{content:'';position:fixed;inset:0;background:linear-gradient(90deg,rgba(13,13,13,.82) 0%,rgba(13,13,13,.55) 30%,rgba(13,13,13,0) 58%);pointer-events:none;z-index:1}
 #intro{z-index:2}
+
+/* round 6 (2026-12-23): nothing under 11 px, and every button on a phone is a thumb wide */
+.eyebrow,.tiny,#place .tiny,.wordmark span,.receipt-head small,.label,.room-card span,#walk-help{font-size:11px}
+@media(max-width:750px){.eyebrow,.controls button span,.right-tools button,#place .tiny{font-size:11px;letter-spacing:.02em}.controls button,.right-tools button,.outline{min-height:44px}.right-tools button{min-width:64px}#interact,#toast{font-size:13px}#walk-help{display:none}}
