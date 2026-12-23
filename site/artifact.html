@@ -241,6 +241,10 @@ const faceTo = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
 const isMobile = matchMedia('(pointer:coarse)').matches;
 
 /* ---------------- renderer ---------------- */
+// round 6 (2026-12-23): three r128 picks a program without asking whether THIS batch has colours. A plain InstancedMesh drawn right
+// after a coloured one on the same material read a null instanceColor and stopped the island, about one visit in three, by load
+// order. A plain batch that shares a coloured batch's material is given white, which changes nothing it draws.
+THREE.InstancedMesh.prototype.onBeforeRender = function (r, s, c, g, m) { if (!m) return; if (this.instanceColor) { m.__tinted = true; return; } if (m.__tinted) this.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.instanceMatrix.count * 3).fill(1), 3); };
 const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance', preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));   // 1.75 cooked laptops; 1.5 reads the same
 renderer.setSize(innerWidth, innerHeight);
