@@ -621,3 +621,15 @@ place. Report: `AUDIT 3D BUILDS 2026-12-19/round7/REPORT7.md`. Method: the virtu
 - About twenty five rooms now open on their famous view.
 - Reach audit: 183 rooms, 3,709 mounts, 0 unreachable, 0 stuck. Four works under the `queensboro` viaduct had never been
   reachable; one block covered the whole street.
+
+## Round eight, 2026-12-23: Neon and Astra
+
+Two outside audits of the code and the look, every claim checked in the source first. Report:
+`AUDIT 3D BUILDS 2026-12-19/round8/REPORT8.md`.
+
+- `art.ts` shows hung works in their own colours. `firstWork()` in `main.ts` stands one work by the door where none reads
+  from the start; `NO_FIRST` lists the rooms where the view is the art; `?nofirst` turns it off.
+- `paintFloors()` lights floor lettering as paint. `rooms/neighbours.ts` lays a row of real fronts beside a landmark.
+- Fixed: reflections counted weak hits in full, ghosts behind moving things, memory kept after leaving a room, a lost
+  graphics context, two room changes racing, Escape inside a text box, hidden panels reachable by keyboard.
+- Rebuilt: Apollo, Chelsea Hotel, Dakota, Domino, High Bridge, Rockaway, Wave Hill, Vanguard, Wollman, the Frick fountain.
