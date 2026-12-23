@@ -619,4 +619,5 @@ place. Report: `AUDIT 3D BUILDS 2026-12-19/round7/REPORT7.md`. Method: the virtu
   Belvedere, Green-Wood's gate, the Chelsea Hotel, the Warburg mansion, the Grand Army arch, Lincoln Center, the
   Brooklyn Museum, Radio City, Top of the Rock, Stonewall.
 - About twenty five rooms now open on their famous view.
-- Reach audit: 183 rooms, 3,709 mounts, 0 stuck. Four mounts in `queensboro` are listed unreachable, as before.
+- Reach audit: 183 rooms, 3,709 mounts, 0 unreachable, 0 stuck. Four works under the `queensboro` viaduct had never been
+  reachable; one block covered the whole street.
