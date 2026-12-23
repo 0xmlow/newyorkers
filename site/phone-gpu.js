@@ -10,7 +10,7 @@
    through untouched. On WebGL2, three r150 and later allocate with texStorage2D before the pixels arrive, so that
    allocation waits for the first upload to learn whether it is an image (shrunk) or anything else (left whole).
 
-   data-cap on the script tag sets the cap (512 if absent). data-art is a pattern for image URLs that are the art
+   data-cap on the script tag sets the cap (512 if absent), data-modelcap a smaller one for textures inside 3D models. data-art is a pattern for image URLs that are the art
    itself, which get data-artcap instead (1024 if absent). ?gpucap=0 turns it off, ?gpucap=N tries another cap,
    and it runs on a laptop too when ?gpucap is given. Without data-cap, window.__PHONE_GPU = {cap, art, artcap} is read. window.__GPUCAP reports what it did. */
 (function () {
@@ -19,6 +19,9 @@
   var d = (s && s.dataset && s.dataset.cap ? s.dataset : window.__PHONE_GPU) || {};
   var CAP = q ? +q[1] : phone ? +(d.cap || 512) : 0;
   var ART = d.art ? new RegExp(d.art) : null, ARTCAP = Math.max(CAP, +(d.artcap || 1024));
+  // glTF textures arrive as ImageBitmaps with no name. MEME ISLAND holds 476 of them, 633 MB at 512 (measured 2026-12-23), so a
+  // build may ask for a smaller cap for its models alone, and its pictures and signs keep theirs.
+  var MODELCAP = +(d.modelcap || 0);
   var R = window.__GPUCAP = { cap: CAP, artcap: ART ? ARTCAP : null, shrunk: 0, savedMB: 0 };
   if (!CAP || !window.WebGLRenderingContext) return;
 
@@ -30,7 +33,7 @@
       (has("HTMLCanvasElement") && x instanceof HTMLCanvasElement) || (has("OffscreenCanvas") && x instanceof OffscreenCanvas));
   };
   var size = function (x) { return [x.naturalWidth || x.width || 0, x.naturalHeight || x.height || 0]; };
-  var capFor = function (x) { return ART && x && x.src && ART.test(x.src) ? ARTCAP : CAP; };
+  var capFor = function (x) { if (MODELCAP && isBitmap(x)) return MODELCAP; return ART && x && x.src && ART.test(x.src) ? ARTCAP : CAP; };
   var factor = function (w, h, cap) { var f = 1; while (Math.max(w, h) / f > cap) f *= 2; return f; };
 
   // one scratch canvas, emptied after every upload: iOS caps the memory all canvases may hold together

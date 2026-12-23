@@ -12,7 +12,8 @@ window.__EL = EL;
   // lattice pillars (two legs and a cross brace)
   const leg = new THREE.BoxGeometry(0.5, EL.H + 2, 0.5), brace = new THREE.BoxGeometry(0.18, 5.2, 0.18), cap = new THREE.BoxGeometry(5.2, 0.6, 0.8);
   const legs = new THREE.InstancedMesh(leg, steel, NP * 2), braces = new THREE.InstancedMesh(brace, rust, NP * 2), caps = new THREE.InstancedMesh(cap, steel, NP);
-  for (let i = 0; i < NP; i++) { const a = i / NP * PI * 2, x = Math.cos(a) * EL.R, z = Math.sin(a) * EL.R; q.setFromAxisAngle(up, -a);
+  // round 6 (2026-12-23): bent 15 stood on the pier's centre line, dead in front of everyone who arrives; it stands in the water beside it now
+  for (let i = 0; i < NP; i++) { const a = i / NP * PI * 2 + (i === 15 ? 0.038 : 0), x = Math.cos(a) * EL.R, z = Math.sin(a) * EL.R; q.setFromAxisAngle(up, -a);
     [-1.9, 1.9].forEach((o, k) => { m.compose(new THREE.Vector3(x + Math.cos(a) * o, EL.H / 2 - 1, z + Math.sin(a) * o), q, new THREE.Vector3(1, 1, 1)); legs.setMatrixAt(i * 2 + k, m);
       const qb = q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), k ? 0.62 : -0.62)); m.compose(new THREE.Vector3(x, EL.H * 0.45 + k * 2.6 - 1.2, z), qb, new THREE.Vector3(1, 1, 1)); braces.setMatrixAt(i * 2 + k, m); });
     m.compose(new THREE.Vector3(x, EL.H - 0.3, z), q, new THREE.Vector3(1, 1, 1)); caps.setMatrixAt(i, m); }
