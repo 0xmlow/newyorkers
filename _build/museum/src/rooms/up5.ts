@@ -15,6 +15,7 @@
    was one solid box straight through the carriage arch with a block across it, so
    the courtyard could not be walked into at all. There was no 72nd Street for the
    arch to open onto. */
+import { rowX } from './neighbours';
 import * as T from 'three';
 import { personTag } from '../kit';
 import * as X from '../textures';
@@ -252,7 +253,7 @@ export const dakota2: RoomDef = {
     /* 2026-11-24 (wave 4c): the Dakota is buff brick with Nova Scotia sandstone trim under a slate roof, not red brick: all
        Poly Haven scans now (CC0), with the courtyard's Belgian block and the park's hexagonal pavers */
     const stone = sc(k, 'dakota', 'white_sandstone_blocks_02', 2.6, () => X.ashlar(0xb8a888, 206, 3), { color: 0xe6d6b4, roughness: 0.85 }, 0x9a8c74),
-      brick = sc(k, 'dakota', 'yellow_bricks', 1.25, () => X.brick(0x8a5a48, 207), { color: 0xe8cfa0, roughness: 0.88 }, 0x9a8462),
+      brick = sc(k, 'dakota', 'yellow_bricks', 1.25, () => X.brick(0x8a5a48, 207), { color: new T.Color(0xf4dcae).multiplyScalar(1.7), roughness: 0.88 }, 0xc4aa80),
       slate = sc(k, 'dakota', 'roof_slates_02', 2.2, () => X.steel(0x3a3a40, false, 208), { color: 0x9a9aa4, roughness: 0.75 }, 0x4a4a52),
       iron = k.flat(0x1a1c20, 0.7, 0.45),
       cobble = sc(k, 'dakota', 'square_cobblestone', 2, () => X.cobble(0x6f6c68, 96), { color: 0xa8a49c, roughness: 0.9 }, 0x5a5856),
@@ -323,7 +324,8 @@ export const dakota2: RoomDef = {
     k.box(48, 0.28, 5, -36, 0, SZ + 2.5, pave);
     k.box(48, 0.3, 12, -36, -0.15, SZ + 11, k.pbr('dkAsphalt', X.asphalt(0x24282d), 0.11, { roughness: 0.62, metalness: 0.12 }));
     k.box(48, 0.28, 5, -36, 0, SZ + 19.5, pave);
-    for (let x = BX - 20; x < -24; x += 9.4) { const hh = 14 + ((x * 7) % 9 + 9) % 9; k.box(9, hh, 12, x, hh / 2, SZ + 28, brick); k.box(8.4, 3, 0.1, x, 1.7, SZ + 21.95, warm); }
+    /* round 8: this row was seven blank slabs, the first thing on the left as you arrive */
+    rowX(k, { x0: BX - 26, x1: -21.4, z: SZ + 22, face: -1, depth: 14, h: [16, 25], seed: 71, shops: false });
     k.block(BX - 30, -21, SZ + 21.9, SZ + 40);
     for (const x of [BX - 12, BX + 12]) k.lamp(x, SZ + 4.6, 4.8, iron, 0xffd9a8, 24);
 

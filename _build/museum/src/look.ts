@@ -56,6 +56,7 @@ function measure(renderer: T.WebGLRenderer, scene: T.Scene, at: T.Vector3): numb
   return sum / (6 * 16 * 16);
 }
 
+const means = new WeakMap<T.Texture, number>();
 export class Probe {
   private pmrem: T.PMREMGenerator;
   private rt: T.WebGLRenderTarget | null = null;
@@ -83,11 +84,15 @@ export class Probe {
     /* the room as it is now lit by the old environment: what the probe should match */
     s.environment = refEnv; s.environmentIntensity = refIntensity;
     const target = refEnv ? Math.max(1e-4, this.avgEnv(refEnv) * refIntensity) : 0;
-    const crt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: false });
+    /* one photograph does both jobs: its mips give the average, so the room is not drawn six more times to be measured,
+       and the shadows it needs are the ones already there */
+    const crt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
+    const sm = this.renderer.shadowMap, au = sm.autoUpdate; sm.autoUpdate = false;
     const cam = new T.CubeCamera(0.1, 1200, crt);
     cam.position.copy(at);
     cam.update(this.renderer, s);
-    const seen = measure(this.renderer, s, at);
+    sm.autoUpdate = au;
+    const seen = this.avgCube(crt.texture);
     const pm = this.pmrem.fromCubemap(crt.texture);
     crt.dispose();
     s.background = bg; s.fog = fog;
@@ -101,12 +106,14 @@ export class Probe {
     s.environmentIntensity = Math.min(3.5, Math.max(0.35, k));
     void env; void ei;
   }
+  private avgCube(tex: T.Texture): number { const t = new T.Scene(); t.background = tex; return measure(this.renderer, t, new T.Vector3()); }
   /* mean radiance of a PMREM environment, from its smallest mip, read through a tiny cube render */
   private avgEnv(tex: T.Texture): number {
+    const had = means.get(tex); if (had !== undefined) return had;
     const tmp = new T.Scene();
     tmp.background = tex;
     tmp.backgroundBlurriness = 1;
-    return measure(this.renderer, tmp, new T.Vector3());
+    const v = measure(this.renderer, tmp, new T.Vector3()); means.set(tex, v); return v;
   }
   dispose() {
     this.live = false;

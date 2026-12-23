@@ -304,7 +304,7 @@ export const carnegie: RoomDef = {
     const FZ = 8;
     k.box(60, 30, 60, 0, 15, FZ - 30, brick);
     for (let t = 0; t < 3; t++) for (let i = 0; i < 7; i++) { const x = -24 + i * 8, y = 6 + t * 8; k.arch(3, 5.6, 1.2, x, y - 2.8, FZ + 0.3, terra, false, 0.75); k.box(2.6, 4.8, 0.1, x, y - 0.4, FZ + 0.4, glass); }
-    k.moulding([[0, 0], [0.9, 0], [1.0, 0.3], [0.6, 0.5], [0.8, 0.8], [0, 1.0]], 60.4, 0, 29, FZ + 0.05, terra, 0);
+    k.moulding([[0, 0], [0.9, 0], [1.0, 0.3], [0.6, 0.5], [0.8, 0.8], [0, 1.0]], 60.4, 0, 29, FZ + 0.05, terra, -PI / 2);   // round 8: it ran thirty metres out over the street
     k.box(12, 26, 12, 30, 43, FZ - 6, brick);
     for (let i = 0; i < 3; i++) k.arch(2.8, 6, 3, 0, 0, FZ - 1, terra, false, 0.85), k.arch(2.8, 6, 3, -8 + i * 8, 0, FZ - 1, terra, false, 0.85);
     k.block(-30, -9.4, FZ - 1.5, FZ + 1.5); k.block(-6.6, -1.4, FZ - 1.5, FZ + 1.5); k.block(1.4, 6.6, FZ - 1.5, FZ + 1.5); k.block(9.4, 30, FZ - 1.5, FZ + 1.5);
@@ -459,8 +459,8 @@ export const vanguard: RoomDef = {
       const pin = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, 0.2, 4), k.flat(0xc8ccd0, 1, 0.3)); pin.position.y = 0.1; g.add(pin);
     }
     k.cyl(0.05, 1.6, AX + 3, SY + 1.3, AZ - 36, dark, 0.05, 6); k.cyl(0.08, 0.2, AX + 3, SY + 2.15, AZ - 36, black, 0.08, 8);
-    k.spot(AX + 3, SY + 3.2, AZ - 30, AX + 3, SY + 0.5, AZ - 37, 0xffd8a0, 80, 0.5, 0.7, 14);
-    k.spot(AX + 8, SY + 3.2, AZ - 31, AX + 1, SY + 0.8, AZ - 38.5, 0xffc890, 50, 0.4, 0.7, 14);
+    k.spot(AX + 3, SY + 3.2, AZ - 30, AX + 3, SY + 0.5, AZ - 37, 0xffd8a0, 190, 0.62, 0.7, 16);
+    k.spot(AX + 8, SY + 3.2, AZ - 31, AX + 1, SY + 0.8, AZ - 38.5, 0xffc890, 120, 0.5, 0.7, 16);
     /* the tables: small round tops on one leg (Poly Haven round_wooden_table_01, CC0), cane chairs (gallinera_chair, CC0),
        a candle on each. The white tops bloomed under their own lamps; the wood does not. */
     const rnd = X.mulberry(64);
@@ -472,7 +472,7 @@ export const vanguard: RoomDef = {
     many(k, 'vanguard/ph_caged_hanging_light', { width: 0.5 }, [0, 1, 2].map((i) => { const z = P0.z - (i + 1) * 6.5 + 0.6; return [AX + 1.6, SY + 2.72, z, 0]; }));
     k.box(1.0, 2.4, 0.1, AX + 13, SY + 1.2, AZ - 39.7, k.flat(0x8a6a48, 0, 0.7)); k.box(0.3, 0.3, 0.02, AX + 13.2, SY + 1.6, AZ - 39.64, glass);
     hsign(k, 'KITCHEN', 0.9, 0.2, AX + 13, SY + 2.55, AZ - 39.6, 0, { fg: '#f4f0e8', bg: '#1a1416', font: 'W2 Archivo Expanded', size: 0.55, lit: false });
-    k.point(AX + 2, SY + 3, AZ - 22, 0xff9a70, 10, 10);
+    k.point(AX + 2, SY + 2.4, AZ - 22, 0xffb890, 20, 12);
     k.point(AX - 2, SY + 3, AZ - 32, 0xff9a70, 10, 10);
     k.crowd([v(AX + 1.2, SY, AZ - 16), v(AX + 4, SY, AZ - 26), v(AX + 8, SY, AZ - 34)], 4, { seed: 64, speed: 0.2, spread: 1, animate: !ctx.reduced, colors: [0x151517, 0x24262c] });
     k.censusWall({ x: AX + 1.2, y: 1.6, z: AZ - 13.8, rotY: 0, cols: 6, rows: 3, tile: 0.4, gap: 0.04, start: ctx.wallStart(6400, 18), pieces: ctx.all, backing: dark });

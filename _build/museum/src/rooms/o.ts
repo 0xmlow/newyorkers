@@ -1,4 +1,5 @@
 /* Rooms 67 to 71: balloon inflation night, Christopher Street, the San Gennaro feast, the Chelsea Hotel, the Strand. */
+import { rowX } from './neighbours';
 import * as T from 'three';
 import { personTag } from '../kit';
 import * as X from '../textures';
@@ -536,6 +537,8 @@ export const chelseahotel: RoomDef = {
     blockFront(k, { x: -50, z0: 90, count: 10, face: 1, seed: 198, h: [14, 26] });
     const FZ = 8, W = 40, H = 46;
     k.box(W, H, 40, 0, H / 2, FZ - 20, brick);
+    /* round 8: the houses that stand against it on 23rd Street */
+    rowX(k, { x0: -78, x1: -20.2, z: FZ - 0.4, face: 1, depth: 14, h: [17, 30], seed: 51 }); rowX(k, { x0: 20.2, x1: 78, z: FZ - 0.4, face: 1, depth: 14, h: [16, 28], seed: 52 });
     /* eleven storeys on the front; the flowered iron balconies run on floors two to eight only; white stone bands */
     /* the windows read as windows now (a dark room behind the glass, a stone lintel and sill), and the balconies carry
        their flowered cast iron: one painted panel per balcony, instanced, where eleven little bars stood

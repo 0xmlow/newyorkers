@@ -45,6 +45,8 @@ type State = { room: number; hang: Hang; page: number; active: number; tour: boo
 const state: State = { room: ROOMS.findIndex(r => r.id === 'metgreathall'), hang: { ...DEFAULT_HANG }, page: 0, active: -1, tour: false };
 let renderer: T.WebGLRenderer | null = null;
 let fx: Fx | null = null;
+let fxOff = false;   // this machine could not hold the pipeline, or cannot draw into half float: it stays off for the visit
+let lost = false;    // the graphics card took the picture away; nothing is drawn until it comes back
 let kit: Kit | null = null;
 let scene: T.Scene | null = null;
 let camera: T.PerspectiveCamera;
@@ -80,6 +82,7 @@ async function ensureCollector(key: string): Promise<boolean> {
     const r = await fetch(`api/c/${a}.json`);
     if (!r.ok) return false;
     const d = await r.json();
+    if (state.hang.key?.trim().toLowerCase() !== key) return false;   // the visitor has moved on
     COLLECTOR.key = key; COLLECTOR.a = a; COLLECTOR.name = d.ens || short(a); COLLECTOR.tag = d.tag || ''; COLLECTOR.home = d.home || '';
     COLLECTOR.nums = (d.pieces || []).filter((p: { id?: string; n?: number }) => p.id && p.n).map((p: { n: number }) => p.n);
     return COLLECTOR.nums.length > 0;
@@ -87,7 +90,8 @@ async function ensureCollector(key: string): Promise<boolean> {
 }
 function collectorReady(): Promise<void> {
   if (state.hang.mode !== 'collector' || !state.hang.key) return Promise.resolve();
-  return ensureCollector(state.hang.key).then((ok) => { if (!ok) state.hang = { mode: 'place' }; });
+  const h = state.hang;
+  return ensureCollector(state.hang.key).then((ok) => { if (!ok && state.hang === h) state.hang = { mode: 'place' }; });
 }
 
 /* ---------- hash ---------- */
@@ -144,13 +148,19 @@ function makeRenderer() {
   host.appendChild(r.domElement);
   /* iOS drops the WebGL context when a tab runs out of graphics memory, and the room goes black with
      no error. Say what happened and offer the one fix that always works. */
-  r.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('#lost').hidden = false; });
+  r.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; $('#lost').hidden = false; });
+  /* and if it gives it back, hang the room again where the visitor stood */
+  r.domElement.addEventListener('webglcontextrestored', () => {
+    const at = camera.position.clone(), y = yaw, p = pitch; fx = null; lost = false;
+    loadRoom().then(() => { camera.position.copy(at); yaw = y; pitch = p; $('#lost').hidden = true; });
+  });
   /* Near at 0.5 rather than 0.1. The skyline needs the far plane at 1200, and a
      12,000 to 1 depth range leaves almost no precision in the twenty metres the
      visitor is actually standing in, which is what the occlusion pass reads. The
      collision model keeps them further than half a metre from anything anyway. */
   camera = new T.PerspectiveCamera(62, host.clientWidth / host.clientHeight, 0.5, 1200);
   addEventListener('resize', () => {
+    if (host.clientWidth < 2 || host.clientHeight < 2) return;   // folded away for a moment; keep the last size
     camera.aspect = host.clientWidth / host.clientHeight;
     camera.updateProjectionMatrix();
     r.setSize(host.clientWidth, host.clientHeight);
@@ -271,6 +281,75 @@ function buildNav() {
       }
     }
   }
+}
+/* THE FIRST WORK (round 8). Both outside audits, GPT 6.3 Astra and Gemini Neon, put the same fault first: too many rooms open on
+   architecture with the pictures too small to read. Where nothing hung reads from the door (under a seventh of the frame), one more
+   work stands beside the opening view on a slim ink stand. It goes only where there is real, level floor, a clear line from the
+   visitor, and nothing standing already; a room with no such spot keeps the view it had. */
+/* rooms whose opening is the picture already (both audits named them best), or where a stand would be in the way */
+const NO_FIRST = new Set(['castleclinton', 'columbuspark', 'highbridge', 'grand', 'bethesda', 'radiocity', 'oculus', 'bowery', 'times', 'subway', 'washington', 'liberty', 'honoraries']);
+function firstWork(id: string) {
+  const b = build!, k = kit!;
+  if (NO_FIRST.has(id) || b.path || !b.mounts.length || list.length <= b.mounts.length || params.has('export') || MINT.room) return;
+  const f = new T.Vector3().subVectors(b.look, b.spawn), rise = f.y; f.y = 0; if (f.lengthSq() < 1e-6 || rise / f.length() > 0.2) return; f.normalize();
+  const side = new T.Vector3(-f.z, 0, f.x), fy = (x: number, z: number) => (b.floorY ? b.floorY(x, z) : 0), y0 = fy(b.spawn.x, b.spawn.z);
+  const tan = Math.tan((camera.fov * Math.PI) / 360), wide = tan * Math.min(1.7, camera.aspect);
+  for (const m of b.mounts) {
+    const dx = m.position.x - b.spawn.x, dz = m.position.z - b.spawn.z, ahead = dx * f.x + dz * f.z, off = Math.abs(dx * side.x + dz * side.z);
+    if (ahead < 1.5 || off > ahead * wide * 0.92) continue;
+    const face = Math.abs(Math.sin(m.rotation) * f.x + Math.cos(m.rotation) * f.z);
+    if (face > 0.25 && Math.min(m.height, m.width * 0.7) / (2 * ahead * tan) > 0.17 && sightClear(b.spawn, m)) return;
+  }
+  k.scene.updateMatrixWorld(true);
+  const solid: T.Object3D[] = []; k.scene.traverseVisible((o) => { const m = o as T.Mesh; if (m.isMesh && !(Array.isArray(m.material) ? m.material[0] : m.material)?.transparent && m.renderOrder !== -10) solid.push(o); });
+  const ray = new T.Raycaster(), eye = new T.Vector3(b.spawn.x, y0 + 1.7, b.spawn.z);
+  const first = (from: T.Vector3, to: T.Vector3) => { const d = to.clone().sub(from), l = d.length(); ray.set(from, d.normalize()); ray.near = 0.4; ray.far = l; return !ray.intersectObjects(solid, false).length; };
+  /* the lettering painted on the floor is one of the room's illusions and is read from this very spot: never stand in front of it */
+  const box = new T.Box3(), words: [number, number][] = [], c3 = new T.Vector3();
+  const angle = (x: number, z: number) => { const dx = x - b.spawn.x, dz = z - b.spawn.z; return Math.atan2(dx * side.x + dz * side.z, dx * f.x + dz * f.z); };
+  k.scene.traverseVisible((o) => {
+    const m = o as T.Mesh, a = m.material as T.MeshBasicMaterial; if (!m.isMesh || !a?.isMeshBasicMaterial || !a.map || !a.transparent || !a.polygonOffset || a.depthWrite) return;
+    const p = m.geometry.attributes.position; box.setFromObject(m); if (!p || p.count > 4000 || box.max.y - box.min.y > 0.6) return;
+    let lo = 9, hi = -9; for (let i = 0; i < p.count; i++) { c3.fromBufferAttribute(p as T.BufferAttribute, i).applyMatrix4(m.matrixWorld); const an = angle(c3.x, c3.z); lo = Math.min(lo, an); hi = Math.max(hi, an); }
+    if (hi - lo > 0.05 && hi - lo < 1.6) words.push([lo, hi]);
+  });
+  const W = 3.1, H = 2.5;
+  for (const [ahead, off] of [[8, -4.6], [8, 4.8], [7, -4], [9.4, -5.4], [7, 4.2], [6, -3.3], [6, 3.6], [7.4, -5.6], [7.4, 5.6], [5.6, -4.4], [5.6, 4.4]]) {
+    const x = b.spawn.x + f.x * ahead + side.x * off, z = b.spawn.z + f.z * ahead + side.z * off;
+    const turn = Math.atan2(b.spawn.x - x, b.spawn.z - z), ax = Math.cos(turn), az = -Math.sin(turn);
+    const a0 = Math.atan2(off, ahead), half = 1.75 / Math.hypot(off, ahead); if (words.some(([lo, hi]) => a0 + half > lo && a0 - half < hi)) continue;
+    const spots = [-1.5, 0, 1.5].map((s) => ({ x: x + ax * s, z: z + az * s }));
+    if (!spots.every((s) => roomy(s.x, s.z) && Math.abs(fy(s.x, s.z) - y0) < 0.05) || !segFree(b.spawn, { x, z })) continue;
+    const down = spots.every((s) => { ray.set(new T.Vector3(s.x, y0 + 3.2, s.z), new T.Vector3(0, -1, 0)); ray.near = 0; ray.far = 3.6; const h = ray.intersectObjects(solid, false)[0]; return !!h && Math.abs(h.point.y - y0) < 0.12; });
+    if (!down) continue;
+    const at = (s: number, y: number) => new T.Vector3(x + ax * s, y0 + y, z + az * s);
+    if (![[-1.4, 1], [1.4, 1], [-1.4, 2.7], [1.4, 2.7], [0, 1.8]].every(([s, y]) => first(eye, at(s, y)))) continue;
+    if (!first(at(-1.5, 1.6), at(1.5, 1.6))) continue;
+    /* nothing hung may stand behind it from where it is meant to be seen */
+    if (b.mounts.some((m) => Math.hypot(m.position.x - x, m.position.z - z) < 2.6 || Math.hypot(m.target.x - x, m.target.z - z) < 1.3)) continue;
+    const steel = k.flat(0x59616c, 0.85, 0.35), nx = Math.sin(turn), nz = Math.cos(turn);
+    for (const s of [-1, 1]) {
+      k.box(0.05, 2.5, 0.04, x + ax * s * 1.02 - nx * 0.09, y0 + 1.25, z + az * s * 1.02 - nz * 0.09, steel).rotation.y = turn;
+      k.box(0.08, 0.03, 0.72, x + ax * s * 1.02 - nx * 0.1, y0 + 0.016, z + az * s * 1.02 - nz * 0.1, steel).rotation.y = turn;
+    }
+    k.keepOut.push({ x, z, r: 0.45 });
+    b.mounts.push({ position: new T.Vector3(x, y0 + 1.86, z), rotation: turn, target: new T.Vector3(x + nx * 3.2, y0 + b.eye, z + nz * 3.2), width: W, height: H, style: 'black', wash: false });
+    return;
+  }
+}
+/* Lettering and lines lying on a floor used to be drawn at full brightness whatever the light, so at night they glowed like a game's
+   signposts. They are paint, so they take the room's light like paint. (The words stay: each is one of the museum's illusions.) */
+function paintFloors(s: T.Scene) {
+  const q = new T.Quaternion(), n = new T.Vector3();
+  s.updateMatrixWorld(true);
+  s.traverse((o) => {
+    const m = o as T.Mesh, a = m.material as T.MeshBasicMaterial;
+    if (!m.isMesh || Array.isArray(a) || !a?.isMeshBasicMaterial || !a.map || !a.transparent || !a.polygonOffset || a.depthWrite || a.blending !== T.NormalBlending || (o as T.InstancedMesh).isInstancedMesh || a.userData.art) return;
+    const g = m.geometry; if (!g.attributes.normal) return;
+    n.fromBufferAttribute(g.attributes.normal as T.BufferAttribute, 0).applyQuaternion(m.getWorldQuaternion(q)); if (n.y < 0.97) return;
+    const p = new T.MeshLambertMaterial({ map: a.map, color: a.color, transparent: true, opacity: Math.min(a.opacity, 0.86), depthWrite: false, polygonOffset: true, polygonOffsetFactor: a.polygonOffsetFactor, polygonOffsetUnits: a.polygonOffsetUnits, side: a.side, alphaTest: a.alphaTest });
+    m.material = p; m.receiveShadow = true;
+  });
 }
 /* the free cell nearest a point, searching a little way out if the point itself is too close to a wall */
 function navCell(p: { x: number; z: number }) {
@@ -578,11 +657,11 @@ function bindControls(canvas: HTMLCanvasElement) {
   }, { passive: false });
   addEventListener('keydown', (e) => {
     const t = e.target as HTMLElement;
-    if (t.closest('input,textarea,[contenteditable]')) return;
     if (e.key === 'Escape') {
       closePanels();
       return;
     }
+    if (t.closest('input,textarea,[contenteditable]')) return;
     if (document.querySelector('.panel.open,#detail.open,#egg.open')) return;
     if (e.key === 'Enter' && t.closest('button,a,summary')) return;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd', 'W', 'A', 'S', 'D', 'Shift'].includes(e.key)) {
@@ -590,9 +669,9 @@ function bindControls(canvas: HTMLCanvasElement) {
       keys.add(e.key.toLowerCase());
       goal = null;
     }
-    if (e.key.toLowerCase() === 'j' && build && !t.closest('button,a,summary') && !document.querySelector('.panel.open,#detail.open,#egg.open')) {
+    if (e.key.toLowerCase() === 'j' && build && !e.repeat && !document.querySelector('.panel.open,#detail.open,#egg.open')) {
       e.preventDefault();
-      focus((state.active + (e.shiftKey ? -1 : 1) + build.mounts.length) % build.mounts.length);
+      focus(nextHung(state.active, e.shiftKey ? -1 : 1));
     }
     if (e.key === 'Enter' && state.active >= 0 && shown[state.active] && !$('#detail').classList.contains('open')) openDetail(shown[state.active]);
     if (e.key === 'h' || e.key === 'H') home();
@@ -600,11 +679,15 @@ function bindControls(canvas: HTMLCanvasElement) {
     if (e.key === 'p' || e.key === 'P') takeSnap();
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-  addEventListener('blur', () => keys.clear());
+  /* a call, a permission box or a switch of app can swallow the lift of a finger: let go of everything */
+  const letGo = () => { keys.clear(); lookId = -1; dropStick(); };
+  canvas.addEventListener('lostpointercapture', (e) => { if (e.pointerId === lookId) lookId = -1; });
+  addEventListener('blur', letGo); addEventListener('pagehide', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 }
 /* The thumb stick replaces the four button pad. How far you push is how fast you walk, so a small
    push creeps up to a picture and a full push crosses the room. It owns its own finger, so the other
    thumb can look around at the same time. */
+let dropStick = () => {};
 function bindStick() {
   const stick = $('#stick'), knob = stick.querySelector('i') as HTMLElement;
   const R = 44, dead = 0.14;
@@ -632,8 +715,8 @@ function bindStick() {
     move(e);
   });
   stick.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
-  const end = (e: PointerEvent) => {
-    if (e.pointerId !== id) return;
+  const end = (e: PointerEvent) => { if (e.pointerId === id) dropStick(); };
+  dropStick = () => {
     id = -1;
     touchDir.f = touchDir.s = 0;
     knob.style.transform = '';
@@ -673,7 +756,7 @@ function openEgg(d: EggData) {
   ($('#eggShare') as HTMLButtonElement).onclick = () => share({ title: `${d.title} · THE MUSEUM`, text: `I found ${d.title} hidden in ${def.name} in THE MUSEUM by MLow. ${n} real New York landmarks hide in this room. Your turn.`, url: roomShareUrl(state.room) });
   closePanels();
   panelReturn = document.activeElement as HTMLElement;
-  $('#egg').classList.add('open');
+  showCard($('#egg'));
   keys.clear(); touchDir.f = touchDir.s = 0;
   paintEggChip(first);
   try { document.dispatchEvent(new CustomEvent('ny:landmark', { detail: { key, first, count: eggFound.size } })); } catch { /* old browsers */ }
@@ -740,14 +823,16 @@ const POWER = { last: performance.now(), drawn: 0, blurred: !document.hasFocus()
 const touched = () => { POWER.last = performance.now(); };
 for (const ev of ['keydown', 'pointermove', 'pointerdown', 'touchstart', 'touchmove', 'wheel']) addEventListener(ev, touched, { passive: true });
 addEventListener('blur', () => { POWER.blurred = true; }); addEventListener('focus', () => { POWER.blurred = false; touched(); });
-function powerBudget(): number { if (POWER.blurred) return 160; if (state.tour || goal || performance.now() - POWER.last < 20000) return 15.5; return 32; }
+function powerBudget(): number { if (POWER.blurred) return 160; if (state.tour || goal || performance.now() - POWER.last < 20000) return 1000 / 60; return 1000 / 30; }
 (window as any).__POWER = POWER;
 function animate(now: number) {
   const inXR = !!renderer && renderer.xr.isPresenting;
   if (!inXR) frame = requestAnimationFrame(animate);
   if (!renderer || !scene || !build || !kit) { prev = now; return; }
   /* in a headset every frame is drawn: a throttled frame in VR makes people sick */
-  const budget = inXR ? 0 : powerBudget(); if (!inXR && now - POWER.drawn < budget) return; POWER.drawn = now; POWER.frames++; const throttled = budget > 16;
+  const budget = inXR ? 0 : powerBudget(), over = now - POWER.drawn - budget; if (!inXR && over < -1.5) return;
+  /* carry what is left over to the next frame: thrown away, a 75 or 90 hertz screen ran at half speed and a 144 one at 48 */
+  POWER.drawn = now - Math.min(Math.max(over, -1.5), budget); POWER.frames++; const throttled = budget > 17;
   // Do not gate the draw on document.hidden. requestAnimationFrame is already
   // paused by the browser in a background tab, and embedded viewers (previews,
   // in-app webviews) report hidden while still painting, which left the room
@@ -755,7 +840,9 @@ function animate(now: number) {
   const raw = now - prev;
   const dt = Math.min(raw / 1000, 0.05);
   prev = now;
+  if (lost) return;
   lamps?.tick(camera, dt);
+  if (fx) fx.calm = reduced();
   if (fx && !fxJudged && !throttled) {
     fxFrames++;
     if (fxFrames > FX_WARMUP_FRAMES) fxAcc += raw;
@@ -765,7 +852,7 @@ function animate(now: number) {
       if (mean > FX_BUDGET_MS) {
         /* too slow: step down inside the pipeline and judge again; only when nothing is left does it go */
         if (fx.step()) { fxJudged = false; fxFrames = FX_WARMUP_FRAMES - 20; fxAcc = 0; console.info(`[museum] ${mean.toFixed(1)} ms a frame, pipeline now ${fx.levelName}`); }
-        else { fx.dispose(); fx = null; console.info(`[museum] pipeline off: ${mean.toFixed(1)} ms a frame, over the ${FX_BUDGET_MS} ms budget`); }
+        else { fx.dispose(); fx = null; fxOff = true; console.info(`[museum] pipeline off: ${mean.toFixed(1)} ms a frame, over the ${FX_BUDGET_MS} ms budget`); }
       } else {
         console.info(`[museum] pipeline ${fx.levelName}: ${mean.toFixed(1)} ms a frame`);
       }
@@ -845,6 +932,7 @@ function animate(now: number) {
       constrain();
     }
   }
+  kit.visitor.copy(camera.position);
   if (!reduced()) kit.tick(now / 1000, dt);
   if (marker && markerT > 0) {
     markerT = Math.max(0, markerT - dt * 0.8);
@@ -1043,11 +1131,24 @@ function offerVR(r: T.WebGLRenderer) {
 
 /* ---------- rooms ---------- */
 let lamps: LampBudget | null = null;
-function loadRoom(openN?: string | null): Promise<void> {
+let navId = 0, lastRoom = -1;   // only the newest request may build; lastRoom is somewhere that worked
+async function loadRoom(openN?: string | null, id = ++navId): Promise<void> {
   const def = ROOMS[state.room];
   $('#loading').textContent = 'BUILDING ' + def.area;
   $('#loading').classList.add('show');
-  return new Promise((done) => setTimeout(() => {
+  await wait(30);
+  if (id !== navId) return;
+  try { raiseRoom(def, openN); lastRoom = state.room; }
+  catch (err) {
+    console.error('[museum] ' + def.id + ' could not be built', err);
+    try { kit?.dispose(); } catch { /* half a room */ }
+    kit = null; build = null; $('#enterBtn').removeAttribute('disabled');
+    if (lastRoom >= 0 && lastRoom !== state.room) { state.room = lastRoom; state.page = 0; return loadRoom(); }
+    $('#loading').textContent = 'THIS ROOM IS SHUT TODAY. PRESS R FOR ANOTHER.'; return;
+  }
+  $('#loading').classList.remove('show');
+}
+function raiseRoom(def: (typeof ROOMS)[number], openN?: string | null) {
     if (kit) kit.dispose();
     kit = null;
     scene = new T.Scene();
@@ -1061,7 +1162,7 @@ function loadRoom(openN?: string | null): Promise<void> {
     lamps = params.has('export') || params.has('alllamps') ? null : new LampBudget(scene, quality === 'low' ? 8 : 16, quality === 'low' ? 3 : 6);
     /* The post chain outlives the room, so it is built once and repointed at
        each new scene. High path only, and `?fx=off` turns it off entirely. */
-    if (params.get('fx') !== 'off') {
+    if (params.get('fx') !== 'off' && !fxOff && !(fxOff = !Fx.ok(renderer!))) {
       const host = $('#world');
       if (!fx) fx = new Fx(renderer!, scene, camera, host.clientWidth || 1280, host.clientHeight || 720, params.get('fx') || '', quality === 'low');
       else fx.setScene(scene, camera);
@@ -1080,8 +1181,10 @@ function loadRoom(openN?: string | null): Promise<void> {
       const dx = m.target.x - m.position.x, dz = m.target.z - m.position.z;
       if (dx * Math.sin(m.rotation) + dz * Math.cos(m.rotation) < 0) m.rotation += Math.PI;
     }
+    if (!params.has('nofirst')) firstWork(def.id);
     buildNav();
     kit.brand(build, def.name);
+    if (quality === 'high' || params.get('fx') !== 'off') paintFloors(scene);
     const n = build.mounts.length;
     const pages = Math.max(1, Math.ceil(list.length / n));
     state.page = Math.min(state.page, pages - 1);
@@ -1125,15 +1228,12 @@ function loadRoom(openN?: string | null): Promise<void> {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ kind: 'room', key: def.id }) }).catch(() => {});
     } catch { /* logged out, or offline: the museum does not care */ }
-    $('#loading').classList.remove('show');
     if (snapOnReady) { snapOnReady = false; setTimeout(takeSnap, 1500); }
     if (openN) {
       const p = P[indexOf.get(openN) ?? -1];
       if (p) openDetail(p);
     }
     if (honorWant) standAtHonor(honorWant);
-    done();
-  }, 30));
 }
 function setRoom(i: number) {
   state.room = i;
@@ -1141,7 +1241,8 @@ function setRoom(i: number) {
   homeHang(i);
   state.page = 0;
   state.tour = false;
-  return collectorReady().then(() => loadRoom());
+  const id = ++navId;
+  return collectorReady().then(() => (id === navId ? loadRoom(null, id) : undefined));
 }
 function setHang(h: Hang) {
   state.hang = h;
@@ -1151,7 +1252,7 @@ function setHang(h: Hang) {
 }
 function setPage(p: number) {
   state.page = p;
-  loadRoom();
+  return loadRoom();
 }
 
 /* ---------- HUD ---------- */
@@ -1287,14 +1388,19 @@ function openDetail(p: Piece) {
     const gi = list.indexOf(p);
     if (gi >= 0) {
       d.classList.remove('open');
-      setPage(Math.floor(gi / build!.mounts.length));
-      setTimeout(() => focus(gi % build!.mounts.length), 400);
+      const n = build!.mounts.length, id = navId + 1; setPage(Math.floor(gi / n)).then(() => { if (id === navId) focus(gi % n); });
     } else {
       setHang({ mode: 'search', key: String(p.n) });
       d.classList.remove('open');
     }
   };
-  d.classList.add('open');
+  showCard(d);
+}
+/* a card takes the keyboard with it and gives it back when it shuts */
+function showCard(d: HTMLElement) {
+  if (!d.classList.contains('open')) panelReturn = document.activeElement as HTMLElement;
+  d.classList.add('open'); keys.clear(); dropStick();
+  requestAnimationFrame(() => d.querySelector<HTMLElement>('[data-close]')?.focus({ preventScroll: true }));
 }
 
 /* ---------- an honorary portrait (room 183, the Hall of Fame) ----------
@@ -1333,7 +1439,7 @@ function openHonor(e: HonorHit) {
   const go = $('#dGo') as HTMLButtonElement;
   go.hidden = !e.at;
   go.onclick = () => { if (e.at) walkTo(e.at, e.look); d.classList.remove('open'); };
-  d.classList.add('open');
+  showCard(d);
 }
 
 /* Stand in front of one honoree's portrait. Who hangs where arrives with hang.json after the room is
@@ -1444,8 +1550,7 @@ function paintIndex(reset = false) {
       const n = build!.mounts.length;
       const pg = Math.floor(gi / n);
       if (pg !== state.page) {
-        setPage(pg);
-        setTimeout(() => { focus(gi % n); openDetail(p); }, 500);
+        const id = navId + 1; setPage(pg).then(() => { if (id === navId) { focus(gi % n); openDetail(p); } });
       } else {
         focus(gi % n);
         openDetail(p);
@@ -1655,7 +1760,7 @@ function spin(auto = false) {
   $('#slotTitle').textContent = 'SPINNING THE CITY';
   $('#slotSub').textContent = `${ROOMS.length} ROOMS · ONE PULL`;
   const acts = $('#slotActs'); acts.hidden = true;
-  const total = reduced() ? 8 : 34;
+  const total = reduced() ? 1 : 34;
   const seq: number[] = [];
   for (let k = 0; k < total - 1; k++) seq.push(Math.floor(Math.random() * ROOMS.length));
   seq.push(pick);
@@ -1746,7 +1851,7 @@ function boot() {
       $('#allCount').textContent = `${n} OF ${ROOMS.length + GALLERIES.length}`;
     };
     allSearch.oninput = filterAll;
-    const showAll = (on: boolean) => { allBox.hidden = !on; allBtn.setAttribute('aria-expanded', String(on)); if (on) { filterAll(); allBox.scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
+    const showAll = (on: boolean) => { allBox.hidden = !on; allBtn.setAttribute('aria-expanded', String(on)); if (on) { filterAll(); allBox.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' }); } };
     allBtn.onclick = () => showAll(allBox.hidden);
     if (new URLSearchParams(location.hash.replace(/^#/, '')).has('all')) showAll(true);
   }
@@ -1840,10 +1945,11 @@ function boot() {
 }
 /* The next mount along that actually has a work on it. A mount too small to hang
    stays empty, and the tour used to stop in front of the bare wall. */
-function nextHung(from: number) {
+function nextHung(from: number, way = 1) {
+  if (way < 0 && from < 0) from = 0;
   const n = Math.max(1, shown.length);
   for (let k = 1; k <= n; k++) {
-    const i = (from + k + n) % n;
+    const i = (((from + k * way) % n) + n) % n;
     if (mountsFilled[i] !== null && build?.mounts[i]) return i;
   }
   return (from + 1 + n) % n;

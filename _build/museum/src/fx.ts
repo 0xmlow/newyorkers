@@ -20,6 +20,7 @@
 import * as T from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { LOOK } from './look';
+import { ART } from './art';
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -33,6 +34,8 @@ const target = (w: number, h: number, o: T.RenderTargetOptions = {}) =>
 const COMMON = `
 uniform sampler2D tDepth;uniform mat4 uProj,uInvProj;uniform vec2 uRes;uniform float uFrame;varying vec2 vUv;
 vec3 viewPos(vec2 uv,float d){vec4 p=uInvProj*vec4(vec3(uv,d)*2.-1.,1.);return p.xyz/p.w;}
+/* the surface buffer keeps x and y of the normal, and the sign of z in alpha: at the edge of a wide lens a visible face can lean away */
+vec3 sn(vec4 g){return normalize(vec3(g.xy,(g.a<0.?-1.:1.)*sqrt(max(0.,1.-dot(g.xy,g.xy)))));}
 /* always the centre of a real depth texel: a half size pixel's own centre falls on the seam between four, and rounding there drew stripes on walls */
 vec2 texel(vec2 uv){return (floor(uv*uRes)+.5)/uRes;}
 vec3 viewAt(vec2 uv){uv=texel(uv);return viewPos(uv,texture2D(tDepth,uv).r);}
@@ -46,7 +49,7 @@ uniform sampler2D tSurf;uniform vec3 uSunV;uniform float uContact,uRadius;
 #define PI 3.14159265
 void main(){
   vec2 c0=(floor(gl_FragCoord.xy)*2.+.5)/uRes;float d=texture2D(tDepth,c0).r;if(d>=1.){gl_FragColor=vec4(1.);return;}
-  vec3 P=viewPos(c0,d);vec4 g=texture2D(tSurf,vUv);vec3 N=g.a>.5?vec3(g.xy,sqrt(max(0.,1.-dot(g.xy,g.xy)))):geoNormal(P,c0);
+  vec3 P=viewPos(c0,d);vec4 g=texture2D(tSurf,vUv);vec3 N=abs(g.a)>.5?sn(g):geoNormal(P,c0);
   vec3 V=normalize(-P);vec2 px=gl_FragCoord.xy+5.588238*uFrame;float n1=ign(px),n2=ign(px.yx+17.);
   float vis=0.;vec2 rad=vec2(uProj[0][0],uProj[1][1])*.5*uRadius/max(.5,-P.z);rad=min(rad,vec2(.22,.3));
   for(int s=0;s<SLICES;s++){
@@ -75,9 +78,9 @@ gl_FragColor=vec4(a.xy/max(a.z,1e-4),c.b,1.);}`;
 const SSR = `${COMMON}
 uniform sampler2D tSurf,tColor;
 void main(){
-  gl_FragColor=vec4(0.);vec4 g=texture2D(tSurf,vUv);vec2 c0=(floor(gl_FragCoord.xy)*2.+.5)/uRes;float d=texture2D(tDepth,c0).r;if(d>=1.||g.a<.5)return;
+  gl_FragColor=vec4(0.);vec4 g=texture2D(tSurf,vUv);vec2 c0=(floor(gl_FragCoord.xy)*2.+.5)/uRes;float d=texture2D(tDepth,c0).r;if(d>=1.||abs(g.a)<.5||g.z>15.)return;
   float rough=fract(g.z);if(rough>.52)return;
-  vec3 P=viewPos(c0,d),N=vec3(g.xy,sqrt(max(0.,1.-dot(g.xy,g.xy)))),I=normalize(P);
+  vec3 P=viewPos(c0,d),N=sn(g),I=normalize(P);
   float n=ign(gl_FragCoord.xy+5.588238*uFrame),n2=ign(gl_FragCoord.yx+31.+3.1*uFrame);
   float a=rough*rough*.55;vec3 R=normalize(reflect(I,N)+a*vec3(n-.5,n2-.5,fract(n+n2)-.5));if(dot(R,N)<.02)return;
   vec3 O=P+N*(.02-.002*P.z);float t=0.,st=.12+.01*-P.z,pt=0.;vec2 hit=vec2(-1.);
@@ -88,7 +91,7 @@ void main(){
   if(hit.x<0.)return;
   vec2 e=smoothstep(vec2(0.),vec2(.12,.1),hit)*smoothstep(vec2(0.),vec2(.12,.1),1.-hit);
   vec3 c=min(texture2D(tColor,hit).rgb,vec3(6.));
-  gl_FragColor=vec4(c,e.x*e.y*(1.-smoothstep(.34,.52,rough))*(1.-smoothstep(.55,.95,R.z)));
+  float k=e.x*e.y*(1.-smoothstep(.34,.52,rough))*(1.-smoothstep(.55,.95,R.z));gl_FragColor=vec4(c*k,k);/* premultiplied: the blur and the divide in compose expect it, or a weak hit counts in full */
 }`;
 
 const COMPOSE = `${COMMON}
@@ -104,43 +107,48 @@ void main(){
   float lum=dot(c,vec3(.2126,.7152,.0722));
   /* light bounces out of a corner in the corner's own colour; things that shine are not darkened */
   vec3 al=clamp(c/max(lum,.02)*.5,0.,1.),occ=mix(vec3(ao),max(vec3(ao),1.-(1.-ao)*(1.-al*.45)),1.);occ=mix(occ,vec3(1.),smoothstep(1.2,4.,lum));
+  vec4 g=texture2D(tSurf,vUv);if(g.z>15.){occ=vec3(1.);ct=1.;}/* a picture is not a wall: no corner shading on the art */
   c*=occ*mix(1.,ct,.55);
-  vec4 g=texture2D(tSurf,vUv);
   vec4 r=vec4(0.);
-  if(uSsrOn>.5&&g.a>.5){float rough=fract(g.z),metal=floor(g.z)*.1;vec2 e=(1.+rough*7.)/uHalf;r=texture2D(tSsr,vUv)*2.;r+=texture2D(tSsr,vUv+vec2(e.x,e.y*.5))+texture2D(tSsr,vUv+vec2(-e.x*.5,e.y))+texture2D(tSsr,vUv-vec2(e.x,e.y*.5))+texture2D(tSsr,vUv+vec2(e.x*.5,-e.y));
-    r/=6.;vec3 N=vec3(g.xy,sqrt(max(0.,1.-dot(g.xy,g.xy))));float nv=clamp(dot(N,normalize(-P)),0.,1.);vec3 f0=mix(vec3(.045),clamp(al*1.5,.2,.95),metal);
+  if(uSsrOn>.5&&abs(g.a)>.5){float rough=fract(g.z),metal=floor(g.z)*.1;vec2 e=(1.+rough*7.)/uHalf;r=texture2D(tSsr,vUv)*2.;r+=texture2D(tSsr,vUv+vec2(e.x,e.y*.5))+texture2D(tSsr,vUv+vec2(-e.x*.5,e.y))+texture2D(tSsr,vUv-vec2(e.x,e.y*.5))+texture2D(tSsr,vUv+vec2(e.x*.5,-e.y));
+    r/=6.;vec3 N=sn(g);float nv=clamp(dot(N,normalize(-P)),0.,1.);vec3 f0=mix(vec3(.045),clamp(al*1.5,.2,.95),metal);
     vec3 F=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);c=mix(c,r.rgb/max(r.a,.001)*mix(vec3(1.),f0/max(max(f0.r,f0.g),f0.b),metal),clamp(F*r.a*1.15,0.,.92)*occ);}
   /* air: thicker low down and far off, warm toward the sun */
   if(uAir>0.){vec3 W=(uCamWorld*vec4(P,1.)).xyz,C=uCamWorld[3].xyz,rd=normalize(W-C);float dist=length(W-C);float am=1.-exp(-max(0.,dist-18.)*uAir*exp(-max(0.,W.y*.5+C.y*.5)*.012));
     float sd=max(dot(rd,uSunW),0.);c=mix(c,uFog+uSunC*(pow(sd,8.)*.22+pow(sd,64.)*.3),am*.62);}
   gl_FragColor=vec4(max(c,0.),1.);
-  if(uDebug==1)gl_FragColor=vec4(vec3(ao),1.);if(uDebug==2)gl_FragColor=vec4(r.rgb*r.a,1.);if(uDebug==3)gl_FragColor=vec4(g.xyz*.5+.5,1.);if(uDebug==4)gl_FragColor=vec4(vec3(ct),1.);
+  if(uDebug==1)gl_FragColor=vec4(vec3(ao),1.);if(uDebug==2)gl_FragColor=vec4(r.rgb,1.);if(uDebug==3)gl_FragColor=vec4(g.xyz*.5+.5,1.);if(uDebug==4)gl_FragColor=vec4(vec3(ct),1.);
 }`;
 
 /* true screen motion: the moving object's own if one is here, otherwise the camera's, worked out from depth */
 const MOTION = `uniform sampler2D tVel;uniform mat4 uReproj;
-vec2 motionAt(vec2 uv,float d){vec4 v=texture2D(tVel,uv);if(v.z>.5)return v.xy;vec4 p=uReproj*vec4(vec3(uv,d)*2.-1.,1.);return uv-(p.xy/p.w*.5+.5);}
+vec2 motionAt(vec2 uv,float d){vec4 v=texture2D(tVel,uv);if(v.z>.5)return v.xy;vec4 p=uReproj*vec4(vec3(uv,d)*2.-1.,1.);if(p.w<1e-6)return vec2(2.);/* it was behind the last camera: no history, no blur */return uv-(p.xy/p.w*.5+.5);}
 `;
-const TAA = `uniform sampler2D tColor,tHist,tDepth;uniform vec2 uRes;uniform float uReset;varying vec2 vUv;${MOTION}
+const TAA = `uniform sampler2D tColor,tHist,tDepth;uniform vec2 uRes,uNF;uniform float uReset;varying vec2 vUv;${MOTION}
+float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 vec3 toY(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}
 vec3 toR(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
 vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 un(vec3 c){return c/max(1e-3,1.-max(c.r,max(c.g,c.b)));}
 vec3 hist(vec2 uv){vec2 p=uv*uRes,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,a=(c-1.)/uRes,b=(c+2.)/uRes,m=(c+w2/w12)/uRes;
   vec4 r=vec4(texture2D(tHist,vec2(m.x,a.y)).rgb,1.)*w12.x*w0.y+vec4(texture2D(tHist,vec2(a.x,m.y)).rgb,1.)*w0.x*w12.y+vec4(texture2D(tHist,m).rgb,1.)*w12.x*w12.y+vec4(texture2D(tHist,vec2(b.x,m.y)).rgb,1.)*w3.x*w12.y+vec4(texture2D(tHist,vec2(m.x,b.y)).rgb,1.)*w12.x*w3.y;return max(r.rgb/r.a,0.);}
 void main(){
-  vec2 e=1./uRes;vec3 c=tm(texture2D(tColor,vUv).rgb);if(uReset>.5){gl_FragColor=vec4(un(c),1.);return;}
+  vec2 e=1./uRes;vec3 c=tm(texture2D(tColor,vUv).rgb);float z=lin(texture2D(tDepth,vUv).r);if(uReset>.5||!(c.r+c.g+c.b<3.1)){gl_FragColor=vec4(uReset>.5?un(c):vec3(0.),z);return;}
   vec3 m1=vec3(0.),m2=vec3(0.);float best=2.;vec2 bo=vec2(0.);
   for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec2 o=vec2(x,y)*e;vec3 s=toY(tm(texture2D(tColor,vUv+o).rgb));m1+=s;m2+=s*s;float d=texture2D(tDepth,vUv+o).r;if(d<best){best=d;bo=o;}}
   m1/=9.;vec3 sg=sqrt(max(m2/9.-m1*m1,0.));vec2 v=motionAt(vUv+bo,best),q=vUv-v;
-  if(q.x<0.||q.x>1.||q.y<0.||q.y>1.){gl_FragColor=vec4(un(c),1.);return;}
+  if(q.x<0.||q.x>1.||q.y<0.||q.y>1.){gl_FragColor=vec4(un(c),z);return;}
   float sp=length(v*uRes);vec3 h=toY(tm(hist(q))),ex=sg*mix(1.6,1.,clamp(sp*.25,0.,1.))+.0015,dl=(h-m1)/ex;float k=max(abs(dl.x),max(abs(dl.y),abs(dl.z)));if(k>1.)h=m1+(h-m1)/k;
-  float w=mix(.07,.16,clamp(sp*.12,0.,1.));gl_FragColor=vec4(un(clamp(toR(mix(h,toY(c),w)),0.,.999)),1.);
+  float w=mix(.07,.16,clamp(sp*.12,0.,1.));
+  /* what stood here last frame was something nearer that has moved off: start again instead of dragging its colour along */
+  vec4 pc=uReproj*vec4(vec3(vUv+bo,best)*2.-1.,1.);float was=pc.w*lin(best),old=texture2D(tHist,q).a;if(old<was*.92-.12)w=max(w,.65);
+  gl_FragColor=vec4(un(clamp(toR(mix(h,toY(c),w)),0.,.999)),z);
 }`;
 
 const BLURM = `uniform sampler2D tColor,tDepth;uniform vec2 uRes;uniform float uShutter,uFrame;varying vec2 vUv;${MOTION}
 void main(){
   vec2 e=6./uRes;vec2 v=motionAt(vUv,texture2D(tDepth,vUv).r);
-  for(int i=0;i<4;i++){vec2 q=vUv+(vec2(i&1,i>>1)*2.-1.)*e;vec2 w=motionAt(q,texture2D(tDepth,q).r);if(dot(w,w)>dot(v,v)*1.4)v=w;}
+  if(v.x>1.5)v=vec2(0.);
+  for(int i=0;i<4;i++){vec2 q=vUv+(vec2(i&1,i>>1)*2.-1.)*e;vec2 w=motionAt(q,texture2D(tDepth,q).r);if(w.x<1.5&&dot(w,w)>dot(v,v)*1.4)v=w;}
   v*=uShutter;float l=length(v*uRes);vec3 c=texture2D(tColor,vUv).rgb;if(l<1.2){gl_FragColor=vec4(c,1.);return;}
   v*=min(1.,28./l);float n=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.6*uFrame,vec2(.06711056,.00583715))))-.5;vec3 a=vec3(0.);
   for(int i=0;i<9;i++)a+=min(texture2D(tColor,clamp(vUv+v*((float(i)+n)/8.-.5),vec2(.001),vec2(.999))).rgb,vec3(12.));gl_FragColor=vec4(a/9.,1.);
@@ -165,7 +173,7 @@ void main(){
   if(uRaw>.5){gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);return;}
   if(uSharp>0.){vec3 a=texture2D(tColor,vUv+vec2(0.,e.y)).rgb,b=texture2D(tColor,vUv-vec2(0.,e.y)).rgb,f=texture2D(tColor,vUv+vec2(e.x,0.)).rgb,g=texture2D(tColor,vUv-vec2(e.x,0.)).rgb;vec3 lo=min(c,min(min(a,b),min(f,g))),hi=max(c,max(max(a,b),max(f,g)));c=clamp(c+(c*4.-a-b-f-g)*uSharp,lo*.9,hi*1.08);}
   c+=texture2D(tBloom,vUv).rgb*uBloom;
-  float ev=clamp((-2.35-texture2D(tAdapt,vec2(.5)).r)*.3,-.38,.3)*uAdapt;
+  float ev=clamp((-2.35-texture2D(tAdapt,vec2(.5)).r)*.3,-.38,.3+.22*uNight)*uAdapt;
   c=clamp(film(max(c*uExp*exp2(ev),0.)),0.,1.);c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
   float l=dot(c,vec3(.2126,.7152,.0722));
   if(uGrade>.5){
@@ -219,7 +227,7 @@ vC=uVP*modelMatrix*a;vP=uPrevVP*uPrevModel*b;
 #endif
 }`;
 const S_FRAG = `layout(location=0) out highp vec4 o0;layout(location=1) out highp vec4 o1;
-varying vec3 vN;uniform float uRough,uMetal,uCut;
+varying vec3 vN;uniform float uRough,uMetal,uCut,uArt;
 #ifdef USE_MAP
 varying vec2 vMapUv;uniform sampler2D map;
 #endif
@@ -237,16 +245,18 @@ vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float r=uRough;
 #ifdef G_ROUGH
 r*=texture(roughnessMap,vRoughnessMapUv).g;
 #endif
-o0=vec4(n.xy,floor(clamp(uMetal,0.,1.)*10.+.5)+clamp(r,.02,.98),1.);o1=vec4(0.);
+o0=vec4(n.xy,floor(clamp(uMetal,0.,1.)*10.+.5)+clamp(r,.02,.98)+uArt,n.z<0.?-1.:1.);o1=vec4(0.);
 #ifdef G_MOVE
-o1=vec4((vC.xy/vC.w-vP.xy/vP.w)*.5,1.,1.);
+if(vC.w>1e-3&&vP.w>1e-3)o1=vec4(clamp((vC.xy/vC.w-vP.xy/vP.w)*.5,-1.,1.),1.,1.);
 #endif
 }`;
 type Std = T.MeshStandardMaterial;
 const plain = T.Material.prototype.onBeforeCompile;
 
 class Surfaces {
-  private mats = new WeakMap<T.Material, Map<string, T.ShaderMaterial>>();
+  private mats = new WeakMap<T.Material, Map<string, T.ShaderMaterial>>(); private owned: T.ShaderMaterial[] = [];
+  /* leaving a room: its surface materials go back to the card with it */
+  free() { for (const m of this.owned) m.dispose(); this.owned.length = 0; this.mats = new WeakMap(); this.prev = new WeakMap(); this.swapped.length = this.hidden.length = 0; }
   private prev = new WeakMap<T.Object3D, { m: T.Matrix4; still: number; v: number; inst?: T.InstancedBufferAttribute[] }>();
   vp = { value: new T.Matrix4() }; prevVp = { value: new T.Matrix4() };
   private swapped: [T.Mesh, T.Material | T.Material[]][] = [];
@@ -257,7 +267,7 @@ class Surfaces {
     const s = src as Std;
     if (!g) {
       const hooked = src.onBeforeCompile !== plain, cut = s.map && (s.alphaTest > 0 || hooked) ? s.map : null, rm = s.isMeshStandardMaterial ? s.roughnessMap : null;
-      const u: U = { uRough: { value: 1 }, uMetal: { value: 0 }, uCut: { value: cut ? s.alphaTest || 0 : 0 }, uVP: this.vp, uPrevVP: this.prevVp, uPrevModel: { value: new T.Matrix4() } };
+      const u: U = { uRough: { value: 1 }, uMetal: { value: 0 }, uArt: { value: src.userData.art ? 20 : 0 }, uCut: { value: cut ? s.alphaTest || 0 : 0 }, uVP: this.vp, uPrevVP: this.prevVp, uPrevModel: { value: new T.Matrix4() } };
       const defines: Record<string, number> = {};
       if (move) defines.G_MOVE = 1; if (inst) defines.G_INST = 1; if (rm) defines.G_ROUGH = 1;
       if (cut) { cut.updateMatrix(); u.map = { value: cut }; u.mapTransform = { value: cut.matrix }; }
@@ -268,7 +278,7 @@ class Surfaces {
       /* whatever a room does to the vertices (wind in the leaves, a cab that hides itself) happens here too */
       if (hooked) { g.onBeforeCompile = (sh, r) => { const f = sh.fragmentShader; src.onBeforeCompile.call(src, sh as never, r); sh.fragmentShader = f; }; g.customProgramCacheKey = () => 'g' + src.customProgramCacheKey(); }
       if (move) { const gm = g, pm = this.prev; g.onBeforeRender = (_r: unknown, _s: unknown, _c: unknown, _g: unknown, o: T.Object3D) => { const p = pm.get(o); if (p) { gm.uniforms.uPrevModel.value.copy(p.m); gm.uniformsNeedUpdate = true; } }; }
-      by.set(key, g);
+      by.set(key, g); this.owned.push(g);
     }
     g.uniforms.uRough.value = s.isMeshStandardMaterial ? s.roughness : 1; g.uniforms.uMetal.value = s.isMeshStandardMaterial ? s.metalness : 0;
     return g;
@@ -333,7 +343,7 @@ const LEVELS = [
 ];
 
 export class Fx {
-  level = 0;
+  level = 0; private samples = 2;
   private w = 1; private h = 1;
   private scale = 1;
   private quad = new FullScreenQuad();
@@ -342,9 +352,9 @@ export class Fx {
   private m: Record<string, T.ShaderMaterial> = {};
   private surfaces = new Surfaces();
   private frame = 0; private reset = 2; private last = 0; private night = 0;
-  private prevVP = new T.Matrix4(); private prevPos = new T.Vector3();
+  private prevVP = new T.Matrix4(); private prevPos = new T.Vector3(); private prevDir = new T.Vector3(); private dir = new T.Vector3();
   private debug: number;
-  private calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   constructor(private r: T.WebGLRenderer, private scene: T.Scene, private camera: T.PerspectiveCamera, w: number, h: number, debug = '', private lite = false) {
     this.debug = lite ? 0 : ({ ao: 1, ssr: 2, normal: 3, contact: 4 } as Record<string, number>)[debug] ?? 0;
     const v2 = () => ({ value: new T.Vector2() }), t = () => ({ value: null as T.Texture | null }), m4 = () => ({ value: new T.Matrix4() }), v3 = () => ({ value: new T.Vector3() }), f = (n = 0) => ({ value: n });
@@ -358,13 +368,16 @@ export class Fx {
       this.m.blur4 = pass(BLUR, { tIn: t(), uRes: v2() });
       this.m.ssr = pass(SSR, { ...common(), tSurf: t(), tColor: t() }, { RAYS: 26 });
       this.m.comp = pass(COMPOSE, { ...common(), tColor: t(), tLight: t(), tSsr: t(), tSurf: t(), uHalf: v2(), uCamWorld: m4(), uFog: { value: new T.Color() }, uSunC: { value: new T.Color() }, uSunW: v3(), uAir: f(), uSsrOn: f(), uAo: f(1.5), uDebug: f(this.debug) });
-      this.m.taa = pass(TAA, { tColor: t(), tHist: t(), tDepth: t(), tVel: t(), uReproj: m4(), uRes: v2(), uReset: f() });
+      this.m.taa = pass(TAA, { tColor: t(), tHist: t(), tDepth: t(), tVel: t(), uReproj: m4(), uRes: v2(), uNF: v2(), uReset: f() });
       this.m.motion = pass(BLURM, { tColor: t(), tDepth: t(), tVel: t(), uReproj: m4(), uRes: v2(), uShutter: f(), uFrame: f() });
     }
+    if (lite) { const gl = r.getContext() as WebGL2RenderingContext, n = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES) as Int32Array | null; this.samples = n && Array.from(n).some((q) => q >= 2) ? 2 : 0; }
     this.setSize(w, h);
   }
+  /* the frame needs half float colour it can draw into; without it the room draws straight to the screen */
+  static ok(r: T.WebGLRenderer) { const gl = r.getContext(); return !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')); }
   setNight(n: number) { this.night = n; }
-  setScene(scene: T.Scene, camera: T.PerspectiveCamera) { this.scene = scene; this.camera = camera; this.reset = 2; }
+  setScene(scene: T.Scene, camera: T.PerspectiveCamera) { this.surfaces.free(); this.scene = scene; this.camera = camera; this.reset = 2; }
   /* over budget: give up resolution first, then traced reflections, then motion blur. False when there is nothing left */
   step(): boolean {
     if (this.lite || this.level >= LEVELS.length - 1) return false;
@@ -380,7 +393,7 @@ export class Fx {
     const depth = (a: number, b: number) => { const d = new T.DepthTexture(a, b, T.FloatType); d.minFilter = d.magFilter = T.NearestFilter; return d; };
     const bloom: T.WebGLRenderTarget[] = [], up: T.WebGLRenderTarget[] = [];
     for (let i = 0, bw = hw, bh = hh; i < (this.lite ? 4 : 5) && bw > 3 && bh > 3; i++, bw = Math.ceil(bw / 2), bh = Math.ceil(bh / 2)) { bloom.push(target(bw, bh)); if (i) up.push(target(bloom[i - 1].width, bloom[i - 1].height)); }
-    if (this.lite) this.rt = { scene: target(w, h, { depthBuffer: true, samples: 2 }), bloom, up };
+    if (this.lite) this.rt = { scene: target(w, h, { depthBuffer: true, samples: this.samples }), bloom, up };
     else this.rt = {
       scene: target(w, h, { depthBuffer: true, depthTexture: depth(w, h) }), surf: target(hw, hh, { ...near, depthBuffer: true, count: 2 }),
       light: target(hw, hh, near), light2: target(hw, hh), ssr: target(hw, hh), comp: target(w, h), a: target(w, h), b: target(w, h), blur: target(w, h), bloom, up,
@@ -388,7 +401,7 @@ export class Fx {
     this.reset = 2;
   }
   private draw(m: T.ShaderMaterial, to: T.WebGLRenderTarget | null) { this.quad.material = m; this.r.setRenderTarget(to); this.quad.render(this.r); }
-  private sun = new T.Vector3(); private sunC = new T.Color(); private tmp = new T.Vector3(); private jit = new T.Matrix4(); private inv = new T.Matrix4(); private vp = new T.Matrix4(); private rep = new T.Matrix4();
+  private cc = new T.Color(); private sun = new T.Vector3(); private sunC = new T.Color(); private tmp = new T.Vector3(); private jit = new T.Matrix4(); private inv = new T.Matrix4(); private vp = new T.Matrix4(); private rep = new T.Matrix4();
   private findSun() {
     let best = 0; this.sun.set(0, 1, 0); this.sunC.setRGB(0, 0, 0);
     this.scene.traverseVisible((o) => { const l = o as T.DirectionalLight; if (l.isDirectionalLight && l.intensity > best) { best = l.intensity; this.sun.setFromMatrixPosition(l.matrixWorld).sub(this.tmp.setFromMatrixPosition(l.target.matrixWorld)).normalize(); this.sunC.copy(l.color).multiplyScalar(Math.min(1, l.intensity / 2.5)); } });
@@ -396,23 +409,24 @@ export class Fx {
   }
   render() {
     const r = this.r, { scene, camera: cam, rt } = this, now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000 || 0.016); this.last = now; this.frame++;
-    const auto = r.autoClear, cc = r.getClearColor(new T.Color()), ca = r.getClearAlpha(), W = rt.scene.width, H = rt.scene.height;
+    const auto = r.autoClear, cc = r.getClearColor(this.cc), ca = r.getClearAlpha(), W = rt.scene.width, H = rt.scene.height;
     r.autoClear = true;
     let out = rt.scene.texture as T.Texture;
-    if (this.lite) { r.setRenderTarget(rt.scene); r.render(scene, cam); }
+    ART.uArtOn.value = this.debug ? 0 : 1; ART.tArtEye.value = this.adapt[0].texture; ART.uArtEye.value = this.reset > 0 ? 0 : 1 - 0.15 * this.night; ART.uArtTop.value = 0.3 + 0.22 * this.night; ART.uArtExp.value = r.toneMappingExposure;
+    if (this.lite) { r.setRenderTarget(rt.scene); r.render(scene, cam); ART.uArtOn.value = 0; }
     else {
       const L = LEVELS[this.level], taa = !Q.has('notaa') && !this.debug, ssr = L.ssr && !Q.has('nossr'), hw = rt.surf!.width, hh = rt.surf!.height;
       cam.updateMatrixWorld();
       const P = cam.projectionMatrix, e8 = P.elements[8], e9 = P.elements[9];
       this.vp.multiplyMatrices(P, cam.matrixWorldInverse);
-      const pos = this.tmp.setFromMatrixPosition(cam.matrixWorld); if (pos.distanceToSquared(this.prevPos) > 9) this.reset = Math.max(this.reset, 1); this.prevPos.copy(pos);
+      const pos = this.tmp.setFromMatrixPosition(cam.matrixWorld); const dir = this.dir.setFromMatrixColumn(cam.matrixWorld, 2); if (pos.distanceToSquared(this.prevPos) > 9 || dir.dot(this.prevDir) < 0.7) this.reset = Math.max(this.reset, 1); this.prevPos.copy(pos); this.prevDir.copy(dir);
       if (this.reset > 1) this.prevVP.copy(this.vp);
       this.surfaces.vp.value.copy(this.vp); this.surfaces.prevVp.value.copy(this.prevVP);
       const j = HALTON[this.frame % 8]; if (taa) { P.elements[8] += (2 * j[0]) / W; P.elements[9] += (2 * j[1]) / H; } this.jit.copy(P); this.inv.copy(P).invert(); cam.projectionMatrixInverse.copy(this.inv);
       try {
         r.setRenderTarget(rt.scene); r.render(scene, cam);
         this.surfaces.render(r, scene, cam, rt.surf!);
-      } finally { P.elements[8] = e8; P.elements[9] = e9; cam.projectionMatrixInverse.copy(P).invert(); }
+      } finally { ART.uArtOn.value = 0; P.elements[8] = e8; P.elements[9] = e9; cam.projectionMatrixInverse.copy(P).invert(); }
       r.setClearColor(cc, ca);
       const depth = rt.scene.depthTexture!, surf = rt.surf!.textures[0], vel = rt.surf!.textures[1], F = this.frame % 64;
       const set = (m: T.ShaderMaterial) => { const u = m.uniforms; u.tDepth.value = depth; u.uProj.value = this.jit; u.uInvProj.value = this.inv; u.uFrame.value = taa ? F : 0; return u; };
@@ -425,7 +439,7 @@ export class Fx {
       this.draw(this.m.comp, rt.comp!); out = rt.comp!.texture;
       this.rep.copy(this.vp).invert().premultiply(this.prevVP);
       if (taa) {
-        u = this.m.taa.uniforms; u.tColor.value = out; u.tHist.value = rt.a!.texture; u.tDepth.value = depth; u.tVel.value = vel; u.uReproj.value = this.rep; u.uRes.value.set(W, H); u.uReset.value = this.reset > 0 ? 1 : 0;
+        u = this.m.taa.uniforms; u.tColor.value = out; u.tHist.value = rt.a!.texture; u.tDepth.value = depth; u.tVel.value = vel; u.uReproj.value = this.rep; u.uRes.value.set(W, H); u.uNF.value.set(cam.near, cam.far); u.uReset.value = this.reset > 0 ? 1 : 0;
         this.draw(this.m.taa, rt.b!); out = rt.b!.texture; const x = rt.a; rt.a = rt.b; rt.b = x;
       }
       if (L.blur && !this.calm && !Q.has('nomb') && !this.debug && this.reset === 0) {
@@ -441,10 +455,10 @@ export class Fx {
     u = this.m.up.uniforms;
     for (let i = rt.up.length - 1; i >= 0; i--) { const s = i === rt.up.length - 1 ? rt.bloom[i + 1] : rt.up[i + 1]; u.tIn.value = s.texture; u.tAdd.value = rt.bloom[i].texture; u.uRes.value.set(s.width, s.height); this.draw(this.m.up, rt.up[i]); }
     u = this.m.adapt.uniforms; u.tIn.value = out; u.tPrev.value = this.adapt[0].texture; u.uRate.value = 1 - Math.exp(-dt * 1.1); u.uReset.value = this.reset > 0 ? 1 : 0; this.draw(this.m.adapt, this.adapt[1]); this.adapt.reverse();
-    u = this.m.lens.uniforms; u.tColor.value = out; u.tBloom.value = (rt.up[0] ?? rt.bloom[0]).texture; u.tAdapt.value = this.adapt[0].texture; u.uRes.value.set(W, H); u.uTime.value = (now / 1000) % 60; u.uNight.value = this.night; u.uExp.value = r.toneMappingExposure; u.uBloom.value = 0.07 * (1 - 0.35 * this.night); u.uAdapt.value = 1 - 0.8 * this.night;
+    u = this.m.lens.uniforms; u.tColor.value = out; const glow = rt.up[0] ?? rt.bloom[0]; u.tBloom.value = glow?.texture ?? null; u.tAdapt.value = this.adapt[0].texture; u.uRes.value.set(W, H); u.uTime.value = (now / 1000) % 60; u.uNight.value = this.night; u.uExp.value = r.toneMappingExposure; u.uBloom.value = glow ? 0.07 * (1 - 0.35 * this.night) : 0; u.uAdapt.value = 1 - 0.15 * this.night;
     this.draw(this.m.lens, null);
     if (this.reset > 0) this.reset--;
     r.autoClear = auto; r.setClearColor(cc, ca);
   }
-  dispose() { this.free(); for (const a of this.adapt) a.dispose(); for (const m of Object.values(this.m)) m.dispose(); this.quad.dispose(); }
+  dispose() { this.free(); this.surfaces.free(); for (const a of this.adapt) a.dispose(); for (const m of Object.values(this.m)) m.dispose(); this.quad.dispose(); }
 }

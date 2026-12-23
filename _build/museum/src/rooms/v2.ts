@@ -88,7 +88,7 @@ export const eastriverfourth: RoomDef = {
   description: 'A third of a mile of cantilevered walkway over a running expressway, and once a year the best free seat in the city: barges on the black water, the skyline with its lights on, and eighty thousand shells going up in half an hour. The N3W YORKERS hang along the park wall and the railing, lit red, then green, then gold, then not at all.',
   signatures: 'The Promenade on its cantilever over the Brooklyn Queens Expressway, the iron railing and the benches, the plane trees, the Brooklyn Bridge to the north, fireboats and barges on the river, the Lower Manhattan skyline across the water, and the crowd standing four deep at the rail.',
   build(k, ctx) {
-    k.sky({ top: 0x05070f, horizon: 0x141c2c, ground: 0x05070a, fog: 0.0035, stars: 800, env: 0.42 });
+    k.sky({ top: 0x05070f, horizon: 0x141c2c, ground: 0x05070a, fog: 0.0022, stars: 800, env: 0.42 });
     k.hemi(0x46608c, 0x141a22, 1.35);
     k.sun(0xaebde8, 0.3, -60, 40, -40, true, 90);
     // 2026-11-24 wave 7a: the Promenade's hexagonal pavers and the park wall are Poly Haven scans (tex/eastriverfourth/)
@@ -327,7 +327,7 @@ export const eastriverfourth: RoomDef = {
     k.egg(v(-4.4, 1.6, -14), { id: 'the-cantilever', title: 'A park on a lid', year: '1950 to 1951', text: 'The Promenade is a roof. Robert Moses wanted the expressway through Brooklyn Heights; the neighbourhood got it stacked in two decks against the bluff instead, with a public walkway cantilevered over the top. It opened in 1950 and 1951.', clue: 'Lean over the river side and listen to what is under your feet.', source: { name: 'Brooklyn Heights Promenade, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Heights_Promenade' } }, { r: 2.6 });
     k.egg(v(3.9, 1.6, 48), { id: 'the-bridge', title: 'The bridge is part of the set', year: '1883', text: 'The Brooklyn Bridge opened on May 24, 1883, and on the Fourth it is not scenery. Shells are fired from the span itself, so the towers stand inside the show rather than behind it.', clue: 'Look north, at the thing older than every building behind it.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 3 });
     k.egg(v(-1.2, 1.4, -40), { id: 'the-quiet', title: 'The two seconds after', text: 'Sound crosses the river about two seconds behind the light. Everyone on this walkway sees the burst, waits, and then hears it, which is why the crowd cheers a beat late all night.', clue: 'Watch the water, not the sky, and count.', source: { name: 'Brooklyn Heights Promenade, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Heights_Promenade' } }, { r: 2.4 });
-    return { mounts, spawn: v(0, 3, Z0 - 6), look: v(70, 9, 30), eye: 3, bounds: [-3.9, 3.4, Z1 + 4, Z0 - 4], style: 'steel' };
+    return { mounts, spawn: v(0, 3, Z0 - 6), look: v(48, 7, 4), eye: 3, bounds: [-3.9, 3.4, Z1 + 4, Z0 - 4], style: 'steel' };
   },
 };
 

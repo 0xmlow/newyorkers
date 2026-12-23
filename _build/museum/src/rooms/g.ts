@@ -854,6 +854,8 @@ export const wollman: RoomDef = {
     glbs(k, 'wollman/cp_bench', { width: 2.2 }, [[-24, 0, 4.6, PI], [-28.5, 0, 4.6, PI], [31, 0, 1.6, PI], [35, 0, 1.6, PI]]);
     /* round 7: every photograph of this rink looks south at the wall of Central Park South and the pencil towers behind it. The
        skyline stood behind the visitor; it now rises over the far boards, with the four supertalls where they stand. */
+    /* round 8: the park comes between the ice and the towers */
+    { const pr = X.mulberry(59); for (let i = 0; i < 90; i++) k.tree((pr() - 0.5) * 170, -0.5, -66 - pr() * 22, { kind: i % 3 ? 'round' : 'bare', h: 10 + pr() * 6, r: 4.5 + pr() * 2, seed: i + 3, leaf: i % 2 ? 0x46584a : 0x5c6a5e }); }
     k.skyline({ z: -96, count: 34, spacing: 6.2, scale: 2.1, base: -2, seed: 93, lit: 0.5, glow: 1.3, tint: 0x3a3f4a });
     k.skyline({ z: -128, count: 26, spacing: 9, scale: 3.0, base: -2, seed: 94, lit: 0.45, glow: 1.1, tint: 0x39424e, rows: 1 });
     { const tall = (name: string, tint: number, seed: number) => k.pbr(name, X.windows(seed, 0.4, tint, true), 0.11, { emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.35 });
@@ -871,7 +873,7 @@ export const wollman: RoomDef = {
     k.box(0.25, 1.6, 0.25, 12, 0.8, 8, iron);
     k.censusWall({ x: 0, y: 2.6, z: 19.2, rotY: 0, cols: 22, rows: 3, tile: 0.6, gap: 0.05, start: ctx.wallStart(3300, 66), pieces: ctx.all, backing: timber });
     /* the trick: WOLLMAN painted into the ice, stretched so that from the boards where you come in it stands upright */
-    anamorph(k, 'WOLLMAN', 0, -12, 3, 0.06, 8, 8, 2.0, '#0d3b66', 210);
+    anamorph(k, 'WOLLMAN', 0, -12, 3, 0.06, 8, 8, 1.3, '#4a6f94', 170);
     /* landmark eggs */
     const WSRC = { name: 'Wollman Rink, Wikipedia', url: 'https://en.wikipedia.org/wiki/Wollman_Rink' };
     const CPSRC = { name: 'Central Park, Wikipedia', url: 'https://en.wikipedia.org/wiki/Central_Park' };

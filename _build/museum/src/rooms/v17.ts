@@ -888,6 +888,6 @@ export const fourfreedoms: RoomDef = {
     ffEntrance(k, ctx, trees.map((t) => ({ x: t.x, z: t.z })), PY);
     /* 2026-11-25 entrance pass: the visitor arrives on the lawn with the Room ahead (niche, head, the blocks and the river beyond),
        instead of at the stair top with half the view flat grass; the stair and its works are 85 m behind */
-    return { mounts, spawn: v(0, PY + 3, -82), look: v(0, PY + 2.2, -104), eye: 3, floorY, bounds: [-40, 40, -125, 84], style: st };
+    return { mounts, spawn: v(0, PY + 3, -90), look: v(0, PY + 2.6, -108), eye: 3, floorY, bounds: [-40, 40, -125, 84], style: st };
   },
 };

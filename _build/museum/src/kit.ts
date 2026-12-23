@@ -1,4 +1,5 @@
 /* The architecture kit: everything the rooms are built from. */
+import { trueColour } from './art';
 import * as T from 'three';
 import { makeDome, OLD_DOME } from './skydome';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -751,7 +752,7 @@ export class Kit {
      ahead so it reads in the first frame. Both are clamped inside the room's
      walkable bounds, so a room with tight geometry cannot push them into a
      wall. */
-  brand(b: { spawn: T.Vector3; look: T.Vector3; bounds: [number, number, number, number]; floorY?: (x: number, z: number) => number }, roomName: string) {
+  brand(b: { path?: T.Vector3[]; spawn: T.Vector3; look: T.Vector3; bounds: [number, number, number, number]; floorY?: (x: number, z: number) => number }, roomName: string) {
     const B = 'assets/brand/';
     const at = (x: number, z: number) => (b.floorY ? b.floorY(x, z) : 0);
     const cl = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
@@ -791,12 +792,15 @@ export class Kit {
     const ex = cl(b.spawn.x + f.x * 3.6, x0 + 1.0, x1 - 1.0),
       ez = cl(b.spawn.z + f.z * 3.6, z0 + 1.0, z1 - 1.0);
     const ey = at(ex, ez);
-    const ring = this.mesh(new T.RingGeometry(1.34, 1.5, 64), this.flat(0x2962ff, 0.2, 0.45), ex, ey + 0.014, ez);
+    if (!b.path) {   // you cannot inlay enamel in open water
+    const ring = this.mesh(new T.RingGeometry(0.86, 0.94, 64), this.flat(0x2962ff, 0.2, 0.45), ex, ey + 0.014, ez);
     ring.rotation.x = -Math.PI / 2;
-    const eye = this.mesh(new T.PlaneGeometry(2.3, 2.3), this.image(B + 'eye_truecolor.png', { emissive: 0x2962ff }), ex, ey + 0.02, ez);
+    const eye = /* inlaid like enamel, not lit from below */
+    this.mesh(new T.PlaneGeometry(1.46, 1.46), this.image(B + 'eye_truecolor.png', { emissive: 0x0b1a44 }), ex, ey + 0.02, ez);
     eye.rotation.set(-Math.PI / 2, 0, -Math.atan2(f.x, f.z));
     this.extras.push(eye);
     this.extras.push(ring);
+    }
 
     /* the house banner on the wall behind the visitor, so the mark is in the room and not only underfoot.
        It sits along the reverse of the opening look vector, which is by construction outside the opening shot,
@@ -949,7 +953,7 @@ export class Kit {
     const crnd = X.mulberry(seed * 31 + 7), figs = OLD_CROWD ? [] : Array.from({ length: n }, () => ({ m: new T.Matrix4(), v: Math.floor(crnd() * CROWD_N) }));
     this.castFigs.push(...figs); if (figs.length) this.castOld.push(body, head);
     const fsc = new T.Vector3();
-    const m = new T.Matrix4(), q = new T.Quaternion(), pos = new T.Vector3(), tan = new T.Vector3(), side = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), lift = new T.Vector3();
+    const m = new T.Matrix4(), q = new T.Quaternion(), pos = new T.Vector3(), tan = new T.Vector3(), side = new T.Vector3(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0), lift = new T.Vector3(), put = new T.Vector3();
     const place = (t: number, dt: number) => {
       for (let i = 0; i < n; i++) {
         const a = st[i];
@@ -963,11 +967,11 @@ export class Kit {
         const bob = 1 + 0.025 * Math.sin(t * 7 + i * 1.3);
         sc.set(1, a.h * bob, 1);
         lift.set(0, 0.61 * a.h * scale * bob, 0);
-        m.compose(pos.clone().add(lift), q, sc); body.setMatrixAt(i, m);
+        m.compose(put.copy(pos).add(lift), q, sc); body.setMatrixAt(i, m);
         lift.set(0, (1.22 * a.h * bob + 0.13) * scale, 0);
         sc.set(1, 1, 1);
-        m.compose(pos.clone().add(lift), q, sc); head.setMatrixAt(i, m);
-        if (figs.length) { const H = CAST_H * a.h * scale; lift.set(0, 0.02 * Math.max(0, Math.sin(t * 7 + i * 1.3)) * scale, 0); fsc.set(H, H * (1 + 0.012 * Math.sin(t * 7 + i * 1.3)), H); figs[i].m.compose(pos.clone().add(lift), q, fsc); }
+        m.compose(put.copy(pos).add(lift), q, sc); head.setMatrixAt(i, m);
+        if (figs.length) { const H = CAST_H * a.h * scale; lift.set(0, 0.02 * Math.max(0, Math.sin(t * 7 + i * 1.3)) * scale, 0); fsc.set(H, H * (1 + 0.012 * Math.sin(t * 7 + i * 1.3)), H); figs[i].m.compose(put.copy(pos).add(lift), q, fsc); }
       }
       body.instanceMatrix.needsUpdate = head.instanceMatrix.needsUpdate = true;
     };
@@ -1700,7 +1704,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
         g.add(bar);
       }
     }
-    const artMat = new T.MeshBasicMaterial({ color: 0x0f1218, toneMapped: false });
+    const artMat = trueColour(new T.MeshBasicMaterial({ color: 0x0f1218, toneMapped: false }));
     const art = new T.Mesh(new T.PlaneGeometry(w, h), artMat);
     art.position.z = artZ;
     art.userData.piece = piece;
@@ -1858,7 +1862,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
         im.getMatrixAt(i, into);
         const key = im.uuid + ':' + i;
         if (Math.abs(into.determinant()) < 1e-12) { const c = last.get(key); if (c) into.copy(c); }
-        else last.set(key, into.clone());
+        else { const o = last.get(key); if (o) o.copy(into); else last.set(key, into.clone()); }
         return into;
       };
       const collapse = () => { for (const im of riders) { for (const i of hidden) im.setMatrixAt(i, zero); im.instanceMatrix.needsUpdate = true; } };
@@ -2286,15 +2290,18 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
     kitWriting = false;
     return off;
   }
+  visitor = new T.Vector3();
   tick(t: number, dt: number) {
     for (const f of this.ticks) f(t, dt);
     for (let i = 0; i < this.eggs.length; i++) {
       const g = this.eggs[i].glint;
       if (!g || !g.visible) continue;
       const beat = 0.5 + 0.5 * Math.sin(t * 2.1 + i * 1.7);
-      (g.material as T.SpriteMaterial).opacity = 0.35 + 0.6 * beat;
+      /* round 8: a faint spark across the room, a clear one once you are near enough to wonder what it is */
+      const near = 1 - Math.min(1, Math.max(0, (g.position.distanceTo(this.visitor) - 4) / 9));
+      (g.material as T.SpriteMaterial).opacity = (0.1 + 0.08 * beat) + near * (0.14 + 0.3 * beat);
       (g.material as T.SpriteMaterial).rotation = t * 0.4 + i;
-      g.scale.setScalar(0.42 + 0.22 * beat);
+      g.scale.setScalar((0.3 + 0.1 * beat) + near * (0.12 + 0.12 * beat));
     }
   }
   /* Everything that finished loading: thumbs, props, atlases. */
@@ -2378,7 +2385,11 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
       if (o instanceof T.Mesh) {
         o.geometry.dispose();
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) free(m);
-      } else if (o instanceof T.Sprite) free(o.material);
+        if (o instanceof T.InstancedMesh) o.dispose();
+        if (o instanceof T.SkinnedMesh) o.skeleton?.dispose();
+      } else if (o instanceof T.Points || o instanceof T.Line) { o.geometry.dispose(); for (const m of [o.material].flat()) free(m); }
+      else if (o instanceof T.Sprite) free(o.material);
+      else if ((o as T.Light).isLight) (o as T.Light).dispose();
     });
     this.eggs = [];
     this.rt?.dispose();

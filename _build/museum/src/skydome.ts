@@ -46,8 +46,8 @@ void main(){
   float day=1.-uNight;
   c+=uSunC*(pow(sd,6.)*.10+pow(sd,48.)*.16)*(.35+.65*day)*(.6+uDusk);
   if(uStars>0.&&e>0.02){vec2 sp=vec2(atan(d.z,d.x)*60.,e*70.);vec2 ci=floor(sp);float r=h2(ci+3.);vec2 of=vec2(h2(ci+11.),h2(ci+23.))*.7+.15;
-    float s=smoothstep(.09,.0,length(fract(sp)-of))*step(1.-.16*uStars,r);c+=s*(.4+.6*h2(ci+5.))*smoothstep(.02,.3,e)*(.8+.2*sin(uTime*2.+r*90.));}
-  float disc=smoothstep(cos(uSize*1.15),cos(uSize),dot(d,uSun));
+    float s=(1.-smoothstep(.0,.09,length(fract(sp)-of)))*step(1.-.16*uStars,r);c+=s*(.4+.6*h2(ci+5.))*smoothstep(.02,.3,e)*(.8+.2*sin(uTime*2.+r*90.));}
+  float disc=uSize>.001?smoothstep(cos(uSize*1.15),cos(uSize),dot(d,uSun)):0.;
   c+=uSunC*disc*mix(3.2,1.1,uNight);
   if(d.y>.015){
     vec2 p=d.xz/(d.y+.16)*1.15+uSeed+vec2(uTime*.0035,uTime*.0012);
@@ -65,17 +65,17 @@ void main(){
     if(uBand<1.5){
       vec3 far=mix(uTop*.55,vec3(.16,.2,.26),.5);
       for(int i=0;i<3;i++){float f=float(i),n=mix(46.,26.,f/2.),r=roof(az+f*.37,n,f+1.,.006,mix(.115,.062,f/2.));
-        float k=smoothstep(r+px,r-px,e)*step(-.02,e);vec3 b=mix(uHor,far,(.16+.13*f)*mix(1.,1.5,uNight));
+        float k=(1.-smoothstep(r-px,r+px,e))*step(-.02,e);vec3 b=mix(uHor,far,(.16+.13*f)*mix(1.,1.5,uNight));
         vec2 w=vec2(fract((az+f*.37)*n)*7.,e*420.);float on=step(.6,h2(floor(w)+floor((az+f*.37)*n)*17.+f))*step(.25,fract(w.x))*step(.35,fract(w.y));
         b+=vec3(1.,.72,.4)*on*max(uNight,uDusk*.35)*.5;b*=1.-.05*on*day;c=mix(c,b,k);}
     }else{
       vec3 far=mix(vec3(.13,.2,.12),uTop*.5,.35);
       for(int i=0;i<3;i++){float f=float(i),r=.052-.013*f+.02*n2(vec2(az*7.+f*9.,uSeed))+.011*n2(vec2(az*38.,f+uSeed))+.005*n2(vec2(az*120.,f));
-        c=mix(c,mix(uHor,far,(.3+.2*f)*mix(1.,1.3,uNight)),smoothstep(r+px*1.5,r-px*1.5,e)*step(-.02,e));}
+        c=mix(c,mix(uHor,far,(.3+.2*f)*mix(1.,1.3,uNight)),(1.-smoothstep(r-px*1.5,r+px*1.5,e))*step(-.02,e));}
     }
   }
   vec3 g=mix(uGround,vec3(dot(uGround,vec3(.3,.5,.2))),.55);
-  c=mix(c,mix(uHor*.8,g,smoothstep(0.,-.3,e)),smoothstep(.0,-.012,e));
+  c=mix(c,mix(uHor*.8,g,(1.-smoothstep(-.3,0.,e))),(1.-smoothstep(-.012,.0,e)));
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

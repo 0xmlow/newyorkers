@@ -875,9 +875,11 @@ export const frick: RoomDef = {
     k.box(PWd, 0.5, PL, CX, 0.3, CZ, water);
     k.lathe([[0.9, 0], [0.6, 0.4], [0.3, 1.2], [1.2, 1.4], [1.25, 1.5], [1.2, 1.6], [0.2, 1.8], [0.25, 2.2], [0.55, 2.3], [0.5, 2.38], [0.12, 2.45], [0.12, 2.9], [0.22, 3.0], [0.0, 3.25]], CX, 0.55, CZ, marble, 32);
     const frogM = k.flat(0x4a5a3a, 0.7, 0.45);
-    for (const s of [-1, 1]) { const fz = CZ + s * (PL / 2 - 0.5); k.sphere(0.22, CX, 0.62, fz, frogM, 10); k.sphere(0.12, CX, 0.78, fz - s * 0.16, frogM, 8); k.mesh(new T.CylinderGeometry(0.02, 0.05, PL / 2 - 1.4, 5), k.glow(0xdff4ff), CX, 1.2, CZ + s * (PL / 4), true).rotation.x = PI / 2 + s * 0.08; }
+    /* round 8: the jets were white glowing rods, the brightest thing in the court; water is thin and mostly clear */
+    const jetM = k.flat(0xd4e4ea, 0.1, 0.08, { transparent: true, opacity: 0.22, depthWrite: false });
+    for (const s of [-1, 1]) { const fz = CZ + s * (PL / 2 - 0.5); k.sphere(0.22, CX, 0.62, fz, frogM, 10); k.sphere(0.12, CX, 0.78, fz - s * 0.16, frogM, 8); k.mesh(new T.CylinderGeometry(0.02, 0.05, PL / 2 - 1.4, 5), jetM, CX, 1.2, CZ + s * (PL / 4), true).rotation.x = PI / 2 + s * 0.08; }
     for (let z = -PL / 2 + 1.5; z <= PL / 2 - 1.5; z += 2.6) k.keepOut.push({ x: CX, z: CZ + z, r: 2.0 });
-    for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; k.mesh(new T.CylinderGeometry(0.03, 0.08, 2, 6), k.glow(0xdff4ff), CX + Math.cos(a) * 0.9, 2.45, CZ + Math.sin(a) * 0.9, true).rotation.z = Math.cos(a) * 0.3; }
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; k.mesh(new T.CylinderGeometry(0.03, 0.08, 2, 6), jetM, CX + Math.cos(a) * 0.9, 2.45, CZ + Math.sin(a) * 0.9, true).rotation.z = Math.cos(a) * 0.3; }
     /* the paired ionic colonnade, with real carved ionic capitals (a model) on the shafts */
     const caps: [number, number, number, number][] = [];
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = CZ - 9 + i * 6; for (const d of [-0.9, 0.9]) { k.column(CX + s * (CW / 2 + 1.2), 0.1, z + d, 12.6, 0.44, marble, true); caps.push([CX + s * (CW / 2 + 1.2), 12.05, z + d, PI / 2]); } }

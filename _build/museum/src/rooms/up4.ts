@@ -13,6 +13,7 @@
    stage; four more aimed into the blocked parquet. The facade was one solid brick
    box 60 metres on a side with the whole hall inside it, and 57th Street ran
    straight into the building instead of across its front. */
+import { rowX } from './neighbours';
 import * as T from 'three';
 import { personTag, boxCrowdTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -134,7 +135,8 @@ export const apollo2: RoomDef = {
       gold = k.pbr('ap2Gold', X.gilt(0xd2a94e), 2, { metalness: 0.85, roughness: 0.3 }),
       plaster = k.pbr('ap2Plaster', X.plaster(0xd8c0a6, 15), 0.4, { roughness: 0.8 }),
       stageWood = k.pbr('ap2Stage', X.planks(0x3a2a1e, 10, 17), 0.6, { roughness: 0.6 }),
-      brick = k.pbr('ap2Brick', X.brick(0x7a4a3a, 181), 0.28),
+      /* round 8: George Keister's front is cream glazed terracotta above the marquee, not red brick */
+      brick = k.pbr('ap2Terra', X.ashlar(0xded8ca, 181, 4), 0.3, { roughness: 0.42 }),
       terrazzo = k.pbr('ap2Lobby', X.terrazzo(0xc8b8a0, 182), 0.3),
       bronze = k.flat(0x8a6a3a, 0.85, 0.35),
       dark = k.flat(0x14100f, 0.3, 0.7),
@@ -143,6 +145,8 @@ export const apollo2: RoomDef = {
     /* ---- 125th Street ---- */
     const FZ = 14;
     const road = crossStreet(k, FZ + 0.6, 150, 183, [12, 26]);
+    /* round 8: 125th Street runs on either side of the theatre */
+    rowX(k, { x0: -66, x1: -14.2, z: FZ + 0.6, face: 1, depth: 10, h: [11, 19], seed: 41 }); rowX(k, { x0: 14.2, x1: 66, z: FZ + 0.6, face: 1, depth: 10, h: [11, 21], seed: 42 });
     traffic(k, road, 150, ctx.reduced, 7);
     k.crowd([v(-60, 0, FZ + 3.2), v(60, 0, FZ + 3.2)], 18, { seed: 184, speed: 1.0, spread: 1.4, animate: !ctx.reduced });
     k.crowd([v(60, 0, FZ + 23), v(-60, 0, FZ + 23)], 14, { seed: 185, speed: 0.9, spread: 1.2, animate: !ctx.reduced });
@@ -155,6 +159,7 @@ export const apollo2: RoomDef = {
     k.box(8, 12.4, 0.6, 0, 9.8, FZ + 0.3, brick);
     for (let fl = 0; fl < 3; fl++) for (let i = 0; i < 6; i++) { const x = -11.25 + i * 4.5; k.box(1.8, 2.2, 0.1, x, 7.4 + fl * 2.9, FZ + 0.62, k.flat(0x1a2230, 0.5, 0.25)); k.box(2.1, 0.18, 0.2, x, 6.2 + fl * 2.9, FZ + 0.66, k.flat(0xcfc2a8, 0, 0.7)); }
     k.box(28.4, 0.6, 1, 0, 16.2, FZ + 0.5, k.flat(0xcfc2a8, 0, 0.7));
+    for (const x of [-13.5, -9, -4.5, 0, 4.5, 9, 13.5]) { k.box(0.7, 8.9, 0.28, x, 11.2, FZ + 0.68, brick); k.box(1, 0.4, 0.42, x, 15.6, FZ + 0.72, k.flat(0xcfc2a8, 0, 0.7)); }
     for (const x of [-2.7, 0, 2.7]) k.box(2.4, 3.4, 0.08, x, 1.9, FZ + 0.1, k.glass(0xffd9a0, 0.35, 0.1));
     k.block(-14, -4, FZ - 0.1, FZ + 0.7); k.block(4, 14, FZ - 0.1, FZ + 0.7);
     const mounts: Mount[] = [];

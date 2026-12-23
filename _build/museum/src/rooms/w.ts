@@ -691,6 +691,6 @@ export const bronxmuseum: RoomDef = {
     for (const x of [-10, 0, 10]) mounts.push({ position: v(BX + x, 10, BZ - ID / 2 + 0.36), rotation: 0, target: v(BX + x, 8.8, BZ - 4), width: 4.4, height: 2.6, style: 'white', wash: false });
     /* the Concourse works stand on the planted mall now, facing the museum across the street */
     for (const z of [96, 64, 32]) { k.box(0.3, 3.2, 4.6, SX + 0.2, 2.2, z, dark); mounts.push({ position: v(SX + 0.02, 2.3, z), rotation: -PI / 2, target: v(SX - 8, 2.5, z), width: 4.2, height: 2.5, style: 'black', wash: false }); }
-    return { mounts, spawn: v(-7, 3, 14), look: v(BX + BW / 2, 7, BZ - 2), eye: 3, bounds: [BX - IW / 2 + 0.8, SX + 20, BZ - ID / 2 + 1, 120], style: 'white' };
+    return { mounts, spawn: v(4, 3, 24), look: v(BX + BW / 2, 6, BZ - 1), eye: 3, bounds: [BX - IW / 2 + 0.8, SX + 20, BZ - ID / 2 + 1, 120], style: 'white' };
   },
 };

@@ -720,7 +720,7 @@ export const apollo: RoomDef = {
     k.box(30, 3, 3, 0, 1.5, SZ + 2, stageWood);
     k.box(24, 30, 1.6, 0, 15, SZ - 6, dark);
     k.arch(20, 14, 1.6, 0, 0, SZ, gold, false, 0.75);
-    k.moulding([[0, 0], [1.2, 0], [1.3, 0.3], [0.9, 0.6], [1.0, 0.9], [0.4, 1.2], [0, 1.3]], 28, 0, 15.6, SZ + 0.9, gold, 0);
+    k.moulding([[0, 0], [1.2, 0], [1.3, 0.3], [0.9, 0.6], [1.0, 0.9], [0.4, 1.2], [0, 1.3]], 28, 0, 15.6, SZ + 0.9, gold, -PI / 2);
     for (const s of [-1, 1]) for (let j = 0; j < 12; j++) { const x = s * (9.6 + j * 0.16); const dr = k.mesh(new T.CylinderGeometry(0.34, 0.28, 13, 8, 1, true), velvet, x, 8.4, SZ + 0.6); dr.rotation.y = 0; }
     for (let j = 0; j < 24; j++) { const x = -9.2 + j * 0.8; const sw = k.mesh(new T.CylinderGeometry(0.5, 0.42, 3.4, 8, 1, true), velvet, x, 13.2 - Math.abs(x) * 0.08, SZ + 0.7); sw.rotation.z = 0.15 * Math.sign(x); }
     for (let x = -10; x <= 10; x += 1.4) { k.sphere(0.12, x, 3.15, SZ + 3.3, warm, 6); }

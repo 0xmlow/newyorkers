@@ -254,7 +254,8 @@ body.touch #enter:not(.gone)~#stick{display:none}
 #eggChip.pop{animation:eggChipPop .7s cubic-bezier(.2,.8,.2,1)}
 @keyframes eggChipPop{0%{transform:scale(1)}35%{transform:scale(1.18);box-shadow:0 0 26px rgba(0,229,255,.6)}100%{transform:scale(1)}}
 #egg{position:fixed;z-index:47;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));width:min(520px,calc(100vw - 24px));max-height:min(70vh,560px);overflow-y:auto;transform:translate(-50%,calc(100% + 40px));transition:transform .4s cubic-bezier(.2,.8,.2,1);background:rgba(13,17,20,.97);border:1px solid rgba(0,229,255,.34);border-radius:14px;padding:20px 20px 18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
-#egg.open{transform:translate(-50%,0)}
+#egg.open{transform:translate(-50%,0);visibility:visible}
+#egg:not(.open){visibility:hidden}
 #egg .x{position:absolute;right:12px;top:12px;background:none;border:1px solid var(--divider);color:var(--cloud);width:36px;height:36px;border-radius:50%;font-size:18px}
 #egg .kicker{color:var(--cyan);font-size:10px;letter-spacing:.3em;padding-right:44px}
 #egg h3{font-size:clamp(22px,4.6vw,30px);font-weight:800;line-height:1.08;margin:10px 0 6px;padding-right:30px}

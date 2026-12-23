@@ -310,7 +310,9 @@ export const highbridge: RoomDef = {
     for (const z of [47, 48.5, 51.5, 53]) k.box(600, 0.15, 0.12, 0, 0.5, z, iron);
     k.box(600, 0.4, 24, 0, 0.3, 68, asphalt);
     k.box(600, 0.4, 10, 0, 0.3, 122, asphalt);
-    k.skyline({ z: -260, count: 22, spacing: 10, scale: 2.0, base: DY, seed: 127, lit: 0.45, glow: 1.1, tint: 0x3a3a48, rows: 1 });
+    /* round 8: the Heights are six storey brick houses over a wooded bluff, not a row of needles, and the Harlem River is narrow */
+    k.skyline({ z: -236, count: 40, spacing: 5.4, scale: 1.25, base: DY - 8, seed: 127, lit: 0.45, glow: 1.1, tint: 0x5a4a44, rows: 2, spires: false });
+    { const wr = X.mulberry(1848); for (let i = 0; i < 84; i++) { const x = (wr() - 0.5) * 280, u = wr(); if (Math.abs(x) < 9) continue; k.tree(x, 2 + u * (DY - 4), -84 - u * 34 - wr() * 4, { h: 10 + wr() * 6, r: 6 + wr() * 2.4, kind: 'round', seed: i, leaf: [0x3a5a2e, 0x4a6430, 0x5a5a2c][i % 3] }); } }
     k.skyline({ z: 300, count: 22, spacing: 10, scale: 1.4, base: 0, seed: 128, lit: 0.4, glow: 0.9, tint: 0x4a4048, rows: 1 });
     const cars: T.Mesh[] = [];
     for (let i = 0; i < 20; i++) { const hrd = i < 8, d = i % 2 ? 1 : -1; const c = k.mesh(new T.BoxGeometry(4.2, 1.3, 1.8), k.flat([0xd8d0c0, 0x1a1a1a, 0xc62828][i % 3], 0.4, 0.4), -280 + i * 29, 1.1, (hrd ? -70 : 68) + d * 4, true); c.userData.d = d; cars.push(c); const l = new T.Mesh(new T.BoxGeometry(0.1, 0.2, 1.4), warm); l.position.set(d * 2.1, 0, 0); c.add(l); }
@@ -389,7 +391,7 @@ export const highbridge: RoomDef = {
     for (let i = 0; i < 12; i++) { const z = -100 + i * 18; const s = i % 2 ? 1 : -1; k.box(0.16, 2.0, 3.0, s * 3.4, DY + 1.9, z, iron); mounts.push({ position: v(s * 3.3, DY + 2.0, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(0, DY + 2, z), width: 2.8, height: 1.7, style: 'steel', wash: false }); }
     for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; const x = TX + Math.cos(a) * 9, z = TZ + Math.sin(a) * 9; k.box(0.2, 3, 3.6, x, DY + 1.8, z, iron).rotation.y = -a + PI / 2; mounts.push({ position: v(x - Math.cos(a) * 0.14, DY + 2.0, z - Math.sin(a) * 0.14), rotation: -a + PI / 2, target: v(TX + Math.cos(a) * 15, DY + 2, TZ + Math.sin(a) * 15), width: 3.2, height: 1.9, style: 'steel', wash: false }); }
     for (let i = 0; i < 4; i++) { const x = -9 + i * 6; k.box(3.6, 2.6, 0.2, x, DY - 4 + 1.7, ZB + 27.6, iron); mounts.push({ position: v(x, DY - 4 + 1.8, ZB + 27.48), rotation: PI, target: v(x, DY - 2, ZB + 20), width: 3.2, height: 1.9, style: 'steel', wash: false }); }
-    return { mounts, spawn: v(0, DY + 3, ZB - 20), look: v(TX, DY + 30, TZ), eye: 3, bounds: [-37, 16, -163, ZB + 28], style: 'steel', floorY: (x, z) => { if (z >= ZB && z < ZB + 6 && Math.abs(x) < 3.2) return DY - Math.min(4, ((z - ZB) / 6) * 4); if (z >= ZB + 6) return DY - 4; return DY; } };
+    return { mounts, spawn: v(0.8, DY + 3, 41), look: v(TX * 0.6, DY + 9, TZ), eye: 3, bounds: [-37, 16, -163, ZB + 28], style: 'steel', floorY: (x, z) => { if (z >= ZB && z < ZB + 6 && Math.abs(x) < 3.2) return DY - Math.min(4, ((z - ZB) / 6) * 4); if (z >= ZB + 6) return DY - 4; return DY; } };
   },
 };
 
@@ -583,7 +585,7 @@ export const wavehill: RoomDef = {
     for (let i = 0; i < 6; i++) { const x = -15 + i * 6, z = GZ + 12.6; for (const dx of [-0.7, 0.7]) k.beam(v(x + dx, 0, z + 0.4), v(x, 2.6, z), 0.05, timber, 4); k.beam(v(x, 0, z - 0.7), v(x, 2.6, z), 0.05, timber, 4); mounts.push({ position: v(x, 1.7, z - 0.1), rotation: PI, target: v(x, 2, z - 6), width: 2.4, height: 1.8, style: 'oak', wash: false }); }
     for (let i = 0; i < 3; i++) { const z = CZ - 3 + i * 3; mounts.push({ position: v(CX - 6.6, 1.9, z), rotation: -PI / 2, target: v(CX - 10.5, 2, z), width: 2.4, height: 1.4, style: 'white', wash: false }); k.box(0.12, 1.8, 2.8, CX - 6.5, 1.9, z, white); }
     for (let i = 0; i < 3; i++) { const x = -48 + i * 8; mounts.push({ position: v(x, 1.8, -12.8), rotation: 0, target: v(x, 2, -4), width: 3.2, height: 1.9, style: 'oak', wash: false }); }
-    return { mounts, spawn: v(-PL / 2 - 8, 3, PZ + 0.6), look: v(PL / 2, 3.2, PZ + 0.6), eye: 3, bounds: [-70, 60, PZ - 2, 60], style: 'white' };
+    return { mounts, spawn: v(-PL / 2 + 0.6, 3, PZ + 0.6), look: v(PL / 2, 3.2, PZ + 0.6), eye: 3, bounds: [-70, 60, PZ - 2, 60], style: 'white' };
   },
 };
 

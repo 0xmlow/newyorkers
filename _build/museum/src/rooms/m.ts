@@ -90,7 +90,7 @@ export const rockaway: RoomDef = {
     k.sun(0xffd2a0, 2.1, 90, 30, -20, true, 120);
     const R = 'rockaway';
     const conc = sc(k, R, 'brushed_concrete', 2.2, () => X.concrete(0xc8c0b0, 69), { color: 0xc4beb4, roughness: 0.9 }, 0x9a958c),
-      sand = sc(k, R, 'coast_sand_01', 3.2, () => X.concrete(0xe3d5b0, 70), { color: 0xc8b496, roughness: 1 }, 0xb0a084),
+      sand = sc(k, R, 'coast_sand_01', 3.2, () => X.concrete(0xe3d5b0, 70), { color: new T.Color(0xf0dfc0).multiplyScalar(1.75), roughness: 1 }, 0xd8c8a4),
       wetSand = sc(k, R, 'damp_beach_sand', 2.6, () => X.concrete(0x9a8a70, 71), { color: 0x9a8c78, roughness: 0.55 }, 0x7a6e5c),
       wood = sc(k, R, 'weathered_planks', 2.4, () => X.planks(0xd8c8a8, 4, 142, 0.3), { color: 0xd0c4b0 }, 0x8a7c68),
       white = k.flat(0xf4f0e8, 0, 0.7),
@@ -119,7 +119,8 @@ export const rockaway: RoomDef = {
     for (const s of [-1, 1]) k.rail(0, s * 6.8, 400, steel, 1.05, 'x', 2.4);
     for (let i = 0; i < 5; i++) { const x = -160 + i * 80; for (let j = 0; j <= 16; j++) { const a = (j / 16) * PI; const slat = k.box(0.5, 0.06, 9, x + Math.cos(a) * 5.6, 4.6 + Math.sin(a) * 2.6, 0, wood); slat.rotation.z = a - PI / 2 + PI / 2 * 0; slat.rotation.z = Math.atan2(Math.cos(a) * 2.6, -Math.sin(a) * 5.6); } for (const dx of [-4.6, 4.6]) for (const dz of [-3.4, 3.4]) k.box(0.3, 4.4, 0.3, x + dx, 2.7, dz, steel); k.bench(x - 2, 4.4, 0, wood, iron, 2.4); k.bench(x + 2, 4.4, 0, wood, iron, 2.4); }
     for (let i = 0; i < 12; i++) k.box(2.4, 0.3, 1.0, 0, 0.25 - i * 0.04, -7.5 - i * 1.0, conc);
-    for (let x = -190; x <= 190; x += 1.4) { for (const z of [-12, -22]) k.box(0.08, 1.1, 0.08, x, 0.55, z, wood); k.box(1.4, 0.03, 0.03, x + 0.7, 0.9, -12, wood); }
+    /* round 8: open the dune fence for thirty metres at the stair, so you arrive on the beach and not at a barrier */
+    for (let x = -190; x <= 190; x += 1.4) { if (Math.abs(x - 8) < 26) continue; for (const z of [-12, -22]) k.box(0.08, 1.1, 0.08, x, 0.55, z, wood); k.box(1.4, 0.03, 0.03, x + 0.7, 0.9, -12, wood); }
     const rnd = X.mulberry(57);
     for (let i = 0; i < 400; i++) { const x = -190 + rnd() * 380, z = -13 - rnd() * 8; if (Math.abs(x) < 2) continue; k.beam(v(x, 0, z), v(x + (rnd() - 0.5) * 0.4, 0.5 + rnd() * 0.5, z + (rnd() - 0.5) * 0.4), 0.015, grassM, 3); }
     // lifeguard chairs, the beach shacks, people
@@ -387,11 +388,14 @@ export const domino: RoomDef = {
     k.box(14, 0.3, 120, -110, 0.05, 40, pave);
     // the refinery shell: a brick block with tiers of arched windows, the smokestack, the glass vault inside
     const RX = 20, RZ = 40, RW = 40, RD = 60, RH = 34;
+    /* round 8: you arrive on the river path, where the brick shell, the glass vault inside it and the letters read together;
+       square on to the short wall it was a flat red slab */
+    const DSX = -22, DSZ = -38;
     for (const s of [-1, 1]) { k.box(1.2, RH, RD, RX + s * RW / 2, RH / 2, RZ, brick); }
     k.box(RW, RH, 1.2, RX, RH / 2, RZ - RD / 2, brick);
     k.box(RW, RH, 1.2, RX, RH / 2, RZ + RD / 2, brick);
     for (let t = 0; t < 4; t++) { const y = 5 + t * 8; for (let i = 0; i < 6; i++) { const z = RZ - RD / 2 + 5 + i * 10; for (const s of [-1, 1]) { const a = k.arch(3, 6, 1.4, RX + s * RW / 2, y - 3, z, brickD, false, 0.7); a.rotation.y = PI / 2; k.box(0.1, 5.2, 2.6, RX + s * RW / 2, y - 0.4, z, glass); } } for (let i = 0; i < 4; i++) { const x = RX - RW / 2 + 5 + i * 10; for (const s of [-1, 1]) { k.arch(3, 6, 1.4, x, y - 3, RZ + s * RD / 2, brickD, false, 0.7); k.box(2.6, 5.2, 0.1, x, y - 0.4, RZ + s * RD / 2, glass); } } }
-    k.moulding([[0, 0], [0.8, 0], [0.9, 0.3], [0.5, 0.5], [0.7, 0.8], [0, 1.0]], RW + 2, RX, RH - 0.5, RZ - RD / 2 - 0.05, brickD, 0);
+    k.moulding([[0, 0], [0.8, 0], [0.9, 0.3], [0.5, 0.5], [0.7, 0.8], [0, 1.0]], RW + 2, RX, RH - 0.5, RZ - RD / 2 - 0.05, brickD, PI / 2);   // round 8: this cornice stuck straight out over the park like a beam
     k.arch(6, 9, 1.4, RX, 0, RZ - RD / 2, brickD, false, 0.85);
     k.block(RX - RW / 2 - 0.6, RX - 3.2, RZ - RD / 2 - 0.6, RZ - RD / 2 + 0.6); k.block(RX + 3.2, RX + RW / 2 + 0.6, RZ - RD / 2 - 0.6, RZ - RD / 2 + 0.6);
     for (const s of [-1, 1]) k.block(RX + s * RW / 2 - 0.6, RX + s * RW / 2 + 0.6, RZ - RD / 2, RZ + RD / 2);
@@ -402,8 +406,10 @@ export const domino: RoomDef = {
     const chTop = k.mesh(new T.CylinderGeometry(3.7, 3.2, 3.2, 24), brickD, CHX, 45.6, CHZ);
     k.box(RW - 4, 0.4, RD - 4, RX, 0.2, RZ, k.pbr('domFloor', X.concrete(0x9a948a, 75), 0.3));
     // the glass vault within: a barrel of glass and steel ribs, set back from the brick, rising above the parapet
-    const VB = 28;
-    for (let j = 0; j < 16; j++) { const a0 = (j / 16) * PI, a1 = ((j + 1) / 16) * PI, am = (a0 + a1) / 2, r = RW / 2 - 6; const seg = k.box(2 * r * Math.sin((a1 - a0) / 2) + 0.05, 0.1, RD - 10, RX + Math.cos(am) * r, VB + Math.sin(am) * r, RZ, glass); seg.rotation.z = am + PI / 2; }
+    const VB = 38, vglass = k.flat(0x6d95ae, 0.4, 0.12, { transparent: true, opacity: 0.8, side: T.DoubleSide });
+    /* round 8: the end of the vault, glazed, over the short wall: from the park this is the building's face */
+    { const r = RW / 2 - 6, z = RZ - RD / 2 + 5; k.mesh(new T.CircleGeometry(r, 32, 0, PI), vglass, RX, VB, z - 0.05); for (let i = -5; i <= 5; i++) { const x = (i / 6) * r, h = Math.sqrt(r * r - x * x); k.box(0.14, h, 0.14, RX + x, VB + h / 2, z - 0.12, steel); } for (const y of [0.1, 3.4, 6.8, 10.2]) { const w = 2 * Math.sqrt(Math.max(0, r * r - y * y)); k.box(w, 0.16, 0.14, RX, VB + y, z - 0.12, steel); } }
+    for (let j = 0; j < 16; j++) { const a0 = (j / 16) * PI, a1 = ((j + 1) / 16) * PI, am = (a0 + a1) / 2, r = RW / 2 - 6; const seg = k.box(2 * r * Math.sin((a1 - a0) / 2) + 0.05, 0.1, RD - 10, RX + Math.cos(am) * r, VB + Math.sin(am) * r, RZ, vglass); seg.rotation.z = am + PI / 2; }
     for (let i = 0; i <= 12; i++) { const z = RZ - RD / 2 + 5 + i * ((RD - 10) / 12); const pts: T.Vector3[] = []; for (let j = 0; j <= 16; j++) { const a = (j / 16) * PI; pts.push(v(RX + Math.cos(a) * (RW / 2 - 6), VB + Math.sin(a) * (RW / 2 - 6), z)); } k.curve(pts, 0.14, steel, 16); }
     for (let j = 0; j <= 16; j += 2) { const a = (j / 16) * PI; k.box(0.16, 0.16, RD - 10, RX + Math.cos(a) * (RW / 2 - 6), VB + Math.sin(a) * (RW / 2 - 6), RZ, steel); }
     for (const s of [-1, 1]) { k.box(0.8, 6, RD - 10, RX + s * (RW / 2 - 6), 3, RZ, steel); k.box(0.3, VB - 6, RD - 10, RX + s * (RW / 2 - 6), 6 + (VB - 6) / 2, RZ, glass); for (let y = 9; y <= VB; y += 4.5) k.box(0.5, 0.3, RD - 10, RX + s * (RW / 2 - 6), y, RZ, steel); k.block(RX + s * (RW / 2 - 6) - 0.5, RX + s * (RW / 2 - 6) + 0.5, RZ - RD / 2 + 5, RZ + RD / 2 - 5); }
@@ -447,7 +453,7 @@ export const domino: RoomDef = {
     many(k, 'domino/h_forklift', { length: 3.4 }, [[RX + 9, 0, RZ - RD / 2 - 6, 0.6]]);
     k.keepOut.push({ x: RX + 9, z: RZ - RD / 2 - 6, r: 2.2 });
     /* the illusion: DOMINO PARK painted flat on the pavers, stretched so it stands up as a sign from where you arrive */
-    if (HAS_DOM) anamorphTex(k, floorType('DOMINO PARK', '#f6c21a'), RX - 6, RZ - RD / 2 - 44, 3, 0.2, PI, 16, 10, 1.6);
+    if (HAS_DOM) anamorphTex(k, floorType('DOMINO PARK', '#f6c21a'), DSX, DSZ, 3, 0.2, Math.atan2(DSX - RX, DSZ - 24), 16, 10, 1.6);
     k.egg(v(RX - 6, 0.6, RZ - RD / 2 - 28), { id: 'domino-anamorph', title: 'Paint that stands up', text: 'DOMINO PARK is painted flat on the pavers and stretched toward the refinery, so that from the spot where you came in it stands up off the ground like a sign. Take a step to the side and it smears back into long yellow paint. The trick is anamorphosis, the same one that hides a skull across the floor of Hans Holbein\'s The Ambassadors of 1533.', clue: 'Go back to where you came in and look at the ground toward the big arched door.', source: { name: 'Anamorphosis, Wikipedia', url: 'https://en.wikipedia.org/wiki/Anamorphosis' } }, { r: 1.8 });
     // Firefly queue (domino): the refinery floor as it was, a plate high on the inner back wall over the census
     fireflyPlate(k, 'assets/museum/tex/domino/ff_refinery_floor.webp', 18, 9, RX, 15, RZ + RD / 2 - 0.62, PI, brickD);
@@ -457,7 +463,7 @@ export const domino: RoomDef = {
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const z = RZ - 20 + i * 20; mounts.push({ position: v(RX + s * (RW / 2 - 6.42), 3.2, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(RX, 3, z), width: 3.6, height: 2.1, style: 'steel', wash: false }); }
     for (let i = 0; i < 4; i++) { const z = 0 + i * 20; k.box(0.16, 2.2, 3.4, -62.2, WY + 1.6, z, teal); mounts.push({ position: v(-62.1, WY + 1.7, z), rotation: PI / 2, target: v(-56, WY + 2, z), width: 3.0, height: 1.8, style: 'steel', wash: false }); }
     for (const [x, z] of [[-90, 10], [-90, 30], [-90, 50]]) mounts.push({ position: v(x + 3.66, 4.6, z), rotation: PI / 2, target: v(x + 12, 4, z), width: 3.2, height: 3.2, style: 'none', wash: false, lookAt: v(x + 3.66, 4.6, z) });
-    return { mounts, spawn: v(RX - 6, 3, RZ - RD / 2 - 44), look: v(RX, 18, RZ), eye: 3, bounds: [-118, RX + RW / 2 - 1, RZ - RD / 2 - 50, RZ + RD / 2 - 1], style: 'steel', floorY: (x, z) => { if (Math.abs(x + 60) < 2 && z > -20 && z < 82) return WY + 0.2; if (Math.abs(x + 60) < 2 && z >= 82 && z < 98) return Math.max(0, WY - ((z - 82) / 16) * WY); return 0; } };
+    return { mounts, spawn: v(DSX, 3, DSZ), look: v(RX - 5, 19, 24), eye: 3, bounds: [-118, RX + RW / 2 - 1, RZ - RD / 2 - 50, RZ + RD / 2 - 1], style: 'steel', floorY: (x, z) => { if (Math.abs(x + 60) < 2 && z > -20 && z < 82) return WY + 0.2; if (Math.abs(x + 60) < 2 && z >= 82 && z < 98) return Math.max(0, WY - ((z - 82) / 16) * WY); return 0; } };
   },
 };
 
@@ -593,7 +599,8 @@ export const boatgraveyard: RoomDef = {
     });
     if (HAS_DOM) k.ticks.push(() => { const cam = (window as unknown as { __museum?: { camera?: T.Camera } }).__museum?.camera; if (!cam || !ghostMats.length) return; const d = Math.hypot(cam.position.x, cam.position.z - 64); const o = 0.55 * Math.max(0, Math.min(1, 1 - (d - 14) / 36)); for (const m of ghostMats) m.opacity = o; ghost.visible = o > 0.004; });
     // Firefly queue (boatgraveyard): the New Jersey shore across the kill in fog, behind the code tanks; clear until it lands
-    fireflyPlate(k, 'assets/museum/tex/boatgraveyard/ff_kill_shore.webp', 520, 70, 0, 26, -230, 0, k.flat(0xb8bcb8, 0, 1, { transparent: true, opacity: 0 }));
+    /* the plate is a night one: by day its edges showed as a grey rectangle in the sky */
+    if (k.night > 0.5) fireflyPlate(k, 'assets/museum/tex/boatgraveyard/ff_kill_shore.webp', 520, 70, 0, 26, -230, 0, k.flat(0xb8bcb8, 0, 1, { transparent: true, opacity: 0 }));
     const BW = 'https://en.wikipedia.org/wiki/Arthur_Kill_ship_graveyard', BN = 'Arthur Kill ship graveyard, Wikipedia';
     k.egg(v(0, 1.6, 66), { id: 'boatgraveyard-ghost', title: 'The ship that is not there', text: 'Past the ferry a tall ship stands in the fog, but only while you are at the dock; paddle toward it and it thins away. It is drawn the way the stage ghost of 1862 was made: a lit figure seen as a faint reflection laid over the scene behind it. John Henry Pepper showed it at the Royal Polytechnic in London, and it is still called Pepper\'s ghost.', clue: 'Stand at the end of the dock and look out past the white ferry.', source: { name: 'Pepper\'s ghost, Wikipedia', url: 'https://en.wikipedia.org/wiki/Pepper%27s_ghost' } }, { r: 1.6 });
     k.egg(v(0, 1.2, 70), { id: 'boatgraveyard-witte', title: 'Witte\'s yard', year: '1930', text: 'The graveyard is a working marine scrapyard in Rossville, founded in the 1930s by John J. Witte, who ran it until his death in 1980. It is also called the Witte Marine Scrap Yard and the Tugboat Graveyard, and its official name since 2014 is the Donjon Iron and Metal Scrap Processing Facility.', clue: 'Look around the wooden dock where the route begins.', source: { name: BN, url: BW } }, { r: 1.8 });
