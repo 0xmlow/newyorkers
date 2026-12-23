@@ -100,8 +100,8 @@ print("media packed:", len(packed), "failed:", len(failed), failed[:5])
 SITE_PAGES = ("index.html", "census.html", "map.html", "count.html", "counted.html", "press.html",
               "museum.html", "learn.html", "brand.html", "agents.html", "pigeon.html", "links.html",
               "profile.html", "faq.html", "vault.html", "shipping.html", "printlab.html", "new-rooms.html",
-              "keystone.html", "honoraries.html", "bloomrun.html", "posters.html", "collectors.html", "tv.html", "my.html", "wall.html", "moshlab.html", "tools.html", "markup.html", "survey.html", "mosaic.html",
-              "states.html", "stop.html", "arcade.html", "island.html", "basement.html", "skelly.html", "marks.html", "night.html", "movies.html", "airport.html", "gardens.html", "bodega.html", "gentrifying.html", "unreal.html", "inside.html", "pigeonhole.html", "unlicensed.html", "records.html", "garyvee.html", "garyvee-v1.html", "eviction.html", "sewers.html", "same.html", "wrapped.html", "space.html", "number.html", "breakglass.html", "spiral.html", "mlowtar.html", "momlow.html", "media.html")
+              "keystone.html", "honoraries.html", "bloomrun.html", "southbound.html", "posters.html", "collectors.html", "tv.html", "my.html", "wall.html", "moshlab.html", "tools.html", "markup.html", "survey.html", "mosaic.html",
+              "states.html", "stop.html", "arcade.html", "island.html", "basement.html", "skelly.html", "marks.html", "night.html", "movies.html", "airport.html", "gardens.html", "bodega.html", "gentrifying.html", "unreal.html", "inside.html", "pigeonhole.html", "unlicensed.html", "records.html", "garyvee.html", "garyvee-v1.html", "eviction.html", "sewers.html", "only.html", "stillonline.html", "lightings.html", "garden.html", "lost.html", "sculptures.html", "bridge.html", "seaport.html", "kith.html", "same.html", "styles.html", "days.html", "swap.html", "live.html", "breakglass.html", "spiral.html", "mlowtar.html", "momlow.html", "media.html", "light.html", "shift.html", "shift-walk.html", "explore.html")
 # favicon.ico and the touch icon are real files at the root (made from the eye mark with its white corner
 # cropped away); site.webmanifest names them so a phone can pin the site.
 SITE_FILES = SITE_PAGES + ("og.jpg", "sitemap.xml", "robots.txt", "llms.txt", "llms-full.txt",
@@ -109,6 +109,21 @@ SITE_FILES = SITE_PAGES + ("og.jpg", "sitemap.xml", "robots.txt", "llms.txt", "l
 for page in SITE_FILES:
     if os.path.exists(os.path.join(SITE, page)):
         shutil.copy2(os.path.join(SITE, page), os.path.join(OUT, page))
+# NY_HOLD="<commit>:<path>,<path>" packages those files as they were at <commit>, for work that is committed but
+# that MLow has not cleared to go live. The source folder is never touched, and the next build without NY_HOLD ships
+# the current files again. Called after the pages are copied and again after the asset folders are.
+def apply_hold(assets):
+    spec = os.environ.get("NY_HOLD", "")
+    if not spec: return
+    commit, paths = spec.split(":", 1)
+    for rel in paths.split(","):
+        dst = os.path.join(OUT, rel)
+        if rel.startswith("assets/") != assets: continue
+        old = subprocess.run(["git", "-C", SITE, "show", f"{commit}:{rel}"], capture_output=True, check=True).stdout
+        if os.path.exists(dst): os.remove(dst)      # a clone or link must not be written through
+        with open(dst, "wb") as f: f.write(old)
+        print(f"  held at {commit}: {rel}")
+apply_hold(False)
 # Prune anything the package still carries that this build no longer produces. Without this a page
 # that gets deleted from the site lives on in the package and stays live forever; shop.html did
 # exactly that after the print catalogue was pulled.
@@ -120,8 +135,8 @@ for f in os.listdir(OUT):
 # but never copied here. One tuple drives both the copy and the prune: two lists drift,
 # and the drift is silent (an asset stops shipping and every page that needs it breaks).
 COPY_ASSETS = ("three.min.js", "site.css", "site.js", "geo.js", "eggs.js", "counts.js",
-               "rooms.js", "articles.js", "shipping.js", "prints.js", "keystone_prints.js", "piece_prints.js", "qrcode.min.js", "sha3.min.js",
-               "home.css", "flywheel.js", "cast.json", "mint.js", "collector-card.js", "save.js")
+               "rooms.js", "articles.js", "shipping.js", "prints.js", "keystone_prints.js", "piece_prints.js", "roomview.js", "qrcode.min.js", "sha3.min.js",
+               "home.css", "flywheel.js", "cast.json", "mint.js", "collector-card.js", "save.js", "search.js", "search-boot.js")
 KEEP_ASSETS = set(COPY_ASSETS) | {"config.js", "data.js"}
 _ad = os.path.join(OUT, "assets")
 for f in os.listdir(_ad):
@@ -162,7 +177,7 @@ if not formspree:
     print("NOTE: formspree id is empty; allowlist falls back to email drafts until it is set in assets/config.js")
 
 # generated folders (the reading room, the room pages, the record pages, the api): always mirrored whole
-for sub in ("learn", "rooms", "n", "h", "api", "feeds"):
+for sub in ("learn", "rooms", "n", "h", "api", "feeds", "topics", "sculptures"):
     src = os.path.join(SITE, sub); dst = os.path.join(OUT, sub)
     if os.path.isdir(dst): shutil.rmtree(dst)
     # APFS clones, as sync_dir does: a plain copy of n/ and h/ on every build filled the disk on 2026-10-07
@@ -200,7 +215,7 @@ def sync_dir(src, dst):
             shutil.rmtree(fp) if os.path.isdir(fp) else os.remove(fp)
 
 
-for sub in ("brand", "brand/logos", "stickers", "atlas", "mt", "t", "launch", "glitch", "motion", "keystone", "honoraries", "cards", "posters", "collectors", "badges", "film", "bloomrun", "moshlab", "markup", "mosaic", "onchain", "museum", "press", "og", "home", "404", "stop", "arcade", "island", "basement", "skelly", "ui", "marks", "night", "movies", "airport", "gardens", "bodega", "gentrifying", "unreal", "inside", "pigeonhole", "unlicensed", "records", "garyvee", "garyvee-v1", "eviction", "sewers", "same", "wrapped", "space", "number", "breakglass", "spiral", "mlowtar", "momlow"):
+for sub in ("brand", "brand/logos", "fonts", "stickers", "atlas", "mt", "t", "launch", "glitch", "motion", "keystone", "honoraries", "cards", "posters", "collectors", "badges", "film", "bloomrun", "southbound", "moshlab", "markup", "mosaic", "onchain", "museum", "press", "og", "home", "404", "stop", "arcade", "island", "basement", "skelly", "ui", "marks", "night", "movies", "airport", "gardens", "bodega", "gentrifying", "unreal", "inside", "pigeonhole", "unlicensed", "records", "garyvee", "garyvee-v1", "eviction", "sewers", "only", "stillonline", "lightings", "garden", "lost", "sculptures", "bridge", "seaport", "kith", "same", "styles", "breakglass", "spiral", "mlowtar", "momlow", "light", "shift", "variants", "swap", "live", "frames"):
     src = os.path.join(SITE, "assets", sub); dst = os.path.join(OUT, "assets", sub)
     if sub == "museum":
         # the museum bundle changes with every build: always overwrite
@@ -230,6 +245,25 @@ for sub in ("brand", "brand/logos", "stickers", "atlas", "mt", "t", "launch", "g
             fp = os.path.join(OUT, m)
             if os.path.exists(fp): os.remove(fp); print("  removed cut glitch", m)
 
+apply_hold(True)
+
+# ALIVE (/ar/): the web AR viewer, copied in by build_ar.py from its own repo. Targets are APFS clones.
+_ar = os.path.join(SITE, "ar")
+if os.path.isfile(os.path.join(_ar, "index.html")):
+    if os.path.isdir(os.path.join(OUT, "ar")): sync_dir(_ar, os.path.join(OUT, "ar"))
+    else: shutil.copytree(_ar, os.path.join(OUT, "ar"))
+elif os.path.isdir(os.path.join(OUT, "ar")):
+    shutil.rmtree(os.path.join(OUT, "ar")); print("  pruned stale ar/")
+
+# N3W YORKERS ONLINE (/online/): the game edition, copied in by build_online.py from its own repo. It is a few
+# hundred KB: the scene, rigs and room renders it uses are the site's own assets.
+_on = os.path.join(SITE, "online")
+if os.path.isfile(os.path.join(_on, "index.html")):
+    if os.path.isdir(os.path.join(OUT, "online")): sync_dir(_on, os.path.join(OUT, "online"))
+    else: shutil.copytree(_on, os.path.join(OUT, "online"))
+elif os.path.isdir(os.path.join(OUT, "online")):
+    shutil.rmtree(os.path.join(OUT, "online")); print("  pruned stale online/")
+
 # Finder duplicates ("1004 (1).html"): 321 of them shipped in n/ on 2026-10-07, indexable copies of real pages.
 # They are gitignored in the source but the copies above take whole folders, so sweep the package for them.
 _dupe = re.compile(r" \(\d+\)(\.[^./]+)?$")
@@ -252,6 +286,16 @@ if os.path.isdir(_fn_dst): shutil.rmtree(_fn_dst)
 if os.path.isdir(_fn_src):
     shutil.copytree(_fn_src, _fn_dst)
     print("functions copied:", sum(len(f) for _, _, f in os.walk(_fn_dst)), "file(s)")
+# The New York Stock Exchange (2026-12-11): the scene at /nyse/ and its delayed quote function at /api/nyse/quotes.
+# The function lives in the site's own functions/ folder; captures, reference photos and notes stay out of the package.
+_nyse_fn = os.path.join(SITE, "functions", "api", "nyse")
+if os.path.isdir(_nyse_fn):
+    shutil.copytree(_nyse_fn, os.path.join(_fn_dst, "api", "nyse"), dirs_exist_ok=True)
+_nyse_src, _nyse_dst = os.path.join(SITE, "nyse"), os.path.join(OUT, "nyse")
+if os.path.isdir(_nyse_src):
+    if os.path.isdir(_nyse_dst): shutil.rmtree(_nyse_dst)
+    shutil.copytree(_nyse_src, _nyse_dst, ignore=shutil.ignore_patterns("captures", "references", "_sheets", "*.md", "*.txt", ".DS_Store"))
+    print("nyse copied:", sum(len(f) for _, _, f in os.walk(_nyse_dst)), "file(s)")
 
 # config.js and prints.js are control files: they carry the Privy App ID and the print switch,
 # their names never change, and Cloudflare pins any browser max-age below four hours to four
@@ -350,6 +394,14 @@ with open(os.path.join(OUT, "_headers"), "w") as f:
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Frame-Options: SAMEORIGIN
   Permissions-Policy: camera=(self), microphone=(), geolocation=(self)
+/live
+  ! X-Frame-Options
+  Content-Security-Policy: frame-ancestors *
+/live.html
+  ! X-Frame-Options
+  Content-Security-Policy: frame-ancestors *
+/api/census/*
+  Access-Control-Allow-Origin: *
 /assets/config.js
   Cache-Control: public, max-age=60, must-revalidate
 /assets/prints.js
@@ -368,6 +420,19 @@ with open(os.path.join(OUT, "_headers"), "w") as f:
   Cache-Control: public, max-age=31536000, immutable
 /assets/motion/*
   Cache-Control: public, max-age=31536000, immutable
+/ar/targets/*
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: application/octet-stream
+/ar/index.bin.gz
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: application/octet-stream
+/ar/index.bin
+  Cache-Control: public, max-age=31536000, immutable
+  Content-Type: application/octet-stream
+/ar/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/ar/manifest.json
+  Cache-Control: no-cache
 /assets/marks/*
   Cache-Control: public, max-age=31536000, immutable
 /assets/keystone/*

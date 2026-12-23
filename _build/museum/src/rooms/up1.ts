@@ -91,7 +91,7 @@ export const bleachers2: RoomDef = {
   mood: 'Two out, full count',
   color: '#9fb4d6',
   daylit: false,
-  description: 'You are standing on the warning track in right centre with your back to the wall and the whole bowl in front of you: the skin of the infield raked, four towers of light on the grass, forty thousand people in three decks under the white frieze, and a full count in the bottom of the ninth. The New Yorkers hang along the outfield wall where the advertising would be, and every so often the ball comes out to meet them.',
+  description: 'You are standing on the warning track in right centre with your back to the wall and the whole bowl in front of you: the skin of the infield raked, four towers of light on the grass, forty thousand people in three decks under the white frieze, and a full count in the bottom of the ninth. The N3W YORKERS hang along the outfield wall where the advertising would be, and every so often the ball comes out to meet them.',
   signatures: 'The white steel frieze around the top of the upper deck, the navy padded outfield wall with its yellow line and the warning track, the infield skin and the mound, the black batter\'s eye in centre field, Monument Park behind it, four light towers, the scoreboard over the bleachers, and the bleachers themselves.',
   build(k, ctx) {
     k.sky({ top: 0x050811, horizon: 0x18213c, ground: 0x080b11, fog: 0.0026, stars: 520, env: 0.4 });
@@ -269,7 +269,7 @@ export const bleachers2: RoomDef = {
     { const t = 0, d = dir(t), r = innerR(t) + 12;
       k.box(34, 14, 1.2, d.x * r, 44, d.z * r, dark);
       k.sign('BOT 9  ·  2 OUT  ·  3 AND 2', 30, 5.6, d.x * (r - 0.7), 45.5, d.z * (r - 0.7), '#0b1018', '#f4e08a', 62, PI);
-      k.sign('NEW YORKERS  7    VISITORS  6', 30, 3.4, d.x * (r - 0.7), 40.6, d.z * (r - 0.7), '#0b1018', '#dfe8ff', 58, PI);
+      k.sign('N3W YORKERS  7    VISITORS  6', 30, 3.4, d.x * (r - 0.7), 40.6, d.z * (r - 0.7), '#0b1018', '#dfe8ff', 58, PI);
     }
     /* Monument Park behind the batter's eye, lit, with the plaques facing the field */
     { const d = dir(0), r = wallR(0) + 9;
@@ -304,7 +304,7 @@ export const bleachers2: RoomDef = {
       /* LED ribbon boards along the fascia of the second and third decks, running the census lines round the bowl */
       const ribbonTex = paintTex(2048, 96, (g, w, h) => {
         g.fillStyle = '#0c2350'; g.fillRect(0, 0, w, h); g.fillStyle = '#f1c531'; g.fillRect(0, 0, w, 6); g.fillRect(0, h - 6, w, 6);
-        const parts = ['NEW YORKERS', 'THE CENSUS', 'ALL RISE', 'BOTTOM OF THE NINTH', 'MLOW'];
+        const parts = ['N3W YORKERS', 'THE CENSUS', 'ALL RISE', 'BOTTOM OF THE NINTH', 'MLOW'];
         g.textBaseline = 'middle'; g.textAlign = 'left';
         let x = 30;
         parts.forEach((p2, pi) => { fit(g, p2, 'W2 Archivo Expanded', h * 0.7, w, '800'); g.fillStyle = pi % 2 ? '#bfe8ff' : '#fff0b8'; g.fillText(p2, x, h / 2); x += g.measureText(p2).width + 90; g.fillStyle = '#ff5a4a'; g.fillRect(x - 55, h / 2 - 6, 12, 12); });
@@ -328,12 +328,12 @@ export const bleachers2: RoomDef = {
       if (!ctx.reduced) k.ticks.push((_t, dt) => { ribbonTex.offset.x -= dt * 0.12; });
       /* the bat in the batter's hands */
       void hero(k, 'bleachers/ph_baseball_bat', { height: 0.95 }).then((h) => { if (!h || !k.live) return; h.position.set(0.3, 0.92, 0.12); h.rotation.set(0.5, 0, -0.9); k.add(h); });
-      /* the trick: NEW YORKERS painted on the outfield grass, flat and stretched, standing up from where you arrive */
+      /* the trick: N3W YORKERS painted on the outfield grass, flat and stretched, standing up from where you arrive */
       const sp = dir(0.44).multiplyScalar(wallR(0.44) - 6.5), look = v(-8, 0, -26), yaw = Math.atan2(-(look.x - sp.x), -(look.z - sp.z));
       const paintG = paintTex(1024, 220, (g, w, h) => {
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        fit(g, 'NEW YORKERS', 'W2 Archivo Expanded', h * 0.72, w * 0.94, '800');
-        g.fillStyle = 'rgba(244,247,240,0.92)'; g.fillText('NEW YORKERS', w / 2, h / 2);
+        fit(g, 'N3W YORKERS', 'W2 Archivo Expanded', h * 0.72, w * 0.94, '800');
+        g.fillStyle = 'rgba(244,247,240,0.92)'; g.fillText('N3W YORKERS', w / 2, h / 2);
         g.fillRect(w * 0.03, h * 0.06, w * 0.94, h * 0.05); g.fillRect(w * 0.03, h * 0.89, w * 0.94, h * 0.05);
       }, ['W2 Archivo Expanded']);
       anamorphTex(k, paintG, sp.x, sp.z, 3, 0.04, yaw, 9, 9, 1.8, 0.85);
@@ -577,6 +577,6 @@ export const liberty2: RoomDef = {
     const route = [v(0, 3, 58), v(0, 3, 44), v(0, 3, 30), v(0, 5.5, 18), v(0, 6.8, 12), v(0, 6.8, 4), v(3, 6.8, 0)];
     for (let i = 0; i <= 900; i += 3) route.push(sp[i].clone().add(v(0, 1.6, 0)));
     route.push(v(0, CY + 1.6, 0));
-    return { mounts, spawn: route[0].clone(), look: v(0, SY + 13, 0), eye: 3, bounds: [-64, 64, -64, 64], path: route, style: 'steel' };
+    return { mounts, spawn: route[0].clone(), look: v(0, SY + 3, 0), eye: 3, bounds: [-64, 64, -64, 64], path: route, style: 'steel' };
   },
 };

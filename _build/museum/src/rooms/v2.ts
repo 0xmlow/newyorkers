@@ -85,7 +85,7 @@ export const eastriverfourth: RoomDef = {
   mood: 'Nine forty, everybody quiet',
   color: '#f0c24a',
   daylit: false,
-  description: 'A third of a mile of cantilevered walkway over a running expressway, and once a year the best free seat in the city: barges on the black water, the skyline with its lights on, and eighty thousand shells going up in half an hour. The New Yorkers hang along the park wall and the railing, lit red, then green, then gold, then not at all.',
+  description: 'A third of a mile of cantilevered walkway over a running expressway, and once a year the best free seat in the city: barges on the black water, the skyline with its lights on, and eighty thousand shells going up in half an hour. The N3W YORKERS hang along the park wall and the railing, lit red, then green, then gold, then not at all.',
   signatures: 'The Promenade on its cantilever over the Brooklyn Queens Expressway, the iron railing and the benches, the plane trees, the Brooklyn Bridge to the north, fireboats and barges on the river, the Lower Manhattan skyline across the water, and the crowd standing four deep at the rail.',
   build(k, ctx) {
     k.sky({ top: 0x05070f, horizon: 0x141c2c, ground: 0x05070a, fog: 0.0035, stars: 800, env: 0.42 });
@@ -339,7 +339,7 @@ export const paradisegarage: RoomDef = {
   mood: 'Members only, no bar',
   color: '#b83aa8',
   daylit: false,
-  description: 'A parking garage on King Street with a ramp for a lobby, a sprung floor, a sound system built for the room rather than the room for the system, and no liquor licence because nobody needed one. The New Yorkers hang where the light sweeps past them, on the black walls around the floor, and the mirror ball puts the rest of the room on top of them.',
+  description: 'A parking garage on King Street with a ramp for a lobby, a sprung floor, a sound system built for the room rather than the room for the system, and no liquor licence because nobody needed one. The N3W YORKERS hang where the light sweeps past them, on the black walls around the floor, and the mirror ball puts the rest of the room on top of them.',
   signatures: 'The 1924 garage at 84 King Street, the long entrance ramp, the sprung wooden dance floor, Richard Long\'s custom horns and bass bins, the DJ booth above the floor, a mirror ball, no bar and no alcohol, the fruit and juice by the wall, and the doors that stayed open into the morning.',
   build(k, ctx) {
     k.sky({ top: 0x05060c, horizon: 0x0c1018, ground: 0x05060a, fog: 0.008, stars: 240, env: 0.3 });

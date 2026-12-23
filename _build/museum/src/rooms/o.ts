@@ -280,6 +280,8 @@ export const stonewall: RoomDef = {
     for (let i = 0; i < 24; i++) { const s = i % 2 ? 1 : -1; const z = 56 - i * 4.6; const x = s * 10.2; for (let c = 0; c < 6; c++) k.box(0.05, 0.16, 1.0, x + s * 0.05, 7.5 - c * 0.16, z, rainbow[c]); }
     const BX = -11, BZ = -4;
     k.box(12, 9, 10, BX - 6, 4.5, BZ, brick);
+    /* round 7: the bar stood alone in the sky; Christopher Street is a row, so it has its taller brick neighbours again */
+    for (const [z, d, h, sd] of [[BZ - 10.2, 10, 14, 61], [BZ - 20.4, 10, 11.5, 62], [BZ + 10.2, 10, 12.5, 63], [BZ + 20.4, 10, 15, 64]]) { const nb = k.pbr('swRow' + sd, X.windows(sd, 0.2, sd % 2 ? 0x7a4636 : 0x8a6a58, true), 0.09, { roughness: 0.85 }); k.box(11.4, h, d, BX - 6.4, h / 2, z, nb); k.box(11.9, 0.5, d + 0.2, BX - 6.3, h, z, stucco); k.block(BX - 12.5, BX - 0.6, z - d / 2, z + d / 2); }
     /* the real front: brick at street level, stucco above, a wide storefront window between two arched entrances,
        three windows on the second floor (two 1840s stables refaced together in 1930) */
     const swGlass = k.glass(0xffe0c0, 0.35, 0.1);
@@ -369,7 +371,7 @@ export const stonewall: RoomDef = {
     for (let i = 0; i < 5; i++) { const t = 0.12 + i * 0.19; const p = P[0].clone().lerp(P[1], t); const ang = Math.atan2(P[1].x - P[0].x, P[1].z - P[0].z); mounts.push({ position: v(p.x - Math.cos(ang) * 0.3, 1.6, p.z + Math.sin(ang) * 0.3), rotation: ang - PI / 2, target: v(p.x - Math.cos(ang) * 6, 2, p.z + Math.sin(ang) * 6), width: 2.6, height: 1.6, style: 'white', wash: false }); k.box(2.9, 1.9, 0.1, p.x, 1.6, p.z, white).rotation.y = ang; }
     for (let i = 0; i < 4; i++) { const z = -38 + i * 3; mounts.push({ position: v(2.2, 1.6, z), rotation: -PI / 2, target: v(-3, 2, z), width: 2.4, height: 1.5, style: 'white', wash: false }); k.box(0.1, 1.9, 2.7, 2.05, 1.6, z, white); }
     for (let i = 0; i < 3; i++) { const z = BZ - 12 - i * 5; k.box(0.2, 3, 4.2, -10.7, 2.6, z, dark); mounts.push({ position: v(-10.55, 2.6, z), rotation: PI / 2, target: v(-4, 2.5, z), width: 3.6, height: 2.1, style: 'none', wash: false }); }
-    return { mounts, spawn: v(-8.2, 3, 46), look: v(-1, 4, -20), eye: 3, /* stonewall: three works run east along Christopher Street to x 25 */ bounds: [-10, 32, -70, 66], style: 'white' };
+    return { mounts, spawn: v(6.6, 3, 5), look: v(BX, 4.6, BZ), eye: 3, /* stonewall: three works run east along Christopher Street to x 25 */ bounds: [-10, 32, -70, 66], style: 'white' };
   },
 };
 
@@ -548,6 +550,22 @@ export const chelseahotel: RoomDef = {
     for (const sx of [-1, 1]) for (let r = 0; r < 3; r++) k.box(0.7, 0.45, 0.04, sx * 2.9, 1.3 + r * 0.6, FZ + 0.04, brassP);
     /* the cornice ran along z, 40 m out of the front into 23rd Street (k.moulding extrudes along z): turned to run along the front */
     k.moulding([[0, 0], [0.9, 0], [1.0, 0.3], [0.6, 0.5], [0.8, 0.8], [0, 1.0]], W + 0.4, 0, H - 0.5, FZ + 0.05, cream, -PI / 2);
+    /* round 7, from photographs: the roof is what makes it the Chelsea. A steep slate mansard, three brick gables striped in white
+       stone, a pair of turrets and the tall chimneys, over balconies that run the width of the house */
+    { const slate = k.pbr('chlSlate', X.ashlar(0x3d3f4a, 199, 7), 0.5, { roughness: 0.75 }), voidW = k.flat(0x14171c, 0.4, 0.25);
+      const mans = k.mesh(new T.CylinderGeometry(0.62, 0.72, 7.5, 4, 1), slate, 0, H + 3.7, FZ - 19.5); mans.rotation.y = PI / 4; mans.scale.set(39.5, 1, 39.5);
+      for (const [gx, gw, gh] of [[-14, 8.5, 10], [0, 10.5, 13], [14, 8.5, 10]]) {
+        const t = new T.Shape(); t.moveTo(-gw / 2, -0.5); t.lineTo(-gw / 2, gh * 0.45); t.lineTo(0, gh); t.lineTo(gw / 2, gh * 0.45); t.lineTo(gw / 2, -0.5); t.closePath();
+        k.mesh(new T.ExtrudeGeometry(t, { depth: 3.5, bevelEnabled: false }), brick, gx, H + 0.5, FZ - 3.2);
+        for (const s of [-1, 1]) { const L = Math.hypot(gw / 2, gh * 0.55), c = k.box(L + 0.3, 0.35, 3.8, gx + (s * gw) / 4, H + 0.5 + gh * 0.725, FZ - 1.4, cream); c.rotation.z = -s * Math.atan2(gh * 0.55, gw / 2); }
+        for (let r = 0; r < 4; r++) k.box(gw * (r < 3 ? 1 : 0.6), 0.22, 0.12, gx, H + 1.2 + r * gh * 0.17, FZ + 0.34, cream);
+        for (const dx of gw > 9 ? [-2.6, 0, 2.6] : [-1.7, 1.7]) { k.box(1.35, 2.5, 0.1, gx + dx, H + 2.7, FZ + 0.36, voidW); k.box(1.7, 0.25, 0.2, gx + dx, H + 4.1, FZ + 0.4, cream); }
+        k.mesh(new T.CylinderGeometry(0.85, 0.85, 0.1, 24), voidW, gx, H + gh * 0.68, FZ + 0.36).rotation.x = PI / 2; k.torus(0.9, 0.12, gx, H + gh * 0.68, FZ + 0.4, cream, 24);
+        k.box(0.12, 1.8, 0.12, gx, H + gh + 1.3, FZ - 1.4, iron);
+      }
+      for (const x of [-7.2, 7.2]) { k.mesh(new T.CylinderGeometry(1.3, 1.3, 6, 12), brick, x, H + 2.5, FZ - 0.8); k.mesh(new T.ConeGeometry(1.7, 4.6, 12), slate, x, H + 7.8, FZ - 0.8); }
+      for (const [x, z] of [[-18.6, -8], [-9.6, -10], [9.6, -10], [18.6, -8]]) { k.box(2.6, 13, 1.6, x, H + 5.5, FZ + z, brick); k.box(3, 0.6, 2, x, H + 12.2, FZ + z, cream); for (const d of [-0.7, 0.7]) k.cyl(0.28, 1.2, x + d, H + 13, FZ + z, k.flat(0x9a5a40, 0, 0.9), 0.22, 10); }
+      for (let f = 1; f <= 7; f++) { const y = 2 + f * 3.8; k.box(W - 1.5, 0.14, 1.3, 0, y + 0.01, FZ + 0.65, iron); k.box(W - 1.5, 0.07, 0.07, 0, y + 0.98, FZ + 1.26, iron); k.box(W - 1.5, 0.05, 0.05, 0, y + 0.55, FZ + 1.26, iron); for (const x of [-19.2, -6.7, 6.7, 19.2]) k.box(0.5, 3.8, 0.35, x, y + 1.9, FZ + 0.15, brick); } }
     /* the vertical sign: it lost its last letter (twelve boxes for thirteen characters), and its letters were small red
        dots in a 140 px default face; now all thirteen, as big neon letters in the house face, on both sides of the blade */
     for (let i = 0; i < 13; i++) { const ch = 'HOTEL CHELSEA'[i]; const y = 41 - i * 2.4; k.box(2.2, 2.4, 1.0, -W / 2 - 1.2, y, FZ + 1.2, dark); if (ch !== ' ') for (const f of [0, PI]) hsign(k, ch, 1.9, 2.1, -W / 2 - 1.2, y, FZ + 1.2 + (f ? -0.52 : 0.52), f, { fg: '#ff3a3a', font: 'W2 Archivo Expanded', size: 0.92 }); }
@@ -593,7 +611,7 @@ export const chelseahotel: RoomDef = {
     for (const [x, z] of [[-4, LZ - 8.4], [2.2, LZ - 14], [-LW / 2 + 1, LZ - 23.2], [LW / 2 - 1, LZ - 23.2], [-LW / 2 + 1, LZ - 0.6], [7.6, LZ - 2.2], [4, LZ - 2.6], [-5.8, LZ - 8.2], [-2.2, LZ - 8.2], [5.8, LZ - 11.8]]) k.keepOut.push({ x, z, r: 0.7 });
     for (let i = 0; i < 3; i++) k.point(-6 + i * 6, LH - 1.5, LZ - 8 - (i % 2) * 8, 0xffe6c0, 24, 14);
     many(k, `${R}/ph_Chandelier_02`, { height: 1.4 }, [0, 1, 2].map((i) => [-6 + i * 6, LH - 1.82, LZ - 8 - (i % 2) * 8, 0]));
-    /* the salon hang: smaller pieces of the room's own New Yorkers, gilt framed, up the walls between the big works and
+    /* the salon hang: smaller pieces of the room's own N3W YORKERS, gilt framed, up the walls between the big works and
        in a band under the cornice, the way the lobby filled with what residents left instead of rent */
     { const gilt = k.pbr('chlGilt', X.gilt(0xc9a55a), 2, { metalness: 0.85, roughness: 0.35 }); let n = 0;
       for (const s of [-1, 1]) { const x = s * (LW / 2 - 0.33), rot = s < 0 ? PI / 2 : -PI / 2;
@@ -662,7 +680,7 @@ export const chelseahotel: RoomDef = {
     for (let i = 0; i < 2; i++) { const x = -10 + i * 20; mounts.push({ position: v(x, 3.4, FZ + 0.34), rotation: 0, target: v(x, 3, FZ + 10), width: 4.2, height: 2.5, style: 'black', wash: false }); }
     const stairY = (x: number, z: number) => { const dx = x - SX, dz = z - SZ; const inWell = Math.abs(dx) < SW / 2 && Math.abs(dz) < SW / 2; if (!inWell) return -1; const onE = dx > SW / 2 - 1.7, onW = dx < -SW / 2 + 1.7, onN = dz < -SW / 2 + 1.7, onS = dz > SW / 2 - 1.7; const per = 3.8; if (onE && !onN) return Math.min(per, ((SZ + SW / 2 - 0.6 - z) / (SW - 1.2)) * per); if (onN) return per + Math.min(per, ((SX + SW / 2 - 0.6 - x) / (SW - 1.2)) * per); if (onW) return 2 * per + Math.min(per, ((z - (SZ - SW / 2 + 0.6)) / (SW - 1.2)) * per); if (onS) return 3 * per + Math.min(per, ((x - (SX - SW / 2 + 0.6)) / (SW - 1.2)) * per); return -2; };
     k.block(SX - SW / 2 + 1.7, SX + SW / 2 - 1.7, SZ - SW / 2 + 1.7, SZ + SW / 2 - 1.7);
-    return { mounts, spawn: v(-16, 3, FZ + 30), look: v(-8, 18, FZ), eye: 3, bounds: [-LW / 2 + 0.6, LW / 2 - 0.6, SZ - SW / 2 + 0.4, FZ + 36], style: 'gilt', floorY: (x, z) => { const y = stairY(x, z); return y >= 0 ? y : 0; } };
+    return { mounts, spawn: v(-9, 3, FZ + 60), look: v(0, 27, FZ), eye: 3, bounds: [-LW / 2 + 0.6, LW / 2 - 0.6, SZ - SW / 2 + 0.4, FZ + 64], style: 'gilt', floorY: (x, z) => { const y = stairY(x, z); return y >= 0 ? y : 0; } };
   },
 };
 
@@ -771,7 +789,7 @@ export const strand: RoomDef = {
     k.crowd([v(IX - 12, 0, IZ + 16), v(IX - 12, 0, IZ - 14), v(IX + 8, 0, IZ - 14), v(IX + 8, 0, IZ + 16)], 18, { seed: 80, speed: 0.4, spread: 1.6, animate: !ctx.reduced, closed: true });
     k.crowd([v(FX + 3, 0, FZ - 2), v(FX + 3, 0, FZ - 26)], 8, { seed: 81, speed: 0.5, spread: 1, animate: !ctx.reduced });
     k.censusWall({ x: IX - IW / 2 + 0.34, y: 3.4, z: IZ - 2, rotY: PI / 2, cols: 30, rows: 5, tile: 0.5, gap: 0.05, start: ctx.wallStart(200, 150), pieces: ctx.all, backing: dark });
-    hsign(k, 'STAFF PICKS   THE NEW YORKERS', 8, 0.6, IX - IW / 2 + 0.36, 5.4, IZ - 2, PI / 2, { fg: '#f4f0e8', font: 'W2 Archivo Expanded', size: 0.55, lit: false });
+    hsign(k, 'STAFF PICKS   THE N3W YORKERS', 8, 0.6, IX - IW / 2 + 0.36, 5.4, IZ - 2, PI / 2, { fg: '#f4f0e8', font: 'W2 Archivo Expanded', size: 0.55, lit: false });
     /* the illusion (one trick a room): 18 MILES OF BOOKS painted flat on wet Broadway, stretched so that from where you
        arrive it stands up off the street like a sign */
     { const t = floorType('18 MILES OF BOOKS', ['#f4f0e8', '#f4f0e8', '#c62828']); if (t) anamorphTex(k, t, -4, 14, 3, 0.03, -0.15, 8, 4.6, 1.5, 0.88); }
@@ -791,6 +809,6 @@ export const strand: RoomDef = {
     for (let i = 0; i < 3; i++) { const z = MZ - 3.5 + i * 3.5; mounts.push({ position: v(MX - 5.58, MY + 2.2, z), rotation: PI / 2, target: v(MX, MY + 1.6, z), width: 2.4, height: 1.4, style: 'gilt', wash: false }); }
     for (let i = 0; i < 3; i++) { const z = FZ - 7 - i * 6; mounts.push({ position: v(FX + 0.42, 2.0, z - 3), rotation: PI / 2, target: v(FX + 7.6, 2, z - 3), width: 2.2, height: 1.4, style: 'black', wash: false }); }
     const mezz = (x: number, z: number) => Math.abs(x - MX) < 6 && Math.abs(z - MZ) < 6;
-    return { mounts, spawn: v(-4, 3, FZ + 6), look: v(FX, 4, FZ - 20), eye: 3, bounds: [IX - IW / 2 + 0.6, 12, IZ - ID / 2 + 0.6, FZ + 30], style: 'oak', floorY: (x, z) => { if (mezz(x, z)) return MY + 0.15; if (x < IX - IW / 2 + 3.2 && x > IX - IW / 2 + 0.4 && z > MZ + 6 && z < MZ + 16.4) return Math.min(MY, ((MZ + 16.4 - z) / 10) * MY); return 0; } };
+    return { mounts, spawn: v(IX - IW / 2 + 17, 3, IZ + 4.4), look: v(IX - IW / 2 + 17, 3, IZ - 14), eye: 3, bounds: [IX - IW / 2 + 0.6, 12, IZ - ID / 2 + 0.6, FZ + 30], style: 'oak', floorY: (x, z) => { if (mezz(x, z)) return MY + 0.15; if (x < IX - IW / 2 + 3.2 && x > IX - IW / 2 + 0.4 && z > MZ + 6 && z < MZ + 16.4) return Math.min(MY, ((MZ + 16.4 - z) / 10) * MY); return 0; } };
   },
 };

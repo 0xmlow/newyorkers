@@ -209,7 +209,7 @@ export const momaatrium: RoomDef = {
     /* wave 5b: the east balcony targets stood over the stair's block; they stand nearer the wall now */
     for (const lvl of [1, 2]) { const y = lvl * 7.6; for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const z = AZ - 12 + i * 12; mounts.push({ position: v(AX + s * (AW / 2 - 0.42), y + 3.2, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(AX + s * (s < 0 ? AW / 2 - 6 : AW / 2 - 2.8), y + 2.5, z), width: 3.6, height: 2.1, style: 'white', wash: true }); } }
     for (const x of [-12, 8]) mounts.push({ position: v(AX + x, 3.4, AZ + AD / 2 - 0.42), rotation: PI, target: v(AX + x, 3, AZ + 4), width: 4.4, height: 2.6, style: 'white', wash: true });
-    return { mounts, spawn: v(-8, 3, 46), look: v(0, 14, FZ), eye: 3, bounds: [-AW / 2 + 1.2, AW / 2 - 1.2, AZ - AD / 2 + 1, 50], style: 'white', floorY: (x, z) => { if (x > AX + AW / 2 - 8.6 && x < AX + AW / 2 - 4.2 && z < AZ + AD / 2 - 2.6 && z > AZ + AD / 2 - 25) return Math.min(7.6, ((AZ + AD / 2 - 2.6 - z) / 21.6) * 7.6); if (x > AX + AW / 2 - 9.4 && z <= AZ + AD / 2 - 25 && z > AZ - AD / 2 + 1 && x < AX + AW / 2 - 0.4) return 7.6; return 0; } };
+    return { mounts, spawn: v(AX - 13, 3, AZ + AD / 2 - 4), look: v(AX + 6, 11, AZ - 14), eye: 3, bounds: [-AW / 2 + 1.2, AW / 2 - 1.2, AZ - AD / 2 + 1, 50], style: 'white', floorY: (x, z) => { if (x > AX + AW / 2 - 8.6 && x < AX + AW / 2 - 4.2 && z < AZ + AD / 2 - 2.6 && z > AZ + AD / 2 - 25) return Math.min(7.6, ((AZ + AD / 2 - 2.6 - z) / 21.6) * 7.6); if (x > AX + AW / 2 - 9.4 && z <= AZ + AD / 2 - 25 && z > AZ - AD / 2 + 1 && x < AX + AW / 2 - 0.4) return 7.6; return 0; } };
   },
 };
 
@@ -300,7 +300,7 @@ export const newmuseum: RoomDef = {
     /* the Bowery's restaurant supply row across the side street: shopfronts, gates, steel, stoves and pots on the pavement
        (Poly Haven scans, CC0); the trade names are invented */
     /* five low supply buildings, brick with a cornice and windows, built here so no fire escape or tank comes with them */
-    const supB = [k.pbr('nbBrickA', X.brick(0x6b4437, 21), 0.28), k.pbr('nbBrickB', X.brick(0x4f3b36, 22), 0.28), k.pbr('nbStone', X.ashlar(0xb9ad97, 23, 3), 0.22)], supC = k.pbr('nbCornice', X.plaster(0xb8ad9a, 3), 0.6), supG = k.glass(0x9fc4d8, 0.35, 0.08), supW = k.glow(0xffd28a);
+    const supB = [k.pbr('nbBrickA', X.brick(0x6b4437, 21), 0.28), k.pbr('nbBrickB', X.brick(0x4f3b36, 22), 0.28), k.pbr('nbStone', X.ashlar(0xb9ad97, 23, 3), 0.22)], supC = k.pbr('nbCornice', X.plaster(0xb8ad9a, 3), 0.6), supG = k.glass(0x9fc4d8, 0.35, 0.08), supW = k.pane();
     [11, 9.5, 12.5, 10, 13].forEach((hh, b) => { const z = 50 - b * 8; k.box(9, hh, 7.9, 21.5, hh / 2, z, supB[b % 3]); k.moulding([[0, 0], [0.7, 0], [0.8, 0.2], [0.5, 0.35], [0.6, 0.55], [0.25, 0.75], [0, 0.85]], 8.1, 17.05, hh - 0.5, z, supC, PI); for (let yy = 5.6; yy < hh - 1.5; yy += 2.7) for (const dz of [-2.6, 0, 2.6]) { k.box(0.2, 1.9, 1.35, 17.06, yy, z + dz, supC); k.box(0.05, 1.65, 1.1, 16.94, yy, z + dz, (b + dz + yy) % 3 > 1.6 ? supW : supG); } });
     k.box(1.6, 0.28, 42, 16.8, 0.0, 34, sc(k, 'newmuseum', 'concrete_pavers', 1.6, () => X.pavers(0x8e8b84, 5), { roughness: 0.85 }, 0x8e8b84));
     k.block(15.4, 32, 14, 54);
@@ -360,9 +360,9 @@ export const neuegalerie: RoomDef = {
     k.sun(0xfff0d8, 1.6, 30, 60, 40, true, 60);
     /* 2026-11-24 (wave 5b): scanned CC0 surfaces (Poly Haven): limestone block, Carrara slabs underfoot, herringbone
        parquet and dark panelling upstairs, velvet; the gilt and the cream stay painted */
-    const lime = sc(k, 'neuegalerie', 'white_sandstone_blocks_02', 2.6, () => X.ashlar(0xd8d0bc, 265, 4), { roughness: 0.8, color: new T.Color(1.3, 1.28, 1.22) }, 0xd0c8b4),
+    const lime = sc(k, 'neuegalerie', 'white_sandstone_blocks_02', 2.6, () => X.ashlar(0xd8d0bc, 265, 4), { roughness: 0.8, color: new T.Color(1.2, 1.26, 1.42) }, 0xd0c8b4),
       wood = sc(k, 'neuegalerie', 'dark_paneled_wood', 1.4, () => X.planks(0x5a3a26, 4, 266, 0.15), { roughness: 0.45, color: new T.Color(1.7, 1.45, 1.25) }, 0x4a2e20),
-      marble = sc(k, 'neuegalerie', 'marble_01', 1.8, () => X.marble(0xe0dcd2, 0x9a948a, 18), { roughness: 0.25, color: new T.Color(1.35, 1.38, 1.42) }, 0xd8d4ca),
+      marble = sc(k, 'neuegalerie', 'marble_01', 1.8, () => X.marble(0xe0dcd2, 0x9a948a, 18), { roughness: 0.25, color: new T.Color(1.3, 1.4, 1.62) }, 0xd8d4ca),
       floorW = sc(k, 'neuegalerie', 'herringbone_parquet', 1.4, () => X.planks(0x9a7a56, 10, 267, 0.1), { roughness: 0.4 }, 0x8a6a48),
       gold = k.pbr('ngGold', X.gilt(0xd8b060), 2, { metalness: 0.85, roughness: 0.3 }), bronze = k.flat(0x4a3a28, 0.8, 0.4), dark = k.flat(0x1a1c20, 0.5, 0.6),
       glass = k.glass(0xdcecf6, 0.14, 0.04), cream = k.pbr('ngCream', X.plaster(0xe8e0d0, 135), 0.4),

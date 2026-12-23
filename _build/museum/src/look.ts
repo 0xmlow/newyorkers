@@ -25,7 +25,6 @@
    High path only. `?look=0` restores the old look in full; `?look=probe`,
    `?look=finish`, `?look=grade` switch on one piece alone for comparison. */
 import * as T from 'three';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 
 const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 const MODE = params.get('look');
@@ -74,7 +73,9 @@ export class Probe {
     s.traverse((o) => {
       if (!o.visible) return;
       const big = (o as T.Mesh).geometry?.boundingSphere?.radius ?? 0;
-      if ((o as T.Sprite).isSprite || o.userData.noProbe || ((o as T.Mesh).isMesh && o.renderOrder === -10 && big > 500)) { o.visible = false; hidden.push(o); }
+      /* lettering lying on a floor reads as upside down words in a skylight */
+      const mt = (o as T.Mesh).material as T.MeshBasicMaterial | undefined, decal = !!mt && !Array.isArray(mt) && mt.isMeshBasicMaterial && mt.polygonOffset && mt.transparent && !mt.depthWrite;
+      if ((o as T.Sprite).isSprite || decal || o.userData.noProbe || ((o as T.Mesh).isMesh && o.renderOrder === -10 && big > 500)) { o.visible = false; hidden.push(o); }
     });
     const bg = s.background, env = s.environment, ei = s.environmentIntensity, fog = s.fog;
     if (sky) { s.background = sky; s.backgroundIntensity = 1; }
@@ -147,34 +148,4 @@ export function finish(renderer: T.WebGLRenderer, scene: T.Scene) {
   });
 }
 
-/* ---------- 3. grade ---------- */
-export function gradePass() {
-  const p = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new T.Vector2(1280, 720) }, uNight: { value: 0 } },
-    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D tDiffuse;uniform float uTime,uNight;uniform vec2 uRes;varying vec2 vUv;
-float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){
-  vec3 c=texture2D(tDiffuse,vUv).rgb;
-  float l=dot(c,vec3(.2126,.7152,.0722));
-  /* gentle S curve around mid grey, a touch less at night so the dark stays readable */
-  vec3 s=c*c*(3.-2.*c);
-  c=mix(c,s,.16*(1.-.4*uNight));
-  /* split tone: barely warm highlights, cool shadows (round 2 audit: the old warm lift read as a mustard cast under Neutral) */
-  c+=vec3(.008,.004,-.006)*smoothstep(.45,1.,l);
-  c+=vec3(-.012,.0,.02)*(1.-smoothstep(.0,.35,l));
-  /* saturation a touch under 1: Neutral keeps more chroma than ACES did, and the warm rooms (Palm Court, the
-     honoraries) came out more amber than before; this brings them back without moving any hue */
-  float l2=dot(c,vec3(.2126,.7152,.0722));
-  c=mix(vec3(l2),c,.93);
-  /* soft vignette on the long axis */
-  vec2 q=(vUv-.5)*vec2(uRes.x/uRes.y,1.);
-  c*=1.-.28*smoothstep(.35,1.05,length(q));
-  /* fine luminance grain, strongest in the mids */
-  float g=h(vUv*uRes+fract(uTime*7.13)*91.7)-.5;
-  c+=g*.018*(1.-abs(l*2.-1.));
-  gl_FragColor=vec4(clamp(c,0.,1.),1.);
-}`,
-  });
-  return p;
-}
+/* 3. the grade now lives in fx.ts, in the lens pass (round 7) */

@@ -133,7 +133,7 @@ export const unisphere: RoomDef = {
   area: 'FLUSHING MEADOWS',
   mood: 'Worlds within worlds',
   color: '#a5cfdf',
-  description: 'The steel globe over its fountain basin, orbit rings, radial panels of New Yorkers around the promenade.',
+  description: 'The steel globe over its fountain basin, orbit rings, radial panels of N3W YORKERS around the promenade.',
   signatures: 'The open steel lattice globe with continents in relief, three orbit rings, the circular fountain basin, the pavilion towers beyond.',
   build(k, ctx) {
     k.sky({ top: 0x3f78c0, horizon: 0xbcd2e2, ground: 0x55704a, fog: 0.0014, sun: { az: 2.6, el: 0.75, color: 0xfff6e2, size: 14 }, env: 1.0 });
@@ -307,7 +307,7 @@ export const unisphere: RoomDef = {
     k.egg(onGlobe(7.9, 80.7), { id: 'unisphere-sri-lanka', title: 'Blown off the world', year: '2010', text: 'In the September 2010 tornadoes that hit Brooklyn and Queens, the wind tore the steel landmass for Sri Lanka clean off the globe. It was put back the next year.', clue: 'Look at Asia, down near the tip of India.', source: W }, { r: 2.0 });
     k.egg(v(C.x, 2.4, C.z), { id: 'unisphere-perisphere-piles', title: 'Standing on the Perisphere', text: 'The globe stands on a 20 foot inverted tripod, over a foundation of 528 creosoted Douglas fir piles first driven for the Perisphere of the 1939 World\'s Fair. About 600 more piles were added.', clue: 'Look at the three legged base under the globe.', source: W }, { r: 2.4 });
     k.egg(v(C.x, 5.0, C.z - 4.4), { id: 'unisphere-antarctica-grass', title: 'Grass in Antarctica', year: '2009', text: 'Local papers reported in 2009 that grass had started growing inside the steel landmass for Antarctica. Around the pool, 48 pairs of fountainheads were brought back in a $2 million restoration in 2010.', clue: 'Look under the globe, at the very bottom of the world.', source: W }, { r: 2.0 });
-    return { mounts, spawn: path[0].clone(), look: v(path[40].x * 0.6 + C.x * 0.4, 7, path[40].z * 0.6 + C.z * 0.4), eye: 3, bounds: [-40, 40, -70, 14], path, style: 'steel' };
+    return { mounts, spawn: path[0].clone(), look: v(0, 14.5, C.z), eye: 3, bounds: [-40, 40, -70, 14], path, style: 'steel' };
   },
 };
 

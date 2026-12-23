@@ -384,6 +384,12 @@ export const brooklynmuseum: RoomDef = {
     for (let i = 0; i < 6; i++) { const x = -20 + i * 8; k.column(x, 2.6, FZ + 1.4, 16.2, 1.1, lime, true); k.prop('ionic_capital', x, 18.8, FZ + 1.4, { height: 1.9 }); }
     k.box(FW, 2.6, 5, 0, 22, FZ + 1.4, lime);
     const ped = new T.Shape(); ped.moveTo(-27, 0); ped.lineTo(27, 0); ped.lineTo(0, 6.5); ped.closePath(); k.mesh(new T.ExtrudeGeometry(ped, { depth: 5, bevelEnabled: false }), lime, 0, 23.3, FZ - 1);
+    /* round 7, from photographs: the raking cornice and the sculpture in the pediment, and the saucer dome on its drum behind it */
+    for (const s of [-1, 1]) { const L = Math.hypot(27, 6.5), c = k.box(L + 0.8, 0.7, 1.6, s * 13.6, 26.9, FZ + 4.3, lime); c.rotation.z = -s * Math.atan2(6.5, 27); }
+    { const rn = X.mulberry(1897), fig: T.Matrix4[] = [], hd: T.Matrix4[] = []; for (let i = 0; i < 17; i++) { const x = (i - 8) * 2.4, h = 5.1 * (1 - Math.abs(x) / 27) - 1.1; if (h < 0.7) continue; const q = new T.Quaternion().setFromEuler(new T.Euler(0, 0, (Math.abs(x) / 27) * -Math.sign(x) * 0.9 + (rn() - 0.5) * 0.3)), d = v(0, 1, 0).applyQuaternion(q); fig.push(new T.Matrix4().compose(v(x, 23.7 + h * 0.42, FZ + 4.1), q, v(1, h / 2.6, 0.8))); hd.push(new T.Matrix4().compose(v(x, 23.7 + h * 0.42, FZ + 4.3).addScaledVector(d, h * 0.47), q, v(1, 1, 1))); }
+      k.instances(new T.CapsuleGeometry(0.55, 1.3, 4, 10), lime, fig); k.instances(new T.SphereGeometry(0.34, 10, 8), lime, hd); }
+    k.mesh(new T.CylinderGeometry(15.5, 16.5, 5, 48), lime, 0, 30, FZ - 16); k.mesh(new T.CylinderGeometry(16.4, 16.4, 0.8, 48), lime, 0, 32.6, FZ - 16);
+    { const dm = k.mesh(new T.SphereGeometry(15, 48, 16, 0, PI * 2, 0, PI / 2), lime, 0, 32.8, FZ - 16); dm.scale.y = 0.52; } for (let i = 1; i < 4; i++) k.mesh(new T.CylinderGeometry(15.4 - i * 1.5, 15.9 - i * 1.5, 0.9, 48), lime, 0, 32.4 + i * 1.5, FZ - 16);
     for (let i = 0; i < 10; i++) { const x = -40 + i * 8.8; k.box(2.4, 5, 1.4, x, FH + 2.4 + 2.5, FZ - 30 + 30, lime); k.prop('bronze_figure', x, FH + 2.4 + 5, FZ, { height: 3 }); }
     k.box(40, 8, 14, 0, 4, FZ + 5, glass); for (let x = -20; x <= 20; x += 4) k.box(0.3, 8, 0.3, x, 4, FZ + 12, steel); k.box(42, 0.4, 16, 0, 8.2, FZ + 5, steel);
     k.box(6, 5, 0.2, 0, 2.5, FZ + 12, k.glass(0xdcecf6, 0.14, 0.04)); k.block(-50, -3, FZ + 11.6, FZ + 12.4); k.block(3, 50, FZ + 11.6, FZ + 12.4);
@@ -461,7 +467,7 @@ export const brooklynmuseum: RoomDef = {
     /* the lobby's back wall had no opening where the ramp leaves it; now two piers and a lintel */
     k.box(30.4, 8, 0.6, -3.8, 4, FZ - 13, lime); k.box(2.4, 8, 0.6, 17.8, 4, FZ - 13, lime); k.box(5.2, 3.4, 0.6, 14, 6.3, FZ - 13, lime);
     k.block(-19, 11.4, FZ - 13.6, FZ - 12.4); k.block(16.6, 19, FZ - 13.6, FZ - 12.4);
-    return { mounts, spawn: v(0, 3, 54), look: v(0, 14, FZ), eye: 3, bounds: [-CW / 2 - 3, CW / 2 + 3, CZ - CD / 2 - 3, 60], style: 'gilt', floorY: (x, z) => { if (x > 11.8 && x < 16.2 && z < FZ - 13.5 && z > FZ - 44) return Math.min(CY, ((FZ - 13.5 - z) / 30.5) * CY); if (z > FZ - 14 && z < FZ + 12 && Math.abs(x) < 19) return 0; if (Math.abs(x - CX) < CW / 2 + 3.4 && z > CZ - CD / 2 - 3.4 && z < CZ + CD / 2 + 3.4) return CY + 0.15; if (z > 20 && z < 31) return Math.max(0, 2.4 - ((z - 20) / 11) * 2.4) * 0; return 0; } };
+    return { mounts, spawn: v(0, 3, 74), look: v(0, 17, FZ), eye: 3, bounds: [-CW / 2 - 3, CW / 2 + 3, CZ - CD / 2 - 3, 78], style: 'gilt', floorY: (x, z) => { if (x > 11.8 && x < 16.2 && z < FZ - 13.5 && z > FZ - 44) return Math.min(CY, ((FZ - 13.5 - z) / 30.5) * CY); if (z > FZ - 14 && z < FZ + 12 && Math.abs(x) < 19) return 0; if (Math.abs(x - CX) < CW / 2 + 3.4 && z > CZ - CD / 2 - 3.4 && z < CZ + CD / 2 + 3.4) return CY + 0.15; if (z > 20 && z < 31) return Math.max(0, 2.4 - ((z - 20) / 11) * 2.4) * 0; return 0; } };
   },
 };
 

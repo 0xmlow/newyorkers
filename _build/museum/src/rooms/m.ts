@@ -205,11 +205,12 @@ export const greenwood: RoomDef = {
     /* 2026-11-24 (wave 3d): scans for every big surface. The gate is Portland brownstone, so a red sandstone ashlar scan
        pulled toward chocolate; granite and marble for the monuments; leafy turf for the hills; worn paving for the drive. */
     const R = 'greenwood';
-    const brown = sc(k, R, 'red_sandstone_wall', 2.6, () => X.ashlar(0x6a4a3a, 146, 3), { color: 0xa47868, roughness: 0.92 }, 0x5e4034),
+    const brown = sc(k, R, 'red_sandstone_wall', 2.6, () => X.ashlar(0x6a4a3a, 146, 3), { color: 0xbd9c88, roughness: 0.92 }, 0x5e4034),
       granite = sc(k, R, 'castle_wall_slates', 2.4, () => X.ashlar(0x8a8a86, 147, 2), { color: 0xd4d4d0 }, 0x84837e),
       marble = sc(k, R, 'marble_01', 1.5, () => X.marble(0xd8d4cc, 0x9a948a, 12), { color: 0xe6e2da, roughness: 0.6 }, 0xc8c4bc),
       lawn = sc(k, R, 'leafy_grass', 3.2, () => X.grass(0x5a7a3a, 71), { color: 0xb8c8a0 }, 0x52683a),
       pathM = sc(k, R, 'concrete_floor_worn_001', 3, () => X.asphalt(0x3a3a3c), { color: 0x8a8884 }, 0x4a4a4a),
+      trimS = k.flat(0x8f7465, 0, 0.9), voidM = k.flat(0x17120f, 0, 0.9), slateM = k.pbr('gwSlate', X.ashlar(0x4a4650, 149, 6), 0.5, { roughness: 0.8 }),
       iron = k.flat(0x1f242a, 0.7, 0.45),
       bronze = k.flat(0x4a5a4a, 0.6, 0.5),
       greenP = k.flat(0x5ad84a, 0, 0.8),
@@ -231,15 +232,41 @@ export const greenwood: RoomDef = {
     /* the gate was one solid 34 by 8 by 8 block with the two pointed arches drawn on its face, so nobody could walk
        through it. It is now built: two wings, the middle pier, a wall band over the arches up to 11 m, and the open
        carriage ways with Poly Haven iron gates (CC0) folded back against their reveals. */
-    for (const [x0, x1] of [[-17, -10.25], [-1.75, 1.75], [10.25, 17]]) k.box(x1 - x0, 11, 8, (x0 + x1) / 2, 5.5, GZ, brown);
-    for (const x of [-6, 6]) { k.box(8.5, 11 - 7.35, 8, x, (11 + 7.35) / 2, GZ, brown); const gab = new T.Shape(); gab.moveTo(-4.4, 0); gab.lineTo(0, 3.4); gab.lineTo(4.4, 0); gab.closePath(); const gg = new T.ExtrudeGeometry(gab, { depth: 0.5, bevelEnabled: false }); for (const s of [-1, 1]) k.mesh(gg, brown, x, 11, GZ + s * 4 - (s > 0 ? 0 : 0.5)); k.mesh(new T.ConeGeometry(0.35, 1.6, 4), brown, x, 14.9, GZ + 4); }
+    for (const [x0, x1] of [[-17, -10.25], [-1.75, 1.75], [10.25, 17]]) k.box(x1 - x0, 9, 8, (x0 + x1) / 2, 4.5, GZ, brown);
+    for (const x of [-6, 6]) { k.box(8.5, 9 - 7.35, 8, x, (9 + 7.35) / 2, GZ, brown); const gab = new T.Shape(); gab.moveTo(-4.4, 0); gab.lineTo(0, 3.4); gab.lineTo(4.4, 0); gab.closePath(); const gg = new T.ExtrudeGeometry(gab, { depth: 0.5, bevelEnabled: false }); for (const s of [-1, 1]) k.mesh(gg, brown, x, 11, GZ + s * 4 - (s > 0 ? 0 : 0.5)); k.mesh(new T.ConeGeometry(0.35, 1.6, 4), brown, x, 14.9, GZ + 4); }
     for (const x of [-17, 17]) for (const z of [-4, 4]) { k.box(1.2, 12.6, 1.2, x, 6.3, GZ + z, brown); k.mesh(new T.ConeGeometry(0.85, 3.2, 4), brown, x, 14.2, GZ + z).rotation.y = PI / 4; }
-    k.box(35.2, 0.5, 8.6, 0, 11.1, GZ, brown);
-    for (let x = -16.4; x <= 16.4; x += 0.82) if (Math.abs(Math.abs(x) - 6) > 4.4) k.box(0.36, 0.7, 8.4, x, 11.6, GZ, brown);
+    k.box(35.2, 0.4, 8.6, 0, 9.1, GZ, trimS);
+    for (const x of [-6, 6]) for (const s of [-1, 1]) for (const [r, w2] of [[2.75, 0.2], [3.2, 0.26], [3.7, 0.3]]) { const pts: T.Vector3[] = []; for (let i = 0; i <= 24; i++) { const f = i / 24 * 2 - 1, y = f < 0 ? f : -f; pts.push(v(x + f * r, 3.6 + (1 - Math.pow(Math.abs(f), 1.7)) * (r * 1.28), GZ + s * (4.02 + (r - 2.75) * 0.25))); void y; } pts.unshift(v(x - r, 0, pts[0].z)); pts.push(v(x + r, 0, pts[1].z)); k.mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.1), 60, w2 * 0.6, 6), trimS, 0, 0, 0); }
     many(k, 'greenwood/ph_large_iron_gate', { box: [2.5, 6.0, 0.12] }, [[-8.3, 0, GZ + 2.7, PI / 2], [-3.7, 0, GZ + 2.7, -PI / 2], [3.7, 0, GZ + 2.7, PI / 2], [8.3, 0, GZ + 2.7, -PI / 2]], (o) => o.traverse((c) => { if (c instanceof T.Mesh) { const m = (c.material as T.MeshStandardMaterial).clone(); m.color.setHex(0x40444a); c.material = m; } }));
     // Moffitt's four sculpted panels over the arches (FIREFLY_QUEUE.md, greenwood): brownstone until the plates land
-    for (const x of [-6, 6]) for (const dx of [-2.1, 2.1]) fireflyPlate(k, `assets/museum/tex/greenwood/ff_moffitt_${x < 0 ? (dx < 0 ? 1 : 2) : dx < 0 ? 3 : 4}.webp`, 3.2, 2.2, x + dx, 9.1, GZ + 4.03, 0, brown);
-    for (const x of [-12, 0, 12]) { k.box(5, 14, 6, x, 7, GZ, brown); k.mesh(new T.ConeGeometry(3.2, x === 0 ? 18 : 9, 4), brown, x, 14 + (x === 0 ? 9 : 4.5), GZ).rotation.y = PI / 4; for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2 + PI / 4; k.mesh(new T.ConeGeometry(0.6, 2.4, 4), brown, x + Math.cos(a) * 2.2, 15, GZ + Math.sin(a) * 2.2); } }
+    for (const x of [-6, 6]) for (const dx of [-2.1, 2.1]) fireflyPlate(k, `assets/museum/tex/greenwood/ff_moffitt_${x < 0 ? (dx < 0 ? 1 : 2) : dx < 0 ? 3 : 4}.webp`, 3.2, 2.2, x + dx, 8.1, GZ + 3.93, 0, brown);
+    /* round 7, from photographs of the gate (Richard Upjohn, 1861 to 1863): it is all points. A steep openwork gable stands over each
+       carriage way, a tall belfry between them and a shorter turret at each end, every edge bristling with crockets; no battlements. */
+    const crockets: T.Matrix4[] = [], pin = (x: number, y: number, z: number, h: number, r: number) => {
+      k.mesh(new T.ConeGeometry(r, h, 8), brown, x, y + h / 2, z);
+      for (let e = 0; e < 4; e++) for (let n = 1; n < h / 0.9; n++) { const f = (n * 0.9) / h, a = (e / 4) * PI * 2, rr = r * (1 - f) + 0.06, q = 0.22 * (1 - f * 0.5); crockets.push(new T.Matrix4().compose(v(x + Math.cos(a) * rr, y + f * h, z + Math.sin(a) * rr), new T.Quaternion(), v(q, q, q))); }
+      k.box(0.12, 0.9, 0.12, x, y + h + 0.3, z, trimS); k.box(0.5, 0.12, 0.12, x, y + h + 0.35, z, trimS);
+    };
+    for (const [x, w, h, sp] of [[-12, 3.4, 14, 8.5], [0, 4.2, 19, 13], [12, 3.4, 14, 8.5]]) {
+      k.box(w, h, w + 1.6, x, h / 2, GZ, brown);
+      for (const y of [4.2, 8.4, 11.1, h - 0.2]) k.box(w + 0.35, 0.28, w + 1.95, x, y, GZ, trimS);
+      for (const s of [-1, 1]) for (const y of h > 15 ? [5.2, 9.4, 12.4] : [5.2, 9.2]) { const lan = new T.Shape(); lan.moveTo(-0.5, 0); lan.lineTo(-0.5, 2); lan.quadraticCurveTo(-0.42, 2.7, 0, 3.1); lan.quadraticCurveTo(0.42, 2.7, 0.5, 2); lan.lineTo(0.5, 0); for (const dx of h > 15 ? [-0.9, 0.9] : [0]) { const m = k.mesh(new T.ShapeGeometry(lan), voidM, x + dx, y + 0.3, GZ + s * (w / 2 + 0.82), true); if (s < 0) m.rotation.y = PI; } }
+      pin(x, h, GZ, sp, w * 0.42);
+      for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { k.box(0.8, h - 1.5, 0.8, x + sx * (w / 2 + 0.1), (h - 1.5) / 2, GZ + sz * (w / 2 + 0.9), brown); pin(x + sx * (w / 2 + 0.1), h - 1.5, GZ + sz * (w / 2 + 0.9), sp * 0.42, 0.55); }
+    }
+    for (const x of [-6, 6]) for (const s of [-1, 1]) {
+      const H0 = 8.6, R0 = 8.6, tri = new T.Shape(); tri.moveTo(-4.1, 0); tri.lineTo(0, R0); tri.lineTo(4.1, 0); tri.closePath();
+      const eye = new T.Path(); eye.absarc(0, 2.5, 1.15, 0, PI * 2, true); tri.holes.push(eye);
+      for (const dx of [-2.2, 2.2]) { const o = new T.Path(); o.absarc(dx, 0.95, 0.55, 0, PI * 2, true); tri.holes.push(o); } { const o = new T.Path(); o.absarc(0, 4.9, 0.5, 0, PI * 2, true); tri.holes.push(o); }
+      const g2 = new T.ExtrudeGeometry(tri, { depth: 0.55, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 1, curveSegments: 20 });
+      k.mesh(g2, brown, x, H0, GZ + (s > 0 ? 3.7 : -4.25));
+      for (let q = 0; q < 6; q++) { const a = (q / 6) * PI * 2; k.torus(0.38, 0.07, x + Math.cos(a) * 0.62, H0 + 2.5 + Math.sin(a) * 0.62, GZ + s * 4, trimS, 14); }
+      for (const e of [-1, 1]) for (let n = 1; n < 10; n++) crockets.push(new T.Matrix4().compose(v(x + e * 4.2 * (1 - n / 10), H0 + (n / 10) * R0 + 0.2, GZ + s * 4), new T.Quaternion(), v(0.3, 0.3, 0.3)));
+      k.box(0.16, 1.4, 0.16, x, H0 + R0 + 0.6, GZ + s * 4, trimS); k.box(0.7, 0.16, 0.16, x, H0 + R0 + 0.8, GZ + s * 4, trimS);
+    }
+    k.instances(new T.IcosahedronGeometry(1, 0), trimS, crockets);
+    /* the gatehouse lodges at either hand, low and steep roofed, in banded slate */
+    for (const s of [-1, 1]) { const lx = s * 24; k.box(13, 5.2, 9, lx, 2.6, GZ - 1, brown); const rf = k.mesh(new T.CylinderGeometry(0.1, 6.4, 5.4, 4), slateM, lx, 7.9, GZ - 1); rf.rotation.y = PI / 4; rf.scale.set(1.3, 1, 0.95); k.box(1, 4, 1, lx + s * 3, 9.5, GZ - 1, brown); k.mesh(new T.CylinderGeometry(2.7, 2.7, 5.6, 8), brown, lx - s * 5.4, 2.8, GZ + 3.4); k.mesh(new T.ConeGeometry(3.1, 5, 8), slateM, lx - s * 5.4, 8.1, GZ + 3.4); for (const dx of [-3.4, 3.8]) k.box(1.1, 2.2, 0.1, lx + dx * s, 2.6, GZ + 3.55, voidM); k.block(lx - 7, lx + 7, GZ - 6, GZ + 6); }
     for (const x of [-6, 6]) { k.arch(5, 6.5, 8, x, 0, GZ, brown, true, 0.85); }
     k.block(-17, -8.6, GZ - 4, GZ + 4); k.block(-3.4, 3.4, GZ - 4, GZ + 4); k.block(8.6, 17, GZ - 4, GZ + 4);
     for (const x of [-12, 12]) for (let i = 0; i < 3; i++) { const a = (i / 3) * PI * 2; k.mesh(new T.SphereGeometry(0.8, 8, 6), twig, x + Math.cos(a) * 2.6, 13 + i * 0.6, GZ + Math.sin(a) * 2.6).scale.set(1, 0.7, 1); for (let j = 0; j < 3; j++) k.sphere(0.1, x + Math.cos(a) * 2.6 + (rnd() - 0.5) * 1.2, 13.8 + i * 0.6, GZ + Math.sin(a) * 2.6 + (rnd() - 0.5), greenP, 5); }
@@ -320,7 +347,7 @@ export const greenwood: RoomDef = {
     for (const [x, z, rot] of vaults) { const fx = x + Math.sin(rot) * 2.56, fz = z + Math.cos(rot) * 2.56; mounts.push({ position: v(fx, H(x, z) + 2.0, fz), rotation: rot, target: v(x + Math.sin(rot) * 10, H(x, z) + 2, z + Math.cos(rot) * 10), width: 2.2, height: 2.6, style: 'black', wash: false }); }
     for (let i = 0; i < 6; i++) { const p = dp[20 + i * 22]; const s = i % 2 ? 1 : -1; const x = p.x + s * 3.4, z = p.z; const y = H(x, z); k.box(3.2, 2.4, 0.3, x, y + 1.6, z, granite); mounts.push({ position: v(x, y + 1.7, z + 0.18), rotation: 0, target: v(p.x, y + 2, p.z + 4), width: 2.8, height: 1.7, style: 'black', wash: false }); }
     for (const x of [-13.6, 13.6]) mounts.push({ position: v(x, 4.6, GZ - 4.1), rotation: PI, target: v(x, 3, GZ - 12), width: 3.6, height: 2.1, style: 'black', wash: false });
-    for (const x of [-16.8, 16.8]) mounts.push({ position: v(x, 4.0, GZ), rotation: x < 0 ? -PI / 2 : PI / 2, target: v(x * 1.6, 3, GZ), width: 4.2, height: 2.5, style: 'black', wash: false });
+    for (const x of [-16.8, 16.8]) mounts.push({ position: v(Math.sign(x) * 24.2, 2.9, GZ + 3.56), rotation: 0, target: v(Math.sign(x) * 24.2, 3, GZ + 9), width: 3.6, height: 2.1, style: 'black', wash: false });
     return { mounts, spawn: v(0, 3, GZ + 34), look: v(0, 10, GZ), eye: 3, bounds: [-110, 110, -210, GZ + 38], style: 'black', floorY: (x, z) => (z < GZ - 4 ? H(x, z) : 0) };
   },
 };
@@ -749,6 +776,6 @@ export const intrepid: RoomDef = {
     for (let i = 0; i < 4; i++) { const z = -100 + i * 20; for (const s of [-1, 1]) { k.box(0.4, 4.4, 5.4, s * (HW / 2 - 1.2), HY + 3.2, z, greyD); mounts.push({ position: v(s * (HW / 2 - 1.36), HY + 3.4, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(0, HY + 3, z), width: 4.6, height: 2.7, style: 'steel', wash: false }); } }
     for (let i = 0; i < 3; i++) { const z = PZ - 12 + i * 12; mounts.push({ position: v(-17.5, DY + 5, z), rotation: PI / 2, target: v(13, DY + 4, z), width: 5, height: 3, style: 'none', wash: false }); }
     for (let i = 0; i < 3; i++) { const z = -HL / 2 + 30 + i * 40; k.box(0.2, 3, 4.6, -HW / 2 - 11.2, DY + 1.8, z, dark); mounts.push({ position: v(-HW / 2 - 11.05, DY + 2, z), rotation: PI / 2, target: v(-8, DY + 2, z), width: 4.2, height: 2.5, style: 'steel', wash: false }); }
-    return { mounts, spawn: v(-6, DY + 3, HL / 2 - 70), look: v(IX - 6, DY + 8, IZ - 70), eye: 3, bounds: [-HW / 2 - 12, HW / 2 + 4, -HL / 2 + 1, HL / 2 - 1], style: 'steel', floorY: (x, z) => { if (z > -18) return DY + 0.2; if (z > -44 && Math.abs(x) < 3.4) return DY + 0.2 - ((-18 - z) / 26) * (DY - HY - 0.1); return HY + 0.3; } };
+    return { mounts, spawn: v(-7, DY + 3, -12), look: v(5, DY + 2.5, -60), eye: 3, bounds: [-HW / 2 - 12, HW / 2 + 4, -HL / 2 + 1, HL / 2 - 1], style: 'steel', floorY: (x, z) => { if (z > -18) return DY + 0.2; if (z > -44 && Math.abs(x) < 3.4) return DY + 0.2 - ((-18 - z) / 26) * (DY - HY - 0.1); return HY + 0.3; } };
   },
 };

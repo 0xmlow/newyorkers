@@ -1,7 +1,9 @@
 /* N3W YORKERS · THE MUSEUM. One hundred and eleven walkable New York rooms hung with the census. */
+import './queued';
 import { LANDMARK_ROOMS } from './rooms/y';
 import * as T from 'three';
 import { Kit } from './kit';
+import { LampBudget } from './lamps';
 import { Fx } from './fx';
 import { LOOK, Probe, finish } from './look';
 import { P, C, ERAS, FAMILIES, SETS, famName, thumb, fmt, era, hangList, hangLabel, atlasLoader, perAtlas, wallStart, placeCount, indexOf, DAY, CLOCK, HOUR, MINT, DEFAULT_HANG, trimAtlases, COLLECTOR } from './data';
@@ -753,6 +755,7 @@ function animate(now: number) {
   const raw = now - prev;
   const dt = Math.min(raw / 1000, 0.05);
   prev = now;
+  lamps?.tick(camera, dt);
   if (fx && !fxJudged && !throttled) {
     fxFrames++;
     if (fxFrames > FX_WARMUP_FRAMES) fxAcc += raw;
@@ -760,10 +763,11 @@ function animate(now: number) {
       const mean = fxAcc / FX_SAMPLE_FRAMES;
       fxJudged = true;
       if (mean > FX_BUDGET_MS) {
-        fx = null;
-        console.info(`[museum] post chain off: ${mean.toFixed(1)} ms a frame, over the ${FX_BUDGET_MS} ms budget`);
+        /* too slow: step down inside the pipeline and judge again; only when nothing is left does it go */
+        if (fx.step()) { fxJudged = false; fxFrames = FX_WARMUP_FRAMES - 20; fxAcc = 0; console.info(`[museum] ${mean.toFixed(1)} ms a frame, pipeline now ${fx.levelName}`); }
+        else { fx.dispose(); fx = null; console.info(`[museum] pipeline off: ${mean.toFixed(1)} ms a frame, over the ${FX_BUDGET_MS} ms budget`); }
       } else {
-        console.info(`[museum] post chain on: ${mean.toFixed(1)} ms a frame`);
+        console.info(`[museum] pipeline ${fx.levelName}: ${mean.toFixed(1)} ms a frame`);
       }
     }
   }
@@ -777,6 +781,7 @@ function animate(now: number) {
         const host = $('#world');
         renderer.setPixelRatio(Math.max(0.75, pr - 0.2));
         renderer.setSize(host.clientWidth, host.clientHeight);
+        fx?.setSize(host.clientWidth, host.clientHeight);
         console.info(`[museum] ${mean.toFixed(1)} ms a frame, pixel ratio down to ${renderer.getPixelRatio().toFixed(2)}`);
       }
     }
@@ -1037,6 +1042,7 @@ function offerVR(r: T.WebGLRenderer) {
 }
 
 /* ---------- rooms ---------- */
+let lamps: LampBudget | null = null;
 function loadRoom(openN?: string | null): Promise<void> {
   const def = ROOMS[state.room];
   $('#loading').textContent = 'BUILDING ' + def.area;
@@ -1047,16 +1053,17 @@ function loadRoom(openN?: string | null): Promise<void> {
     scene = new T.Scene();
     /* 2026-10-09: every room follows New York time, including the ones painted at night (MLow); ?fixed holds the painted hour */
     const dynamic = !params.has('fixed');
-    kit = new Kit(scene, { renderer: renderer!, quality, reduced: reduced(), atlas, atlasGrid: C.atlasGrid, perAtlas, hour: HOUR, dynamic, day: DAY, live: !params.has('hour') && !params.has('day') });
+    kit = new Kit(scene, { room: def.id, renderer: renderer!, quality, reduced: reduced(), atlas, atlasGrid: C.atlasGrid, perAtlas, hour: HOUR, dynamic, day: DAY, live: !params.has('hour') && !params.has('day') });
     list = hangList(state.hang, def.id);
     const ctx = { pieces: list, all: P, thumb, reduced: reduced(), quality, wallStart, page: state.page };
     beginRoom();
     build = def.build(kit, ctx);
+    lamps = params.has('export') || params.has('alllamps') ? null : new LampBudget(scene, quality === 'low' ? 8 : 16, quality === 'low' ? 3 : 6);
     /* The post chain outlives the room, so it is built once and repointed at
        each new scene. High path only, and `?fx=off` turns it off entirely. */
-    if (quality === 'high' && params.get('fx') !== 'off') {
+    if (params.get('fx') !== 'off') {
       const host = $('#world');
-      if (!fx) fx = new Fx(renderer!, scene, camera, host.clientWidth || 1280, host.clientHeight || 720, params.get('fx') || '');
+      if (!fx) fx = new Fx(renderer!, scene, camera, host.clientWidth || 1280, host.clientHeight || 720, params.get('fx') || '', quality === 'low');
       else fx.setScene(scene, camera);
       /* Judge again in the new room, because the next one may be far heavier
          than the one that passed. Once the chain is off it stays off, so this

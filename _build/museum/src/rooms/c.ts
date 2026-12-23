@@ -2,9 +2,10 @@
 import * as T from 'three';
 import * as X from '../textures';
 import { v } from '../kit';
-import type { Kit } from '../kit';
+import type { Kit, Mount } from '../kit';
 import { corridorMounts } from './types';
 import type { RoomDef } from './types';
+import { carved, coffer, eggDart, frieze, oakwork, ribbon } from './carved';
 
 const PI = Math.PI;
 
@@ -69,7 +70,7 @@ function letters(text: string, w: number, h: number, fg: string, size: number) {
    the eye down onto the floor, so the paint is long and smeared from anywhere else and snaps upright from the eye. */
 function anamorphFloor(k: Kit, tex: T.Texture | null, eye: T.Vector3, center: T.Vector3, w: number, h: number, y0 = 0.012, opacity = 0.92) {
   const n = new T.Vector3().subVectors(center, eye).normalize(), right = new T.Vector3().crossVectors(n, new T.Vector3(0, 1, 0)).normalize(), up = new T.Vector3().crossVectors(right, n);
-  const NX = 32, NY = 16, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const NX = 64, NY = 40, pos: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
     const P = center.clone().addScaledVector(right, (i / NX - 0.5) * w).addScaledVector(up, (j / NY) * h);
     const t = (y0 - eye.y) / (P.y - eye.y);
@@ -222,7 +223,7 @@ export const botanical: RoomDef = {
     k.egg(v(-7.6, 6.2, -2), { id: 'botanical-pavilions', title: 'Eleven climates in a row', text: 'The real conservatory is not one hall but a 512 foot C of eleven glass pavilions arranged symmetrically around the Palm House. Each pavilion holds plants from a different climate, with its own temperature and humidity, and the 1997 redesign walks you from wet mountain slopes through rainforest to desert.', clue: 'Look along the glass nave from the entrance.', source: haupt }, { r: 1.6 });
     k.egg(v(11, 9.5, -20), { id: 'botanical-panes', title: 'Bigger glass for the palms', text: 'Most of the conservatory is glazed in 16 inch panes, but the Palm House uses larger 20 inch glass. The heat and humidity the palms, cycads and ferns need is hard on the frame, which is why the dome keeps needing work: it was renovated again in May 2019.', clue: 'Look up at the glazing above the garden walls.', source: haupt }, { r: 1.8 });
     k.egg(v(-6.5, 3.6, -14), { id: 'botanical-forest', title: 'The forest that was always here', text: 'Outside the glass, the Garden keeps a 50 acre tract of old growth forest that was never logged, the largest remnant of the forest that once covered all of New York City. Its oaks, beeches, tulip trees and white ash include trees more than two centuries old, and the Bronx River, the city\'s only freshwater river, runs through it.', clue: 'Find the tree on its plinth near the start of the nave.', source: nybg }, { r: 1.6 });
-    k.egg(v(-4, 2.4, ZC - L / 2 - 0.9), { id: 'botanical-herbarium', title: 'Millions of pressed plants', text: 'The Garden\'s William and Lynda Steere Herbarium holds roughly 7.8 million plant specimens. The Garden itself was founded by the state legislature in 1891, after Nathaniel Lord Britton and Elizabeth Gertrude Britton set out to give New York its own answer to Kew.', clue: 'The far wall of tiles is a herbarium of New Yorkers.', source: nybg }, { r: 1.4 });
+    k.egg(v(-4, 2.4, ZC - L / 2 - 0.9), { id: 'botanical-herbarium', title: 'Millions of pressed plants', text: 'The Garden\'s William and Lynda Steere Herbarium holds roughly 7.8 million plant specimens. The Garden itself was founded by the state legislature in 1891, after Nathaniel Lord Britton and Elizabeth Gertrude Britton set out to give New York its own answer to Kew.', clue: 'The far wall of tiles is a herbarium of N3W YORKERS.', source: nybg }, { r: 1.4 });
     // THE TRICK: THE LIVING CITY cut into seven banners hung at seven depths down the nave; only the doorway puts them together
     const banner = typeof document !== 'undefined' ? X.signText('THE LIVING CITY', 1024, 170, '#2f5a3e', '#f4edd4', 132) : null;
     const strips = anamorphStrips(k, banner, v(0, 3, 9), v(0, 10.4, -34), 13, 2.15, [7, 11.5, 16, 21, 26.5, 32, 37.5]);
@@ -243,7 +244,7 @@ export const penn: RoomDef = {
   area: 'PENN / MOYNIHAN TRAIN HALL',
   mood: 'The morning rush',
   color: '#bddce7',
-  description: 'Three steel trusses under a skylight, a hanging clock, departure boards that list New Yorkers instead of trains.',
+  description: 'Three steel trusses under a skylight, a hanging clock, departure boards that list N3W YORKERS instead of trains.',
   signatures: 'Exposed riveted trusses, the vaulted skylight lattice, the suspended Art Deco clock, limestone walls.',
   build(k, ctx) {
     k.sky({ top: 0x8fa9bf, horizon: 0xdde4e8, ground: 0x6d6f6c, fog: 0.004, sun: { az: 2.2, el: 0.9, color: 0xffffff, size: 12 }, env: 0.8 });
@@ -317,7 +318,7 @@ export const penn: RoomDef = {
     // departure boards: the census as a timetable
     for (const z of [-36, -50]) {
       k.box(8, 3.4, 0.3, 0, 7.4, z, dark);
-      k.sign('DEPARTURES  ·  ALL NEW YORKERS  ·  ON TIME', 7.6, 0.5, 0, 8.8, z + 0.17, '#0f1a24', '#ffffff', 60, 0);
+      k.sign('DEPARTURES  ·  ALL N3W YORKERS  ·  ON TIME', 7.6, 0.5, 0, 8.8, z + 0.17, '#0f1a24', '#ffffff', 60, 0);
       const rows = ctx.all.slice(60 + (z === -36 ? 0 : 6), 66 + (z === -36 ? 0 : 6));
       rows.forEach((p, j) => k.sign(`${String(p.n).padStart(4, '0')}    ${p.t.slice(0, 34).toUpperCase().padEnd(36, ' ')}   ${(p.nb || p.b || '').toUpperCase().slice(0, 18)}`, 7.6, 0.38, 0, 8.2 - j * 0.42, z + 0.17, '#0f1a24', '#ead78a', 44, 0, { font: '600', align: 'left' } as never));
     }
@@ -351,7 +352,7 @@ export const penn: RoomDef = {
     k.egg(v(0, 18.2, -11), { id: 'penn-blackout', title: 'A skylight that went dark', text: 'The mailroom roof had skylights, but they were blacked out during the Second World War and later replaced with concrete slabs. The new roof is four catenary glass vaults rising 92 feet, and removing the slabs between the old floor levels added 20 feet of height.', clue: 'Look up between the first and second trusses.', source: asce }, { r: 2 });
     k.egg(v(0, 9.4, -22), { id: 'penn-clock', title: 'A clock for meeting under', year: '2021', text: 'The hall\'s clock was designed by Peter Pennoyer Architects: a 12 foot tall case with stepped, Art Deco extensions and a pewter like finish that catches the daylight from the skylight. Its numerals use a typeface designed in 1936 for road and railroad signage, and Americlock made the clockworks and faces.', clue: 'Meet under the clock on the centre truss.', source: { name: 'Moynihan Train Hall Clock, Peter Pennoyer Architects', url: 'https://www.ppapc.com/projects/mthclock/' } }, { r: 2 });
     k.egg(v(-7.6, 12.4, 9.7), { id: 'penn-hive', title: 'The city hanging upside down', year: '2020', text: 'Over the 31st Street entrance hangs The Hive by Elmgreen and Dragset: an upside down cityscape of 91 small buildings, each about 9 feet tall, dangling like glowing stalactites. It weighs more than 30,000 pounds and is lit by 72,000 LEDs.', clue: 'Look up at the ceiling near the entrance, on the left.', source: timeout }, { r: 2 });
-    k.egg(v(7.8, 13.6, 10.2), { id: 'penn-go', title: 'Breakdancers in the clouds', year: '2020', text: 'Over the 33rd Street entrance Kehinde Wiley made Go, a hand painted, backlit stained glass triptych modelled on Tiepolo\'s ceiling frescoes. It shows young Black New Yorkers in breakdance poses among clouds, pigeons and a jet plane. In the ticketed waiting room nearby, Stan Douglas restaged nine forgotten moments of the old Penn Station in photographs.', clue: 'Look up at the glowing ceiling near the entrance, on the right.', source: timeout }, { r: 2 });
+    k.egg(v(7.8, 13.6, 10.2), { id: 'penn-go', title: 'Breakdancers in the clouds', year: '2020', text: 'Over the 33rd Street entrance Kehinde Wiley made Go, a hand painted, backlit stained glass triptych modelled on Tiepolo\'s ceiling frescoes. It shows young Black N3W YORKERS in breakdance poses among clouds, pigeons and a jet plane. In the ticketed waiting room nearby, Stan Douglas restaged nine forgotten moments of the old Penn Station in photographs.', clue: 'Look up at the glowing ceiling near the entrance, on the right.', source: timeout }, { r: 2 });
     k.egg(v(-6, 11, 13.8), { id: 'penn-motto', title: 'Neither snow nor rain', year: '1912', text: 'The Eighth Avenue front of the Farley Building carries the line about couriers that neither snow nor rain nor heat nor gloom of night stays from their appointed rounds. The words come from Herodotus, describing the mounted messengers of Xerxes, and the Treasury picked it for the building in 1912. The facade behind it has 20 Corinthian columns, each 53 feet tall.', clue: 'Turn around to the entrance wall and picture the street front beyond it.', source: { name: 'James A. Farley Building, Wikipedia', url: 'https://en.wikipedia.org/wiki/James_A._Farley_Building' } }, { r: 1.8 });
     k.egg(v(-7.6, -2.4, 10), { id: 'penn-mirror-pit', title: 'A mirror with nothing in it', text: 'Lean over the black well under the Hive and the city stands the right way up down there, as if the floor were a mirror. There is no mirror. The second city is built, tower for tower, in a well under the floor, the way theatres faked reflections before glass was cheap. The real Hive is 91 upside down buildings lit by 72,000 LEDs.', clue: 'Lean over the dark well by the 31st Street doors and look down.', source: timeout }, { r: 2.2 });
     const mounts = corridorMounts({ pairs: 10, x: 11.9, z0: 2, pitch: 6.4, y: 3.5, width: 5.6, height: 3.2, inset: 5.4, style: 'steel' });
@@ -378,168 +379,187 @@ export const grand: RoomDef = {
     k.sky({ top: 0x3d5450, horizon: 0x6e7e72, ground: 0x2c2a26, fog: 0.004, env: 0.6 });
     k.hemi(0xe5dcc4, 0x2e2a22, 0.75);
     k.sun(0xffe9c0, 1.4, 30, 40, -10, true, 60);
-    /* THE BIG UPGRADE 2026-11-23: scanned Tennessee marble floor and Caen stone walls, the end walls built as real
-       lunettes with three great arched windows cut through them (reveals, mullions, the glass catwalks), the zodiac
-       vault as a painted plate, the brass ball clock and ten bare bulb chandeliers as models, commuters, and the
-       anamorphic MEET ME AT THE CLOCK painted on the floor. */
-    const marble = scan(k, 'grand/marble', 4.5, { color: 0xf0d8c8, roughness: 0.55, normal: 0.6 }),
-      caen = scan(k, 'grand/caen', 7, { color: 0xdccdb0, normal: 0.9 }),
-      lime = k.pbr('limeGC', X.ashlar(0xc7b998, 5, 3), 0.18),
+    /* ROUND 7, 2026-12-23: rebuilt against photographs of the real concourse. It had been a corridor 24 wide and 94 long with
+       columns; the real one is a hall 120 feet wide, 125 high and 275 long. Ten square piers carry an entablature lined with bare bulbs,
+       half moon windows bite into the vault behind carved plaster, and a broad ornamented arch frames the three great windows. */
+    const W2 = 16, WB = 20, VW = 16.9, VB = 20, VR = 10.6, ZF = 14.5, ZB = -72, LEN = ZF - ZB, MID = (ZF + ZB) / 2, H = VB + VR;
+    const BAYS = [0, -14.4, -28.8, -43.2, -57.6], PIERS = [7.2, -7.2, -21.6, -36, -50.4, -64.8];
+    const vaultY = (x: number) => VB + Math.sqrt(Math.max(0, 1 - (x / VW) ** 2)) * VR;
+    const floorM = k.pbr('gcFloor', X.marble(0xcbb7a6, 0xa58d7c, 5), 0.3, { roughness: 0.24 }),
+      marble = k.pbr('gcMarble', X.marble(0xc9b39c, 0x9d846e, 9), 0.4, { roughness: 0.35 }),
+      caen = scan(k, 'grand/caen', 5.4, { color: 0xf2dcb6, normal: 0.7 }),
+      plaster = k.flat(0xd8c49c, 0, 0.8),
       brass = k.pbr('brassGC', X.gilt(0xc8a45a), 2, { metalness: 0.85, roughness: 0.28 }),
-      dark = k.flat(0x1a2024, 0.4, 0.6),
-      bronze = k.flat(0x3a3226, 0.8, 0.45),
-      opal = k.glow(0xfff0cc),
-      pane = k.glow(0x9fb2b4, 0.82),
-      /* 2026-11-23 Firefly: the view out through the great windows, haze and Midtown towers, on every pane */
-      paneView = k.image(TEXP + 'grand/window_glow.webp', { opaque: true, emissive: 0xd8d2c2, roughness: 0.4 }),
-      catwalk = k.glass(0xdfe8e6, 0.35, 0.05);
-    const L = 76, ZC = 12 - L / 2, H = 22, VB = H - 6, VR = 7.5, ZF = 14.5, ZB = -80;
-    const vaultY = (x: number) => VB + Math.sqrt(Math.max(0, 1 - (x / 12.6) ** 2)) * VR;
-    k.box(30, 0.4, ZF - ZB, 0, -0.2, (ZF + ZB) / 2, marble);
-    // marble border bands across the floor, the way the real concourse is laid in panels
-    for (let z = 8; z > ZB + 6; z -= 9.6) k.box(24, 0.02, 0.22, 0, 0.01, z, k.flat(0x8a7466, 0.1, 0.4));
-    for (const x of [-8, 8]) k.box(0.22, 0.02, ZF - ZB - 8, x, 0.01, (ZF + ZB) / 2, k.flat(0x8a7466, 0.1, 0.4));
+      dark = k.flat(0x1a2024, 0.4, 0.6), bronze = k.flat(0x2c2820, 0.75, 0.45),
+      bulb = k.glow(0xffe2ae), opal = k.glow(0xfff0cc),
+      paneView = k.image(TEXP + 'grand/window_glow.webp', { opaque: true, emissive: 0xdfe6ea, roughness: 0.4 }),
+      eggM = carved(1024, 128, eggDart, 0xe2cda4, 0.05), rosM = carved(512, 512, coffer, 0xdcc79c, 0.1), oakM = carved(1024, 512, oakwork, 0xd9c198, 0.09, 1, 1, { side: T.DoubleSide }), friM = carved(2048, 256, frieze, 0xdcc79c, 0.06);
+    const inst = (g: T.BufferGeometry, m: T.Material, at: [number, number, number][]) => k.instances(g, m, at.map((q) => new T.Matrix4().makeTranslation(...q)));
+    // the floor: polished Tennessee marble in big slabs, darker bands between the panels
+    k.box(WB * 2 + 1, 0.4, LEN, 0, -0.2, MID, floorM);
+    const band = k.flat(0x7d6455, 0.05, 0.3);
+    for (const z of PIERS) k.box(W2 * 2, 0.012, 0.3, 0, 0.004, z, band);
+    for (const x of [-10.5, 0, 10.5]) k.box(0.3, 0.012, LEN, x, 0.004, MID, band);
+    const bulbs: [number, number, number][] = [], dent: [number, number, number][] = [];
     for (const s of [-1, 1]) {
-      k.box(1.2, H, ZF - ZB, s * 12.6, H / 2, (ZF + ZB) / 2, caen);
-      k.box(0.3, 1.1, ZF - ZB, s * 11.9, 0.55, (ZF + ZB) / 2, marble);   // marble wainscot
-      k.moulding([[0, 0], [0.9, 0], [0.95, 0.25], [0.7, 0.5], [0.75, 0.75], [0.35, 1.0], [0, 1.1]], ZF - ZB, s * 12 - s * 0.02, 9.2, (ZF + ZB) / 2, lime, s > 0 ? PI : 0);
-      k.moulding([[0, 0], [0.6, 0], [0.65, 0.18], [0.5, 0.35], [0.55, 0.5], [0.25, 0.7], [0, 0.8]], ZF - ZB, s * 12 - s * 0.02, VB - 0.8, (ZF + ZB) / 2, lime, s > 0 ? PI : 0);
-      for (const z of [0, -22, -44]) {
-        k.arch(7, 10, 0.5, s * 11.85, 10.4, z, lime).rotation.y = s > 0 ? -PI / 2 : PI / 2;
-        k.box(0.06, 9, 6.6, s * 11.8, 14.6, z, pane);
-        for (let dz = -3; dz <= 3; dz += 0.75) k.box(0.12, 9, 0.06, s * 11.75, 14.6, z + dz, bronze);
-        for (let y = 11; y < 19.5; y += 1.4) k.box(0.12, 0.06, 6.6, s * 11.75, y, z, bronze);
-        for (const dz of [-4.6, 4.6]) k.column(s * 11.3, 0.1, z + dz, 20.4, 0.34, caen, true, brass);
+      const face = s > 0 ? -PI / 2 : PI / 2;
+      k.box(0.6, VB, LEN, s * (WB + 0.3), VB / 2, MID, caen);
+      // the ten great piers, on marble bases
+      for (const z of PIERS) {
+        k.box(WB - W2, 17, 4.6, s * (W2 + WB) / 2, 8.5, z, caen);
+        k.box(WB - W2 + 0.3, 1.3, 4.9, s * (W2 + WB) / 2 - s * 0.15, 0.65, z, marble); k.box(WB - W2 + 0.16, 0.18, 4.76, s * (W2 + WB) / 2 - s * 0.08, 1.39, z, marble);
+        k.box(WB - W2 + 0.24, 0.55, 4.84, s * (W2 + WB) / 2 - s * 0.12, 16.6, z, plaster);
+        k.block(s > 0 ? W2 - 0.2 : -WB, s > 0 ? WB : -W2 + 0.2, z - 2.5, z + 2.5);
       }
-      // pilasters with Corinthian capitals between the bays, clear of the arches
-      for (let z = 7.2; z > ZB + 2; z -= 6.4) {
-        if ([0, -22, -44].some((a) => Math.abs(z - a) < 5.2)) continue;
-        k.box(0.9, VB - 1.6, 0.36, s * 11.85, (VB - 1.6) / 2, z, caen);
-        k.prop('corinthian_capital', s * 11.75, VB - 1.6, z, { height: 1.1, rotY: s > 0 ? -PI / 2 : PI / 2 });
+      // the bays between them: works below, a balcony with its balustrade, the tall bronze window behind
+      for (const z of BAYS) {
+        k.box(1.5, 0.7, 9.8, s * (WB - 0.75), 6.7, z, marble); k.box(1.7, 0.16, 9.8, s * (WB - 0.85), 7.12, z, marble);
+        const bal: [number, number, number][] = []; for (let d = -4.6; d <= 4.61; d += 0.46) bal.push([s * (WB - 1.5), 7.2, z + d]);
+        inst(new T.LatheGeometry([[0.09, 0], [0.11, 0.1], [0.05, 0.22], [0.12, 0.5], [0.06, 0.78], [0.1, 0.9]].map((q) => new T.Vector2(q[0], q[1])), 10), marble, bal);
+        k.box(0.36, 0.16, 9.8, s * (WB - 1.5), 8.16, z, marble);
+        k.box(0.08, 7.6, 5.6, s * (WB - 0.06), 12.3, z, k.flat(0x55646a, 0.3, 0.2)); k.box(0.3, 8.2, 0.4, s * (WB - 0.12), 12.3, z - 3, plaster); k.box(0.3, 8.2, 0.4, s * (WB - 0.12), 12.3, z + 3, plaster); k.box(0.4, 0.5, 6.8, s * (WB - 0.16), 16.5, z, plaster);
+        const vm: [number, number, number][] = [], hm: [number, number, number][] = []; for (let d = -2.8; d <= 2.81; d += 0.7) vm.push([s * (WB - 0.14), 12.3, z + d]); for (let y = 8.7; y < 16.2; y += 0.62) hm.push([s * (WB - 0.14), y, z]);
+        inst(new T.BoxGeometry(0.1, 7.6, 0.09), bronze, vm); inst(new T.BoxGeometry(0.1, 0.06, 5.6), bronze, hm);
+        // the round chandelier of bare bulbs that hangs in every bay
+        k.beam(v(s * (W2 + 1.7), 17, z), v(s * (W2 + 1.7), 13.4, z), 0.04, brass, 6); k.prop('grand/chandelier', s * (W2 + 1.7), 10.2, z, { height: 3.3 });
       }
+      // the entablature: architrave, carved frieze, egg and dart, and the cornice with its line of bulbs
+      k.box(WB - W2 + 0.4, 1.0, LEN, s * ((W2 + WB) / 2 - 0.2), 17.4, MID, plaster);
+      const strip = (y: number, h: number, x: number, m: T.Material, rep: number) => { const g = new T.PlaneGeometry(LEN, h), u = g.attributes.uv as T.BufferAttribute; for (let q = 0; q < u.count; q++) u.setX(q, u.getX(q) * rep); const o = k.mesh(g, m, s * x, y, MID, true); o.rotation.y = face; return o; };
+      k.box(WB - W2, 1.2, LEN, s * ((W2 + WB) / 2), 18.5, MID, plaster); strip(18.5, 1.2, W2 - 0.02, friM, 9);
+      k.moulding([[0, 0], [0.35, 0], [0.45, 0.2], [1.1, 0.35], [1.15, 0.7], [1.4, 0.95], [1.4, 1.1], [0, 1.1]], LEN, s * W2, 19.05, MID, plaster, s > 0 ? PI : 0); strip(19.24, 0.36, W2 - 0.47, eggM, 24);
+      for (let z = ZF - 0.5; z > ZB; z -= 0.72) bulbs.push([s * (W2 - 1.18), 19.28, z]);
+      for (let z = ZF - 0.3; z > ZB; z -= 0.6) dent.push([s * (W2 - 0.72), 19.32, z]);
     }
-    // dentils under the vault springing, one draw call
-    const dent: T.Matrix4[] = [];
-    for (const s of [-1, 1]) for (let z = ZF; z > ZB; z -= 0.55) dent.push(new T.Matrix4().makeTranslation(s * 11.8, VB - 0.95, z));
-    k.instances(new T.BoxGeometry(0.22, 0.26, 0.28), k.flat(0xd9c8a4, 0, 0.8), dent);
-    // the celestial vault: one shell carrying the zodiac plate (FIREFLY_QUEUE: grand/zodiac.webp)
-    const seg = 48, vault = new T.BufferGeometry(), pos: number[] = [], uvs: number[] = [], idx: number[] = [];
-    for (const [zi, z] of [[0, ZF], [1, ZB]] as [number, number][]) for (let i = 0; i <= seg; i++) { const t = (i / seg) * PI; pos.push(Math.cos(t) * 12.6, VB + Math.sin(t) * VR, z); uvs.push(zi, i / seg); }
-    for (let i = 0; i < seg; i++) idx.push(i, i + seg + 1, i + 1, i + 1, i + seg + 1, i + seg + 2);
-    vault.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-    vault.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
-    vault.setIndex(idx);
-    vault.computeVertexNormals();
-    const sky = k.image(TEXP + 'grand/zodiac.webp', { opaque: true, emissive: 0x5a6a66, roughness: 0.85, color: 0xb8c8c0 });
-    k.mesh(vault, sky, 0, 0, 0, true);
-    for (let z = 12; z > ZB; z -= 12) k.curve(Array.from({ length: 41 }, (_, i) => { const t = (i / 40) * PI; return v(Math.cos(t) * 12.45, VB + Math.sin(t) * (VR - 0.12), z); }), 0.1, brass, 40);
-    // the lit stars: the real ceiling has a few dozen bulbs in the brightest stars
-    const rnd = X.mulberry(11);
-    for (let i = 0; i < 60; i++) { const t = 0.2 + rnd() * (PI - 0.4), z = 12 - rnd() * (ZF - ZB - 4); k.sphere(0.06 + rnd() * 0.05, Math.cos(t) * 12.4, VB + Math.sin(t) * (VR - 0.15), z, opal, 6); }
-    // the end walls: built lunettes with the three great arched windows cut through them
-    const lunette = (z: number, face: number) => {
-      const sh = new T.Shape();
-      sh.moveTo(-12.6, 0); sh.lineTo(12.6, 0); sh.lineTo(12.6, VB);
-      for (let i = 0; i <= 40; i++) { const t = (i / 40) * PI; sh.lineTo(Math.cos(t) * 12.6, VB + Math.sin(t) * VR); }
-      sh.lineTo(-12.6, 0);
-      const wins: [number, number, number, number][] = [[-7.6, 4.6, 9.6, 17.2], [0, 5.8, 9.2, 18.6], [7.6, 4.6, 9.6, 17.2]];
+    inst(new T.BoxGeometry(0.4, 0.2, 0.3), plaster, dent);
+    // the vault: one shell with the zodiac, opened where the half moon windows cut into it
+    const NZ = 288, NS = 88, zOf = (i: number) => ZF - (i / NZ) * LEN, vp: number[] = [], vu: number[] = [], vi: number[] = [];
+    const PEN = 5.9, TIP = 7.6, bite = (z: number, y: number) => BAYS.some((b) => { const d = Math.abs(z - b) / PEN; return d < 1 && y < VB + TIP * (1 - d ** 1.7); });
+    for (let i = 0; i <= NZ; i++) for (let j = 0; j <= NS; j++) { const t = (j / NS) * PI; vp.push(Math.cos(t) * VW, VB + Math.sin(t) * VR, zOf(i)); vu.push(i / NZ, j / NS); }
+    for (let i = 0; i < NZ; i++) for (let j = 0; j < NS; j++) { const t = ((j + 0.5) / NS) * PI; if (bite((zOf(i) + zOf(i + 1)) / 2, VB + Math.sin(t) * VR)) continue; const q = i * (NS + 1) + j, r = q + NS + 1; vi.push(q, r, q + 1, q + 1, r, r + 1); }
+    const vault = new T.BufferGeometry(); vault.setAttribute('position', new T.Float32BufferAttribute(vp, 3)); vault.setAttribute('uv', new T.Float32BufferAttribute(vu, 2)); vault.setIndex(vi); vault.computeVertexNormals();
+    k.mesh(vault, k.image(TEXP + 'grand/zodiac.webp', { opaque: true, emissive: 0x3c4c46, roughness: 0.85, color: 0x9fb8a6 }), 0, 0, 0, true);
+    const lunPane = k.glow(0xcfdcE2, 0.95), lunBar: T.Matrix4[] = [];
+    for (const s of [-1, 1]) for (const b of BAYS) {
+      const N = 40, inner: T.Vector3[] = [], outer: T.Vector3[] = [], RW = 4.5;
+      for (let i = 0; i <= N; i++) { const t = (i / N) * PI, d = Math.cos(t), y = VB + TIP * (1 - Math.abs(d) ** 1.7), x = VW * Math.sqrt(Math.max(0, 1 - ((y - VB) / VR) ** 2)); inner.push(v(s * (x - 0.06), y, b + d * PEN)); outer.push(v(s * (W2 + 1.6), VB + Math.sin(t) * RW, b + d * RW)); }
+      k.mesh(ribbon(outer, inner, 2), oakM, 0, 0, 0, true); k.curve(inner, 0.2, plaster, 48); k.curve(outer, 0.16, plaster, 36);
+      const w = k.mesh(new T.CircleGeometry(RW, 32, 0, PI), lunPane, s * (W2 + 1.66), VB, b, true); w.rotation.y = s > 0 ? -PI / 2 : PI / 2;
+      for (let q = 1; q < 14; q++) { const z = -RW + (q / 14) * RW * 2, h = Math.sqrt(RW * RW - z * z); lunBar.push(new T.Matrix4().compose(v(s * (W2 + 1.58), VB + h / 2, b + z), new T.Quaternion(), v(0.1, h, q === 7 ? 0.16 : 0.08))); }
+      for (let q = 1; q < 6; q++) { const y = (q / 6) * RW, h = Math.sqrt(RW * RW - y * y); lunBar.push(new T.Matrix4().compose(v(s * (W2 + 1.57), VB + y, b), new T.Quaternion(), v(0.1, 0.07, h * 2))); }
+      k.box(2.2, 0.3, 9.6, s * (W2 + 0.9), VB, b, plaster);
+    }
+    k.instances(new T.BoxGeometry(1, 1, 1), bronze, lunBar);
+    // the lit stars
+    const rnd = X.mulberry(11), stars: [number, number, number][] = [];
+    for (let i = 0; i < 60; i++) { const t = 0.75 + rnd() * (PI - 1.5), z = 12 - rnd() * (LEN - 6); stars.push([Math.cos(t) * (VW - 0.2), VB + Math.sin(t) * (VR - 0.2), z]); }
+    inst(new T.SphereGeometry(0.07, 6, 5), opal, stars);
+    // the end walls: three great arched windows under a broad carved arch
+    const wins: [number, number, number, number][] = [[-9.3, 6.6, 8.6, 22.6], [0, 6.6, 8.6, 22.6], [9.3, 6.6, 8.6, 22.6]];
+    const endWall = (z: number, f: number) => {
+      const sh = new T.Shape(); sh.moveTo(-WB, 0); sh.lineTo(WB, 0); sh.lineTo(WB, VB); sh.lineTo(VW, VB);
+      for (let i = 0; i <= 48; i++) { const t = (i / 48) * PI; sh.lineTo(Math.cos(t) * VW, VB + Math.sin(t) * VR); }
+      sh.lineTo(-WB, VB); sh.lineTo(-WB, 0);
+      const outline = (cx: number, w: number, y0: number, y1: number, P: T.Path) => { const r = w / 2; P.moveTo(cx - r, y0); P.lineTo(cx + r, y0); P.lineTo(cx + r, y1 - r); P.absarc(cx, y1 - r, r, 0, PI, false); P.lineTo(cx - r, y0); return P; };
+      for (const [cx, w, y0, y1] of wins) sh.holes.push(outline(cx, w, y0, y1, new T.Path()));
+      const g = new T.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: false, curveSegments: 24 }); g.translate(0, 0, -0.7); k.mesh(g, caen, 0, 0, z);
+      const bars: T.Matrix4[] = [], Q = new T.Quaternion();
       for (const [cx, w, y0, y1] of wins) {
-        const hole = new T.Path(), r = w / 2, ys = y1 - r;
-        hole.moveTo(cx - r, y0); hole.lineTo(cx + r, y0); hole.lineTo(cx + r, ys);
-        hole.absarc(cx, ys, r, 0, PI, false);
-        hole.lineTo(cx - r, y0);
-        sh.holes.push(hole);
-      }
-      const g = new T.ExtrudeGeometry(sh, { depth: 1.4, bevelEnabled: false, curveSegments: 20 });
-      g.translate(0, 0, -0.7);
-      const o = k.mesh(g, caen, 0, 0, z);
-      o.rotation.y = face > 0 ? 0 : PI;
-      for (const [cx, w, y0, y1] of wins) {
-        const r = w / 2, ys = y1 - r, back = z - face * 0.55;
-        // glass and the bronze grid, then the catwalk floors seen through it
-        const gl = new T.Shape(); gl.moveTo(cx - r, y0); gl.lineTo(cx + r, y0); gl.lineTo(cx + r, ys); gl.absarc(cx, ys, r, 0, PI, false); gl.lineTo(cx - r, y0);
-        const gg = new T.ShapeGeometry(gl, 16), ua = gg.attributes.uv as T.BufferAttribute, pa = gg.attributes.position as T.BufferAttribute;
+        const r = w / 2, ys = y1 - r, back = z - f * 0.5, gg = new T.ShapeGeometry(outline(cx, w, y0, y1, new T.Shape()) as T.Shape, 18), ua = gg.attributes.uv as T.BufferAttribute, pa = gg.attributes.position as T.BufferAttribute;
         for (let i = 0; i < ua.count; i++) ua.setXY(i, (pa.getX(i) - (cx - r)) / w, (pa.getY(i) - y0) / (y1 - y0));
-        const gp = k.mesh(gg, paneView, 0, 0, back, true);
-        gp.rotation.y = face > 0 ? 0 : PI;
-        if (face < 0) gp.position.x = 0;
-        for (let x = cx - r + w / 6; x < cx + r - 0.1; x += w / 6) { const top = ys + Math.sqrt(Math.max(0, r * r - (x - cx) ** 2)); k.box(0.1, top - y0, 0.12, face > 0 ? x : -x, (top + y0) / 2, back + face * 0.04, bronze); }
-        for (let y = y0 + 1.1; y < y1 - 0.2; y += 1.1) { const half = y > ys ? Math.sqrt(Math.max(0, r * r - (y - ys) ** 2)) : r; k.box(half * 2, 0.08, 0.12, face > 0 ? cx : -cx, y, back + face * 0.04, bronze); }
-        for (const y of [12.2, 15.4]) k.box(w, 0.06, 1.1, face > 0 ? cx : -cx, y, z - face * 0.05, catwalk);
-        k.box(w + 0.6, 0.3, 1.8, face > 0 ? cx : -cx, y0 - 0.15, z + face * 0.2, marble);
+        k.mesh(gg, paneView, 0, 0, back, true);
+        for (let q = 1; q < 12; q++) { const x = -r + (q / 12) * w, top = ys + Math.sqrt(Math.max(0, r * r - x * x)); bars.push(new T.Matrix4().compose(v(cx + x, (top + y0) / 2, back + f * 0.08), Q, v(q % 3 ? 0.06 : 0.15, top - y0, 0.14))); }
+        for (let y = y0 + 0.62; y < y1 - 0.2; y += 0.62) { const h = y > ys ? Math.sqrt(Math.max(0, r * r - (y - ys) ** 2)) : r; bars.push(new T.Matrix4().compose(v(cx, y, back + f * 0.08), Q, v(h * 2, 0.06, 0.12))); }
+        // the glass catwalks crossing inside the window, and the moulded surround
+        for (const y of [11.8, 15.6, 19.2]) bars.push(new T.Matrix4().compose(v(cx, y, back + f * 0.1), Q, v(w, 0.22, 0.3)));
+        const rim = Array.from({ length: 31 }, (_, i) => { const t = (i / 30) * PI; return v(cx + Math.cos(t) * (r + 0.22), ys + Math.sin(t) * (r + 0.22), z + f * 0.78); }); k.curve(rim, 0.2, plaster, 36);
+        for (const s of [-1, 1]) k.box(0.4, ys - y0, 0.3, cx + s * (r + 0.22), (ys + y0) / 2, z + f * 0.8, plaster);
+        k.box(w + 1.2, 0.4, 1.2, cx, y0 - 0.2, z + f * 0.9, marble);
       }
+      k.instances(new T.BoxGeometry(1, 1, 1), bronze, bars);
+      // short lengths of the lit cornice between the windows
+      for (const [x, w] of [[-14.7, 3.6], [-4.65, 2.2], [4.65, 2.2], [14.7, 3.6]]) { k.box(w, 0.5, 0.7, x, 19.4, z + f * 1.05, plaster); k.box(w + 0.3, 0.22, 0.95, x, 19.75, z + f * 1.15, plaster); for (let q = -w / 2 + 0.25; q < w / 2; q += 0.5) bulbs.push([x + q, 19.1, z + f * 1.25]); }
+      // the broad arch: rings of coffers and egg and dart, stepping down from the vault to the wall
+      const ring = (a: number, b: number, za: number, zb: number, m: T.Material, rep: number) => { const P = (q: number, zz: number) => Array.from({ length: 65 }, (_, i) => { const t = (i / 64) * PI; return v(Math.cos(t) * (VW - q) * f, VB + Math.sin(t) * (VR - q), z + f * zz); }); k.mesh(ribbon(P(b, zb), P(a, za), rep), m, 0, 0, 0, true); };
+      rosM.side = T.DoubleSide; eggM.side = T.DoubleSide; friM.side = T.DoubleSide;
+      ring(0, 0.45, 3.4, 3.4, eggM, 14); ring(0.45, 0.6, 3.4, 2.7, plaster, 1); ring(0.6, 2.3, 2.7, 2.3, rosM, 24); ring(2.3, 2.6, 2.3, 1.5, eggM, 14); ring(2.6, 3.5, 1.5, 1.3, friM, 4); ring(3.5, 3.6, 1.3, 0.7, plaster, 1);
     };
-    lunette(ZB + 0.7, 1);
-    lunette(ZF - 0.7, -1);
+    endWall(ZB + 0.7, 1); endWall(ZF - 0.7, -1); plaster.side = T.DoubleSide;
+    inst(new T.SphereGeometry(0.1, 8, 6), bulb, bulbs);
+    // light the bulbs throw up the vault and down the piers
+    for (const z of [0, -28.8, -57.6]) for (const s of [-1, 1]) k.point(s * 12.5, 17.6, z, 0xffcf8c, 150, 34, 1.6);
+    k.point(0, 14, ZB + 9, 0xffd9a0, 90, 30, 1.6);
     // shafts of light through the far windows, the photograph everyone knows
-    const shaftMat = new T.MeshBasicMaterial({ map: X.pool(), transparent: true, opacity: 0.2, color: 0xfff0d0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
-    for (const cx of [-7.6, 0, 7.6]) {
-      const shaft = k.mesh(new T.PlaneGeometry(4.2, 34), shaftMat, cx * 0.7, 7.5, ZB + 15, true);
-      shaft.rotation.x = Math.atan2(-30, 14);
-      shaft.renderOrder = 3;
+    const shaftMat = new T.MeshBasicMaterial({ map: X.pool(), transparent: true, opacity: 0.13, color: 0xfff0d8, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
+    for (const [cx] of wins) { const o = k.mesh(new T.PlaneGeometry(5.6, 40), shaftMat, cx * 0.8, 9.5, ZB + 16, true); o.rotation.x = Math.atan2(-30, 17); o.renderOrder = 3; }
+    // the balcony at the west end and the marble stair up to it, after the one in the Paris Opera
+    const sz = -57;
+    k.box(WB * 2, 0.6, 5.4, 0, 4.7, ZB + 4, marble); k.box(WB * 2, 4.4, 0.6, 0, 2.2, ZB + 6.2, caen);
+    for (const s of [-1, 1]) { const bl: [number, number, number][] = []; for (let x = 7.4; x < W2; x += 0.5) bl.push([s * x, 5, ZB + 6.4]); inst(new T.LatheGeometry([[0.1, 0], [0.12, 0.1], [0.06, 0.25], [0.13, 0.5], [0.07, 0.8], [0.11, 0.95]].map((q) => new T.Vector2(q[0], q[1])), 10), marble, bl); k.box(W2 - 6.9, 0.18, 0.42, s * (W2 + 7) / 2, 6.04, ZB + 6.4, marble); }
+    for (let i = 0; i < 14; i++) k.box(13, 0.36 * (i + 1), 0.62, 0, 0.18 * (i + 1), sz - 0.6 - i * 0.6, marble);
+    for (const s of [-1, 1]) {
+      const st: [number, number, number][] = []; for (let i = 0; i < 14; i++) st.push([s * 6.8, 0.36 * (i + 1), sz - 0.6 - i * 0.6]);
+      inst(new T.LatheGeometry([[0.1, 0], [0.12, 0.1], [0.06, 0.25], [0.13, 0.5], [0.07, 0.8], [0.11, 0.95]].map((q) => new T.Vector2(q[0], q[1])), 10), marble, st);
+      k.beam(v(s * 6.8, 1.42, sz - 0.4), v(s * 6.8, 6.1, sz - 8.5), 0.16, marble, 8); k.box(1.1, 1.9, 1.1, s * 6.8, 0.95, sz + 0.2, marble); k.prop('grand/chandelier', s * 6.8, 1.9, sz + 0.2, { height: 1.4 });
     }
-    // the west balcony over the stair, its balustrade and the name on its fascia
-    k.box(25.2, 0.55, 2.6, 0, 7.5, ZB + 2.6, caen);
-    k.box(25.2, 0.18, 2.8, 0, 7.82, ZB + 2.6, marble);
-    for (let x = -10.4; x <= 10.5; x += 3.3) k.prop('balustrade', x, 7.9, ZB + 3.7, { height: 1.05 });
-    k.sign('GRAND CENTRAL TERMINAL', 9, 0.46, 0, 7.5, ZB + 3.92, '#2a2a22', '#e8cf8a', 70, 0);
-    // the information booth: marble drum, brass grilles, and the ball clock as a model on its roof
-    const BZ = -26;
+    k.block(-7.6, 7.6, ZB, sz + 0.8); k.block(-WB, WB, ZB, ZB + 7);
+    k.censusWall({ x: 0, y: 6.7, z: ZB + 1.5, rotY: 0, cols: 24, rows: 3, tile: 0.62, gap: 0.05, start: ctx.wallStart(3900, 72), pieces: ctx.all, backing: dark });
+    // the information booth, with the ball clock on its roof
+    const BZ = -28.8;
     k.lathe([[2.55, 0], [2.6, 0.12], [2.42, 0.22], [2.42, 1.1], [2.6, 1.2], [2.6, 1.32]], 0, 0, BZ, marble, 36);
     for (let j = 0; j < 36; j++) { const t = (j * PI) / 18; k.beam(v(Math.cos(t) * 2.38, 1.32, BZ + Math.sin(t) * 2.38), v(Math.cos(t) * 2.38, 2.42, BZ + Math.sin(t) * 2.38), 0.03, brass, 5); }
     k.torus(2.38, 0.05, 0, 1.86, BZ, brass, 36).rotation.x = PI / 2;
     k.cyl(2.3, 1.1, 0, 1.87, BZ, k.glass(0xe9dfc4, 0.18, 0.05), 2.3, 36);
     k.lathe([[2.62, 0], [2.66, 0.14], [2.4, 0.26], [1.6, 0.42], [0.7, 0.52], [0.4, 0.56]], 0, 2.42, BZ, brass, 36);
     k.prop('grand/opal_clock', 0, 2.92, BZ, { height: 2.9 });
-    for (const r of [0, PI]) k.sign('INFORMATION', 2.2, 0.3, Math.sin(r) * 2.45, 1.0, BZ + Math.cos(r) * 2.45, '#a58c51', '#192d2b', 105, r);
+    for (const r of [0, PI]) k.sign('INFORMATION', 2.2, 0.3, Math.sin(r) * 2.45, 1.0, BZ + Math.cos(r) * 2.45, '#1c1a16', '#e9dcc0', 105, r);
     k.keepOut.push({ x: 0, z: BZ, r: 3.2 });
     k.point(0, 6.4, BZ, 0xffe6b8, 34, 16);
-    // ten chandeliers of bare bulbs, as models, on rods from the vault
-    for (const z of [4, -12, -28, -44, -58]) for (const s of [-1, 1]) {
-      k.beam(v(s * 7, vaultY(7) - 0.1, z), v(s * 7, 11.1, z), 0.03, brass, 5);
-      k.prop('grand/chandelier', s * 7, 8, z, { height: 3.16 });
-      if (z === -12 || z === -44) k.point(s * 7, 8.6, z, 0xffdfae, 40, 22);
+    // the departure boards over the ticket windows, and the flag hung after September 2001
+    if (typeof document !== 'undefined') {
+      const pic = (w: number, h: number, f: (g: CanvasRenderingContext2D) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')!); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
+      const towns = ['POUGHKEEPSIE', 'STAMFORD', 'WHITE PLAINS', 'NEW HAVEN', 'CROTON HARMON', 'SOUTHEAST', 'NEW CANAAN', 'DANBURY', 'WASSAIC', 'HARRISON'];
+      const board = pic(1024, 256, (g) => { g.fillStyle = '#0a0b0c'; g.fillRect(0, 0, 1024, 256); g.textBaseline = 'middle'; g.font = '700 26px "Space Grotesk", Arial, sans-serif'; for (const c of [0, 1]) { g.fillStyle = '#e8ecef'; g.fillText('DEPARTURES', 24 + c * 512, 24); for (let i = 0; i < 5; i++) { g.fillStyle = '#ffb347'; g.fillText(`${4 + ((i + c * 5) >> 2)}:${String((20 + i * 7 + c * 3) % 60).padStart(2, '0')}`, 24 + c * 512, 66 + i * 38); g.fillText(towns[i + c * 5], 118 + c * 512, 66 + i * 38); g.fillText(String(11 + ((i * 7 + c * 5) % 30)), 440 + c * 512, 66 + i * 38); } } });
+      const bm = new T.MeshStandardMaterial({ color: 0x111111, map: board, emissive: 0xffffff, emissiveMap: board, emissiveIntensity: 1.1, roughness: 0.4 });
+      for (const z of [-14.4, -28.8]) for (const s of [-1, 1]) { const o = k.mesh(new T.PlaneGeometry(8.6, 1.2), bm, s * (WB - 1.52), 6.55, z, true); o.rotation.y = s > 0 ? -PI / 2 : PI / 2; }
+      const flag = pic(1024, 540, (g) => { for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#e9e6df' : '#a01f2e'; g.fillRect(0, (i * 540) / 13, 1024, 540 / 13 + 1); } g.fillStyle = '#20305c'; g.fillRect(0, 0, 410, (540 * 7) / 13); g.fillStyle = '#f2f0ea'; g.font = '34px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let r = 0; r < 9; r++) for (let c = 0; c < (r % 2 ? 5 : 6); c++) g.fillText('\u2605', 36 + c * 68 + (r % 2 ? 34 : 0), 20 + r * 31.5); });
+      const fg = new T.PlaneGeometry(9.4, 5, 24, 6), fp = fg.attributes.position as T.BufferAttribute; for (let i = 0; i < fp.count; i++) fp.setZ(i, Math.sin(fp.getX(i) * 1.7 + fp.getY(i) * 0.3) * 0.12 * (1 - (fp.getY(i) + 2.5) / 5)); fg.computeVertexNormals();
+      k.mesh(fg, new T.MeshStandardMaterial({ map: flag, roughness: 0.85, side: T.DoubleSide }), 10.6, 19.6, -43.2, true).rotation.y = -0.5; for (const x of [6.6, 14.6]) k.beam(v(x, 22, -43.2), v(x, vaultY(x) - 0.1, -43.2), 0.02, dark, 4);
     }
-    // the stair to the balcony, with its balusters
-    const sz = ZC - L / 2 + 1;
-    for (let i = 0; i < 12; i++) k.box(18, 0.34, 0.9, 0, 0.17 + i * 0.34, sz - 2 - i * 0.9, marble);
-    k.box(18, 4.2, 4, 0, 2.1, sz - 14.6, marble);
-    for (const s of [-1, 1]) for (let i = 0; i <= 12; i++) k.lathe([[0.1, 0], [0.13, 0.15], [0.07, 0.45], [0.12, 0.85], [0.16, 0.95]], s * 8.6, 0.34 + i * 0.34, sz - 2 - i * 0.9, marble, 10);
-    for (const s of [-1, 1]) k.beam(v(s * 8.6, 1.3, sz - 2), v(s * 8.6, 5.3, sz - 13), 0.07, brass, 6);
-    k.keepOut.push({ x: 0, z: sz - 8, r: 10 });
-    k.censusWall({ x: 0, y: 5.4, z: ZB + 1.42, rotY: 0, cols: 24, rows: 3, tile: 0.62, gap: 0.05, start: ctx.wallStart(3900, 72), pieces: ctx.all, backing: dark });
-    k.sign('42ND STREET  ·  VANDERBILT AVENUE', 9, 0.8, 0, 8.4, ZF - 1.45, '#5a665b', '#f8edce', 85, PI, { border: true });
-    // wayfinding in the house lettering over the side arches
+    k.sign('42ND STREET  ·  VANDERBILT AVENUE', 9, 0.8, 0, 7.2, ZF - 1.45, '#1c1a16', '#e9dcc0', 85, PI);
+    // wayfinding cut over the bays
     const way = ['TO TRACKS 11 · 24', 'LEXINGTON AVENUE', 'TO TRACKS 25 · 42', 'DINING CONCOURSE', 'TO SUBWAY', 'VANDERBILT HALL'];
-    [0, -22, -44].forEach((z, i) => { for (const s of [-1, 1]) k.sign(way[i * 2 + (s > 0 ? 1 : 0)], 4.6, 0.42, s * 11.55, 8.95, z, '#151a17', '#e8cf8a', 80, s > 0 ? -PI / 2 : PI / 2); });
+    [0, -43.2, -57.6].forEach((z, i) => { for (const s of [-1, 1]) k.sign(way[i * 2 + (s > 0 ? 1 : 0)], 5.6, 0.5, s * (WB - 1.53), 6.7, z, 'transparent', '#3a2f22', 80, s > 0 ? -PI / 2 : PI / 2); });
     // commuters crossing the concourse, around the booth and never through it
     const cc = [0x24262c, 0x3a3a44, 0x6a5a48, 0xd8d0c0, 0x2b3f5e, 0x151517, 0x8a3a3a, 0xc9b28a];
-    k.crowd([v(-9, 0, 8), v(-2, 0, -6), v(9, 0, -14)], 14, { seed: 91, speed: 1.1, spread: 1.4, colors: cc });
-    k.crowd([v(9, 0, 6), v(5, 0, -12), v(-4, 0, -24), v(-9, 0, -40)], 16, { seed: 92, speed: 1.2, spread: 1.4, colors: cc });
-    k.crowd([v(-9, 0, -52), v(0, 0, -44), v(9, 0, -36)], 12, { seed: 93, speed: 1.0, spread: 1.2, colors: cc });
+    k.crowd([v(-14, 0, 6), v(-4, 0, -8), v(13, 0, -18)], 16, { seed: 91, speed: 1.1, spread: 1.8, colors: cc });
+    k.crowd([v(14, 0, 4), v(7, 0, -14), v(-6, 0, -22), v(-14, 0, -42)], 18, { seed: 92, speed: 1.2, spread: 1.8, colors: cc });
+    k.crowd([v(-14, 0, -54), v(0, 0, -46), v(14, 0, -34)], 16, { seed: 93, speed: 1.0, spread: 1.6, colors: cc });
+    k.crowd([v(-8, 0, -34), v(-10, 0, -20), v(-6, 0, -4)], 10, { seed: 94, speed: 0.9, spread: 1.6, colors: cc });
     // the trick: MEET ME AT THE CLOCK, painted long across the marble, upright only from the 42nd Street doors
     const eye = v(0, 3, 10);
-    const meet = anamorphFloor(k, letters('MEET ME AT THE CLOCK', 1024, 150, '#d9b968', 104), eye, v(0, 0, -5), 7.4, 1.08);
+    const meet = anamorphFloor(k, letters('MEET ME AT THE CLOCK', 1024, 150, '#f4ead2', 104), eye, v(0, 0, -5), 7.4, 1.08);
     // the patch of old grime left on purpose, beside Cancer, and the small hole from the 1957 rocket display
     const grime = k.flat(0x1f2a24, 0, 1);
-    const patch = k.mesh(new T.PlaneGeometry(0.9, 0.5), grime, 6.6, vaultY(6.6) - 0.06, -33, true);
+    const patch = k.mesh(new T.PlaneGeometry(0.9, 0.5), grime, 6.6, vaultY(6.6) - 0.08, -33, true);
     patch.lookAt(0, VB, -33);
-    const hole = k.mesh(new T.CircleGeometry(0.14, 12), k.flat(0x080808, 0, 1), -2.4, vaultY(2.4) - 0.05, -42, true);
+    const hole = k.mesh(new T.CircleGeometry(0.14, 12), k.flat(0x080808, 0, 1), -2.4, vaultY(2.4) - 0.06, -42, true);
     hole.lookAt(0, VB, -42);
     // easter eggs
     const mc = { name: 'Main Concourse (Grand Central Terminal), Wikipedia', url: 'https://en.wikipedia.org/wiki/Main_Concourse_(Grand_Central_Terminal)' };
-    k.egg(v(0, H + 1.2, -16), { id: 'grand-backwards-sky', title: 'The sky is on backwards', year: '1913', text: 'The gold constellations on the turquoise ceiling are reversed left to right, and so is their overall arrangement, though the stars inside some constellations are drawn as seen from Earth. A commuter spotted the mistakes in 1913, the year the terminal opened, and they have never been corrected. The ceiling carries more than 2,500 stars.', clue: 'Look straight up and find a constellation you know.', source: mc }, { r: 2.4 });
+    k.egg(v(0, H - 1, -16), { id: 'grand-backwards-sky', title: 'The sky is on backwards', year: '1913', text: 'The gold constellations on the turquoise ceiling are reversed left to right, and so is their overall arrangement, though the stars inside some constellations are drawn as seen from Earth. A commuter spotted the mistakes in 1913, the year the terminal opened, and they have never been corrected. The ceiling carries more than 2,500 stars.', clue: 'Look straight up and find a constellation you know.', source: mc }, { r: 2.4 });
     k.egg(patch, { id: 'grand-dark-patch', title: 'The patch they left dirty', year: '1998', text: 'When the ceiling was restored in the late 1990s, one single patch was left uncleaned, and it is still there. The constellation Cancer, the crab, points toward it.', clue: 'Find the crab on the ceiling and follow where it points.', source: mc }, { r: 1.2 });
     k.egg(v(0, 4.5, BZ), { id: 'grand-opal-clock', title: 'Not actually opal', text: 'The four faced clock on the information booth has faces 24 inches across in opalescent glass. For years tour guides, and even Wikipedia, repeated that the faces were precious opal worth millions. Untapped New York debunked it: the glass is opalescent, often called opal or milk glass, and is no gemstone.', clue: 'Meet at the clock on the information booth.', source: mc }, { r: 1.4 });
     k.egg(v(0, 5.9, BZ), { id: 'grand-acorn', title: 'Great oaks from little acorns', year: '1913', text: 'The brass ball clock was made by the Self Winding Clock Company of Brooklyn, and it is crowned with a brass acorn. The acorn was the Vanderbilt family symbol: Cornelius Vanderbilt took the saying great oaks from little acorns grow as the family motto, and acorns turn up all over the terminal.', clue: 'Look at the very top of the clock.', source: { name: 'The Grand Central clock: myths and secrets, Untapped New York', url: 'https://untappedcities.com/2020/09/03/the-grand-central-clock-myths-and-secrets/' } }, { r: 0.9 });
     k.egg(hole, { id: 'grand-redstone', title: 'The hole in the heavens', year: '1957', text: 'In 1957 a Redstone rocket was put on display in the concourse. The popular story says it was so tall it was poked through the ceiling, but the rocket was more than 50 feet shorter than the 125 foot room. The small hole that survives was likely made to anchor a stabilizing wire, and it was kept when the ceiling was restored.', clue: 'Search the vault for a small dark hole among the stars.', source: { name: 'The myths of Grand Central Terminal, Untapped New York', url: 'https://untappedcities.com/2022/07/21/myths-of-grand-central-terminal/3/' } }, { r: 1.2 });
-    k.egg(v(-9.6, 2.2, 11.6), { id: 'grand-whisper', title: 'The whispering gallery', text: 'One level down, under the walkway over the ramps to the Oyster Bar, the vaulted tile ceiling carries sound across the arch. Stand in one corner and whisper into the wall, and someone in the diagonally opposite corner hears you clearly.', clue: 'Find a corner by the entrance and whisper.', source: { name: 'Grand Central Terminal, Wikipedia', url: 'https://en.wikipedia.org/wiki/Grand_Central_Terminal' } }, { r: 1.4 });
+    k.egg(v(-13.6, 2.2, 11.6), { id: 'grand-whisper', title: 'The whispering gallery', text: 'One level down, under the walkway over the ramps to the Oyster Bar, the vaulted tile ceiling carries sound across the arch. Stand in one corner and whisper into the wall, and someone in the diagonally opposite corner hears you clearly.', clue: 'Find a corner by the entrance and whisper.', source: { name: 'Grand Central Terminal, Wikipedia', url: 'https://en.wikipedia.org/wiki/Grand_Central_Terminal' } }, { r: 1.4 });
     k.egg(v(0, 2.2, sz - 6), { id: 'grand-stairs', title: 'The staircase that waited', text: 'The marble staircase on the west side was built for the opening in 1913. Its twin on the east side was in the original plans but was only built during the restoration of the 1990s, which brought the concourse close to its 1913 appearance.', clue: 'Climb the grand marble stair at the far end.', source: mc }, { r: 1.8 });
     k.egg(meet, { id: 'grand-meet-me', title: 'Meet me at the clock', text: 'The clock on the information booth is the most famous meeting point in New York, and this floor paints the line people say. It is an anamorphic painting: from anywhere else it is a long smear of gold across the marble, and only from the 42nd Street doors does it stand up and read. The trick is as old as Holbein\'s skull in The Ambassadors.', clue: 'Go back to the doors you came in by and look down the concourse.', source: mc }, { r: 2.2 });
-    const mounts = corridorMounts({ pairs: 10, x: 11.9, z0: 4, pitch: 6.4, y: 3.5, width: 5.6, height: 3.2, inset: 5.4, style: 'gilt' });
-    for (const m of mounts) if (Math.abs(m.position.z - 0) < 2.6 || Math.abs(m.position.z + 22) < 2.6 || Math.abs(m.position.z + 44) < 2.6) { m.position.y = 3.2; m.width = 4.6; m.height = 2.7; }
-    for (const x of [-6.6, 6.6]) mounts.push({ position: v(x, 3.4, ZF - 1.45), rotation: PI, target: v(x, 3, ZF - 7), width: 4.6, height: 2.8, style: 'gilt' });
-    return { mounts, spawn: v(0, 3, 10), look: v(0, 6, -30), eye: 3, bounds: [-10.4, 10.4, sz - 1, 12.5], style: 'gilt' };
+    const mounts: Mount[] = [];
+    const hang = (s: number, x: number, z: number, w: number, h: number, y: number): Mount => ({ position: v(s * x, y, z), rotation: s > 0 ? -PI / 2 : PI / 2, target: v(s * (x - Math.max(5, w)), 3, z), width: w, height: h, style: 'gilt' });
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { mounts.push(hang(s, W2 - 0.12, PIERS[i], 3.9, 2.4, 3.6)); mounts.push(hang(s, WB - 0.1, BAYS[i], 7.2, 4.1, 3.7)); }
+    for (const x of [-8.4, 8.4]) mounts.push({ position: v(x, 3.6, ZF - 1.45), rotation: PI, target: v(x, 3, ZF - 7), width: 5.4, height: 3.1, style: 'gilt' });
+    return { mounts, spawn: v(0, 3, 10), look: v(0, 9.5, -30), eye: 3, bounds: [-WB + 0.8, WB - 0.8, ZB + 7.6, 12.5], style: 'gilt' };
   },
 };
 

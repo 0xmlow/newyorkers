@@ -1,6 +1,6 @@
 /* 161 to 163: three Manhattan synagogues, built the way a respectful visitor would photograph them.
    Safra on East 63rd Street, Shearith Israel on Central Park West, Park East on East 67th Street.
-   The New Yorkers hang only where a congregation honestly shows art and people: the lobby, the
+   The N3W YORKERS hang only where a congregation honestly shows art and people: the lobby, the
    vestibule, the corridors, the social hall, the school next door, and freestanding boards on the
    street front. Never on the ark wall, never in a sanctuary facing the congregation. No likeness of
    any real person, no lettered scripture: the tablets are blank, the ark curtains plain. */
@@ -371,7 +371,7 @@ export const safra: RoomDef = {
   mood: 'Friday afternoon, stone and light',
   color: '#c9b89a',
   daylit: true,
-  description: 'The Edmond J. Safra Synagogue, a Beaux-Arts house of Jerusalem stone on a townhouse block off Fifth Avenue, home since 2003 to a Sephardic congregation. You stand in the stone lobby inside the bronze doors, with the sanctuary open ahead: the reader\'s platform in the middle of the room, the benches around it, the ark and its lamp at the far end, and daylight falling from the oval in the ceiling. The New Yorkers hang in the lobby and in the social hall beside it, never in the sanctuary.',
+  description: 'The Edmond J. Safra Synagogue, a Beaux-Arts house of Jerusalem stone on a townhouse block off Fifth Avenue, home since 2003 to a Sephardic congregation. You stand in the stone lobby inside the bronze doors, with the sanctuary open ahead: the reader\'s platform in the middle of the room, the benches around it, the ark and its lamp at the far end, and daylight falling from the oval in the ceiling. The N3W YORKERS hang in the lobby and in the social hall beside it, never in the sanctuary.',
   signatures: 'The Jerusalem stone front with its rusticated base, arched bronze doors and tall arched window, the stone lobby, the sanctuary with the central reader\'s platform, the benches facing it, the women\'s gallery on stone columns, the oval skylight in the coffered ceiling, the wooden ark with blank tablets and the eternal light, the social hall, and the brownstones of East 63rd Street across the road.',
   build(k, ctx) {
     k.sky({ top: 0x4f88d0, horizon: 0xd8e4ee, ground: 0x8a8478, fog: 0.0028, sun: { az: 2.2, el: 0.75, color: 0xfff4e0, size: 8 }, env: 0.6 });
@@ -568,7 +568,7 @@ export const shearith: RoomDef = {
   mood: 'Morning on the avenue, candles inside',
   color: '#b8a07a',
   daylit: true,
-  description: 'Congregation Shearith Israel, founded in 1654 and the oldest Jewish congregation in the country, in its fifth home: Arnold Brunner\'s 1897 temple front on Central Park West, four giant Corinthian columns over a flight of stone steps, the park across the avenue. Inside, the reader\'s desk faces the ark down the length of a Tiffany room of marble, brass and candle light, and off the lobby the Small Synagogue keeps the colonial furniture of 1730. The New Yorkers hang on boards on the pavement, in the lobby and down the corridor to the parsonage house.',
+  description: 'Congregation Shearith Israel, founded in 1654 and the oldest Jewish congregation in the country, in its fifth home: Arnold Brunner\'s 1897 temple front on Central Park West, four giant Corinthian columns over a flight of stone steps, the park across the avenue. Inside, the reader\'s desk faces the ark down the length of a Tiffany room of marble, brass and candle light, and off the lobby the Small Synagogue keeps the colonial furniture of 1730. The N3W YORKERS hang on boards on the pavement, in the lobby and down the corridor to the parsonage house.',
   signatures: 'The Neoclassical front with four Corinthian columns, entablature and pediment on a flight of steps, Central Park West with its traffic and the park wall and trees opposite, the lobby, the sanctuary with the reader\'s desk and its four brass candlesticks facing the ark, the benches along the walls facing each other, the galleries on marble columns, the Tiffany windows, the brass candle chandeliers, the eternal light, and the Small Synagogue in the Georgian style.',
   build(k, ctx) {
     k.sky({ top: 0x3f86d8, horizon: 0xcfe0ee, ground: 0x8a8478, fog: 0.0024, sun: { az: 1.1, el: 0.62, color: 0xfff4de, size: 9 }, env: 0.65 });
@@ -584,7 +584,7 @@ export const shearith: RoomDef = {
     };
     /* wave 9a: Poly Haven scans (white sandstone blocks, marble, dark wood, plaster, granite, asphalt, pavement, grass) */
     const SR = 'shearith';
-    const lime = w9Scan(k, SR, 'lime', 6.0, () => X.ashlar(0xd6cdb8, 171, 5), { color: 0xfff8ec, normal: 0.45, roughness: 0.85 }, 0xd6cdb8),
+    const lime = w9Scan(k, SR, 'lime', 6.0, () => X.ashlar(0xd6cdb8, 171, 5), { color: new T.Color(1.06, 1.12, 1.3) as unknown as number, normal: 0.45, roughness: 0.85 }, 0xd6cdb8),
       limeDark = w9Scan(k, SR, 'lime', 5.0, () => X.ashlar(0xbcb29c, 172, 4), { color: 0xe8dec8, normal: 0.5, roughness: 0.9 }, 0xbcb29c, '-d'),
       colM = w9Scan(k, SR, 'plaster', 2.4, () => X.plaster(0xddd4c0, 173), { color: 0xf4ecdc, normal: 0.5, roughness: 0.8 }, 0xddd4c0, '-c'),
       marbleW = w9Scan(k, SR, 'marble', 1.6, () => X.marble(0xe4ddcc, 0xa89c84, 174), { color: 0xf6f0e4, roughness: 0.3 }, 0xe4ddcc),
@@ -840,7 +840,7 @@ export const parkeast: RoomDef = {
   mood: 'Afternoon, school letting out',
   color: '#a0603a',
   daylit: true,
-  description: 'Park East Synagogue, built in 1890 by Schneider and Herter: a Moorish Revival front of red brick and pale stone on East 67th Street, two unequal towers, striped arches over the doors and a rose window between them, with the Park East Day School next door letting out. Inside, galleries on slender columns run round a painted and gilded room lit through coloured glass. The New Yorkers hang on boards on the pavement, in the vestibule, and down the school corridor.',
+  description: 'Park East Synagogue, built in 1890 by Schneider and Herter: a Moorish Revival front of red brick and pale stone on East 67th Street, two unequal towers, striped arches over the doors and a rose window between them, with the Park East Day School next door letting out. Inside, galleries on slender columns run round a painted and gilded room lit through coloured glass. The N3W YORKERS hang on boards on the pavement, in the vestibule, and down the school corridor.',
   signatures: 'The Moorish Revival front with its asymmetrical towers, the eastern one taller, the striped horseshoe arches over three doors, the rose window, the red brick banded with stone, the domes long gone from the tower tops; inside, the galleries on painted columns and horseshoe arches, the blue and gold ceiling, stained glass, the central reader\'s platform, pews facing the ark, the eternal light; the Park East Day School next door and East 67th Street.',
   build(k, ctx) {
     k.sky({ top: 0x4a86d4, horizon: 0xd4e2ee, ground: 0x8a8478, fog: 0.0026, sun: { az: 3.6, el: 0.6, color: 0xfff2da, size: 9 }, env: 0.65 });

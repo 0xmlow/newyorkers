@@ -138,7 +138,7 @@ export const arthurashe: RoomDef = {
   mood: 'Deuce, under the open roof',
   color: '#2f6fd6',
   daylit: false,
-  description: 'The largest tennis stadium in the world at nine at night in the first week of September: the roof open to the sky, twenty three thousand people in the bowl, a plane on its way down to LaGuardia, and two players trading ground strokes on the blue court while the wave goes round. The New Yorkers hang courtside on the wall at the foot of the lower bowl, where the sponsor boards would be, lit by the same lights as the match.',
+  description: 'The largest tennis stadium in the world at nine at night in the first week of September: the roof open to the sky, twenty three thousand people in the bowl, a plane on its way down to LaGuardia, and two players trading ground strokes on the blue court while the wave goes round. The N3W YORKERS hang courtside on the wall at the foot of the lower bowl, where the sponsor boards would be, lit by the same lights as the match.',
   signatures: 'The 1997 bowl by Rossetti with its 23,771 seats, the 2016 retractable roof and its octagonal truss ring, the electric blue court inside the lines and green outside, the net and the chair umpire, line judges and ball kids, the two big screens, the light ring under the roof, and the approach path to LaGuardia overhead.',
   build(k, ctx) {
     k.sky({ top: 0x05070f, horizon: 0x101828, ground: 0x05070a, fog: 0.0022, stars: 700, env: 0.5 });
@@ -407,7 +407,7 @@ export const carousel: RoomDef = {
   area: 'THE CENTRAL PARK CAROUSEL / MID PARK AT 64TH',
   mood: 'Three quarter time, all afternoon',
   color: '#d84a3a',
-  description: 'A 1908 carousel found in a Coney Island trolley terminal and set down in Central Park in 1951 under an octagon of brick: fifty seven hand carved horses, two chariots, a band organ playing waltzes, and a quarter of a million riders a year. The New Yorkers hang on the six brick walls around the turning platform and outside on the two that face the path, so the horses pass every one of them once a minute.',
+  description: 'A 1908 carousel found in a Coney Island trolley terminal and set down in Central Park in 1951 under an octagon of brick: fifty seven hand carved horses, two chariots, a band organ playing waltzes, and a quarter of a million riders a year. The N3W YORKERS hang on the six brick walls around the turning platform and outside on the two that face the path, so the horses pass every one of them once a minute.',
   signatures: 'The brick pavilion with its eight sides, arched entrances and pyramid roof, the turning platform with three rows of jumpers and standers, the poles, the sweeps, the rounding board of bulbs and mirrors, the centre drum with the A. Ruth & Sohn band organ, the ticket booth, and the park path and plane trees around it.',
   build(k, ctx) {
     k.sky({ top: 0x5a8fd8, horizon: 0xdbe8f2, ground: 0x4a6a3a, fog: 0.004, sun: { az: 3.9, el: 0.5, color: 0xfff2d8, size: 9 }, env: 0.75 });
@@ -671,7 +671,7 @@ export const sharks: RoomDef = {
   mood: 'Blue, and something circling',
   color: '#1f7fc8',
   daylit: false,
-  description: 'The oldest aquarium in the country, on the boardwalk since 1957, and its biggest room since the hurricane: seven hundred and eighty four thousand gallons behind one long window, a wreck on the sand, sand tigers circling, rays flying over the glass tunnel, and a school of silver that turns as one. The New Yorkers hang on the dark wall opposite the window, lit by the water.',
+  description: 'The oldest aquarium in the country, on the boardwalk since 1957, and its biggest room since the hurricane: seven hundred and eighty four thousand gallons behind one long window, a wreck on the sand, sand tigers circling, rays flying over the glass tunnel, and a school of silver that turns as one. The N3W YORKERS hang on the dark wall opposite the window, lit by the water.',
   signatures: 'The long acrylic window into Ocean Wonders: Sharks!, the walk through tunnel, the shipwreck and the reef, sand tiger sharks, cownose rays and a bait ball, light rays and caustics on the sand, bubbles from the aerators, and the dark hall with its benches facing the water.',
   build(k, ctx) {
     k.sky({ top: 0x03111f, horizon: 0x0a2a48, ground: 0x02090f, fog: 0.016, stars: 0, env: 0.35 });
@@ -853,7 +853,7 @@ export const astoriapool: RoomDef = {
   area: 'ASTORIA PARK POOL / QUEENS',
   mood: 'Ninety three degrees, everybody in',
   color: '#3ab6cc',
-  description: 'Three hundred and thirty feet of water between two bridges, opened in the summer of 1936 and called the finest in the world by the man who paid for it. Lap swimmers, cannonballs, lifeguards on their chairs, the diving tower that outlived its pool, and Hell Gate to the north. The New Yorkers hang under the colonnade of the bathhouse, out of the sun, facing the water.',
+  description: 'Three hundred and thirty feet of water between two bridges, opened in the summer of 1936 and called the finest in the world by the man who paid for it. Lap swimmers, cannonballs, lifeguards on their chairs, the diving tower that outlived its pool, and Hell Gate to the north. The N3W YORKERS hang under the colonnade of the bathhouse, out of the sun, facing the water.',
   signatures: 'The WPA pool of 1936 at 330 by 165 feet, the brick and limestone bathhouse with its central block and colonnade, lane ropes and ladders, lifeguard chairs, the filled in diving pool and its 32 foot three tier concrete platform, the Hell Gate Bridge arch to the north and the RFK Bridge towers to the south, the East River and Manhattan beyond.',
   build(k, ctx) {
     k.sky({ top: 0x3f86d8, horizon: 0xb9d6ee, ground: 0x8a8478, fog: 0.0016, sun: { az: 3.5, el: 0.62, color: 0xfff4de, size: 9 }, env: 0.8 });
@@ -1057,7 +1057,7 @@ export const rockcenter: RoomDef = {
   mood: 'December, seven in the evening',
   color: '#d8a84a',
   daylit: false,
-  description: 'The sunken rink at the foot of the Channel Gardens, Prometheus in gold over the fountain, forty flags going round the parapet, skaters below and a Norway spruce above them with fifty thousand lights on it. The New Yorkers hang along the shop fronts of the Channel Gardens, between the wire angels, and down on the rink level either side of the fountain.',
+  description: 'The sunken rink at the foot of the Channel Gardens, Prometheus in gold over the fountain, forty flags going round the parapet, skaters below and a Norway spruce above them with fifty thousand lights on it. The N3W YORKERS hang along the shop fronts of the Channel Gardens, between the wire angels, and down on the rink level either side of the fountain.',
   signatures: 'The Channel Gardens sloping down from Fifth Avenue between the British Empire Building and La Maison Francaise, the trumpeting wire angels, the sunken rink with its flags and skaters, Paul Manship\'s gilded Prometheus and the fountain, the Christmas tree with its star, and 30 Rockefeller Plaza rising behind it.',
   build(k, ctx) {
     k.sky({ top: 0x05070f, horizon: 0x161a2c, ground: 0x05060a, fog: 0.0038, stars: 500, env: 0.45 });
@@ -1278,7 +1278,7 @@ export const rockcenter: RoomDef = {
     k.egg(v(TX + 8.6, 1.4, 0), { id: 'workers-1931', title: 'The first tree was twenty feet', year: '1931', text: 'The first tree here was put up on Christmas Eve 1931 by the men building Rockefeller Center: a 20 foot balsam fir hung with strings of cranberries, garlands of paper and a few tin cans.', clue: 'Before the lights there were cranberries.', source: src }, { r: 3 });
     k.egg(v(TX, tiers[6][1] + 5.9, 0), { id: 'star-2018', title: 'Nine hundred pounds of star', year: '2018', text: 'The star on top, replaced in 2018, has 70 spikes and three million crystals and weighs 900 pounds.', clue: 'The heaviest thing on the tree is at the very top.', source: src }, { r: 5 });
     k.egg(v(-24, 1.6, 6), { id: 'spruce', title: 'Sixty nine to a hundred feet', text: 'The tree is usually a Norway spruce between 69 and 100 feet tall, wrapped in about 50,000 multicoloured LEDs. The tallest, in 1999, was a 100 foot spruce from Killingworth, Connecticut. Since 2007 each tree has been milled into lumber for Habitat for Humanity when it comes down.', clue: 'Fifty thousand of something, and none of them the same colour as the one next to it.', source: src }, { r: 3 });
-    k.egg(v(0, -2.6, 0), { id: 'rink-1936', title: 'Ice, since 1936', year: '1936', text: 'The skating rink opened in the sunken plaza below the tree in 1936. The first official tree, 50 feet tall, had been lit three years earlier, in 1933, and Rockefeller Center called it a holiday beacon for New Yorkers and visitors alike.', clue: 'The oldest thing on the ice is the ice.', source: src }, { r: 8 });
+    k.egg(v(0, -2.6, 0), { id: 'rink-1936', title: 'Ice, since 1936', year: '1936', text: 'The skating rink opened in the sunken plaza below the tree in 1936. The first official tree, 50 feet tall, had been lit three years earlier, in 1933, and Rockefeller Center called it a holiday beacon for N3W YORKERS and visitors alike.', clue: 'The oldest thing on the ice is the ice.', source: src }, { r: 8 });
     k.egg(v(45, 2.4, 0), { id: 'lighting-night', title: 'The Wednesday after Thanksgiving', text: 'The tree is lit in a public ceremony on the last Wednesday of November or the first Wednesday of December, after Thanksgiving, and comes down in the first days of January.', clue: 'Stand between the angels and face the tree. That is where everyone stands on the night.', source: src }, { r: 3 });
     /* 2026-11-25 entrance pass: you come in at the rail at the head of the rink, on the axis of the Channel Gardens, with the
        ice below, the flags either side, Prometheus straight ahead in gold and the tree over him (was the garden path at

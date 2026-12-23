@@ -115,7 +115,7 @@ export const liberty4: RoomDef = {
     k.sun(0xfff0dc, 2.3, 60, 70, 40, true, 130);
     const copper = k.pbr('lbCopper', X.patina(0x5f9a8c), 0.55, { roughness: 0.62, metalness: 0.25, side: T.DoubleSide }),
       copperIn = k.pbr('lbCopperIn', X.patina(0x4a7f74), 0.6, { roughness: 0.75, metalness: 0.2, side: T.BackSide }),
-      granite = sk(k, 'granite', 4.0, 0xeadfcc, { gain: 1.2 }),
+      granite = sk(k, 'granite', 4.0, 0xd3dcec, { gain: 1.45 }),
       fortS = sk(k, 'fort', 2.4, 0xc8bca8, { gain: 1.1 }),
       iron = k.flat(0x3a2e26, 0.55, 0.62),
       ironL = k.flat(0x5a4a3e, 0.5, 0.6),
@@ -212,7 +212,7 @@ export const liberty4: RoomDef = {
         k.add(g);
         /* the hero ferry (h_ferry, our own) replaces the boxes when it loads */
         void hero(k, 'h_ferry', { length: 34 }).then((hf) => { if (!hf || !k.live) return; for (const c of g.children) c.visible = false; hf.position.y = -0.7; g.add(hf); });
-        const route = k.spline([v(0, -0.6, 78), v(-90 - i * 30, -0.6, 92), v(-200, -0.6, -60), v(-60, -0.6, -150), v(90 + i * 20, -0.6, -60), v(60, -0.6, 92)], true);
+        const route = k.spline([v(0, -0.6, 104), v(-90 - i * 30, -0.6, 112), v(-200, -0.6, -60), v(-60, -0.6, -150), v(90 + i * 20, -0.6, -60), v(60, -0.6, 112)], true);
         k.rider(g, route, 5 + i * 1.4, i * 120);
       }
       k.crowd([v(-6, 1.2, 58), v(-4, 1.2, 34), v(-2, 1.2, 20), v(0, 1.2, 13)], 22, { seed: 61, speed: 0.22, spread: 1.6, colors: [0xe83a5a, 0x3a8ae8, 0xf0d24a, 0x2a2a34, 0xe8e2d4, 0x8a4ad8, 0xff8c3b] });
@@ -374,10 +374,10 @@ export const liberty4: RoomDef = {
     k.egg(v(0, 1.5, 44), { id: 'fort-wood', title: 'She stands in a fort', text: 'The eleven pointed star under the pedestal is Fort Wood, a working harbour battery. Richard Morris Hunt designed the pedestal to sit inside its walls.', clue: 'Walk up and look at the shape of the ground you are standing on.', source: src }, { r: 5 });
     k.egg(v(0.5, SY + 1.6, 3.6), { id: 'broken-chains', title: 'The chains nobody sees', text: 'A broken chain and shackle lie at her feet, marking the end of slavery after the Civil War. They are half hidden by the robe and almost impossible to see from the ground.', clue: 'Hardest egg on the island: look at her feet, not her face.', source: src }, { r: 3.6 });
     /* the route: up from the dock, into the lobby, the whole helix, the neck, the crown */
-    const route = [v(0, 3, 58), v(0, 3, 44), v(0, 3, 30), v(0, 5.5, 18), v(0, 6.8, 12), v(0, 6.8, 4), v(3, 6.8, 0)];
+    const route = [v(0, 3, 74), v(0, 3, 66), v(0, 3, 58), v(0, 3, 44), v(0, 3, 30), v(0, 5.5, 18), v(0, 6.8, 12), v(0, 6.8, 4), v(3, 6.8, 0)];
     for (let i = 0; i <= NS; i += 3) route.push(sp[i].clone().add(v(0, 1.6, 0)));
     for (const p of neck.slice(1)) route.push(p.clone().add(v(0, 1.6, 0)));
     route.push(v(HEAD.vx, CY + 1.6, HEAD.vz));
-    return { mounts, spawn: route[0].clone(), look: v(0, SY + 13, 0), eye: 3, bounds: [-64, 64, -64, 64], path: route, style: 'steel' };
+    return { mounts, spawn: route[0].clone(), look: v(0, SY + 3, 0), eye: 3, bounds: [-64, 64, -64, 64], path: route, style: 'steel' };
   },
 };

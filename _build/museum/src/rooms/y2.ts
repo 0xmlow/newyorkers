@@ -1085,7 +1085,7 @@ export const kings: RoomDef = {
     k.box(26, 2.4, 6.4, 0, 6.6, FZ + 3.2, dark);
     for (const y of [5.5, 7.7]) k.mesh(new T.BoxGeometry(26.2, 0.08, 6.6), neon, 0, y, FZ + 3.2);
     k.sign('KINGS', 8, 1.9, -8, 6.6, FZ + 6.45, '#14090a', '#ffe9b0', 190, 0, { border: true });
-    k.sign('THE MUSEUM  ·  NEW YORKERS  ·  TONIGHT AT SEVEN', 15, 1.9, 4.5, 6.6, FZ + 6.45, '#14090a', '#ffe9b0', 96, 0, { border: true });
+    k.sign('THE MUSEUM  ·  N3W YORKERS  ·  TONIGHT AT SEVEN', 15, 1.9, 4.5, 6.6, FZ + 6.45, '#14090a', '#ffe9b0', 96, 0, { border: true });
     for (const s of [-1, 1]) k.sign('KINGS', 5.6, 1.9, s * 13.05, 6.6, FZ + 3.2, '#14090a', '#ffe9b0', 170, s * PI / 2, { border: true });
     const bulbG = new T.SphereGeometry(0.1, 6, 5), bulbT: T.Matrix4[] = [];
     for (let x = -12.7; x <= 12.7; x += 0.6) for (const y of [5.3, 7.9]) bulbT.push(new T.Matrix4().makeTranslation(x, y, FZ + 6.42));
@@ -1587,7 +1587,7 @@ export const valencia: RoomDef = {
     k.box(20, 4.8, 0.6, 0, 2.4, RZ + 6, plasterD); k.block(-10, 10, RZ + 5.7, RZ + 6.6);
     for (const s of [-1, 1]) { k.box(2.2, 0.4, 0.3, s * 11, 3.0, RZ + 5.62, exitG); }
     k.censusWall({ x: 0, y: 2.5, z: RZ + 5.66, rotY: PI, cols: 30, rows: 5, tile: 0.5, gap: 0.05, start: ctx.wallStart(6200, 150), pieces: ctx.all, backing: gilt });
-    k.sign('TONIGHT  ·  THE NEW YORKERS  ·  CONTINUOUS FROM 11 AM', 8, 0.5, 0, 4.2, RZ + 5.62, 'transparent', '#f0e0b0', 80, PI);
+    k.sign('TONIGHT  ·  THE N3W YORKERS  ·  CONTINUOUS FROM 11 AM', 8, 0.5, 0, 4.2, RZ + 5.62, 'transparent', '#f0e0b0', 80, PI);
     for (const x of [-12, 0, 12]) k.point(x, 4.2, RZ + 3, 0xffe0b0, 14, 10);
     for (const x of [-15.5, -5, 5, 15.5]) { k.point(x, 6.5, RZ - 1.6, 0xffc890, 18, 12); k.box(0.5, 0.5, 0.3, x, 6.0, RZ - 0.35, warm); }
     k.box(36, 14, 0.6, 0, 7 + 4.6, RZ + 6, plasterD);

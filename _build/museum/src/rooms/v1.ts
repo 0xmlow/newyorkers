@@ -194,7 +194,7 @@ export const fultonfish: RoomDef = {
   mood: 'Cold store, before dawn',
   color: '#7fb2c8',
   daylit: false,
-  description: 'The hour the city eats by and never sees: a refrigerated hall the length of three blocks, ice going down in mountains, forklifts running the centre aisle with their beacons turning, gulls working the rafters, and the buyers walking the row in headlamps and parkas. The New Yorkers hang on the stall fronts, at the height of a chalked price.',
+  description: 'The hour the city eats by and never sees: a refrigerated hall the length of three blocks, ice going down in mountains, forklifts running the centre aisle with their beacons turning, gulls working the rafters, and the buyers walking the row in headlamps and parkas. The N3W YORKERS hang on the stall fronts, at the height of a chalked price.',
   signatures: 'The 400,000 square foot cold hall at Hunts Point, the numbered bays and their roll up doors, stainless display tables banked with crushed ice, waxed boxes stacked to the ceiling, hanging scales, chalkboards, forklift beacons, the truck apron outside, and the gulls that came with the market from South Street.',
   build(k, ctx) {
     k.sky({ top: 0x090f1c, horizon: 0x16243a, ground: 0x090b0f, fog: 0.005, stars: 420, env: 0.4 });
@@ -392,7 +392,7 @@ export const lunarnewyear: RoomDef = {
   mood: 'Confetti, drums, first day',
   color: '#d8342c',
   daylit: false,
-  description: 'The narrowest parade in New York: a lion at every doorway, a dragon the length of half a block, confetti coming down like weather and not stopping, drums off the brick, lanterns strung overhead, and the whole street shoulder to shoulder in red. The New Yorkers hang on the shutters and the gates, at eye level, where the crowd is.',
+  description: 'The narrowest parade in New York: a lion at every doorway, a dragon the length of half a block, confetti coming down like weather and not stopping, drums off the brick, lanterns strung overhead, and the whole street shoulder to shoulder in red. The N3W YORKERS hang on the shutters and the gates, at eye level, where the crowd is.',
   signatures: 'The Mott Street canyon of five storey tenements with fire escapes, bilingual vertical signs, roll down shutters, red lanterns strung across the roadway, lion dance teams working doorway to doorway, a dragon on poles, drums and cymbals, and confetti ankle deep by afternoon.',
   build(k, ctx) {
     k.sky({ top: 0x86b3dc, horizon: 0xe8e0cf, ground: 0x4c4740, fog: 0.0035, sun: { az: 1.5, el: 0.5, color: 0xfff2d8, size: 13 }, env: 0.95 });
@@ -619,7 +619,7 @@ export const enginecompany: RoomDef = {
   area: 'ENGINE COMPANY 55 / 363 BROOME STREET',
   mood: 'The bell, then the doors',
   color: '#a8231f',
-  description: 'A house that has been answering this corner since 1899: one bay, one rig, a brass pole through the ceiling, gear hanging ready in the order a person puts it on. Every twenty seconds the gong goes, the beacons start turning, and the door rolls up on Broome Street. The New Yorkers hang along the tiled bay walls, watching it happen.',
+  description: 'A house that has been answering this corner since 1899: one bay, one rig, a brass pole through the ceiling, gear hanging ready in the order a person puts it on. Every twenty seconds the gong goes, the beacons start turning, and the door rolls up on Broome Street. The N3W YORKERS hang along the tiled bay walls, watching it happen.',
   signatures: 'R. H. Robertson\'s 1899 firehouse: brick and limestone with the company banner carved over a monumental arched apparatus bay, a copper mansard roof, oval windows in garlands, Guastavino glazed tile inside, the brass pole, turnout gear on hooks, the housewatch desk and the gong.',
   build(k, ctx) {
     k.sky({ top: 0x2a3d5e, horizon: 0xd88a52, ground: 0x2e2a26, fog: 0.004, sun: { az: 2.5, el: 0.08, color: 0xffb070, size: 20 }, env: 0.6 });

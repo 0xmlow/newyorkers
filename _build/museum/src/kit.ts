@@ -1,5 +1,6 @@
 /* The architecture kit: everything the rooms are built from. */
 import * as T from 'three';
+import { makeDome, OLD_DOME } from './skydome';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SU from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -24,6 +25,7 @@ export type Mount = {
 };
 export type FrameStyle = 'gilt' | 'steel' | 'oak' | 'white' | 'black' | 'neon' | 'none' | 'enamel';
 export type KitOpts = {
+  room?: string;
   renderer: T.WebGLRenderer;
   quality: 'high' | 'low';
   reduced: boolean;
@@ -51,6 +53,11 @@ if (typeof window !== 'undefined' && typeof Worker !== 'undefined') {
   draco.setDecoderPath('assets/museum/draco/');
   gltf.setDRACOLoader(draco);
 }
+const STREET_SKIN: Record<string, [number, number, number]> = {
+  stoop: [0x7a5344, 0, 0.85], hydrant: [0x23262a, 0.45, 0.5], fire_escape: [0x1d2023, 0.5, 0.55], lamppost: [0x1e2622, 0.5, 0.5], lantern: [0x2a2520, 0.6, 0.45], fence: [0x1b1d20, 0.5, 0.5],
+  storm_drain: [0x3a3b3c, 0.6, 0.6], water_tower: [0x7b5e45, 0, 0.9], utility_pole: [0x5d4938, 0, 0.9], balustrade: [0xcfc6b4, 0, 0.8], corinthian_capital: [0xd6cdbb, 0, 0.8], ionic_capital: [0xd6cdbb, 0, 0.8],
+  caryatid: [0xd9d2c4, 0, 0.75], newel_urn: [0xcfc6b4, 0, 0.8], torchere: [0x6b4f2c, 0.75, 0.4], cleat: [0x2a2c2f, 0.6, 0.5], museum_bench: [0x6d4d36, 0, 0.5], hook: [0x2b2d30, 0.7, 0.5], lobster_trap: [0x8a7250, 0, 0.9], buoy: [0xa8382c, 0, 0.5], bell: [0x6b5636, 0.75, 0.4], life_ring: [0xf2f0ea, 0, 0.6], ships_wheel: [0x6d4628, 0, 0.5], penn_luggage: [0x5a3a26, 0, 0.6],
+};
 const propCache = new Map<string, Promise<T.Group>>();
 
 /* ---------- who casts a shadow (2026-11-25) ----------
@@ -126,6 +133,44 @@ const treeCache = new Map<string, Promise<T.Group>>();
    painter of the same kind; repeat matches a photo tile to one procedural tile (12 brick courses, 6
    boards...). ?surfaces=old shows the painted canvases. */
 const PHOTO: Record<string, { repeat: number; rot: number; normal: number; mean: number }> = {"brick": {repeat: 0.7, rot: 0, normal: 1.0, mean: 0.4}, "ashlar": {repeat: 1.0, rot: 0, normal: 1.6, mean: 0.4}, "planks": {repeat: 0.5, rot: 0, normal: 0.7, mean: 0.4}, "plaster": {repeat: 1.0, rot: 0, normal: 0.6, mean: 0.4}, "pavers": {repeat: 1.2, rot: 0, normal: 0.8, mean: 0.4}, "steel": {repeat: 1.0, rot: 0, normal: 0.5, mean: 0.4}, "concrete": {repeat: 1.0, rot: 0, normal: 0.7, mean: 0.4}, "grass": {repeat: 1.5, rot: 0, normal: 0.8, mean: 0.4}, "marble": {repeat: 1.0, rot: 0, normal: 0.4, mean: 0.4}, "asphalt": {repeat: 1.0, rot: 0, normal: 0.8, mean: 0.4}, "cobble": {repeat: 0.62, rot: 0, normal: 1.0, mean: 0.4}, "patina": {repeat: 1.0, rot: 0, normal: 0.6, mean: 0.4}, "terrazzo": {repeat: 1.0, rot: 0, normal: 0.7, mean: 0.4}, "boardwalk": {repeat: 0.5, rot: 1, normal: 0.8, mean: 0.4}};
+/* No real surface is perfectly even. A material with no maps of its own (paint, steel, plastic, lacquer) gets a fine normal
+   and roughness from one shared texture, laid on in metres in the object's own space so it never swims on a thing that
+   moves: brushed for metal, orange peel for paint. One program, one texture, for every such object in every room. */
+let grainTex: T.DataTexture | null = null;
+function grainMap() {
+  if (grainTex) return grainTex;
+  const N = 256, h = new Float32Array(N * N), rnd = X.mulberry(77);
+  for (const [cells, amp] of [[8, 0.5], [24, 0.28], [64, 0.16], [128, 0.1]]) { const g = Float32Array.from({ length: cells * cells }, () => rnd()), at = (x: number, y: number) => g[((y + cells) % cells) * cells + ((x + cells) % cells)];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x / N) * cells, v = (y / N) * cells, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b); h[y * N + x] += amp * ((at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t); } }
+  const d = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = h[y * N + ((x + 1) % N)] - h[y * N + ((x + N - 1) % N)], dy = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x]; d[i * 4] = 128 + Math.max(-127, Math.min(127, dx * 620)); d[i * 4 + 1] = 128 + Math.max(-127, Math.min(127, dy * 620)); d[i * 4 + 2] = Math.min(255, h[i] * 255); d[i * 4 + 3] = 255; }
+  grainTex = new T.DataTexture(d, N, N); grainTex.wrapS = grainTex.wrapT = T.RepeatWrapping; grainTex.magFilter = T.LinearFilter; grainTex.minFilter = T.LinearMipmapLinearFilter; grainTex.generateMipmaps = true; grainTex.anisotropy = 4; grainTex.needsUpdate = true; markShared(grainTex);
+  return grainTex;
+}
+function grain(m: T.MeshStandardMaterial) {
+  if (m.map || m.normalMap || m.roughnessMap || m.transparent || m.emissiveMap) return;
+  const u = { value: grainMap() };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.tGrain = u;
+    sh.vertexShader = 'varying vec3 vGp,vGn;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { mat4 gm = modelMatrix;
+      #ifdef USE_INSTANCING
+        gm = gm * instanceMatrix;
+      #endif
+      vec3 gs = vec3(length(gm[0].xyz), length(gm[1].xyz), length(gm[2].xyz)); vGp = position * gs; vGn = normal / max(gs, vec3(1e-4)); }`);
+    sh.fragmentShader = 'varying vec3 vGp,vGn;uniform sampler2D tGrain;\n' + sh.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+      vec3 gN = abs(normalize(vGn + 1e-5)); vec2 gUv = gN.y > gN.x && gN.y > gN.z ? vGp.xz : gN.x > gN.z ? vGp.zy : vGp.xy;
+      vec4 gA = texture2D(tGrain, gUv * mix(vec2(1.7), vec2(.6, 7.), metalness)), gB = texture2D(tGrain, gUv * .31 + .4);
+      roughnessFactor = clamp(roughnessFactor * (.82 + .36 * gA.b) + (gB.b - .5) * .12, .03, 1.); diffuseColor.rgb *= .95 + .1 * gB.b;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 gd = dFdx(-vViewPosition), ge = dFdy(-vViewPosition); vec2 gx = dFdx(gUv), gy = dFdy(gUv); vec3 gt = gd * gy.y - ge * gx.y, gb = ge * gx.x - gd * gy.x; float gi = max(dot(gt, gt), dot(gb, gb));
+        if (gi > 1e-12) { float gk = inversesqrt(gi) * (gx.x * gy.y - gx.y * gy.x < 0. ? -1. : 1.); vec2 gn = (gA.rg - .50196) * mix(.22, .34, metalness) * (1. - smoothstep(6., 30., vViewPosition.z)); normal = normalize(normal - (gt * gn.x + gb * gn.y) * gk); } }`);
+  };
+  m.customProgramCacheKey = () => 'grain';
+}
+let dotTex: T.CanvasTexture | null = null;
+const COURSES: Record<string, [number, number]> = { brick: [14, 0.095], ashlar: [5, 0.75] };   // courses in the photo, tallest course allowed in metres
 /* ---------- New York time (2026-10-09): the real sun over Manhattan, every room ---------- */
 const NYC = { lat: 40.7128, lon: -74.006 };
 /* daylight saving in New York: second Sunday of March to first Sunday of November */
@@ -405,6 +450,7 @@ export class Kit {
   private timeHour = 12;
   private skyBase: SkyP | null = null;
   private skyDome: T.Mesh | null = null;
+  private dome: ReturnType<typeof makeDome> | null = null;
   private envName = '';
   /* THE LOOK (look.ts): the photographed sky in use, and a hook called whenever the environment changes, so the room probe can rebake */
   envSky: T.Texture | null = null;
@@ -437,10 +483,22 @@ export class Kit {
     let m = this.mats.get(key) as T.MeshStandardMaterial;
     if (!m) {
       m = new T.MeshStandardMaterial({ color, metalness, roughness, ...extra });
+      if (this.o.quality === 'high' && !OLD_SURF) grain(m);
       this.mats.set(key, m);
     }
     return m;
   }
+  /* lit office windows: a few still show by day, all of them at night (round 7: they glowed amber at two in the afternoon) */
+  private winMats: [T.MeshStandardMaterial, number][] = [];
+  private panes: [T.MeshBasicMaterial, T.Color][] = [];
+  /* a lit window pane in a street front: warm at night, dark glass by day */
+  pane(color = 0xffd28a) {
+    const key = 'pane' + color; let m = this.mats.get(key) as T.MeshBasicMaterial;
+    if (!m) { m = new T.MeshBasicMaterial({ color }); this.mats.set(key, m); if (this.o.dynamic) { this.panes.push([m, new T.Color(color)]); this.paneHour(); } }
+    return m;
+  }
+  private paneHour() { const day = new T.Color(0x3a4a58), k = Math.min(1, this.night * 1.2 + this.dusk * 0.7); for (const [m, c] of this.panes) m.color.copy(day).lerp(c, k); }
+  private winOn() { return Math.min(1, 0.05 + 0.6 * this.dusk + 0.95 * this.night); }
   /* A textured surface with world-space UVs: density is tiles per scene unit. */
   pbr(
     name: string,
@@ -461,13 +519,17 @@ export class Kit {
         metalness: 0,
         ...rest,
       };
+      const lit = !!s.emissiveMap && s.map.userData.windows && this.o.dynamic;
       if (s.emissiveMap) params.emissiveMap = s.emissiveMap;
       const ph = !OLD_SURF && s.kind && !s.emissiveMap ? PHOTO[s.kind] : undefined;
       if (ph) {
         const q = this.o.quality === 'high' ? '' : '_s';
-        params.map = photoTexture(`${s.kind}_c${q}.jpg`, true, ph.repeat, ph.rot, stretch);
-        params.normalMap = photoTexture(`${s.kind}_n${q}.jpg`, false, ph.repeat, ph.rot, stretch);
-        params.roughnessMap = photoTexture(`${s.kind}_r${q}.jpg`, false, ph.repeat, ph.rot, stretch);
+        /* round 7: a photo of brick is fourteen courses; many rooms drew them forty centimetres high. The repeat is held to
+           a real course, so a wall reads at the size of a wall. */
+        const N = COURSES[s.kind!], rep = N ? ph.repeat * Math.max(1, (1 / (density * ph.repeat * N[0])) / N[1]) : ph.repeat;
+        params.map = photoTexture(`${s.kind}_c${q}.jpg`, true, rep, ph.rot, stretch);
+        params.normalMap = photoTexture(`${s.kind}_n${q}.jpg`, false, rep, ph.rot, stretch);
+        params.roughnessMap = photoTexture(`${s.kind}_r${q}.jpg`, false, rep, ph.rot, stretch);
         params.normalScale = new T.Vector2(normal * ph.normal, normal * ph.normal);
         /* the photo's mean is neutral grey at ph.mean (linear): the tint scaled back up gives the room's colour */
         const tint = new T.Color(s.tint ?? 0x888888).multiplyScalar(1 / ph.mean);
@@ -488,6 +550,7 @@ export class Kit {
           }
       }
       m.userData.density = density;
+      if (lit) { this.winMats.push([m, m.emissiveIntensity]); m.emissiveIntensity *= this.winOn(); }
       this.mats.set(key, m);
     }
     return m;
@@ -676,6 +739,8 @@ export class Kit {
     const o = this.mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: t, side: opts.double ? T.DoubleSide : T.FrontSide, transparent: bg === 'transparent' }), x, y, z, true);
     o.rotation.y = rotY;
     this.extras.push(o);
+    /* round 7: a double sided plane shows its back mirrored, so the back is a second face that reads the right way round */
+    if (opts.double) { (o.material as T.Material).side = T.FrontSide; const b = new T.Mesh(o.geometry, o.material); b.rotation.y = Math.PI; b.position.z = -0.012; o.add(b); }
     return o;
   }
   /* ---------- the house marks ---------- */
@@ -741,7 +806,9 @@ export class Kit {
       const bx = b.spawn.x + out.x * 7.4, bz = b.spawn.z + out.z * 7.4;
       if (bx > x0 + 0.6 && bx < x1 - 0.6 && bz > z0 + 0.6 && bz < z1 - 0.6) {
         const by = at(bx, bz) + 3.15;
-        const bLogo = this.mesh(new T.PlaneGeometry(3.2, 3.2 / 4.03), this.image(B + 'logo_white.png', { emissive: 0xdfe8f5 }), bx, by, bz);
+        const back = this.box(6.3, 1.75, 0.08, bx - out.x * -0.06, by - 0.18, bz - out.z * -0.06, ink); back.rotation.y = facing;
+        for (const sgn of [-1, 1]) this.cyl(0.045, 2.35, bx + right.x * sgn * 2.7 + out.x * 0.1, at(bx, bz) + 1.17, bz + right.z * sgn * 2.7 + out.z * 0.1, post);
+        const bLogo = this.mesh(new T.PlaneGeometry(3.2, 3.2 / 4.03), this.image(B + 'logo_white.png', { emissive: 0x8d97a6 }), bx, by, bz);
         bLogo.rotation.y = facing + Math.PI;
         this.extras.push(bLogo);
         for (const sgn of [-1, 1]) {
@@ -820,6 +887,9 @@ export class Kit {
     return o;
   }
   add(o: T.Object3D) {
+    /* snow, spray and sparks: a point with no picture is a square, give it a soft round dot */
+    const pm = (o as T.Points).isPoints ? ((o as T.Points).material as T.PointsMaterial) : null;
+    if (pm?.isPointsMaterial && !pm.map && !OLD_SURF) { pm.map = (dotTex ??= X.pool()); pm.transparent = true; pm.depthWrite = false; pm.size *= 1.5; pm.needsUpdate = true; markShared(dotTex); }
     this.scene.add(o);
     this.dynamic.add(o);
     return o;
@@ -915,7 +985,8 @@ export class Kit {
     const tex = X.skyCanvas(q.top, q.horizon, q.ground, { sun: q.sun, stars: q.stars, haze: q.haze });
     this.scene.background = new T.Color(q.horizon);
     this.scene.fog = new T.FogExp2(q.horizon, q.fog ?? 0.004);
-    const dome = new T.Mesh(new T.SphereGeometry(700, 48, 24), new T.MeshBasicMaterial({ map: tex, side: T.BackSide, fog: false, depthWrite: false }));
+    if (!OLD_DOME) { this.dome = makeDome(this.o.room ?? '', this.o.quality !== 'high'); this.dome.set(q, this.night, this.dusk); if (!this.o.reduced) this.ticks.push(this.dome.tick); }
+    const dome = new T.Mesh(new T.SphereGeometry(700, 48, 24), this.dome ? this.dome.material : new T.MeshBasicMaterial({ map: tex, side: T.BackSide, fog: false, depthWrite: false }));
     dome.renderOrder = -10;
     dome.userData.noProbe = true;
     this.add(dome);
@@ -938,9 +1009,12 @@ export class Kit {
     if (!this.o.dynamic) return p;
     const n = this.night, d = this.dusk;
     const mixc = (a: number, b: number, t: number) => new T.Color(a).lerp(new T.Color(b), t).getHex();
+    /* round 7: a room painted for sunset keeps that sky for the real sunset; at two in the afternoon New York is blue */
+    const warm = (c: number) => { const k = new T.Color(c); return k.r > k.b * 1.25; };
     const day: SkyP = this.authoredNight
       ? { ...p, top: 0x5b8fd6, horizon: 0xcbd9e6, ground: mixc(p.ground, 0x6e7a66, 0.7), stars: 0, env: 0.55, fog: Math.min(p.fog ?? 0.004, 0.005), sun: { az: p.sun?.az ?? 2.3, el: 0.8, color: 0xfff2dc, size: 5 } }
-      : { ...p };
+      : { ...p, top: mixc(p.top, 0x4a82c4, warm(p.top) ? 0.72 : 0.4), horizon: mixc(p.horizon, 0xc4d6e6, warm(p.horizon) ? 0.62 : 0.3) };
+    if (!this.authoredNight && this.dusk > 0) { day.top = mixc(day.top, p.top, this.dusk); day.horizon = mixc(day.horizon, p.horizon, this.dusk); }
     const q: SkyP = { ...day };
     const el = Math.max(0.03, (this.sunEl * Math.PI) / 180);
     q.top = mixc(mixc(day.top, 0x9a6f8a, d * 0.5), 0x05070f, n);
@@ -953,11 +1027,13 @@ export class Kit {
     q.fog = (day.fog ?? 0.004) * (1 + 0.6 * n);
     if (this.authoredNight && n > 0) {
       /* deep in the night the room looks the way it was painted */
-      q.top = mixc(q.top, p.top, n); q.horizon = mixc(q.horizon, p.horizon, n); q.ground = mixc(q.ground, p.ground, n);
+      /* a blue hour painting has a sunset along its horizon: that belongs to dusk, at ten at night it is navy */
+      const glow = warm(p.horizon) && new T.Color(p.horizon).getHSL({ h: 0, s: 0, l: 0 }).l > 0.2;
+      q.top = mixc(q.top, p.top, n); q.horizon = mixc(q.horizon, glow ? mixc(0x1c2742, p.horizon, d) : p.horizon, n); q.ground = mixc(q.ground, p.ground, n);
       q.stars = Math.max(q.stars ?? 0, Math.round((p.stars ?? 0) * n));
       q.fog = (q.fog ?? 0.004) * (1 - n) + (p.fog ?? 0.004) * n;
       q.env = (q.env ?? 0.55) * (1 - n) + (p.env ?? 0.55) * n;
-      if (p.sun && n > 0.55) q.sun = p.sun;
+      if (p.sun && n > 0.55 && !(glow && d < 0.3)) q.sun = p.sun;
     }
     return q;
   }
@@ -987,10 +1063,13 @@ export class Kit {
     this.applyTime();
     if (this.skyBase && this.skyDome && Math.abs(this.night + this.dusk * 2 - before) > 0.03) {
       const q = this.skyParams();
-      const m = this.skyDome.material as T.MeshBasicMaterial;
-      m.map?.dispose();
-      m.map = X.skyCanvas(q.top, q.horizon, q.ground, { sun: q.sun, stars: q.stars, haze: q.haze });
-      m.needsUpdate = true;
+      if (this.dome) this.dome.set(q, this.night, this.dusk);
+      else {
+        const m = this.skyDome.material as T.MeshBasicMaterial;
+        m.map?.dispose();
+        m.map = X.skyCanvas(q.top, q.horizon, q.ground, { sun: q.sun, stars: q.stars, haze: q.haze });
+        m.needsUpdate = true;
+      }
       (this.scene.background as T.Color).set(q.horizon);
       if (this.scene.fog instanceof T.FogExp2) { this.scene.fog.color.set(q.horizon); this.scene.fog.density = q.fog ?? 0.004; }
       this.useHdri(q.env ?? 0.55);
@@ -1016,6 +1095,8 @@ export class Kit {
         s.l.position.set(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r, Math.cos(az) * Math.cos(el) * r);
       } else s.l.position.copy(s.pos);
     }
+    this.paneHour();
+    for (const [m, i] of this.winMats) m.emissiveIntensity = i * this.winOn();
     const on = this.lampOn();
     for (const lp of this.lamps) lp.l.intensity = lp.i * (0.04 + 0.96 * on);
     for (const [c, m] of this.lampMats) m.color.set(c).multiplyScalar(0.28 + 0.72 * on);
@@ -1163,7 +1244,25 @@ export class Kit {
     const { y, color = 0x2a4d63, w = 320, d = 260, x = 0, z = -70, amp = 1 } = p;
     const g = new T.PlaneGeometry(w, d, 64, 52);
     g.rotateX(-Math.PI / 2);
-    const m = new T.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.3, envMapIntensity: 1.0 });
+    const m = new T.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.24, envMapIntensity: 1.0 });
+    /* round 7: the mesh moves in eight metre swells, so the surface between was a flat mirror, and at night the street
+       lamps in the sky photograph melted into one white pool. Fine ripples break the reflection up, fading with
+       distance so they never shimmer, and the reflection is capped by the hour. */
+    const uT = { value: 0 }, uCap = { value: 2.2 - 1.95 * this.night };
+    this.ticks.push((t) => { if (!this.o.reduced) uT.value = t; uCap.value = 2.2 - 1.95 * this.night; });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uT = uT; sh.uniforms.uCap = uCap;
+      sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vWater;\nvoid main() {').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWater = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', `varying vec3 vWater; uniform float uT; uniform float uCap;
+vec2 wave(vec2 p, vec2 d, float f, float s) { return d * cos(dot(p, d) * f + uT * s); }
+void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec2 p = vWater.xz + 0.5 * sin(vWater.zx * 0.37 + uT * 0.21);
+    vec2 w = wave(p, vec2(0.86, 0.51), 1.7, 1.3) + wave(p, vec2(-0.42, 0.91), 2.9, 1.7) * 0.8 + wave(p, vec2(0.17, -0.98), 4.7, 2.3) * 0.6 + wave(p, vec2(-0.95, -0.3), 7.9, 3.1) * 0.45;
+    float far = 1.0 / (1.0 + length(vViewPosition) * 0.028);
+    normal = normalize(normal + (viewMatrix * vec4(w.x, 0.0, w.y, 0.0)).xyz * 0.11 * far); }`).replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+  { float cool = clamp((2.2 - uCap) * 0.42, 0.0, 0.8); radiance = min(mix(radiance, dot(radiance, vec3(0.2126, 0.7152, 0.0722)) * vec3(0.72, 0.95, 1.35), cool), vec3(uCap)); }`);
+    };
+    m.customProgramCacheKey = () => 'water7';
     const o = this.mesh(g, m, x, y, z, true);
     o.receiveShadow = true;
     if (!this.o.reduced) {
@@ -1218,7 +1317,8 @@ export class Kit {
       if (sm.map) sm.map.colorSpace = T.SRGBColorSpace;
       sm.envMapIntensity = 0.8;
       if (leafy) {
-        sm.alphaTest = 0.5; sm.transparent = false; sm.side = T.DoubleSide; sm.roughness = 0.75; sm.metalness = 0;
+        sm.alphaTest = 0.5; sm.transparent = false; sm.depthWrite = true;   /* the loader turns depth writing off for blended files, so leaves had no depth */
+        sm.side = T.DoubleSide; sm.roughness = 0.75; sm.metalness = 0;
         sm.onBeforeCompile = (sh) => {
           sh.uniforms.uWind = treeWind;
           sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -1278,7 +1378,7 @@ export class Kit {
           if (!src) continue;
           const im = new T.InstancedMesh(src.geometry, matFor(src.material as T.Material, part === 'leaf'), mine.length);
           im.castShadow = high && lod === 'hi'; im.receiveShadow = high; im.frustumCulled = false;   // far trees cast no shadow: it doubled their triangles
-          im.userData.leaf = part === 'leaf';
+          im.userData.leaf = part === 'leaf'; im.userData.noVel = true;   // near and far trees trade places twice a second
           if (part === 'leaf') {
             const c = new T.Color();
             /* cherry and palm keep their own colour; every other species takes the room's */
@@ -1443,6 +1543,10 @@ export class Kit {
           c.receiveShadow = this.o.quality === 'high';
           const m = c.material as T.MeshStandardMaterial;
           if (m && 'envMapIntensity' in m) m.envMapIntensity = 1.2;
+          /* round 7: the street kit was sculpted in one blue marble skin, so stoops, hydrants and fire escapes stood blue in every
+             street. The pieces a New Yorker knows by heart wear what the city makes them of; the sculpture keeps its marble. */
+          const real = STREET_SKIN[name];
+          if (real && m && 'metalness' in m) { m.map = null; m.metalnessMap = null; m.roughnessMap = null; m.color.set(real[0]); m.metalness = real[1]; m.roughness = real[2]; m.needsUpdate = true; }
         }
       });
       o.userData.propRoot = true;

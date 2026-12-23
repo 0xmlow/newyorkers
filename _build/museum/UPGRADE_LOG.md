@@ -603,3 +603,20 @@ Shots: `UPGRADE ALL ROOMS 2026-10-28/shots/round2/museum_*` (before and after, s
 Same pinned cameras, HEAD then this: bleachers desktop 488 to 479 calls, 3116k to 2768k tris, phone 40 and
 399k both; apollo (from the stage) desktop 917 to 905, 992k to 829k, phone unchanged 146 and 209k; delacorte
 (front) desktop 714 to 705, 2190k to 2181k, phone 51, 356k to 329k. Shots `shots/round2/museum_*_v2.jpg`.
+
+## Round seven, 2026-12-23: every room
+
+The brief was the whole museum: a film grade frame pipeline, and every room held up against photographs of the real
+place. Report: `AUDIT 3D BUILDS 2026-12-19/round7/REPORT7.md`. Method: the virtual-architect skill,
+`references/realtime-film-pipeline.md`.
+
+- `fx.ts` is the frame pipeline, `skydome.ts` the sky that lights and reflects in every room, `lamps.ts` the lamp
+  budget (16 points and 6 spots, always the same number), `rooms/carved.ts` painted relief for stone,
+  `queued.ts` the list of pictures not made yet, so they are never requested. Take a name off that list when its
+  picture is made.
+- `STREET_SKIN` in `kit.ts` dresses stoops, hydrants, fire escapes and lamp posts by name.
+- Rebuilt from photographs: Grand Central, the Washington arch, Bethesda, the Boathouse, the cathedral, Dendur,
+  Belvedere, Green-Wood's gate, the Chelsea Hotel, the Warburg mansion, the Grand Army arch, Lincoln Center, the
+  Brooklyn Museum, Radio City, Top of the Rock, Stonewall.
+- About twenty five rooms now open on their famous view.
+- Reach audit: 183 rooms, 3,709 mounts, 0 stuck. Four mounts in `queensboro` are listed unreachable, as before.

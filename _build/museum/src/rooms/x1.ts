@@ -2,7 +2,7 @@
    The pneumatic tube mail (1897 to 1953), a Seventh Avenue cutting loft, the West 47th Street
    diamond exchange, the Con Edison district steam system (since 1882) and a Newspaper Row press
    floor around 1890. Every one has its street and its door, a floor you believe, a ceiling with
-   light in it, the machines of its trade, at least two ticks of life and 18 to 24 New Yorkers. */
+   light in it, the machines of its trade, at least two ticks of life and 18 to 24 N3W YORKERS. */
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
@@ -130,7 +130,7 @@ function frontage(k: Kit, p: { z: number; count: number; seed: number; h?: [numb
   const bricks = [k.pbr('xwBrickA', X.brick(0x6b4437, 21), 0.28), k.pbr('xwBrickB', X.brick(0x4f3b36, 22), 0.28), k.pbr('xwStone', X.ashlar(0xb9ad97, 23, 3), 0.22)];
   const cornice = k.pbr('xwCornice', X.plaster(0xb8ad9a, 3), 0.6),
     glassDark = k.glass(0x9fc4d8, 0.35, 0.08),
-    warm = k.glow(0xffd28a),
+    warm = k.pane(),
     iron = k.flat(0x1f262b, 0.75, 0.45),
     shop = k.glow(0xfff0cc),
     dark = k.flat(0x15171b, 0.3, 0.7);
@@ -600,7 +600,7 @@ export const garment: RoomDef = {
   area: 'SEVENTH AVENUE CUTTING LOFT, 1920S TO 1950S',
   mood: 'North light, the last fitting',
   color: '#baa9cc',
-  description: 'A sawtooth roofed loft off Seventh Avenue: north light through industrial glazing on long cutting tables, bolt racks, dress forms, a Singer row, a freight elevator, a rack rolling the aisle. The New Yorkers hang on the brick piers and over the tables.',
+  description: 'A sawtooth roofed loft off Seventh Avenue: north light through industrial glazing on long cutting tables, bolt racks, dress forms, a Singer row, a freight elevator, a rack rolling the aisle. The N3W YORKERS hang on the brick piers and over the tables.',
   signatures: 'Six sawtooth bays of north facing glazing, cast iron columns on a maple floor, two rows of long cutting tables under hanging work panels, bolt racks by colour, the Singer row with bobbing needles, rolling garment racks, dress forms, the freight elevator gate, garment racks on the sidewalk outside.',
   build(k, ctx) {
     k.sky({ top: 0x7ea6d6, horizon: 0xe6e6e2, ground: 0x5e5a54, fog: 0.0028, sun: { az: 3.2, el: 0.75, color: 0xfff1d8, size: 14 }, env: 0.9 });
@@ -879,7 +879,7 @@ export const diamond: RoomDef = {
   mood: 'Midnight appraisal',
   color: '#a6d7e7',
   daylit: false,
-  description: 'An exchange floor off West 47th Street: dealer booths under green glass shades, loupes and scales, chandeliers turning, jewel niches with lit velvet, a vault standing open on a wall of safe deposit boxes. The New Yorkers hang in gilt, like gems.',
+  description: 'An exchange floor off West 47th Street: dealer booths under green glass shades, loupes and scales, chandeliers turning, jewel niches with lit velvet, a vault standing open on a wall of safe deposit boxes. The N3W YORKERS hang in gilt, like gems.',
   signatures: 'Two aisles of dealer booths with banker\'s lamps and glass cases, the central spine of booths back to back, arched jewel niches in red velvet along both walls, two crystal chandeliers turning, walnut panelling and a coffered ceiling, the round vault door open on the safe deposit wall, the lit street of DIAMONDS signs outside.',
   build(k, ctx) {
     k.sky({ top: 0x090d1a, horizon: 0x2a2436, ground: 0x0a0a0e, fog: 0.004, stars: 220, env: 0.4 });
@@ -1100,7 +1100,7 @@ export const steam: RoomDef = {
   area: 'CON EDISON DISTRICT STEAM, SINCE 1882',
   mood: 'Pressure held',
   color: '#d18561',
-  description: 'A cathedral scale boiler house on the East River: three riveted pressure vessels, a catwalk, valve wheels and gauges, steam leaking from the flanges, the orange and white stack through the high window. The New Yorkers hang on the boiler flanks and along the inspection wall.',
+  description: 'A cathedral scale boiler house on the East River: three riveted pressure vessels, a catwalk, valve wheels and gauges, steam leaking from the flanges, the orange and white stack through the high window. The N3W YORKERS hang on the boiler flanks and along the inspection wall.',
   signatures: 'Three riveted horizontal boilers with domed ends and steam drums, the raised catwalk with engineers on it, the long brick and steel inspection wall with caged bulbs, valve wheels and gauge dials, the firebox glow, instanced steam rising from the flanges, the banded stack and skyline through the end window, the shift board of time cards.',
   build(k, ctx) {
     k.sky({ top: 0x7aa2cf, horizon: 0xe0dfd8, ground: 0x4e4a46, fog: 0.0026, sun: { az: 3.9, el: 0.55, color: 0xfff0d8, size: 14 }, haze: 0.2, env: 0.8 });
@@ -1305,7 +1305,7 @@ export const newsprint: RoomDef = {
   mood: 'The city goes to press',
   color: '#ded2b5',
   daylit: false,
-  description: 'A Park Row press floor at night: giant paper reels turning, the web running through a line of presses, ink rollers, a composing room of type cases, the copy desk under green shades, a newsstand at the door and the World Building dome through the window. The New Yorkers hang along the press gallery.',
+  description: 'A Park Row press floor at night: giant paper reels turning, the web running through a line of presses, ink rollers, a composing room of type cases, the copy desk under green shades, a newsstand at the door and the World Building dome through the window. The N3W YORKERS hang along the press gallery.',
   signatures: 'Three paper reels on cradles feeding a moving web through four press units, ink rollers turning, cast iron columns and pendant lamps, the composing room with sloped type cases and the imposing stone, the copy desk, the ticking wall clock over the end window, the gilt World Building dome outside, the EXTRA newsstand on the sidewalk, the front page board of the census.',
   build(k, ctx) {
     k.sky({ top: 0x0a0e1c, horizon: 0x2c2634, ground: 0x0b0b0f, fog: 0.0035, stars: 260, env: 0.4 });

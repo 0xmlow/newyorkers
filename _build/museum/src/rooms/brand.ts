@@ -17,7 +17,7 @@ export function mlowBanner(k: Kit, x: number, y: number, z: number, rotY: number
   logo.position.set(x + Math.sin(rotY) * 0.04, y + h * 0.28, z + Math.cos(rotY) * 0.04); logo.rotation.y = rotY;
   const eye = k.mesh(new T.PlaneGeometry(w * 0.34, w * 0.34), k.image('assets/brand/eye_truecolor.png'), 0, 0, 0);
   eye.position.set(x + Math.sin(rotY) * 0.04, y - h * 0.08, z + Math.cos(rotY) * 0.04); eye.rotation.y = rotY;
-  k.sign('THE MUSEUM  ·  NEW YORKERS', w * 0.8, w * 0.09, x + Math.sin(rotY) * 0.04, y - h * 0.36, z + Math.cos(rotY) * 0.04, 'transparent', dark ? '#f0f4f8' : '#0d0d0d', 56, rotY);
+  k.sign('THE MUSEUM  ·  N3W YORKERS', w * 0.8, w * 0.09, x + Math.sin(rotY) * 0.04, y - h * 0.36, z + Math.cos(rotY) * 0.04, 'transparent', dark ? '#f0f4f8' : '#0d0d0d', 56, rotY);
   const rod = k.flat(0x8c98a4, 0.9, 0.3);
   for (const dy of [h / 2 + 0.1, -h / 2 - 0.1]) { const r = k.cyl(0.03, w + 0.4, 0, 0, 0, rod, 0.03, 8); r.position.set(x, y + dy, z); r.rotation.set(0, rotY, PI / 2); }
   return back;
@@ -40,8 +40,8 @@ export function blossomFlag(k: Kit, x: number, y: number, z: number, rotY: numbe
 /* A donor wall: the museum's credit line in the institution's own lettering, MLow and Blossom marks either side. */
 export function donorWall(k: Kit, x: number, y: number, z: number, rotY: number, w = 8, light = false) {
   const fg = light ? '#0d0d0d' : '#f0f4f8';
-  k.sign('THE MUSEUM  ·  A NEW YORKERS PROJECT BY MLOW  ·  WITH BLOSSOM', w, w * 0.07, x, y + 0.5, z, 'transparent', fg, 58, rotY);
-  k.sign('EVERY NEW YORKER COUNTED  ·  HUNG WHERE THEY WERE RECORDED  ·  ON THE NEW YORK CLOCK', w, w * 0.05, x, y, z, 'transparent', light ? '#3a4654' : '#8899aa', 44, rotY);
+  k.sign('THE MUSEUM  ·  A N3W YORKERS PROJECT BY MLOW  ·  WITH BLOSSOM', w, w * 0.07, x, y + 0.5, z, 'transparent', fg, 58, rotY);
+  k.sign('EVERY N3W YORKER COUNTED  ·  HUNG WHERE THEY WERE RECORDED  ·  ON THE NEW YORK CLOCK', w, w * 0.05, x, y, z, 'transparent', light ? '#3a4654' : '#8899aa', 44, rotY);
   const eye = k.mesh(new T.PlaneGeometry(w * 0.12, w * 0.12), k.image('assets/brand/eye_truecolor.png'), 0, 0, 0);
   eye.position.set(x - Math.cos(rotY) * w * 0.56, y + 0.3, z + Math.sin(rotY) * w * 0.56); eye.rotation.y = rotY;
   const bl = k.mesh(new T.PlaneGeometry(w * 0.12, w * 0.12), k.image(light ? 'assets/brand/blossom_03_black.png' : 'assets/brand/blossom_03_white.png'), 0, 0, 0);

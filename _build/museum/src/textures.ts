@@ -107,7 +107,7 @@ function paint(
   key: string,
   size: number,
   fn: Painter,
-  opts: { normalScale?: number; emissive?: boolean; repeat?: [number, number] } = {},
+  opts: { normalScale?: number; emissive?: boolean; repeat?: [number, number]; litGlass?: RGB } = {},
 ): Surface {
   touched.add(key);
   const hit = cache.get(key);
@@ -145,6 +145,7 @@ function paint(
         ei.data[i + 1] = s.c[1] * e;
         ei.data[i + 2] = s.c[2] * e;
         ei.data[i + 3] = 255;
+        if (e > 0 && opts.litGlass) for (let q = 0; q < 3; q++) mi.data[i + q] = opts.litGlass[q] + s.c[q] * 0.12;
       }
     }
   const k = (opts.normalScale ?? 1) * size * 0.02;
@@ -579,26 +580,27 @@ export function stars(density = 0.0016, seed = 12) {
 export function windows(seed = 13, lit = 0.35, tint = 0x2a3542, warm = true) {
   lastKind = '';
   const base = hex(tint);
-  return paint(`windows${seed}${lit}${tint}${warm}`, 256, (u, v) => {
-    const cols = 6,
-      rows = 12;
-    const cu = (u * cols) % 1,
-      cv = (v * rows) % 1,
-      col = Math.floor(u * cols),
-      row = Math.floor(v * rows),
-      id = hash(col + seed * 17, row + seed);
-    const inWin = cu > 0.22 && cu < 0.78 && cv > 0.2 && cv < 0.7;
-    if (!inWin) {
-      const g = fbm(u * 20, v * 20, 2);
-      return { c: [base[0] * (0.85 + g * 0.3), base[1] * (0.85 + g * 0.3), base[2] * (0.85 + g * 0.3)], h: 0.6, r: 0.8, e: 0 };
+  /* round 7: a real opening (lintel, sill, two sashes, a blind in some, sky in the upper glass) instead of a flat amber
+     square; the lamp behind a lit window lives in the light channel only, so by day the glass is just glass */
+  const out = paint(`windows2${seed}${lit}${tint}${warm}`, 512, (u, v) => {
+    const cols = 6, rows = 12, cu = (u * cols) % 1, cv = (v * rows) % 1, col = Math.floor(u * cols), row = Math.floor(v * rows);
+    const id = hash(col + seed * 17, row + seed), g = noise(u * 64, v * 64) * 0.5 + noise2(u * 14, v * 14) * 0.5;
+    const x = (cu - 0.24) / 0.52, y = (cv - 0.18) / 0.58;
+    if (x < 0 || x > 1 || y < 0 || y > 1) {
+      const sill = y > 1 && y < 1.12 && x > -0.12 && x < 1.12, lintel = y < 0 && y > -0.13 && x > -0.06 && x < 1.06;
+      const under = y > 1.12 && y < 1.3 && x > -0.05 && x < 1.05 ? 0.86 : 1, k = (0.86 + g * 0.28) * under * (sill ? 1.28 : lintel ? 1.14 : 1);
+      return { c: [Math.min(255, base[0] * k), Math.min(255, base[1] * k), Math.min(255, base[2] * k)], h: sill || lintel ? 0.75 : 0.6, r: 0.82, e: 0 };
     }
-    if (id < lit) {
-      const w = hash(row, col + 5);
-      const c: RGB = warm ? [255, 214 - w * 50, 150 - w * 60] : [200, 230, 255];
-      return { c, h: 0.4, r: 0.3, e: 0.75 + w * 0.25 };
-    }
-    return { c: [50, 70, 90], h: 0.4, r: 0.15, e: 0 };
-  }, { emissive: true });
+    const frame = x < 0.07 || x > 0.93 || y < 0.045 || y > 0.955 || Math.abs(y - 0.5) < 0.028 || Math.abs(x - 0.5) < 0.022;
+    if (frame) return { c: [base[0] * 0.45 + 34, base[1] * 0.45 + 36, base[2] * 0.45 + 38], h: 0.45, r: 0.55, e: 0 };
+    const blind = hash(col * 3 + seed, row * 5 + 1), drop = blind > 0.55 ? (blind - 0.55) * 1.6 : 0, w = hash(row, col + 5);
+    if (id < lit) { const e = (0.7 + w * 0.3) * (y < drop ? 0.75 : 1) * (0.8 + 0.2 * (1 - y)); return { c: warm ? [255, 208 - w * 40, 142 - w * 50] : [205, 226, 246], h: 0.3, r: 0.2, e }; }
+    if (y < drop) return { c: [150 + w * 40, 146 + w * 38, 134 + w * 34], h: 0.34, r: 0.75, e: 0 };
+    const s = (1 - y) * 0.75 + g * 0.2 + (hash(col, row * 9) - 0.5) * 0.25;
+    return { c: [26 + 44 * s, 36 + 58 * s, 48 + 74 * s], h: 0.3, r: 0.12, e: 0 };
+  }, { emissive: true, litGlass: [30, 41, 56] });
+  out.map.userData.windows = true;
+  return out;
 }
 
 /* Soft radial light pool used as a wall wash behind each framed work. */

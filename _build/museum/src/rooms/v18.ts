@@ -308,7 +308,7 @@ export const sealions: RoomDef = {
   mood: 'Feeding time, and the clock about to play',
   color: '#4a7a8a',
   daylit: true,
-  description: 'The Central Park Zoo as Kevin Roche rebuilt it in 1988: the round sea lion pool in the middle of the garden with its rock island and its glass rim, the brick pergola on its piers all round, the Arsenal of 1851 on the east side, the penguin house in its cold blue light on the west, and the Delacorte Musical Clock on the arch to the Children\'s Zoo. The sea lions swim their loop and haul out on the rock, a keeper comes to the rail with a bucket at the real feeding hours and a crowd gathers, and on the hour and the half hour by the New York clock the bronze animals turn round the clock while two monkeys strike the bell. The New Yorkers hang on the piers of the pergola facing the pool, on the front of the Arsenal, beside the penguins and on the entrance walls.',
+  description: 'The Central Park Zoo as Kevin Roche rebuilt it in 1988: the round sea lion pool in the middle of the garden with its rock island and its glass rim, the brick pergola on its piers all round, the Arsenal of 1851 on the east side, the penguin house in its cold blue light on the west, and the Delacorte Musical Clock on the arch to the Children\'s Zoo. The sea lions swim their loop and haul out on the rock, a keeper comes to the rail with a bucket at the real feeding hours and a crowd gathers, and on the hour and the half hour by the New York clock the bronze animals turn round the clock while two monkeys strike the bell. The N3W YORKERS hang on the piers of the pergola facing the pool, on the front of the Arsenal, beside the penguins and on the entrance walls.',
   signatures: 'The round pool with its rock island and glass rim, four sea lions on their loop and one that comes to the glass when you do, the brick pergola on its piers, the Arsenal\'s brick front with its half octagonal towers, the penguin house glowing blue, the Delacorte Clock on its brick and limestone arch with the bear, the elephant, the goat, the hippo, the kangaroo and the penguin turning and the two monkeys with the bell, the keeper and the crowd at feeding time, the London planes, and the Fifth Avenue towers over the trees.',
   build(k, ctx) {
     k.sky({ top: 0x4f8ad0, horizon: 0xd8e6ee, ground: 0x6a7a5a, fog: 0.0024, sun: { az: 2.4, el: 0.8, color: 0xfff4e0, size: 8 }, env: 0.6 });
@@ -701,7 +701,7 @@ export const delacorte: RoomDef = {
   mood: 'Curtain at eight, the castle lit behind the stage',
   color: '#2a3a5a',
   daylit: false,
-  description: 'The Delacorte Theater on a summer night, the free Shakespeare in the Park of the Public Theater. You stand at the top of the bowl with the house full below you, five players moving between their marks on the open stage, the lights sweeping and changing colour, Turtle Pond black behind the stage with fireflies over it and Belvedere Castle lit on Vista Rock above, a moon over the trees. Before eight the house lights are up and the stage waits; from eight the house goes dark and the play is on. The New Yorkers hang on the theatre\'s outer wall, in the lobby and on the boards along the ticket line, never on the stage.',
+  description: 'The Delacorte Theater on a summer night, the free Shakespeare in the Park of the Public Theater. You stand at the top of the bowl with the house full below you, five players moving between their marks on the open stage, the lights sweeping and changing colour, Turtle Pond black behind the stage with fireflies over it and Belvedere Castle lit on Vista Rock above, a moon over the trees. Before eight the house lights are up and the stage waits; from eight the house goes dark and the play is on. The N3W YORKERS hang on the theatre\'s outer wall, in the lobby and on the boards along the ticket line, never on the stage.',
   signatures: 'The semicircular bowl of seats full to the top, the thrust stage with its wooden set and stair, the lighting towers and their beams, Turtle Pond behind the stage, Belvedere Castle on Vista Rock with its tower and conical cap floodlit, the moon, the fireflies over the water, the laugh that goes through the house, the queue rail and the boards along it, and the wooden slat wall of the rebuilt theatre.',
   build(k, ctx) {
     k.sky({ top: 0x05070f, horizon: 0x141c30, ground: 0x05070a, fog: 0.0028, stars: 900, env: 0.4 });
@@ -727,7 +727,7 @@ export const delacorte: RoomDef = {
     k.box(24, 0.22, 34, 0, -0.1, CZ + 47, walk);
     k.mesh(ringXZ(30.8, 36, -1.6, 1.6, 48), walk, 0, 0.02, CZ);
 
-    /* ---- the bowl: twenty rows stepping down to the stage, a seat and a New Yorker in every one ---- */
+    /* ---- the bowl: twenty rows stepping down to the stage, a seat and a N3W YORKER in every one ---- */
     const seats: { x: number; y: number; z: number; a: number; r: number }[] = [];
     for (let i = 0; i < ROWS; i++) {
       const r = R0 + (ROWS - 1 - i), y = -RISE * (i + 1);

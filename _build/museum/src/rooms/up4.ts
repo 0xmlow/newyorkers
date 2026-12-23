@@ -538,6 +538,6 @@ export const carnegie2: RoomDef = {
     k.egg(v(-9, 1.6, STF - 4), { id: 'the-concrete', title: 'The slab under the stage', year: '1995', text: 'The main hall reopened on December 15, 1986 after a seven month renovation, but by the early 1990s the stage had begun to warp. When it was taken apart in 1995 they found a slab of concrete underneath, and it came out that summer while the hall was closed.', clue: 'Look at the boards under the players on the left.', source: src }, { r: 2.4 });
     k.egg(v(0, 11.4, STF + 0.3), { id: 'the-arch', title: 'The elliptic arch', text: 'The stage is 42 feet deep, and the ceiling over the hall is carried on an elliptic arch.', clue: 'Follow the gilt line over the orchestra from one side to the other.', source: src }, { r: 3 });
 
-    return { mounts, spawn: v(-7, 3, FZ + 21.8), look: v(0, 10, FZ), eye: 3, bounds: [-RW + 0.4, RW - 0.4, STF + 1.2, FZ + 24], style: 'gilt' };
+    return { mounts, spawn: v(0, 3, CZ + 10), look: v(0, 7.5, STF), eye: 3, bounds: [-RW + 0.4, RW - 0.4, STF + 1.2, FZ + 24], style: 'gilt' };
   },
 };

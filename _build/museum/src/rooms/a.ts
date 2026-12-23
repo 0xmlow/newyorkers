@@ -76,7 +76,7 @@ export function fireflyPlate(k: Kit, url: string, w: number, h: number, x: numbe
     if (!k.live) { t.dispose(); return; }
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = 8;
-    o.material = lit ? (w >= 100 ? backdropMat(k, t) : new T.MeshBasicMaterial({ map: t })) : new T.MeshStandardMaterial({ map: t, roughness: 0.85 });
+    o.material = w >= 100 ? backdropMat(k, t) : lit ? new T.MeshBasicMaterial({ map: t }) : new T.MeshStandardMaterial({ map: t, roughness: 0.85 });
   }, undefined, () => {});
   return o;
 }
@@ -99,13 +99,13 @@ export function backdropMat(k: Kit, t: T.Texture, fog = true) {
    from the eye at (ex, eh, ez) looking along -z it stands up as a sign `H` tall and `W` wide whose foot is `D` ahead.
    A floor point at distance d carries the sign height y where d = D * eh / (eh - y). */
 export function anamorph(k: Kit, text: string, ex: number, ez: number, eh: number, floor: number, D: number, W: number, H: number, fg: string, size: number) {
-  const rows = 40, g = new T.BufferGeometry(), pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const rows = 40, cols = 24, g = new T.BufferGeometry(), pos: number[] = [], uv: number[] = [], idx: number[] = [];
   const h = eh - floor;
   for (let i = 0; i <= rows; i++) {
     const vv = i / rows, d = (D * h) / (h - vv * H), half = ((W / 2) * d) / D;
-    pos.push(ex - half, floor, ez - d, ex + half, floor, ez - d);
-    uv.push(0, vv, 1, vv);
-    if (i < rows) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    /* round 7: one quad a row sheared the texture and every letter came out with saw teeth; the columns keep it true */
+    for (let c = 0; c <= cols; c++) { const uu = c / cols; pos.push(ex - half + 2 * half * uu, floor, ez - d); uv.push(uu, vv); }
+    if (i < rows) for (let c = 0; c < cols; c++) { const a = i * (cols + 1) + c, u = a + cols + 1; idx.push(a, a + 1, u, a + 1, u + 1, u); }
   }
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
@@ -113,6 +113,7 @@ export function anamorph(k: Kit, text: string, ex: number, ez: number, eh: numbe
   g.computeVertexNormals();
   if (!HAS_DOM) return k.mesh(g, k.glow(0xffffff, 0.5), 0, 0.012, 0, true);
   const t = X.signText(text, 1024, Math.max(64, Math.round((1024 * H) / W)), 'transparent', fg, size);
+  if (t) t.anisotropy = 16;
   const m = new T.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.92, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   return k.mesh(g, m, 0, 0.012, 0, true);
 }
@@ -179,7 +180,7 @@ export const bowery: RoomDef = {
       bricks = [scan(k, 'bowery', 'brick_wall_02', 2, () => X.brick(0x6f4436, 1), { color: 0xc9a594 }), scan(k, 'bowery', 'dark_brick_wall', 1.05, () => X.brick(0x54372f, 2)), scan(k, 'bowery', 'brick_wall_02', 2, () => X.brick(0x7d5a44, 3), { color: 0xffe6d2 }), scan(k, 'bowery', 'dark_brick_wall', 1.05, () => X.brick(0x4a4a52, 4), { color: 0xa8a8b4 })],
       cornice = k.pbr('cornice', X.plaster(0xb8ad9a, 3), 0.6, { roughness: 0.8 }),
       glassDark = k.glass(0x9fc4d8, 0.35, 0.08),
-      warm = k.glow(0xffd28a),
+      warm = k.pane(),
       yellow = k.flat(0xe6a626, 0, 0.6),
       white = k.flat(0xdedbd2, 0, 0.7);
     const L = 74, Z0 = 12, ZC = Z0 - L / 2;

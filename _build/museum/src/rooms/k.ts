@@ -146,7 +146,7 @@ export const morgan: RoomDef = {
     if (latT) latT.repeat.set(2.04 / 0.34, 3.0 / 0.34);
     const lattice = latT ? new T.MeshStandardMaterial({ map: latT, color: 0xb08850, metalness: 0.85, roughness: 0.35, alphaTest: 0.5, side: T.DoubleSide }) : null;
     // Madison Avenue and the palazzo
-    street(k, { w: 18, len: 120, z: 40, x: 0 });
+    street(k, { w: 18, len: 66, z: 44, x: 0 });
     blockFront(k, { x: -40, z0: 90, count: 8, face: 1, seed: 99, h: [16, 26] });
     blockFront(k, { x: 40, z0: 90, count: 4, face: -1, seed: 100, h: [14, 20] });
     const RW = 20, RD = 30, RH = 14, FZ = 8;
@@ -359,7 +359,7 @@ export const morgan: RoomDef = {
     mounts.push({ position: v(0, 7.1, Z0 - 0.2), rotation: PI, target: v(0, 3, Z0 - 8), width: 3.6, height: 2.1, style: 'gilt', wash: true });
     for (const s of [-1, 1]) mounts.push({ position: v(s * 6, 5.4, Z0 - 0.2), rotation: PI, target: v(s * 6, 3, Z0 - 8), width: 3.6, height: 2.1, style: 'gilt', wash: true });
     const bal = (x: number, z: number) => { const onSide = Math.abs(x) > RW / 2 - 0.9 - BW && Math.abs(x) < RW / 2 - 0.85 && z > Z1 + 0.9 && z < Z0 - 1; const onEnd = z > Z1 + 0.9 && z < Z1 + 0.9 + BW && Math.abs(x) < RW / 2 - 0.9; return onSide || onEnd; };
-    return { mounts, spawn: v(0, 3, FZ + 30), look: v(0, 7, FZ), eye: 3, bounds: [-RW / 2 + 0.6, RW / 2 - 0.6, Z1 + 0.6, FZ + 34], style: 'gilt', floorY: (x, z) => {
+    return { mounts, spawn: v(0, 3, Z0 - 3), look: v(0, 7.5, Z1), eye: 3, bounds: [-RW / 2 + 0.6, RW / 2 - 0.6, Z1 + 0.6, FZ + 34], style: 'gilt', floorY: (x, z) => {
       if (z > FZ + 1 && z < FZ + 5.4) return Math.max(0, Math.min(0.64, (FZ + 5.4 - z) / 4.4 * 0.64));
       if (z > FZ - 0.2 && z <= FZ + 1) return 0.64 - 0.64 * Math.max(0, (z - FZ + 0.2) / 1.2) + 0.64 * 0;
       // right stair to the first balcony, left stair from the first to the second
@@ -403,7 +403,7 @@ export const radiocity: RoomDef = {
       mirror = k.flat(0xd8c8b0, 1, 0.06);
     void neonB;
     // Sixth Avenue and the marquee corner
-    street(k, { w: 24, len: 140, z: 30, x: 0 });
+    street(k, { w: 24, len: 96, z: 62, x: 0 });
     blockFront(k, { x: -46, z0: 90, count: 10, face: 1, seed: 103, h: [18, 40] });
     glbs(k, 'radiocity/ph_street_lamp_01', { height: 5 }, [[-30, 0, 22.4, PI], [-12, 0, 22.4, PI], [12, 0, 22.4, PI], [30, 0, 22.4, PI]]);
     const FZ = 10;
@@ -416,7 +416,7 @@ export const radiocity: RoomDef = {
     k.box(40, 3.2, 6, 0, 8.2, FZ + 3, dark);
     for (const [y, m] of [[6.7, neon], [9.7, neon]] as const) k.mesh(new T.BoxGeometry(40.2, 0.08, 6.2), m, 0, y, FZ + 3);
     k.sign('RADIO CITY MUSIC HALL', 30, 2.2, 0, 8.2, FZ + 6.05, '#14090a', '#ff4a4a', 160, 0, { border: true });
-    k.sign('THE MUSEUM  ·  TONIGHT  ·  THE NEW YORKERS', 30, 1.2, 0, 4.9, FZ + 6.05, '#14090a', '#ffe0b0', 90, 0);
+    k.sign('THE MUSEUM  ·  TONIGHT  ·  THE N3W YORKERS', 30, 1.2, 0, 4.9, FZ + 6.05, '#14090a', '#ffe0b0', 90, 0);
     /* the marquee's chasing bulbs, front and soffit: one instanced draw, colours stepped round the frame */
     const bulbPos: T.Vector3[] = [];
     for (let i = 0; i < 100; i++) { const x = -19.6 + i * 0.396; bulbPos.push(v(x, 6.55, FZ + 6.1), v(x, 9.85, FZ + 6.1)); }
@@ -554,7 +554,9 @@ export const radiocity: RoomDef = {
     for (let i = 0; i < 6; i++) { const w = 56 - i * 3.7, z = AZ - 4 - i * 7 - 3.5; const drop = -Math.max(0, (AZ - 8 - z) / 2.6) * 0.24; for (const s of [-1, 1]) mounts.push({ position: v(s * (w / 2 + 1.06), drop + 4.2, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(s * 1.2, drop + 3, z), width: 4.6, height: 2.7, style: 'gilt', wash: true }); }
     mounts.push({ position: v(0, stageY + 12, SZ - 14.8), rotation: 0, target: v(0, stageY + 6, SZ + 12), width: 26, height: 14.6, style: 'none', wash: false });
     for (const x of [-13, 13]) mounts.push({ position: v(x, stageY + 4, SZ - 14.7), rotation: 0, target: v(x < 0 ? -1.2 : 1.2, stageY + 3, SZ + 10), width: 6, height: 3.5, style: 'gilt', wash: false });
-    return { mounts, spawn: v(-30, 3, FZ + 24), look: v(-6, 10, FZ + 2), eye: 3, bounds: [-34, 20, SZ + 6, FZ + 32], style: 'gilt', floorY: (x, z) => { void x; if (z < AZ - 7) return -Math.min(18, Math.max(0, (AZ - 8 - z) / 2.6)) * 0.24; return 0; } };
+    /* round 7: the hall's outer shell. The sky showed white between the ribs; behind them it is dark, as in the house */
+    { const sh = k.flat(0x15100d, 0, 1); sh.side = T.DoubleSide; const z1 = AZ - 1, z0 = SZ - 40, zc = (z0 + z1) / 2, d = z1 - z0; for (const s of [-1, 1]) k.mesh(new T.PlaneGeometry(d, 64), sh, s * 40, 12, zc, true).rotation.y = PI / 2; k.mesh(new T.PlaneGeometry(80, d), sh, 0, 44, zc, true).rotation.x = PI / 2; k.mesh(new T.PlaneGeometry(80, 64), sh, 0, 12, z0, true); }
+    return { mounts, spawn: v(0, 3, AZ - 10), look: v(0, 4, SZ), eye: 3, bounds: [-34, 20, SZ + 6, FZ + 32], style: 'gilt', floorY: (x, z) => { void x; if (z < AZ - 7) return -Math.min(18, Math.max(0, (AZ - 8 - z) / 2.6)) * 0.24; return 0; } };
   },
 };
 
@@ -584,7 +586,7 @@ export const woolworth: RoomDef = {
       dark = k.flat(0x1a1a1c, 0.5, 0.6),
       glow = k.glow(0xffe8b0);
     // Broadway, City Hall Park across the street, the tower
-    street(k, { w: 22, len: 140, z: 30, x: 0 });
+    street(k, { w: 22, len: 96, z: 62, x: 0 });
     k.box(90, 0.4, 70, 0, -0.1, 70, k.pbr('wwLawn', X.grass(0x4b6b3a, 55), 0.05));
     for (let i = 0; i < 16; i++) { const rnd = X.mulberry(49 + i); const tx = -40 + rnd() * 80, tz = 45 + rnd() * 40; if (Math.abs(tx) < 14) continue; k.tree(tx, 0, tz, { kind: 'round', h: 5 + rnd() * 3, r: 2.4 + rnd() * 1.4, seed: i }); }
     k.box(12, 0.3, 70, 0, 0.05, 70, k.pbr('wwPath', X.pavers(0x9a9a94, 57), 0.4));
@@ -729,7 +731,7 @@ export const woolworth: RoomDef = {
     for (let i = 0; i < 5; i++) { const z = LZ - 11.5 + i * 5; for (const s of [-1, 1]) mounts.push({ position: v(s * (AW / 2 - 0.34), 2.4, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(0, 2.5, z), width: 3.0, height: 1.8, style: 'gilt', wash: true }); }
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (8 + i * 3); mounts.push({ position: v(x, 2.6, LZ - AW / 2 + 0.34), rotation: 0, target: v(x, 2.5, LZ), width: 2.4, height: 1.5, style: 'gilt', wash: false }); mounts.push({ position: v(x, 2.6, LZ + AW / 2 - 0.34), rotation: PI, target: v(x, 2.5, LZ), width: 2.4, height: 1.5, style: 'gilt', wash: false }); }
     for (const s of [-1, 1]) mounts.push({ position: v(s * 9.05, 6.0, LZ), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(0, 3, LZ), width: 4.6, height: 2.7, style: 'gilt', wash: true });
-    return { mounts, spawn: v(12, 3, FZ + 88), look: v(0, 70, FZ - 20), eye: 3, bounds: [-24, 24, LZ - LEN / 2 + 1, FZ + 96], style: 'gilt' };
+    return { mounts, spawn: v(16, 3, FZ + 93), look: v(0, 84, FZ - 20), eye: 3, bounds: [-24, 24, LZ - LEN / 2 + 1, FZ + 96], style: 'gilt' };
   },
 };
 
@@ -841,7 +843,7 @@ export const wallstreet: RoomDef = {
     const tickT = canvasTex('ws-ticker', 2048, 64, (g, W, H) => {
       g.fillStyle = '#050608'; g.fillRect(0, 0, W, H);
       g.font = '700 40px "JetBrains Mono", monospace'; g.textBaseline = 'middle';
-      const words = ['THE NEW YORKERS', 'OPENING BELL 9:30', 'WALL AND BROAD', 'THE CANYON', 'CENSUS ON VIEW', 'FEDERAL HALL 1842', 'NYSE 1903', 'BY MLOW'];
+      const words = ['THE N3W YORKERS', 'OPENING BELL 9:30', 'WALL AND BROAD', 'THE CANYON', 'CENSUS ON VIEW', 'FEDERAL HALL 1842', 'NYSE 1903', 'BY MLOW'];
       let x = 20; for (let i = 0; i < 16; i++) { const w = words[i % words.length]; g.fillStyle = i % 3 === 0 ? '#ffb43a' : i % 3 === 1 ? '#5ae08a' : '#f2f0ea'; g.fillText(w, x, H / 2); x += g.measureText(w).width + 60; g.fillStyle = '#5a5a5a'; g.fillText('·', x - 38, H / 2); }
     });
     if (tickT) {
@@ -861,7 +863,7 @@ export const wallstreet: RoomDef = {
     for (let i = 0; i < 4; i++) { const z = 18 + i * 10; for (const s of [-1, 1]) { k.box(0.3, 3.4, 4.6, s * 8.6, 3.2, z, dark); mounts.push({ position: v(s * 8.4, 3.4, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(0, 3, z), width: 4.2, height: 2.5, style: 'steel', wash: false }); } }
     for (let i = 0; i < 3; i++) { const x = HX - 9 + i * 9; mounts.push({ position: v(x, 9.4, HZ - 5.9), rotation: 0, target: v(x, 8, HZ + 6), width: 2.6, height: 3.4, style: 'gilt', wash: true }); }
     k.block(HX - 15, HX + 15, HZ - 6.5, HZ - 5.5);
-    return { mounts, spawn: v(20, 3, 2), look: v(EF, 14, EZ), eye: 3, bounds: [-90, 90, -10, 60], style: 'steel', floorY: (x, z) => { if (Math.abs(x - HX) < 13 && z < HZ + 4.8 && z > HZ - 2.4) return Math.min(4.2, Math.max(0, (HZ + 4.8 - z) / 6.6 * 4.2)); if (Math.abs(x - HX) < 15 && z <= HZ - 2.4 && z > HZ - 5.5) return 4.2; return 0; } };
+    return { mounts, spawn: v(9, 3, 8), look: v(EF - 1, 13, EZ - 2), eye: 3, bounds: [-90, 90, -10, 60], style: 'steel', floorY: (x, z) => { if (Math.abs(x - HX) < 13 && z < HZ + 4.8 && z > HZ - 2.4) return Math.min(4.2, Math.max(0, (HZ + 4.8 - z) / 6.6 * 4.2)); if (Math.abs(x - HX) < 15 && z <= HZ - 2.4 && z > HZ - 5.5) return 4.2; return 0; } };
   },
 };
 
@@ -884,9 +886,9 @@ export const lincolncenter: RoomDef = {
        paving in rings round a rebuilt fountain of 73 dancing jets, benches (a real model), and in the middle arch the
        trick: a Pepper's ghost dancer who is only there from the fountain's axis. */
     const R = 'lincolncenter';
-    const trav = scan(k, R, 'white_sandstone_blocks_02', 6, () => X.ashlar(0xe0d6c0, 110, 4), { roughness: 0.55, color: 0xfff4e2 }, 0xd8cebc),
-      travD = scan(k, R, 'white_sandstone_blocks_02', 4.4, () => X.ashlar(0xc8bea8, 111, 3), { color: 0xe8dcc6 }, 0xc8bea8),
-      paving = scan(k, R, 'large_floor_tiles_02', 2.2, () => X.ashlar(0xe0d6c0, 110, 4), { roughness: 0.45, color: 0xfff2dc }, 0xd8cebc),
+    const trav = scan(k, R, 'white_sandstone_blocks_02', 6, () => X.ashlar(0xe0d6c0, 110, 4), { roughness: 0.55, color: new T.Color(1.16, 1.22, 1.4) as unknown as number }, 0xd8cebc),
+      travD = scan(k, R, 'white_sandstone_blocks_02', 4.4, () => X.ashlar(0xc8bea8, 111, 3), { color: new T.Color(1.02, 1.07, 1.22) as unknown as number }, 0xc8bea8),
+      paving = scan(k, R, 'large_floor_tiles_02', 2.2, () => X.ashlar(0xe0d6c0, 110, 4), { roughness: 0.45, color: new T.Color(1.0, 1.04, 1.12) as unknown as number }, 0xd8cebc),
       granite = scan(k, R, 'granite_tile_02', 1.4, () => X.ashlar(0x3a3a3e, 112, 3), { roughness: 0.3, color: 0x8a8a90 }, 0x3a3a3e),
       glass = k.glass(0xffe6c0, 0.18, 0.05),
       gold = k.pbr('lcGold', X.gilt(0xd8b060), 2, { metalness: 0.85, roughness: 0.3 }),
@@ -901,7 +903,7 @@ export const lincolncenter: RoomDef = {
     for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2; const sp = k.box(0.3, 0.02, 14, Math.cos(a) * 14.3, 0.011, Math.sin(a) * 14.3, granite); sp.rotation.y = -a + PI / 2; }
     glbs(k, 'lincolncenter/bench', { width: 2.6 }, [0.35, 0.65, 1.35, 1.65].map((f) => { const a = f * PI; return [Math.cos(a) * 9.2, 0, Math.sin(a) * 9.2, -a - PI / 2] as [number, number, number, number]; }));
     for (let i = 0; i < 6; i++) k.box(60, 0.3, 1.4, 0, -0.35 - i * 0.3, 40 + i * 1.4, travD);
-    street(k, { w: 24, len: 140, z: 62, x: 0 });
+    street(k, { w: 24, len: 84, z: 92, x: 0 });
     blockFront(k, { x: 12, z0: 130, count: 8, face: -1, seed: 112, h: [16, 30] });
     blockFront(k, { x: -12, z0: 130, count: 8, face: 1, seed: 113, h: [16, 30] });
     k.skyline({ z: -160, count: 26, spacing: 10, scale: 3.6, base: -1, seed: 115, lit: 0.45, glow: 1.2, tint: 0x2c3444, rows: 1 });
@@ -993,12 +995,12 @@ export const lincolncenter: RoomDef = {
     for (const x of [-14, 14]) k.point(x, OH - 8, OZ - 10, 0xfff0d8, 90, 40);
     for (let i = 0; i < 5; i++) k.point(-24 + i * 12, 10, OZ - 4, 0xffe6c0, 40, 26);
     // the two flanking houses: colonnades of thin travertine fins with glass behind
-    for (const s of [-1, 1]) { const HX = s * 52; k.box(40, 22, 60, HX, 11, -10, travD); for (let i = 0; i < 14; i++) k.box(0.8, 20, 1.2, HX - s * 20.5, 10, -36 + i * 4, trav); k.box(0.3, 20, 56, HX - s * 20.2, 10, -10, glass); k.block(HX - s * 21.5, HX + s * 20, -40, 20); for (let i = 0; i < 6; i++) k.point(HX - s * 19, 4, -32 + i * 9, 0xffe6c8, 16, 12); }
+    for (const s of [-1, 1]) { const HX = s * 52; k.box(40, 22, 60, HX, 11, -10, travD); for (let i = 0; i < 11; i++) k.box(1.5, 22, 0.8, HX - s * 21.2, 11, -37 + i * 5.4, trav); k.box(0.3, 20.6, 57, HX - s * 20.1, 10.6, -10, k.pbr('lcHall', X.windows(77, 0.55, 0x2c2a2a, true), 0.12, { emissive: 0xffc890, emissiveIntensity: 0.5, roughness: 0.25 })); k.box(0.3, 20, 56, HX - s * 20.3, 10, -10, glass); k.box(45, 2, 64, HX - s * 1.6, 22.8, -10, trav); k.block(HX - s * 21.5, HX + s * 20, -40, 20); for (let i = 0; i < 6; i++) k.point(HX - s * 19, 4, -32 + i * 9, 0xffe6c8, 16, 12); }
     // people, the works
     k.crowd([v(0, 0, 44), v(-6, 0, 20), v(-12, 0, 4), v(-8, 0, -14), v(0, 0, -30), v(-12, 0, -39.5)], 44, { seed: 52, speed: 0.8, spread: 5, animate: !ctx.reduced, colors: [0x151517, 0x24262c, 0x3a1a2a, 0x8a3a3a, 0xd8d0c0, 0x1a2a4a, 0xc9a25a] });
     k.crowd([v(12, 0, 30), v(16, 0, 8), v(12, 0, -14), v(4, 0, -30), v(12, 0, -39.5)], 30, { seed: 53, speed: 0.7, spread: 5, animate: !ctx.reduced, colors: [0x151517, 0x24262c, 0xe6e2da, 0x8a3a3a, 0x33477f] });
     k.censusWall({ x: 0, y: 6.2, z: OZ - 29.6, rotY: 0, cols: 30, rows: 5, tile: 0.55, gap: 0.05, start: ctx.wallStart(1800, 150), pieces: ctx.all, backing: gold });
-    k.sign('THE MUSEUM  ·  OPENING NIGHT  ·  THE NEW YORKERS', 16, 0.8, 0, 10.4, OZ - 29.6, 'transparent', '#f4e4b0', 70, 0);
+    k.sign('THE MUSEUM  ·  OPENING NIGHT  ·  THE N3W YORKERS', 16, 0.8, 0, 10.4, OZ - 29.6, 'transparent', '#f4e4b0', 70, 0);
     k.egg(v(0, 3.2, OZ - 1.6), { id: 'lincolncenter-ghost', title: 'The dancer who is not there', year: '1862', text: 'The dancer in the middle arch is a Pepper\'s ghost: in the theatre trick a lit figure hidden out of sight is reflected in a sheet of angled glass, so she seems to stand on the stage, and only from the seats the glass was set for. John Henry Pepper showed it at the Royal Polytechnic in London in 1862.', clue: 'Stand on the line from the fountain to the middle arch, then step off it.', source: { name: 'Pepper\'s ghost, Wikipedia', url: 'https://en.wikipedia.org/wiki/Pepper%27s_ghost' } }, { r: 2 });
     // eggs
     k.egg(basin, { id: 'lincolncenter-fountain', title: 'Three rings of jets', year: '2009', text: 'Philip Johnson\'s fountain was dedicated in 1964, 38 feet across. WET rebuilt it for 2009 with 353 jets in three concentric rings, 272 lights and 24 pumps that can throw water 60 feet up. It plays a part in The Producers and Moonstruck.', clue: 'Walk to the rim of the fountain in the middle of the plaza.', source: { name: 'Revson Fountain, Wikipedia', url: 'https://en.wikipedia.org/wiki/Revson_Fountain' } }, { r: 2.4 });

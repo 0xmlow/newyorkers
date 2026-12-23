@@ -262,6 +262,6 @@ export const liberty3: RoomDef = {
     const route = [v(0, 3, 58), v(0, 3, 44), v(0, 3, 30), v(0, 5.5, 18), v(0, 6.8, 12), v(0, 6.8, 4), v(3, 6.8, 0)];
     for (let i = 0; i <= NS; i += 3) route.push(sp[i].clone().add(v(0, 1.6, 0)));
     for (const p of neck.slice(1)) route.push(p.clone().add(v(0, 1.6, 0)));
-    return { mounts, spawn: route[0].clone(), look: v(0, SY + 13, 0), eye: 3, bounds: [-64, 64, -64, 64], path: route, style: 'steel' };
+    return { mounts, spawn: route[0].clone(), look: v(0, SY + 3, 0), eye: 3, bounds: [-64, 64, -64, 64], path: route, style: 'steel' };
   },
 };

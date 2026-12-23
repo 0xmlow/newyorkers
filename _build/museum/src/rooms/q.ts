@@ -221,7 +221,7 @@ export const ellis: RoomDef = {
     k.egg(v(BX, RY + 0.4, BZ + BD / 2 - 18.5), { id: 'ellis-twelve', title: 'Twelve million', year: '1954', text: 'About 12 million immigrants passed through Ellis Island between 1892 and 1954. The letters on the floor are painted long and thin, so they only stand up straight from one spot: the top of the stairs, where every arrival first saw the room.', clue: 'Climb the stairs into the hall and look at the floor ahead.', source: { name: 'Ellis Island, Wikipedia', url: 'https://en.wikipedia.org/wiki/Ellis_Island' } }, { r: 1.6 });
     /* round 2 audit: the old spawn stood square to the front wall and looked up at it; this one stands off the
        corner by the water so the first view takes in the front, two towers and the harbour */
-    return { mounts, spawn: v(-21, 3, BZ + BD / 2 + 38), look: v(BX + 8, 9, BZ + 2), eye: 3, bounds: [-RW / 2 + 4.6, RW / 2 - 4.6, BZ - RD / 2 + 1, BZ + BD / 2 + 40], style: 'gilt', floorY: (x, z) => { void x; if (z < BZ + BD / 2 - 0.4 && z > BZ + BD / 2 - 10.6) return Math.min(RY, ((BZ + BD / 2 - 0.4 - z) / 10) * RY); if (z <= BZ + BD / 2 - 10.6 && z > BZ - RD / 2) return RY; return 0; } };
+    return { mounts, spawn: v(-RW / 2 + 9, RY + 3, BZ + 6), look: v(RW / 2, RY + 7.5, BZ - 2), eye: 3, bounds: [-RW / 2 + 4.6, RW / 2 - 4.6, BZ - RD / 2 + 1, BZ + BD / 2 + 40], style: 'gilt', floorY: (x, z) => { void x; if (z < BZ + BD / 2 - 0.4 && z > BZ + BD / 2 - 10.6) return Math.min(RY, ((BZ + BD / 2 - 0.4 - z) / 10) * RY); if (z <= BZ + BD / 2 - 10.6 && z > BZ - RD / 2) return RY; return 0; } };
   },
 };
 
@@ -418,7 +418,7 @@ export const easternparkway: RoomDef = {
     k.hemi(0xf6f6ff, 0x5a5048, 1.0);
     k.sun(0xfff2dc, 2.6, 10, 90, 40, true, 120);
     /* 2026-11-24 (wave 4d): scanned granite ashlar, limestone block, lawn, asphalt and the parkway's hexagonal pavers (Poly Haven, CC0) */
-    const granite = sc(k, 'easternparkway', 'granite', 2.6, () => X.ashlar(0xa8a090, 244, 3), { roughness: 0.85 }, 0x9a9488),
+    const granite = sc(k, 'easternparkway', 'granite', 2.6, () => X.ashlar(0xa8a090, 244, 3), { roughness: 0.85, color: new T.Color(1.9, 1.85, 1.9) as unknown as number }, 0xc4c2be),
       lime = sc(k, 'easternparkway', 'lime', 2.2, () => X.ashlar(0xd8d0bc, 245, 3), { roughness: 0.8 }, 0xc8c0ac),
       bronze = k.flat(0x3a4a3a, 0.7, 0.45),
       gold = k.pbr('epGold', X.gilt(0xd0a852), 2, { metalness: 0.85, roughness: 0.3 }),
@@ -443,7 +443,7 @@ export const easternparkway: RoomDef = {
     void quad;
     /* wave 4d: the four boxes were MacMonnies' horses; now four cast bronze horses (Poly Haven horse statue, CC0, patinated)
        draw a chariot with Columbia standing in it */
-    { const old = standIn(k, quadMark), patina = 0x56664e;
+    { const old = standIn(k, quadMark), patina = 0x3d4238;
       const car = new T.Group(); car.position.set(AX, 30.8 + DY, AZ - 1.6); k.add(car);
       const body = new T.Mesh(new T.CylinderGeometry(1.3, 1.1, 1.5, 16, 1, true, -PI / 2, PI), bronze); body.position.y = 1.4; car.add(body);
       for (const s of [-1, 1]) { const wh = new T.Mesh(new T.TorusGeometry(0.75, 0.1, 6, 20), bronze); wh.position.set(s * 1.35, 0.85, 0); wh.rotation.y = PI / 2; car.add(wh); }
@@ -452,6 +452,20 @@ export const easternparkway: RoomDef = {
       const arm = new T.Mesh(new T.CylinderGeometry(0.09, 0.09, 2.6, 6), bronze); arm.position.set(0.55, 4.6, 0); arm.rotation.z = -0.35; car.add(arm);
       const staff = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 4.2, 6), bronze); staff.position.set(-0.7, 3.8, 0.1); car.add(staff);
       many(k, 'easternparkway/ph_horse_statue_01', { height: 6.4 }, [-4.8, -1.6, 1.6, 4.8].map((x, i) => [AX + x, 30.8 + DY, AZ + 0.9, PI / 2 + (i % 2 ? 0.08 : -0.08)]), (o) => { tint(o, patina, 0.42, 0.65); hide(old); }); }
+    /* round 7, from photographs: on the side that faces the parkway a bronze crowd, the Army on one pier and the Navy on the other, heaves out from
+       high pedestals between paired columns, with a round medallion in each spandrel. Massed figures, each its own pose, one draw. */
+    { const at: T.Matrix4[] = [], heads: T.Matrix4[] = [], arms: T.Matrix4[] = [], rn = X.mulberry(1892), E = new T.Euler(), Q = new T.Quaternion();
+      for (const s of [-1, 1]) {
+        const px = AX + s * 9; k.box(6.4, 4.6, 2.2, px, 2.3, AZ + 5, granite); k.box(6.9, 0.5, 2.6, px, 4.7, AZ + 5, lime); k.box(6.9, 0.6, 2.6, px, 0.3, AZ + 5, lime);
+        for (const c of [-3.7, 3.7]) { k.box(1.3, 1.2, 1.3, px + c, 0.6, AZ + 4.7, granite); k.cyl(0.52, 13.4, px + c, 7.9, AZ + 4.7, lime, 0.45, 18); k.box(1.4, 0.8, 1.4, px + c, 15, AZ + 4.7, lime); k.box(1.5, 1.2, 1.5, px + c, 16, AZ + 4.7, granite); }
+        for (let i = 0; i < 22; i++) { const row = Math.floor(i / 6), y = 5.9 + row * 1.35, x = px + ((i % 6) - 2.5) * 0.95 * (1 - row * 0.16) + (rn() - 0.5) * 0.4, z = AZ + 5.2 - row * 0.3 + rn() * 0.4; Q.setFromEuler(E.set(-0.1 + rn() * 0.4, rn() * 2, (rn() - 0.5) * 0.7)); const d = v(0, 1, 0).applyQuaternion(Q);
+          at.push(new T.Matrix4().compose(v(x, y, z), Q, v(1, 1, 1))); heads.push(new T.Matrix4().compose(v(x, y, z).addScaledVector(d, 1.12), Q, v(1, 1.2, 1)));
+          if (i % 3 === 0) Q.setFromEuler(E.set((rn() - 0.3) * 1.2, 0, (rn() - 0.5) * 1.8)); if (i % 3 === 0) arms.push(new T.Matrix4().compose(v(x, y + 0.7, z + 0.3), Q, v(1, 1, 1))); }
+        k.beam(v(px, 8, AZ + 5), v(px + s * 1.6, 14.2, AZ + 5.6), 0.07, bronze, 6);
+        k.torus(1.25, 0.16, AX + s * 5.6, 15.6, AZ + 4.05, lime, 28);
+      }
+      const dkB = k.flat(0x34332c, 0.55, 0.5); k.instances(new T.CapsuleGeometry(0.4, 0.95, 5, 12), dkB, at); k.instances(new T.SphereGeometry(0.27, 14, 10), dkB, heads); k.instances(new T.CylinderGeometry(0.11, 0.14, 1.2, 8).translate(0, 0.5, 0), dkB, arms);
+      k.block(AX - 13, AX - 5, AZ + 3.6, AZ + 6.4); k.block(AX + 5, AX + 13, AZ + 3.6, AZ + 6.4); }
     k.block(AX - 13, AX - 5, AZ - 4, AZ + 4); k.block(AX + 5, AX + 13, AZ - 4, AZ + 4);
     k.sign('TO THE DEFENDERS OF THE UNION  ·  1861  ·  1865', 16, 0.8, AX, 29.4 + DY, AZ + 4.06, 'transparent', '#e8dcc0', 70, 0);
     k.point(AX, 12, AZ, 0xfff0e0, 20, 16);
@@ -498,7 +512,7 @@ export const easternparkway: RoomDef = {
     // rusticated piers: a sunk joint every course on both faces, a keystone, the attic frieze and cornice mouldings
     { const joint = k.flat(0x5a564e, 0, 0.9);
       for (const s of [-1, 1]) for (const d of [-1, 1]) for (let y = 1.2; y < 11; y += 1.2) k.box(8.02, 0.08, 0.04, AX + s * 9, y, AZ + d * 4.0, joint);
-      for (const d of [-1, 1]) { k.box(1.6, 2.6, 0.5, AX, 14.4, AZ + d * 4.1, granite); k.moulding([[0, 0], [0.5, 0], [0.6, 0.25], [0.35, 0.45], [0.45, 0.7], [0, 0.8]], 27, AX, 29.2 + DY, AZ + d * 4.0, lime, d > 0 ? -PI / 2 : PI / 2); k.box(26.4, 0.35, 0.3, AX, 24 + DY, AZ + d * 4.05, lime); }
+      for (const d of [-1, 1]) { k.box(1.3, 2.2, 0.5, AX, 16.2, AZ + d * 4.1, granite); k.moulding([[0, 0], [0.5, 0], [0.6, 0.25], [0.35, 0.45], [0.45, 0.7], [0, 0.8]], 27, AX, 29.2 + DY, AZ + d * 4.0, lime, d > 0 ? -PI / 2 : PI / 2); k.box(26.4, 0.35, 0.3, AX, 24 + DY, AZ + d * 4.05, lime); }
       for (const d of [-1, 1]) fireflyPlate(k, 'assets/museum/tex/easternparkway/ff_arch_relief.webp', 4.4, 2.6, AX + d * 4.97, 8.6, AZ, d < 0 ? PI / 2 : -PI / 2, bronze); }
     // the parkway malls: lamps and benches (Poly Haven, CC0)
     { const lat: number[][] = [], bat: number[][] = []; for (const s of [-1, 1]) { for (let z = 44; z < 220; z += 28) lat.push([s * 21.4, 0.2, z, s < 0 ? -PI / 2 : PI / 2]); for (let z = 37; z < 220; z += 28) bat.push([s * 30.4, 0.2, z, s < 0 ? PI / 2 : -PI / 2]); }
@@ -520,7 +534,7 @@ export const easternparkway: RoomDef = {
     k.egg(v(0, 0.8, 150), { id: 'easternparkway-subway', title: 'Two decks of subway below', year: '1920', text: 'The IRT Eastern Parkway Line runs under the parkway; it opened in 1920 and most of its tunnel is double decked. On Labor Day the West Indian Day Parade fills the road above with an estimated one to three million people.', clue: 'Stand in the middle of the parkway with the parade.', source: { name: 'Eastern Parkway, Wikipedia', url: 'https://en.wikipedia.org/wiki/Eastern_Parkway' } }, { r: 2 });
     k.egg(v(0, 2.4, -60), { id: 'easternparkway-fountain', title: 'The fourth fountain', year: '1932', text: 'Olmsted and Vaux put the Fountain of the Golden Spray here in 1867. It was followed by a lighted fountain in 1873 and an exhibition fountain from 1897 to 1915, before the Bailey Fountain arrived in 1932; it was renovated in 2006.', clue: 'Walk past the arch to the fountain.', source: { name: 'Grand Army Plaza, Wikipedia', url: 'https://en.wikipedia.org/wiki/Grand_Army_Plaza' } }, { r: 2.2 });
     k.egg(v(-6, 0.6, 44), { id: 'easternparkway-anamorph', title: 'Painted for one spot', text: 'Grand Army Plaza was laid out by Olmsted and Vaux as the grand entrance to Prospect Park, and Eastern Parkway runs east from it. The yellow letters on the road are stretched so that they stand up only from where the parade comes in.', clue: 'Stand on the parkway facing the arch and look at the road.', source: { name: 'Grand Army Plaza, Wikipedia', url: 'https://en.wikipedia.org/wiki/Grand_Army_Plaza' } }, { r: 1.8 });
-    return { mounts, spawn: v(-6, 3, 60), look: v(AX, 20, AZ), eye: 3, /* easternparkway: six works stand out along the parkway at x 52 to 78, well outside the old strip */ bounds: [-84, 84, -70, 200], style: 'gilt' };
+    return { mounts, spawn: v(7, 3, 20), look: v(AX, 13.5, AZ), eye: 3, /* easternparkway: six works stand out along the parkway at x 52 to 78, well outside the old strip */ bounds: [-84, 84, -70, 200], style: 'gilt' };
   },
 };
 

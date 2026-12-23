@@ -4,7 +4,7 @@
    wooden dome with its lit cove and oculus, the bronze mesh ark in its niche, the round reader's
    platform, the curved benches, the gallery, the lantern on its chain, the Heritage Library below
    and the roof garden above come from July. Rules kept: no likeness of any real person, no lettered
-   scripture anywhere (the band over the ark is plain stone, the tablets are blank), and no New Yorker
+   scripture anywhere (the band over the ark is plain stone, the tablets are blank), and no N3W YORKER
    in the sanctuary: the art hangs in the lobby, the library, the social hall and on the roof. */
 import * as T from 'three';
 import { personTag } from '../kit';
@@ -316,7 +316,7 @@ export const safra2: RoomDef = {
   mood: 'Friday afternoon, stone, wood and light',
   color: '#c9b89a',
   daylit: true,
-  description: 'The Edmond J. Safra Synagogue, a Beaux-Arts house of Jerusalem stone on a townhouse block off Fifth Avenue, home since 2003 to a Sephardic congregation. You stand in the stone lobby with the bronze doors open onto the round sanctuary: twelve stone piers, a ribbed wooden dome lit round its rim and open to the sky at its crown, the reader\'s platform in the middle and the bronze ark in its niche with the lamp burning before it. The New Yorkers hang in the lobby, the Heritage Library downstairs, the social hall and the roof garden, never in the sanctuary.',
+  description: 'The Edmond J. Safra Synagogue, a Beaux-Arts house of Jerusalem stone on a townhouse block off Fifth Avenue, home since 2003 to a Sephardic congregation. You stand in the stone lobby with the bronze doors open onto the round sanctuary: twelve stone piers, a ribbed wooden dome lit round its rim and open to the sky at its crown, the reader\'s platform in the middle and the bronze ark in its niche with the lamp burning before it. The N3W YORKERS hang in the lobby, the Heritage Library downstairs, the social hall and the roof garden, never in the sanctuary.',
   signatures: 'The Jerusalem stone front with its arched bronze doors and tall arched window, the stone lobby, the round sanctuary on a ring of twelve piers, the ribbed wooden dome with its lit cove and oculus, the gallery between the piers, the round reader\'s platform with the curved benches round it, the cylindrical bronze ark in its stone niche with blank tablets, the lamp on its long chain, the wood panelled Heritage Library, the social hall, the roof garden over the dome, and the brownstones of East 63rd Street.',
   build(k, ctx) {
     k.sky({ top: 0x4f88d0, horizon: 0xd8e4ee, ground: 0x8a8478, fog: 0.0026, sun: { az: 2.2, el: 0.75, color: 0xfff4e0, size: 8 }, env: 0.6 });

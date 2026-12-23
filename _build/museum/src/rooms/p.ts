@@ -169,7 +169,7 @@ export const garden: RoomDef = {
       dark = k.flat(0x111216, 0.5, 0.7), steel = k.flat(0x8c98a4, 0.9, 0.3),
       white = k.flat(0xf4f0e8, 0, 0.6), glowW = k.glow(0xfff4e0), screen = k.glow(0x3a6aff, 0.9);
     // Seventh Avenue and the drum
-    street(k, { w: 24, len: 160, z: 60, x: 0 });
+    street(k, { w: 24, len: 96, z: 90, x: 0 });
     blockFront(k, { x: 40, z0: 140, count: 10, face: -1, seed: 215, h: [18, 40] });
     const R = 60;
     k.mesh(new T.CylinderGeometry(R, R, 26, 64, 1, true), drum, 0, 13, -20);
@@ -293,7 +293,7 @@ export const garden: RoomDef = {
       many(k, 'garden/ph_folding_chair_01', { height: 0.86 }, at, (o) => tint(o, 0x15161a, 0.55, 0.4));
       many(k, 'garden/ph_metal_office_desk', { width: 3.2 }, [[CX, 0.1, CZ + 9.4, PI]]); k.box(3.2, 0.7, 0.04, CX, 0.55, CZ + 8.9, k.flat(0x0b1230, 0, 0.6)); hsign(k, 'THE GARDEN', 3.0, 0.5, CX, 0.6, CZ + 8.86, PI, { fg: '#f08a2a', font: 'W2 Archivo Expanded', size: 0.6, lit: true }); }
     /* banners in the rafters: eight invented banners, painted here until the Firefly plates land (FIREFLY_QUEUE.md, garden) */
-    { const words = [['NEW YORKERS', '1,111 COUNTED'], ['THE CENSUS', 'SOLD OUT'], ['BOWERY', 'ROOM ONE'], ['THE MARKS', 'BROKE THE SEAL'], ['MLOW', 'NEW YORK'], ['THE MUSEUM', 'ALL ROOMS'], ['SEVENTH AVE', '33RD STREET'], ['THE GARDEN', 'SINCE 1968']];
+    { const words = [['N3W YORKERS', '1,111 COUNTED'], ['THE CENSUS', 'SOLD OUT'], ['BOWERY', 'ROOM ONE'], ['THE MARKS', 'BROKE THE SEAL'], ['MLOW', 'NEW YORK'], ['THE MUSEUM', 'ALL ROOMS'], ['SEVENTH AVE', '33RD STREET'], ['THE GARDEN', 'SINCE 1968']];
       words.forEach(([a, b], i) => { const t = paintTex(512, 1024, (g) => { g.fillStyle = i % 2 ? '#f08a2a' : '#1e4fa8'; g.fillRect(0, 0, 512, 1024); g.fillStyle = '#f4f0e8'; g.fillRect(24, 24, 464, 8); g.fillRect(24, 992, 464, 8); g.textAlign = 'center'; g.font = '800 64px "W2 Archivo Expanded", Arial, sans-serif'; g.fillText(a, 256, 380, 440); g.font = '700 46px "W2 JetBrains Mono", monospace'; g.fillText(b, 256, 520, 440); g.beginPath(); g.moveTo(140, 760); g.lineTo(372, 760); g.lineTo(256, 900); g.closePath(); g.fill(); }, ['W2 Archivo Expanded', 'W2 JetBrains Mono']);
         const x = CX - 24.5 + i * 7, z = CZ + (i % 2 ? 26 : -26); fireflyPlate(k, `assets/museum/tex/garden/ff_banner_${i + 1}.webp`, 3.2, 6.4, x, 22.5, z, i % 2 ? PI : 0, new T.MeshStandardMaterial({ map: t, roughness: 0.9, side: T.DoubleSide })); }); }
     /* the Seventh Avenue marquee: the big lit sign on its pylon, and a glass canopy over the doors */
@@ -313,7 +313,7 @@ export const garden: RoomDef = {
     k.egg(v(0, 2.2, 41.2), { id: 'garden-penn', title: 'The station it replaced', text: 'The Garden was one of the first arenas built above the platforms of an active railroad station. The above ground portions of the original Pennsylvania Station were torn down to make room for it, and the public outcry over that demolition led to the creation of the New York City Landmarks Preservation Commission.', clue: 'Stand in the arches of the entrance on Seventh Avenue.', source: { name: 'Madison Square Garden, Wikipedia', url: 'https://en.wikipedia.org/wiki/Madison_Square_Garden' } }, { r: 1.8 });
     k.egg(v(-9, 4.5, 48.4), { id: 'garden-fourth', title: 'The fourth Garden', year: '1879', text: 'This is the fourth venue to carry the name. The first two, opened in 1879 and 1890, stood near Madison Square, and the third, from 1925, was at Eighth Avenue and 50th Street. The current Garden opened on February 11, 1968, between Seventh and Eighth Avenues from 31st to 33rd Streets.', clue: 'Read the name over the entrance, and ask which Madison Square it means.', source: { name: 'Madison Square Garden, Wikipedia', url: 'https://en.wikipedia.org/wiki/Madison_Square_Garden' } }, { r: 1.8 });
     k.egg(v(CX + 13.8, 3.1, CZ), { id: 'garden-curry', title: 'The record three', year: '2021', text: 'The Garden is the oldest arena in the NBA. On December 14, 2021, Stephen Curry broke the NBA all time record for three point field goals here, and Billy Joel holds the arena record for concert appearances, 150 as of July 2024.', clue: 'Walk out to one of the two backboards.', source: { name: 'Madison Square Garden, Wikipedia', url: 'https://en.wikipedia.org/wiki/Madison_Square_Garden' } }, { r: 1.4 });
-    return { mounts, spawn: v(-18, 3, 64), look: v(4, 12, 24), eye: 3, bounds: [-42, 42, CZ - 42, 68], style: 'steel', floorY: (x, z) => { const d = Math.hypot(x - CX, z - CZ); if (d > 38 && d < 41 && z < 30) return 12.4; if (d >= 18 && d <= 38 && z < 30) return 0.4 + Math.min(21, (d - 18) / 0.9) * 0.5; return 0; } };
+    return { mounts, spawn: v(CX, 3, CZ + 13), look: v(CX, 9.5, CZ - 24), eye: 3, bounds: [-42, 42, CZ - 42, 68], style: 'steel', floorY: (x, z) => { const d = Math.hypot(x - CX, z - CZ); if (d > 38 && d < 41 && z < 30) return 12.4; if (d >= 18 && d <= 38 && z < 30) return 0.4 + Math.min(21, (d - 18) / 0.9) * 0.5; return 0; } };
   },
 };
 
@@ -328,12 +328,12 @@ export const dendur: RoomDef = {
   signatures: 'The Sackler wing with its tilted wall of glass and the park beyond, the reflecting pool with its edge of black granite, the temple and its pylon gateway raised on a stone platform, the sloped granite walls of the hall, the sunlight sliding across the floor.',
   build(k, ctx) {
     k.sky({ top: 0x9ab0c8, horizon: 0xe8e8e4, ground: 0x6a6a68, fog: 0.002, sun: { az: 3.6, el: 0.55, color: 0xfff4e6, size: 12 }, haze: 0.5, env: 0.95 });
-    k.hemi(0xeef4ff, 0x4a4a48, 0.9);
-    k.sun(0xfff0dc, 2.2, 60, 60, 30, true, 90);
+    k.hemi(0xfff6ea, 0x9a9488, 1.5);
+    k.sun(0xfff0dc, 2.6, 60, 60, 30, true, 90);
     /* 2026-11-24 (wave 4c): the hall's granite, its floor, the temple's Nubian sandstone and the snow are Poly Haven scans (CC0) */
     const granite = sc(k, 'dendur', 'granite_tile', 3.2, () => X.ashlar(0x7a7268, 216, 3), { color: 0xd8cfc0, roughness: 0.6 }, 0x8a847a, 1.25),
       floorG = sc(k, 'dendur', 'granite_tile', 2.4, () => X.terrazzo(0xa8a49a, 101), { color: 0xc8c2b8, roughness: 0.32 }, 0x8a867e),
-      sandstone = sc(k, 'dendur', 'large_sandstone_blocks', 3.2, () => X.ashlar(0xc8a878, 217, 2), { color: 0xf6dcae, roughness: 0.88 }, 0xa08560, 1.9),
+      sandstone = sc(k, 'dendur', 'large_sandstone_blocks', 3.2, () => X.ashlar(0xc8a878, 217, 2), { color: new T.Color(2.1, 1.92, 1.6), roughness: 0.88 }, 0xcdb48a, 1.9),
       water = k.flat(0x1a2a34, 0.2, 0.1, { transparent: true, opacity: 0.85 }),
       glass = k.glass(0xe8f4f8, 0.1, 0.03),
       steel = k.flat(0x8c98a4, 0.9, 0.3),
@@ -363,7 +363,7 @@ export const dendur: RoomDef = {
     k.block(-HW / 2 + 4, HW / 2 - 4, -HD / 2 + 9, -HD / 2 + 17);
     const PX = 0, PZ = 0;
     k.box(30, 1.2, 22, PX, 0.6, PZ, sandstone);
-    k.box(30.4, 0.3, 22.4, PX, 1.3, PZ, k.pbr('tdPlat', X.ashlar(0x8a8478, 219, 3), 0.25));
+    k.box(30.4, 0.3, 22.4, PX, 1.3, PZ, k.pbr('tdPlat', X.ashlar(0xb5afa2, 219, 3), 0.25));
     for (let i = 0; i < 4; i++) k.box(30, 0.3, 1.0, PX, 0.15 + i * 0.3, PZ + 11 + 3 - i * 1.0, sandstone);
     k.box(4, 8, 2.4, PX - 4, 5.4, PZ + 6, sandstone); k.box(4, 8, 2.4, PX + 4, 5.4, PZ + 6, sandstone); k.box(12, 1.2, 2.6, PX, 9.9, PZ + 6, sandstone);
     k.box(4, 2.0, 2.4, PX, 8.4, PZ + 6, sandstone); // a square headed portal under the lintel, as Egyptian gates are, not a round arch
@@ -443,7 +443,7 @@ export const dendur: RoomDef = {
     k.egg(v(0, 0.6, -HD / 2 + 10), { id: 'dendur-nile', title: 'The Nile and the cliffs', year: '1978', text: 'Kevin Roche, John Dinkeloo and associates designed the wing to mimic the temple\'s setting in Egypt: the reflecting pool stands for the Nile and the sloping wall for the cliffs of its old site. The glass of the ceiling is stippled to diffuse the light the way it falls in Egypt, and the hall is lined with granite rather than sandstone, for durability.', clue: 'Stand at the edge of the pool by the glass.', source: { name: 'The top 10 secrets of the Temple of Dendur, Untapped New York', url: 'https://untappedcities.com/2022/11/15/secrets-temple-of-dendur-nyc-met-museum/' } }, { r: 2.2 });
     k.egg(v(-6, 3, PZ + 14), { id: 'dendur-derby', title: 'The Dendur Derby', year: '1967', text: 'Egypt gave the temple to the United States in 1965, and the scramble to host it was called the Dendur Derby. Cairo, Illinois and Memphis, Tennessee bid and lost, and plans for the Smithsonian and the Museum of Fine Arts in Boston were dropped over fears the sandstone would deteriorate. President Johnson awarded it to the Met in 1967.', clue: 'Stand at the foot of the platform steps, where the bidders would have stood.', source: { name: 'The top 10 secrets of the Temple of Dendur, Untapped New York', url: 'https://untappedcities.com/2022/11/15/secrets-temple-of-dendur-nyc-met-museum/' } }, { r: 1.8 });
     k.egg(v(PX, 7, PZ + 6), { id: 'dendur-1994', title: 'Thirty feet back', year: '1994', text: 'Until 1994 visitors could only look at the temple from a distance, and guests at private parties were kept at least 30 feet from the entrance. Conservators cleaned grease and grime from the blocks in 2017, and the whole temple can be seen from above in the Japanese art reading room, Gallery 232, on the second floor.', clue: 'Look up at the gateway in front of the temple.', source: { name: 'The top 10 secrets of the Temple of Dendur, Untapped New York', url: 'https://untappedcities.com/2022/11/15/secrets-temple-of-dendur-nyc-met-museum/' } }, { r: 1.8 });
-    return { mounts, spawn: v(-10, 3, HD / 2 - 6), look: v(PX, 6, PZ - 10), eye: 3, bounds: [-HW / 2 + 2, HW / 2 - 2, -HD / 2 + 3, HD / 2 - 1], style: 'steel', floorY: (x, z) => (Math.abs(x - PX) < 15 && z > PZ - 11 && z < PZ + 11 ? 1.45 : Math.abs(x - PX) < 15 && z >= PZ + 11 && z < PZ + 14.5 ? Math.max(0, 1.45 - ((z - PZ - 11) / 3.5) * 1.45) : 0) };
+    return { mounts, spawn: v(17, 3, PZ + 13), look: v(PX - 3, 4.6, PZ - 3), eye: 3, bounds: [-HW / 2 + 2, HW / 2 - 2, -HD / 2 + 3, HD / 2 - 1], style: 'steel', floorY: (x, z) => (Math.abs(x - PX) < 15 && z > PZ - 11 && z < PZ + 11 ? 1.45 : Math.abs(x - PX) < 15 && z >= PZ + 11 && z < PZ + 14.5 ? Math.max(0, 1.45 - ((z - PZ - 11) / 3.5) * 1.45) : 0) };
   },
 };
 
@@ -649,17 +649,17 @@ export const whitney: RoomDef = {
     { const tr: T.Matrix4[] = [], cans: T.Matrix4[] = [], one = new T.Vector3(1, 1, 1), q = new T.Quaternion(); for (let x = MX - GW / 2 + 2; x < MX + GW / 2 - 1; x += 3) { tr.push(new T.Matrix4().compose(v(x, GH - 0.3, MZ), q, one)); for (let z = MZ - GD / 2 + 3; z < MZ + GD / 2 - 2; z += 4.5) cans.push(new T.Matrix4().compose(v(x, GH - 0.55, z), q, one)); }
       k.instances(new T.BoxGeometry(0.08, 0.06, GD - 1.4), k.flat(0x141518, 0.5, 0.5), tr); k.instances(new T.CylinderGeometry(0.09, 0.11, 0.3, 10), k.flat(0x141518, 0.6, 0.4), cans); }
     /* the big gallery: the title wall of the show, benches down the middle */
-    hsign(k, 'NEW YORKERS', 6, 0.62, MX - 12 - 0.32, 5.5, MZ - 6, -PI / 2, { fg: '#1a1c20', font: 'W2 Archivo Expanded', size: 0.8, lit: false });
+    hsign(k, 'N3W YORKERS', 6, 0.62, MX - 12 - 0.32, 5.5, MZ - 6, -PI / 2, { fg: '#1a1c20', font: 'W2 Archivo Expanded', size: 0.8, lit: false });
     hsign(k, 'BY MLOW  THE CENSUS OF A CITY', 6, 0.26, MX - 12 - 0.32, 4.96, MZ - 6, -PI / 2, { fg: '#4a4c50', font: 'W2 JetBrains Mono', size: 0.6, lit: false });
     for (const [x, z] of [[MX + 6, MZ - 12], [MX - 6, MZ + 12]]) k.bench(x, z, PI / 2, k.pbr('whBench', X.planks(0x8a6a48, 3, 742), 1.2), k.flat(0x2a2c30, 0.6, 0.4), 2.6);
     /* the mural wall across the street, where the museum's outdoor commissions go up: MLow's painted wall, a sign board until the Firefly plate lands */
     { k.box(1.2, 16, 18, 38.6, 8, 4, k.pbr('whMuralBrick', X.brick(0x7a4a3a, 743), 0.28)); k.block(37.9, 39.3, -5, 13);
       const board = HAS_DOM ? paintTex(1024, 768, (g) => { g.fillStyle = '#f2eee4'; g.fillRect(0, 0, 1024, 768); g.fillStyle = '#1e4fa8'; g.fillRect(0, 520, 1024, 248); g.fillStyle = '#1a1c20'; g.textAlign = 'center'; g.font = '800 132px "W2 Archivo Expanded", Arial, sans-serif'; g.fillText('NEW', 512, 200); g.fillText('YORKERS', 512, 350, 980); g.fillStyle = '#f2eee4'; g.font = '700 70px "W2 JetBrains Mono", monospace'; g.fillText('BY MLOW', 512, 660); }, ['W2 Archivo Expanded', 'W2 JetBrains Mono']) : null;
       fireflyPlate(k, 'assets/museum/tex/whitney/ff_mural_wall.webp', 16, 12, 37.96, 8.5, 4, -PI / 2, board ? new T.MeshStandardMaterial({ map: board, roughness: 0.9 }) : white); }
-    /* the illusion: NEW YORKERS painted flat on the gallery floor, stretched so that from the doors on Gansevoort it stands up off the
+    /* the illusion: N3W YORKERS painted flat on the gallery floor, stretched so that from the doors on Gansevoort it stands up off the
        pine like a wall label; walk in and it smears into long paint (anamorphosis) */
-    if (HAS_DOM) anamorphTex(k, floorType('NEW YORKERS', '#1a1c20', 1024, 300), MX + 5, MZ + GD / 2 - 2.2, 3.0, 0.31, 0, 5, 3, 1.8, 0.9);
-    k.egg(v(MX + 5, 1.6, MZ + GD / 2 - 2.2), { id: 'whitney-anamorph', title: 'The label on the floor', text: 'NEW YORKERS is painted flat across the pine and stretched toward the far wall, so that from the doors it stands up off the floor like a wall label; walk into the gallery and it falls back into long smears of paint. The trick is anamorphosis, the same one that hides a skull across the floor of Hans Holbein\'s The Ambassadors of 1533.', clue: 'Stand just inside the doors from Gansevoort Street and look across the gallery floor.', source: { name: 'Anamorphosis, Wikipedia', url: 'https://en.wikipedia.org/wiki/Anamorphosis' } }, { r: 1.6 });
+    if (HAS_DOM) anamorphTex(k, floorType('N3W YORKERS', '#1a1c20', 1024, 300), MX + 5, MZ + GD / 2 - 2.2, 3.0, 0.31, 0, 5, 3, 1.8, 0.9);
+    k.egg(v(MX + 5, 1.6, MZ + GD / 2 - 2.2), { id: 'whitney-anamorph', title: 'The label on the floor', text: 'N3W YORKERS is painted flat across the pine and stretched toward the far wall, so that from the doors it stands up off the floor like a wall label; walk into the gallery and it falls back into long smears of paint. The trick is anamorphosis, the same one that hides a skull across the floor of Hans Holbein\'s The Ambassadors of 1533.', clue: 'Stand just inside the doors from Gansevoort Street and look across the gallery floor.', source: { name: 'Anamorphosis, Wikipedia', url: 'https://en.wikipedia.org/wiki/Anamorphosis' } }, { r: 1.6 });
     // landmark eggs
     k.egg(v(MX, 3, MZ + 10), { id: 'whitney-gallery', title: 'No columns', year: '2015', text: 'The special exhibitions gallery is approximately 18,000 square feet, the largest column free museum gallery in New York City. The building holds about 50,000 square feet of indoor galleries in all.', clue: 'Stand in the middle of the big gallery and look for a column.', source: { name: 'The Building, Whitney Museum of American Art', url: 'https://www.whitney.org/about/our-building' } }, { r: 2 });
     k.egg(v(terraces[0][0], terraces[0][1] + 1.6, MZ), { id: 'whitney-terraces', title: 'Galleries outdoors', year: '2015', text: 'The museum has 13,000 square feet of outdoor exhibition space and terraces facing the High Line. An outdoor staircase links the decks on floors five through eight, so you can climb the building outside.', clue: 'Climb to the lowest terrace on the High Line side.', source: { name: 'The Building, Whitney Museum of American Art', url: 'https://www.whitney.org/about/our-building' } }, { r: 2 });

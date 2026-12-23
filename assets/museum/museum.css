@@ -20,7 +20,7 @@ a{color:inherit;text-decoration:none}
 #world{position:fixed;inset:0}
 #world canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #world canvas:active{cursor:grabbing}
-.vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+.vignette{position:fixed;inset:0;pointer-events:none;background:none}/* round 7: the grade pass already has a vignette; two of them left dirty grey corners */
 
 /* enter */
 #enter{position:fixed;inset:0;background:var(--ink);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .9s ease}

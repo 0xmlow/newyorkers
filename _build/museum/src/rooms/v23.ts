@@ -20,7 +20,7 @@
        day the shadow of the glass grid moves with the New York sun; after dark it is the moon.
    FIND MINE: at the census desk a visitor gives a wallet or an ENS name. The hall reads
    api/collectors.json; if their works hang here a spotlight sweeps down the hall to them, and if not the
-   hall rehangs itself with their own New Yorkers (the museum's collector hang) and the light sweeps
+   hall rehangs itself with their own N3W YORKERS (the museum's collector hang) and the light sweeps
    along them. Rules kept: no likeness of anyone (Day and Night are draped forms with no faces), no
    lettering beyond the station's name, and the works are only ever called works. Helpers are copied from v14 and v22. */
 import * as T from 'three';
@@ -236,7 +236,10 @@ function photoMat(k: K, file: string, density: number, p: Partial<T.MeshStandard
    accent where the lit colour is warm and bright. `zone` eases it in along world z, so the
    concourse is fully dithered and the seam fades into it. One shared set of uniforms. */
 const DITHER_U = { uNavy: { value: new T.Color(NAVY) }, uBone: { value: new T.Color(BONE) }, uWarm: { value: new T.Color(WARM) }, uDot: { value: 2 }, uGain: { value: 2.2 }, uZ: { value: new T.Vector2(-43, -53) } };
+/* copies of one model share a material: patch it once, or the shader declares everything twice and the thing vanishes */
+const dithered = new WeakSet<T.Material>();
 function ditherize<M extends T.Material>(m: M, always = false): M {
+  if (dithered.has(m)) return m; dithered.add(m);
   const prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     prev?.call(m, sh, r);
@@ -415,7 +418,7 @@ export const pennstation: RoomDef = {
   mood: 'Travertine, steel and glass, and the seam where it came down',
   color: '#c9a86a',
   daylit: true,
-  description: 'The Pennsylvania Station of 1910, the station New York pulled down from October 1963, raised again as the census hall of the New Yorkers. You come in off Seventh Avenue through the Doric colonnade and a row of brass turnstiles, down the arcade and the grand stair into the travertine waiting room under its coffered vault, where light falls through the lunettes on the side the real sun is on. Past the census desk the hall breaks: one side intact, the other half demolished under a swinging ball, and beyond it the steel and glass concourse at night, drawn in dots. Stand still before any work and it comes apart into colour; give your wallet or name at the desk and a light finds yours.',
+  description: 'The Pennsylvania Station of 1910, the station New York pulled down from October 1963, raised again as the census hall of the N3W YORKERS. You come in off Seventh Avenue through the Doric colonnade and a row of brass turnstiles, down the arcade and the grand stair into the travertine waiting room under its coffered vault, where light falls through the lunettes on the side the real sun is on. Past the census desk the hall breaks: one side intact, the other half demolished under a swinging ball, and beyond it the steel and glass concourse at night, drawn in dots. Stand still before any work and it comes apart into colour; give your wallet or name at the desk and a light finds yours.',
   signatures: 'The Seventh Avenue colonnade in pink granite with the clock and the Day and Night groups over the door, two granite eagles, brass turnstiles, the shopping arcade with its newsstand and shoeshine stand, the grand stair, the travertine waiting room with twelve giant columns, a coffered barrel vault, six lunettes and two thermal windows, velvet ropes and oak benches, the marble census desk with its open ledger, the 1963 seam with broken column drums, rubble, bare steel and a wrecking ball, and the dithered steel and glass concourse with freestanding gallery walls and a baggage wagon.',
   build(k, ctx) {
     const hour0 = typeof k.o.hour === 'number' && Number.isFinite(k.o.hour) ? k.o.hour : 15;
@@ -435,10 +438,10 @@ export const pennstation: RoomDef = {
     const travPlain = k.pbr('psTravP', X.plaster(0xd6c49e, 1802), 0.2, { roughness: 0.85 });
     const travDark = photoMat(k, 'travertine.jpg', 0.3, { roughness: 0.82, color: 0xc4b498 });
     /* wave 9: the Seventh Avenue front in smooth pink ashlar (a scanned stone slab, CC0) instead of the photo that read as brick */
-    const granite = scan(k, 'pennstation', 'marble_01', 4.2, () => X.ashlar(0xc6a596, 1830, 5), { color: 0xfff0ea, roughness: 0.5 });
+    const granite = scan(k, 'pennstation', 'marble_01', 4.2, () => X.ashlar(0xc6a596, 1830, 5), { color: new T.Color(1.08, 1.06, 1.34) as unknown as number, roughness: 0.5 });
     const demo = photoMat(k, 'demolition.jpg', 0.22, { roughness: 0.9 });
     const graniteS = k.pbr('psGranS', X.plaster(0xc6a596, 1830), 0.3, { roughness: 0.6 });
-    const graniteDk = photoMat(k, 'granite.jpg', 0.3, { roughness: 0.8, color: 0xd8c4bc });
+    const graniteDk = photoMat(k, 'granite.jpg', 0.3, { roughness: 0.8, color: new T.Color(0.95, 1.05, 1.15) as unknown as number });
     const marbleF = photoMat(k, 'marble.jpg', 0.32, { roughness: 0.42 });
     const walk = scan(k, 'pennstation', 'granite_tile', 2.4, () => X.pavers(0x9a958a, 1807), { color: 0xd6d0c6, roughness: 0.7 }), asph = scan(k, 'pennstation', 'asphalt_02', 3, () => X.asphalt(), { color: 0x9a9a9a, roughness: 0.9 }), curb = k.flat(0x8a8680, 0, 0.8), line = k.flat(0xe8e4d8, 0, 0.8);
     const oak = k.pbr('psOak', X.planks(0x7a5230, 5, 1808), 0.9, { roughness: 0.55 }), oakDk = k.flat(0x3e2616, 0, 0.5);
@@ -1018,8 +1021,8 @@ export const pennstation: RoomDef = {
           k.scene.traverse((o) => { if (o instanceof T.Mesh && o.userData.piece && nums.has(o.userData.piece.n) && typeof o.userData.mountIndex === 'number') here.push(o.userData.mountIndex); });
           const name = row.ens || row.a.slice(0, 6) + '…' + row.a.slice(-4);
           if (here.length) { say(`${name.toUpperCase()}: ${here.length} HANGING IN THIS HALL`); startSweep(here.sort((a, b) => a - b)); return; }
-          if (!nums.size) { say(`${name.toUpperCase()}: NO NEW YORKERS ON THIS WALLET YET`); return; }
-          say(`${name.toUpperCase()}: REHANGING THE HALL WITH YOUR ${nums.size} NEW YORKERS`);
+          if (!nums.size) { say(`${name.toUpperCase()}: NO N3W YORKERS ON THIS WALLET YET`); return; }
+          say(`${name.toUpperCase()}: REHANGING THE HALL WITH YOUR ${nums.size} N3W YORKERS`);
           (window as unknown as { __pennFind?: { at: number } }).__pennFind = { at: performance.now() };
           setTimeout(() => { location.hash = `room=pennstation&hang=collector:${row.a}`; }, 700);
         } catch { say('THE ROLL COULD NOT BE READ FROM HERE. TRY AGAIN ON THE LIVE SITE.'); }
@@ -1189,7 +1192,7 @@ function keystoneWall(k: K, ctx: Parameters<RoomDef['build']>[1], n: number, wal
   const H = rows * (tile + gap) - gap;
   if (idx.length) k.censusWall({ x: wallX + 0.08, y: base + H / 2, z: zc, rotY: PI / 2, cols, rows, tile, gap, start: 0, pieces: ctx.all, indices: idx, centerLast: true, backing });
   k.sign('KEYSTONE 111', 9, 1.1, wallX + 0.12, base + H + 1.3, zc, 'transparent', '#5a3a30', 96, PI / 2);
-  k.sign('THE FOUNDING NEW YORKERS', 9, 0.42, wallX + 0.12, base + H + 0.52, zc, 'transparent', '#5a3a30', 36, PI / 2);
+  k.sign('THE FOUNDING N3W YORKERS', 9, 0.42, wallX + 0.12, base + H + 0.52, zc, 'transparent', '#5a3a30', 36, PI / 2);
 }
 
 function bulbsMesh(k: K, bulbs: { x: number; y: number; z: number }[], color = 0xffe2a8, size = 0.09) {

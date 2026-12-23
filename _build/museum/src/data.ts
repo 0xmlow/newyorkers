@@ -56,7 +56,7 @@ export const FAMILIES = Array.from(new Set(P.map((p) => p.f))).sort();
 export const SETS = Array.from(new Set(P.map((p) => p.set).filter(Boolean) as string[])).sort();
 export const HEROES = new Set(Object.values(D.story.eraHeroes).flat());
 
-/* Each room hangs the New Yorkers who belong to it first: pieces whose recorded
+/* Each room hangs the N3W YORKERS who belong to it first: pieces whose recorded
    neighbourhood, title or story places them there, then the rest of the census. */
 type Cur = { nb: string[]; loc?: RegExp; words: RegExp; fam?: string[]; boro?: string[]; cat?: string[]; fresh?: boolean };
 const CURATION: Record<string, Cur> = {
@@ -279,7 +279,7 @@ export function placeHang(roomId: string): Piece[] {
   if (hit) return hit;
   /* Every piece belongs to exactly one room, decided once by assign_hang.mjs and
      written into hang_owned.ts. A room hangs out of its own list and nothing
-     else, which is what stops the same New Yorker turning up on six walls: the
+     else, which is what stops the same N3W YORKER turning up on six walls: the
      old code scored the whole census per room and let neighbouring rooms take
      the same top slice. The leading segment is the part the curation actually
      matched, and it reshuffles every New York day; the tail keeps a fixed
@@ -313,7 +313,7 @@ export function placeCount(roomId: string) {
 }
 
 export type Hang = { mode: 'place' | 'launch' | 'era' | 'family' | 'set' | 'all' | 'heroes' | 'search' | 'collector'; key?: string };
-/* A collector's own New Yorkers, loaded by main.ts from api/c/<wallet>.json before the room is built
+/* A collector's own N3W YORKERS, loaded by main.ts from api/c/<wallet>.json before the room is built
    (hang=collector:<wallet or ENS>). Any room can hang them, so every room is a variation of their gallery. */
 export const COLLECTOR: { key: string; a: string; name: string; tag: string; nums: number[]; home: string } = { key: '', a: '', name: '', tag: '', nums: [], home: '' };
 export function hangList(h: Hang, roomId: string): Piece[] {

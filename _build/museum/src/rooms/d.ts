@@ -5,6 +5,7 @@ import { v } from '../kit';
 import type { Kit, Mount } from '../kit';
 import { corridorMounts } from './types';
 import { hero, standIn, hide } from './heroes';
+import { carved, tracery } from './carved';
 import type { RoomDef } from './types';
 
 const PI = Math.PI;
@@ -202,30 +203,37 @@ export const bethesda: RoomDef = {
         mt.map = t; mt.needsUpdate = true;
       }).catch(() => undefined));
     }
-    // the arcade: three aisles, two rows of columns, groin vault bays and tile coffers
-    k.box(26, 0.4, L + 4, 0, -0.2, ZC, floor);
+    /* ROUND 7, 2026-12-23, from photographs: the arcade is one clear hall, lower than it is wide, with nothing standing in it. Painted
+       tile panels glow between red iron beams picked out in gold, deep blind arches with carved tracery run down both walls, the floor
+       is terracotta with darker bands, and three bright arches open on the fountain. It had been three aisles of bare columns. */
+    const HX = 10.6, CY = 7.5, HZ = ZC - L / 2 - 1.4, terra = k.pbr('bethFloor', X.pavers(0x7d5648, 41), 0.42, { roughness: 0.42 }), iron = k.flat(0x6e2f22, 0.25, 0.5), giltB = k.flat(0xc99a4a, 0.6, 0.4), trac = carved(512, 900, tracery, 0xb89a72, 0.09), bandM = k.flat(0x4c3a33, 0, 0.55);
+    k.box(HX * 2 + 3, 0.4, L + 4, 0, -0.2, ZC, terra); for (const x of [-7.4, -1.1, 1.1, 7.4]) k.box(0.7, 0.012, L + 3, x, 0.004, ZC, bandM);
+    for (let z = 8; z > HZ; z -= 5.5) k.box(HX * 2, 0.01, 0.6, 0, 0.004, z, bandM);
     for (const s of [-1, 1]) {
-      k.arcade(L + 4, 9.2, 1.4, 8, 3.2, 6.4, s * 12.4, 0, ZC, sand, PI / 2, false);
-      k.box(1.4, 9.2, L + 4, s * 13.9, 4.6, ZC, sandDark);
-      for (let z = 8; z > ZC - L / 2; z -= 5.5) k.column(s * 4.2, 0, z, 8.2, 0.42, sand, false, sandDark);
-      for (let z = 8; z > ZC - L / 2; z -= 5.5) {
-        k.arch(3.6, 8.4, 0.5, s * 4.2, 0, z - 2.75, sand, false, 0.6).rotation.y = PI / 2;
+      k.arcade(L, CY, 0.9, 8, 4.3, 6.5, s * (HX + 0.45), 0, ZC, sand, PI / 2, false); k.box(0.8, CY, L + 4, s * (HX + 1.5), CY / 2, ZC, sandDark);
+      for (let i = 0; i < 8; i++) {
+        const z = 10 - 2.75 - i * 5.5, face = s > 0 ? -PI / 2 : PI / 2;
+        k.mesh(new T.PlaneGeometry(4.1, 6.4), trac, s * (HX + 1.08), 3.25, z, true).rotation.y = face;
+        const ring = (r: number, o: number) => Array.from({ length: 25 }, (_, q) => { const t = (q / 24) * PI; return v(s * (HX - o), 6.5 - 2.15 + Math.sin(t) * r, z + Math.cos(t) * r); });
+        k.curve(ring(2.28, 0.02), 0.13, sandDark, 30); k.curve(ring(2.02, -0.3), 0.1, sand, 30);
       }
-      /* a carved cornice runs the length of the arcade under the tiles, and a base course along the side walls */
-      k.moulding([[0, 0], [0.22, 0], [0.26, 0.1], [0.46, 0.26], [0.5, 0.44], [0, 0.44]], L + 4, s * 11.7, 8.3, ZC, sandDark, s > 0 ? PI : 0);
-      k.moulding([[0, 0], [0.12, 0], [0.12, 0.42], [0.06, 0.5], [0, 0.5]], L + 4, s * 13.2, 0, ZC, sandDark, s > 0 ? PI : 0);
+      for (let i = 0; i <= 8; i++) { const z = 10 - i * 5.5; for (const d of [-0.36, 0.36]) k.column(s * (HX - 0.12), 0.75, z + d, 3.5, 0.2, sandDark, false, sand); k.box(0.9, 0.75, 1.5, s * (HX + 0.05), 0.375, z, sandDark); k.box(0.8, 0.3, 1.4, s * (HX + 0.05), 4.35, z, sand); }
     }
-    for (let z = 8; z > ZC - L / 2 - 1; z -= 5.5) {
-      k.arch(7.4, 8.6, 0.6, 0, 0, z, sand, false, 0.62);
-      for (const s of [-1, 1]) k.arch(7.4, 8.6, 0.6, s * 8.3, 0, z, sand, false, 0.55);
-    }
-    for (let x = -11; x <= 11; x += 2.2) for (let z = 9; z > ZC - L / 2 - 1; z -= 2.2) {
-      k.rounded(2.0, 0.12, 2.0, x, 8.75, z, tile, 0.02);
-      k.box(2.2, 0.16, 0.16, x, 8.72, z + 1.1, sandDark);
-      k.box(0.16, 0.16, 2.2, x + 1.1, 8.72, z, sandDark);
-    }
-    k.box(28, 0.5, L + 4, 0, 9.1, ZC, sandDark);
-    for (let z = 6, i = 0; z > ZC - L / 2; z -= 11, i++) { k.point(0, 7.2, z, 0xfff0d6, 26, 20); k.torus(0.5, 0.05, 0, 7.6, z, bronze, 20).rotation.x = PI / 2; for (let j = 0; j < 6; j++) { const a = (j * PI) / 3; k.sphere(0.1, Math.cos(a) * 0.5, 7.6, z + Math.sin(a) * 0.5, opal, 6); } k.beam(v(0, 8.7, z), v(0, 7.65, z), 0.02, bronze, 4); }
+    // the ceiling: tile panels between iron beams with gilt beads
+    { const pg = new T.PlaneGeometry(HX * 2, L + 3); const u = pg.attributes.uv as T.BufferAttribute; for (let q = 0; q < u.count; q++) u.setXY(q, u.getX(q) * 6, u.getY(q) * 13); const lit = tile as T.MeshStandardMaterial; lit.emissive = new T.Color(0x2a1c10); lit.emissiveIntensity = 1; k.mesh(pg, lit, 0, CY, ZC, true).rotation.x = PI / 2; }
+    const bead: T.Matrix4[] = [];
+    for (const x of [-HX + 0.2, -3.5, 3.5, HX - 0.2]) { k.box(0.34, 0.42, L + 3, x, CY - 0.2, ZC, iron); k.box(0.42, 0.07, L + 3, x, CY - 0.42, ZC, giltB); for (let z = 9; z > HZ; z -= 0.5) for (const q of [-0.18, 0.18]) bead.push(new T.Matrix4().makeTranslation(x + q, CY - 0.24, z)); }
+    for (let z = 10; z > HZ; z -= 2.75) { k.box(HX * 2, 0.3, 0.24, 0, CY - 0.14, z, iron); k.box(HX * 2, 0.06, 0.3, 0, CY - 0.3, z, giltB); }
+    k.instances(new T.SphereGeometry(0.07, 6, 5), giltB, bead);
+    k.box(28, 0.5, L + 4, 0, CY + 0.3, ZC, sandDark);
+    // the end wall and its three arches on the fountain
+    { const sh = new T.Shape(); sh.moveTo(-HX - 2, 0); sh.lineTo(HX + 2, 0); sh.lineTo(HX + 2, CY); sh.lineTo(-HX - 2, CY); sh.closePath();
+      for (const x of [-4.1, 0, 4.1]) { const h = new T.Path(); h.moveTo(x - 1.6, 0.02); h.lineTo(x + 1.6, 0.02); h.lineTo(x + 1.6, 4.4); h.absarc(x, 4.4, 1.6, 0, PI, false); h.closePath(); sh.holes.push(h); const rim = Array.from({ length: 25 }, (_, q) => { const t = (q / 24) * PI; return v(x + Math.cos(t) * 1.75, 4.4 + Math.sin(t) * 1.75, HZ + 0.62); }); k.curve(rim, 0.12, sandDark, 30); }
+      const g = new T.ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: false, curveSegments: 20 }); g.translate(0, 0, -0.6); k.mesh(g, sand, 0, 0, HZ);
+      for (const x of [-6.15, -2.05, 2.05, 6.15]) { for (const d of [-0.28, 0.28]) k.column(x + d, 0.6, HZ + 0.72, 3.7, 0.17, sandDark, false, sand); k.box(1.1, 0.6, 1.9, x, 0.3, HZ, sandDark); k.block(x - 0.6, x + 0.6, HZ - 0.8, HZ + 0.9); } for (const s of [-1, 1]) k.block(s > 0 ? 5.7 : -13, s > 0 ? 13 : -5.7, HZ - 0.7, HZ + 0.7); }
+    // warm lamps down both sides, close under the tiles
+    for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { const z = 7.2 - i * 5.5; k.beam(v(s * 6.6, CY - 0.1, z), v(s * 6.6, CY - 0.75, z), 0.02, bronze, 4); k.sphere(0.15, s * 6.6, CY - 0.88, z, opal, 10); }
+    for (let i = 0; i < 4; i++) k.point(0, CY - 1.6, 5 - i * 11, 0xffcf9a, 52, 20, 1.6);
     // the entrance stair up to the Mall behind the visitor, with the census on its wall
     for (let i = 0; i < 8; i++) k.box(26, 0.4, 1.2, 0, 0.2 + i * 0.4, 12 + i * 1.2, sand);
     k.box(26, 10, 1.4, 0, 5, 22.5, sand);
@@ -234,7 +242,7 @@ export const bethesda: RoomDef = {
     /* THE TRICK: two words set in brass into the arcade floor, drawn for the eye of a visitor arriving at the foot
        of the stair. From there they stand up off the stone; one step to the side and they smear flat. */
     const eye0 = v(0, 3, 10);
-    const lookUp = new T.MeshStandardMaterial({ map: X.signText('LOOK UP', 1024, 440, 'transparent', '#5a3d1c', 230, {}), transparent: true, metalness: 0.55, roughness: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+    const lookUp = new T.MeshStandardMaterial({ map: X.signText('LOOK UP', 1024, 440, 'transparent', '#f1dfb4', 230, {}), transparent: true, metalness: 0.55, roughness: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
     const floorWords = anamorphFloor(k, eye0, v(0, 1.08, 0), 2.9, 1.22, 0.012, lookUp);
     // the terrace, fountain and lake beyond the last arch
     const tz = ZC - L / 2 - 2, fz = tz - 16;
@@ -287,7 +295,6 @@ export const bethesda: RoomDef = {
     const rnd = X.mulberry(12);
     for (let i = 0; i < 26; i++) k.tree((rnd() - 0.5) * 120, -0.2, tz - 46 - rnd() * 24, { kind: 'round', h: 5 + rnd() * 3, r: 3 + rnd() * 2, leaf: 0x3f6b36, seed: i });
     for (const x of [-30, 30]) k.tree(x, -0.2, tz - 8, { kind: 'round', h: 7, r: 4.2, leaf: 0x4a7a3c });
-    k.box(0.5, 0.2, 60, 0, 0.1, tz - 20, grass);
     k.skyline({ z: tz - 200, count: 30, spacing: 8, scale: 2.4, base: -4, seed: 24, lit: 0.1, glow: 0.2, tint: 0x9a9890, rows: 1 });
     /* rowboats out on the Lake, each with a rower, drifting a slow loop */
     const lake = k.spline([v(-30, -0.55, tz - 64), v(-6, -0.55, tz - 58), v(26, -0.55, tz - 66), v(34, -0.55, tz - 88), v(6, -0.55, tz - 96), v(-28, -0.55, tz - 86)], true);
@@ -310,7 +317,7 @@ export const bethesda: RoomDef = {
     k.crowd([v(-1.5, 0, -14), v(1.5, 0, -24), v(-1, 0, tz + 3), v(6, 0, tz - 6)], 10, { seed: 121, spread: 4, speed: 1.0, animate: !ctx.reduced });
     k.crowd(Array.from({ length: 12 }, (_, i) => v(Math.cos((i * PI) / 6) * 11.6, 0, fz + Math.sin((i * PI) / 6) * 11.6)), 16, { seed: 122, spread: 1.6, speed: 0.9, closed: true, animate: !ctx.reduced });
     // the works: framed in the side niches, then on the terrace balustrades
-    const mounts: Mount[] = corridorMounts({ pairs: 8, x: 12.0, z0: 5.25, pitch: 5.5, y: 3.5, width: 5.0, height: 2.9, inset: 5.4, style: 'gilt' });
+    const mounts: Mount[] = corridorMounts({ pairs: 8, x: HX + 1.02, z0: 7.25, pitch: 5.5, y: 3.1, width: 3.9, height: 2.5, inset: 6.4, style: 'gilt' });
     for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
       /* the second pair stands wider: its viewing spot used to fall inside the fountain's keep out (2026-11-23) */
       const z = tz - 6 - i * 9, wx = i ? 15.5 : 12.6;
@@ -318,13 +325,13 @@ export const bethesda: RoomDef = {
       k.moulding([[0, 0], [0.4, 0], [0.4, 0.15], [0.25, 0.25], [0, 0.25]], 6, s * wx - s * 0.25, 4.5, z, sand, s > 0 ? PI : 0);
       mounts.push({ position: v(s * (wx - 0.3), 2.6, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(s * (wx - 5.1), 3, z), width: 4.4, height: 2.6, style: 'gilt', wash: false });
     }
-    for (const s of [-1, 1]) mounts.push({ position: v(s * 8.3, 3.3, tz + 0.05), rotation: 0, target: v(s * 6.4, 3, tz + 6), width: 4.4, height: 2.6, style: 'gilt', wash: false });
+    for (const s of [-1, 1]) mounts.push({ position: v(s * 8.3, 3.3, HZ + 0.68), rotation: 0, target: v(s * 6.4, 3, HZ + 6), width: 4.4, height: 2.6, style: 'gilt', wash: false });
     // easter eggs: the ceiling, the road overhead, the angel, the cherubs, the carvings, the words in the floor
     const CPC = { name: 'Bethesda Terrace, Central Park Conservancy', url: 'https://www.centralparknyc.org/locations/bethesda-terrace' };
     const WIKI = { name: 'Bethesda Terrace and Fountain, Wikipedia', url: 'https://en.wikipedia.org/wiki/Bethesda_Terrace_and_Fountain' };
-    k.egg(v(0, 8.5, -6), { id: 'bethesda-minton-ceiling', title: 'A floor on the ceiling', text: 'The Arcade ceiling holds nearly 16,000 encaustic tiles made by Minton in Stoke-on-Trent, England, set in 49 panels. Encaustic tiles were normally laid as flooring, and the Conservancy calls this the only ceiling in the world made of them.', clue: 'Look straight up at the patterned coffers.', source: CPC }, { r: 1.8 });
-    k.egg(v(-8, 8.5, -24), { id: 'bethesda-tiles-in-storage', title: 'Twenty years in boxes', year: '1984', text: 'Water and road salt seeping down from the drive above badly corroded the iron frame that held the tiles, so the 49 panels came down in the early 1980s and went into storage. Each panel carries more than 350 Moorish patterned tiles. Restorers later filled the losses by hand and keyed every tile to a new stainless steel backing.', clue: 'Find a coffer on the west side, halfway down the hall.', source: { name: 'Central Park\'s Bethesda Terrace Arcade, EverGreene Architectural Arts', url: 'https://evergreene.com/?p=9145' } }, { r: 1.8 });
-    k.egg(v(0, 8.5, 8), { id: 'bethesda-hidden-bridge', title: 'The bridge in disguise', text: 'The Arcade sits under the 72nd Street Cross Drive. The carriage road above rests on a wrought iron box girder bridge, hidden under the sandstone cladding so the whole terrace reads as carved stone.', clue: 'Stand just inside the entrance and look at the ceiling over the stair.', source: WIKI }, { r: 1.8 });
+    k.egg(v(0, 7.2, -6), { id: 'bethesda-minton-ceiling', title: 'A floor on the ceiling', text: 'The Arcade ceiling holds nearly 16,000 encaustic tiles made by Minton in Stoke-on-Trent, England, set in 49 panels. Encaustic tiles were normally laid as flooring, and the Conservancy calls this the only ceiling in the world made of them.', clue: 'Look straight up at the patterned coffers.', source: CPC }, { r: 1.8 });
+    k.egg(v(-7, 7.2, -24), { id: 'bethesda-tiles-in-storage', title: 'Twenty years in boxes', year: '1984', text: 'Water and road salt seeping down from the drive above badly corroded the iron frame that held the tiles, so the 49 panels came down in the early 1980s and went into storage. Each panel carries more than 350 Moorish patterned tiles. Restorers later filled the losses by hand and keyed every tile to a new stainless steel backing.', clue: 'Find a coffer on the west side, halfway down the hall.', source: { name: 'Central Park\'s Bethesda Terrace Arcade, EverGreene Architectural Arts', url: 'https://evergreene.com/?p=9145' } }, { r: 1.8 });
+    k.egg(v(0, 7.2, 8), { id: 'bethesda-hidden-bridge', title: 'The bridge in disguise', text: 'The Arcade sits under the 72nd Street Cross Drive. The carriage road above rests on a wrought iron box girder bridge, hidden under the sandstone cladding so the whole terrace reads as carved stone.', clue: 'Stand just inside the entrance and look at the ceiling over the stair.', source: WIKI }, { r: 1.8 });
     k.egg(v(0, 8.0, fz), { id: 'bethesda-angel-stebbins', title: 'The city\'s first woman sculptor', year: '1873', text: 'Angel of the Waters was designed by Emma Stebbins in 1868 and unveiled in 1873, making her the first woman to receive a public commission for a major work of art in New York City. It was the only statue the city paid for in the original park design. The angel holds a lily and blesses the water, after the angel of the biblical Pool of Bethesda.', clue: 'Look up at the winged figure on top of the fountain.', source: WIKI }, { r: 2.0 });
     k.egg(v(0, 2.4, fz + 2.2), { id: 'bethesda-four-cherubs', title: 'Four small virtues', text: 'Under the upper basin stand four cherubs, each about four feet tall, for Temperance, Purity, Health and Peace. The water lilies, lotus and papyrus in the pool around them follow an 1891 illustration by the park designer Samuel Parsons.', clue: 'Walk round the fountain and look below the upper basin.', source: WIKI }, { r: 1.6 });
     k.egg(v(19.6, 1.2, tz - 10), { id: 'bethesda-witch-on-a-broom', title: 'A witch in the balustrade', text: 'Jacob Wrey Mould carved the stairs and balustrades with the four seasons: lambs\' heads for spring, butterflies and berries for summer, holly and pine cones for autumn, firewood for winter. Look closer and there are ice skates, a rooster, and a witch riding a broomstick for Halloween.', clue: 'Follow the carved balustrade along the east side of the terrace.', source: WIKI }, { r: 1.6 });
@@ -444,7 +451,7 @@ export const oculus: RoomDef = {
        hung in the hall; walk on and it comes apart into a cloud. */
     const eye0 = v(0, 3, 12), doveC = v(0, 9.6, -10);
     const leaf = new T.MeshStandardMaterial({ color: 0xe2b85e, metalness: 0.7, roughness: 0.28, side: T.DoubleSide, emissive: 0x6b4c12 });
-    anamorphCloud(k, eye0, doveC, 6, DOVE, 780, 0.62, 1.7, 0.2, leaf, 13);
+    anamorphCloud(k, eye0, doveC, 6, DOVE, 780, 0.62, 1.7, 0.2, k.flat(0xf4f7fb, 0.1, 0.3), 13);
     // easter eggs: the light, the dove, the steel, the stone, the skin of the ribs, the roof that never opened
     const EWTC = { name: 'The Oculus Turns 10, Explore WTC', url: 'https://www.explorewtc.com/en/local/learn-about-wtc/articles/the-oculus-turns-10.html' };
     const UC = { name: '10 Things to Know About the Oculus, Untapped New York', url: 'https://untappedcities.com/2016/03/08/10-things-to-know-about-nycs-new-world-trade-center-transportation-hub-by-santiago-calatrava/' };
@@ -551,7 +558,7 @@ export const guggenheim: RoomDef = {
     const tw = v(5.6, 0, -3.6), ta = Math.atan2(10.5 - tw.x, 0 - tw.z);
     k.box(3.2, 2.7, 0.14, tw.x, 1.35, tw.z, wallWhite).rotation.y = ta;
     const tn = v(Math.sin(ta), 0, Math.cos(ta));
-    k.sign('NEW YORKERS', 2.8, 0.56, tw.x + tn.x * 0.075, 1.95, tw.z + tn.z * 0.075, '#f3f0e8', '#151515', 140, ta);
+    k.sign('N3W YORKERS', 2.8, 0.56, tw.x + tn.x * 0.075, 1.95, tw.z + tn.z * 0.075, '#f3f0e8', '#151515', 140, ta);
     k.sign('A CENSUS ON ONE RAMP  ·  MLOW', 2.8, 0.26, tw.x + tn.x * 0.075, 1.42, tw.z + tn.z * 0.075, '#f3f0e8', '#151515', 56, ta);
     k.block(tw.x - 1.0, tw.x + 1.0, tw.z - 1.0, tw.z + 1.0);
     k.point(0, 6, 0, 0xffffff, 40, 30);
@@ -574,7 +581,7 @@ export const guggenheim: RoomDef = {
     k.egg(v(6.2, 0.1, 0), { id: 'guggenheim-floor-circles', title: 'Circles in the floor', text: 'The ground floor of the rotunda is beige terrazzo inlaid with metal circles. Wright\'s name and the builder George N. Cohen\'s appear together on a tile on the outside of the building.', clue: 'Lean over the parapet and look at the rotunda floor.', source: W }, { r: 1.8 });
     k.egg(at(PI * 3, inner(PI * 3) + 0.2, 1.0), { id: 'guggenheim-protestant-barn', title: 'Six months short', year: '1959', text: 'Wright boasted that his museum would make the nearby Metropolitan Museum of Art look like a Protestant barn. It was his last major work: he died in April 1959, six months before it opened, and on its dedication day about 600 visitors an hour came through.', clue: 'Halfway up, rest your hands on the parapet over the void.', source: W }, { r: 1.6 });
     k.egg(fraser, { id: 'guggenheim-fraser-spiral', title: 'The spiral that is not there', year: '1908', text: 'The rings set into the middle of the rotunda floor are concentric circles. Drawn in a twisted black and white cord over a turning chequer, they read as a single spiral winding in to the centre, under a ramp that really does. It is the Fraser spiral illusion, published by the British psychologist James Fraser in 1908. Trace one ring with a finger and it closes on itself.', clue: 'From the second turn of the ramp, look down at the middle of the floor.', source: { name: 'Fraser spiral illusion, Wikipedia', url: 'https://en.wikipedia.org/wiki/Fraser_spiral_illusion' } }, { r: 2.6 });
-    return { mounts, spawn: path[0].clone(), look: path[6].clone(), eye: 2.1, bounds: [-14, 14, -14, 14], path, style: 'white' };
+    return { mounts, spawn: v(-7, 2.1, -1.6), look: v(6, 10, -1), eye: 2.1, bounds: [-14, 14, -14, 14], path: [...Array.from({ length: 22 }, (_, i) => v(-7 + i * 0.66, 2.1, -1.6)), v(7.8, 2.1, -1.5), v(9, 2.1, -1.4), v(10.2, 2.1, -0.9), ...path], style: 'white' };
   },
 };
 

@@ -273,7 +273,7 @@ export const hispanicsociety: RoomDef = {
     floorTrick(k, 'VISION OF SPAIN', '#f4e6c4', 0, CZ + CD / 2 - 1.2, 3, 0.31, 0, 4.2, 6.4, 1.3);
     /* Firefly plate queued: a sunlit Spanish frieze over the court door (the terracotta wall until it lands) */
     fireflyPlate(k, 'assets/museum/tex/hispanicsociety/ff_spain_frieze.webp', 22, 3.2, 0, 10.6, CZ + CD / 2 - 0.34, PI, terra);
-    donorWall(k, 0, 10.2, CZ - CD / 2 + 0.36, 0, 9, false);
+    donorWall(k, 0, 12.3, CZ - CD / 2 + 1.26, 0, 9, false);   /* above the arches: on the wall behind them they cut the words */
     /* wave 5d: the benches and the vitrine stood on the viewing spots of four works; moved clear */
     for (const x of [-6.5, 6.5]) k.prop('museum_bench', x, 0.15, CZ + 6, { height: 0.58, keepOut: 1.4 });
     k.prop('vitrine', -4.5, 0.15, CZ - 4.5, { height: 1.7, keepOut: 1.2 });
@@ -294,7 +294,7 @@ export const hispanicsociety: RoomDef = {
     for (const x of [-9, -3, 3, 9]) mounts.push({ position: v(x, 3.4, CZ - CD / 2 + 0.36), rotation: 0, target: v(x, 2.8, CZ), width: 4.2, height: 2.6, style: 'gilt', wash: true });
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const z = CZ - 6 + i * 6; mounts.push({ position: v(s * (CW / 2 - 0.36), 10.2, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(0, 9.5, z), width: 3.2, height: 2.0, style: 'gilt', wash: false }); }
     for (const x of [-12, 12]) mounts.push({ position: v(x, 5.4, FZ + 0.42), rotation: 0, target: v(x, 4, FZ + 12), width: 4.6, height: 2.7, style: 'gilt', wash: false });
-    return { mounts, spawn: v(-6, 3, 44), look: v(0, 10, FZ), eye: 3, bounds: [-CW / 2 + 1, CW / 2 - 1, CZ - CD / 2 + 1, 56], style: 'gilt', floorY: (x, z) => { if (x > CW / 2 - 2.8 && x < CW / 2 - 0.3 && z < CZ + CD / 2 - 1 && z > CZ + CD / 2 - 19.5) return Math.min(6.8, ((CZ + CD / 2 - 1 - z) / 18.5) * 6.8); if (x > CW / 2 - 3.2 && x < CW / 2 - 0.3 && z <= CZ + CD / 2 - 19.5 && z > CZ - CD / 2) return 7.2; if (z > CZ - CD / 2 && z < CZ - CD / 2 + 3 && Math.abs(x) < CW / 2 - 0.6) return 7.2; return 0; } };
+    return { mounts, spawn: v(0, 3, CZ + CD / 2 - 2.6), look: v(0, 6, CZ - 11), eye: 3, bounds: [-CW / 2 + 1, CW / 2 - 1, CZ - CD / 2 + 1, 56], style: 'gilt', floorY: (x, z) => { if (x > CW / 2 - 2.8 && x < CW / 2 - 0.3 && z < CZ + CD / 2 - 1 && z > CZ + CD / 2 - 19.5) return Math.min(6.8, ((CZ + CD / 2 - 1 - z) / 18.5) * 6.8); if (x > CW / 2 - 3.2 && x < CW / 2 - 0.3 && z <= CZ + CD / 2 - 19.5 && z > CZ - CD / 2) return 7.2; if (z > CZ - CD / 2 && z < CZ - CD / 2 + 3 && Math.abs(x) < CW / 2 - 0.6) return 7.2; return 0; } };
   },
 };
 
@@ -538,6 +538,6 @@ export const mcny: RoomDef = {
     for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const z = TZ - 3 + i * 6; mounts.push({ position: v(BX + s * (RW / 2 - 0.36), 3.2, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(BX, 2.6, z), width: 4.2, height: 2.6, style: 'black', wash: true }); }
     for (const x of [-12, 12]) mounts.push({ position: v(x + BX, 8.6, BZ - RD / 2 + 0.36), rotation: 0, target: v(x + BX, 7, BZ), width: 3.6, height: 2.2, style: 'gilt', wash: false });
     for (let i = 0; i < 3; i++) { const z = -30 + i * 30; k.box(0.3, 3, 4.6, 18.4, 1.9, z, dark); mounts.push({ position: v(18.2, 2.0, z), rotation: PI / 2, target: v(8, 2, z), width: 4.2, height: 2.5, style: 'black', wash: false }); }
-    return { mounts, spawn: v(2, 3, 18), look: v(BX + BW / 2, 10, BZ), eye: 3, bounds: [BX - RW / 2 + 0.8, 40, TZ - 6.6, 60], style: 'gilt', floorY: (x, z) => { const dx = x - (BX - 2), dz = z - BZ; const d = Math.hypot(dx, dz); if (d > 6.6 && d < 9.4 && dx < 0.5) { const a = Math.atan2(Math.abs(dz), dx); const t = Math.min(1, Math.max(0, (a - PI / 2) / (PI * 0.5))); return 0.2 + t * 5.4; } if (Math.abs(dz) < 3 && x < BX + RW / 2 - 4 && x > BX - RW / 2 && x < BX - 2) return 5.8; return 0; } };
+    return { mounts, spawn: v(BX + RW / 2 - 2.4, 3, BZ + 1), look: v(BX - 4, 6.4, BZ), eye: 3, bounds: [BX - RW / 2 + 0.8, 40, TZ - 6.6, 60], style: 'gilt', floorY: (x, z) => { const dx = x - (BX - 2), dz = z - BZ; const d = Math.hypot(dx, dz); if (d > 6.6 && d < 9.4 && dx < 0.5) { const a = Math.atan2(Math.abs(dz), dx); const t = Math.min(1, Math.max(0, (a - PI / 2) / (PI * 0.5))); return 0.2 + t * 5.4; } if (Math.abs(dz) < 3 && x < BX + RW / 2 - 4 && x > BX - RW / 2 && x < BX - 2) return 5.8; return 0; } };
   },
 };

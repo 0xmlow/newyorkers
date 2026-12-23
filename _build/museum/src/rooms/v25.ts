@@ -1,5 +1,5 @@
 /* 182: THE ARRIVAL. MLOW INTERNATIONAL, Terminal B "BLOSSOM", MLow's airport, landed in the census as
-   the room for era XII, The Arrival: every New Yorker came in through somewhere. The terminal is not
+   the room for era XII, The Arrival: every N3W YORKER came in through somewhere. The terminal is not
    modelled here. It is MLow's own code generated Blender build (ARCHITECT/mlow-airport-v3), loaded
    whole as one set (assets/museum/props/mlow_international.glb) with its light baked in Cycles:
    colour times direct and bounce light burned into four atlases, drawn unlit, so the rotunda reads as
@@ -158,7 +158,7 @@ function flapBoard(k: Parameters<RoomDef['build']>[0], title: string, rows: Row[
         }
       });
     });
-    g.fillStyle = '#00e5ff'; g.textAlign = 'center'; fit(g, 'EVERY NEW YORKER CAME IN THROUGH SOMEWHERE', 'W2 Archivo Expanded', 40, W - 2 * X0); g.fillText('EVERY NEW YORKER CAME IN THROUGH SOMEWHERE', W / 2, H - 60);
+    g.fillStyle = '#00e5ff'; g.textAlign = 'center'; fit(g, 'EVERY N3W YORKER CAME IN THROUGH SOMEWHERE', 'W2 Archivo Expanded', 40, W - 2 * X0); g.fillText('EVERY N3W YORKER CAME IN THROUGH SOMEWHERE', W / 2, H - 60);
   };
   tex = paintTex(W, H, (g) => paint(g), ['W2 Archivo Expanded', 'W2 JetBrains Mono', 'W2 Archivo Narrow']);
   const redraw = () => { const c = tex!.image as HTMLCanvasElement; paint(c.getContext('2d')!); tex!.needsUpdate = true; };
@@ -569,7 +569,7 @@ export const mlowintl: RoomDef = {
       const cols = 16, rows = 3, tile = 0.95, gap = 0.1, H = rows * (tile + gap) - gap;
       k.censusWall({ x: 61, y: 1.1 + H / 2 + FLOOR, z: -51.25, rotY: 0, cols, rows, tile, gap, start: ctx.wallStart(5600, cols * rows), pieces: ctx.all, backing: k.flat(0x0d0d0d, 0, 0.9) });
       /* the terminal's own BAGGAGE CLAIM, ARRIVALS sign already crowns this wall: the era line goes under it */
-      k.sign('ERA XII, THE ARRIVAL. EVERY NEW YORKER CAME IN THROUGH SOMEWHERE', 14, 0.34, 61, 0.78 + FLOOR, -51.2, 'transparent', '#f0f4f8', 30);
+      k.sign('ERA XII, THE ARRIVAL. EVERY N3W YORKER CAME IN THROUGH SOMEWHERE', 14, 0.34, 61, 0.78 + FLOOR, -51.2, 'transparent', '#f0f4f8', 30);
     }
 
     /* ---- what the terminal knows ---- */

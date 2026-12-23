@@ -1,7 +1,7 @@
 /* 156 to 158: three Manhattan synagogues, built the way a respectful visitor would photograph them.
    Temple Emanu-El on Fifth Avenue at 65th Street, Kehilath Jeshurun on East 85th Street and the Jewish
    Center on West 86th Street. House of worship rules: no likeness of any real person, no sacred text
-   (tablets and doors are blank or carry abstract marks), and the New Yorkers hang only where a
+   (tablets and doors are blank or carry abstract marks), and the N3W YORKERS hang only where a
    congregation honestly shows art: the vestibule, the lobby, the museum galleries, the school corridor,
    the social hall. Each sanctuary is the view you walk into, with its eternal light lit. */
 import * as T from 'three';
@@ -281,7 +281,7 @@ export const templeemanuel: RoomDef = {
   mood: 'Late afternoon, a gold arch and one red light',
   color: '#b89a5a',
   daylit: false,
-  description: 'Just inside the bronze doors on Fifth Avenue, under the gallery, with the sanctuary opening ahead: one of the largest synagogue halls in the world, a painted coffered ceiling a hundred feet up, tall windows down both walls and, at the far end, the great arch in gold mosaic round the ark with the eternal light burning in front of it. The New Yorkers hang in the vestibule and in the museum galleries off it, never in the hall; Central Park is across the avenue behind you.',
+  description: 'Just inside the bronze doors on Fifth Avenue, under the gallery, with the sanctuary opening ahead: one of the largest synagogue halls in the world, a painted coffered ceiling a hundred feet up, tall windows down both walls and, at the far end, the great arch in gold mosaic round the ark with the eternal light burning in front of it. The N3W YORKERS hang in the vestibule and in the museum galleries off it, never in the hall; Central Park is across the avenue behind you.',
   signatures: 'The limestone front on Fifth Avenue with its great recessed arch and arched window over three bronze doors, the vestibule under the gallery, the sanctuary with its coffered ceiling and stained glass, the mosaic arch round the ark, the eternal light, the bimah and the organ pipes, the domed Beth-El Chapel with its Tiffany windows, the Bernard Museum of Judaica, and yellow cabs going down Fifth beside the Central Park wall.',
   build(k, ctx) {
     k.sky({ top: 0x4f86cc, horizon: 0xe6dccb, ground: 0x6a6660, fog: 0.0022, sun: { az: -0.5, el: 0.55, color: 0xffe8c8, size: 7 }, env: 0.35 });
@@ -1008,7 +1008,7 @@ export const jewishcenter: RoomDef = {
   mood: 'Shul, school and swimming pool in one tall house',
   color: '#8a7a5c',
   daylit: true,
-  description: 'Inside the doors of the tall Neo-Classical house on West 86th Street that members call the first shul with a pool: New Yorkers on the lobby walls, a grand stair rising straight ahead to the sanctuary, whose eternal light you can see from the door, and a stair on the right going down to the pool, where the lanes are never empty. The social hall opens on the left.',
+  description: 'Inside the doors of the tall Neo-Classical house on West 86th Street that members call the first shul with a pool: N3W YORKERS on the lobby walls, a grand stair rising straight ahead to the sanctuary, whose eternal light you can see from the door, and a stair on the right going down to the pool, where the lanes are never empty. The social hall opens on the left.',
   signatures: 'The tall front on West 86th Street with its limestone base, columns and three arched windows under brick storeys, the lobby, the grand stair to the sanctuary foyer, the sanctuary with its women\'s gallery, coffered ceiling and laylight, the ark and the eternal light, the social hall with its stage, and the swimming pool downstairs with swimmers in the lanes.',
   build(k, ctx) {
     k.sky({ top: 0x5a8fd0, horizon: 0xdce4ea, ground: 0x6a6660, fog: 0.004, sun: { az: 2.6, el: 0.8, color: 0xfff0d8, size: 7 }, env: 0.5 });

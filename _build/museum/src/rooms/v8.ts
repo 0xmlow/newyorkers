@@ -1,4 +1,4 @@
-/* 153 and 154: two rooms New Yorkers take their visitors to.
+/* 153 and 154: two rooms N3W YORKERS take their visitors to.
    The Palm Court at the Plaza, afternoon tea under the stained glass laylight with the palms, the
    trellis, the mirrors and the four caryatids, and the Pulitzer Fountain through the Fifth Avenue
    doors; and Chelsea Market, the long brick concourse through the old Nabisco bakery, with the
@@ -211,7 +211,7 @@ export const palmcourt: RoomDef = {
   mood: 'Tea under the glass',
   color: '#c8b98a',
   daylit: true,
-  description: 'The Palm Court in the middle of the Plaza, where afternoon tea has been poured under a ceiling of stained glass since 1907. The palms stand in their planters along the trellis, the waiters work the aisle between the white cloths, the piano plays, and through the Fifth Avenue doors the Pulitzer Fountain splashes in Grand Army Plaza. The New Yorkers hang in the gilded bays between the pilasters, under the mirrors, where the room has always hung its finery.',
+  description: 'The Palm Court in the middle of the Plaza, where afternoon tea has been poured under a ceiling of stained glass since 1907. The palms stand in their planters along the trellis, the waiters work the aisle between the white cloths, the piano plays, and through the Fifth Avenue doors the Pulitzer Fountain splashes in Grand Army Plaza. The N3W YORKERS hang in the gilded bays between the pilasters, under the mirrors, where the room has always hung its finery.',
   signatures: 'The stained glass laylight with its amber medallion and green garlands, tall palms in planters, cream trellis panels and arched mirrors, the four caryatids on the west wall, Caen stone pilasters over purple Breche Violette marble, the mosaic floor, tea tables with white cloths and cane chairs, waiters in black, a grand piano, and the Pulitzer Fountain and Fifth Avenue through the doors.',
   build(k, ctx) {
     k.sky({ top: 0x5a8fd2, horizon: 0xd8e2ec, ground: 0x7a746c, fog: 0.0035, sun: { az: 3.9, el: 0.8, color: 0xfff2dc, size: 8 }, env: 0.6 });
@@ -572,7 +572,7 @@ export const chelseamarket: RoomDef = {
   mood: 'Brick, pipes and lunch',
   color: '#9a4a32',
   daylit: true,
-  description: 'The long concourse of Chelsea Market, cut through the back lots of the old National Biscuit Company bakery where the Oreo was first made in 1912. Water pours from an old pipe into a basin by the Ninth Avenue door, the ducts and pipes run overhead under the iron beams, the stalls are busy and the clock keeps New York time, and at the far end the High Line crosses Tenth Avenue with people walking on it. The New Yorkers hang on the brick piers between the shopfronts.',
+  description: 'The long concourse of Chelsea Market, cut through the back lots of the old National Biscuit Company bakery where the Oreo was first made in 1912. Water pours from an old pipe into a basin by the Ninth Avenue door, the ducts and pipes run overhead under the iron beams, the stalls are busy and the clock keeps New York time, and at the far end the High Line crosses Tenth Avenue with people walking on it. The N3W YORKERS hang on the brick piers between the shopfronts.',
   signatures: 'The long brick concourse from Ninth Avenue to Tenth, riveted iron beams and a timber deck overhead, exposed pipes and a galvanized duct, the waterfall pouring from an old iron pipe into its basin, pendant factory lamps, shopfronts with steel lintels and painted signs, the hanging double faced clock, the lunch crowd, and the High Line and Tenth Avenue through the far doors.',
   build(k, ctx) {
     k.sky({ top: 0x4f86d0, horizon: 0xcfdcea, ground: 0x7a746c, fog: 0.004, sun: { az: 3.7, el: 0.7, color: 0xfff2dc, size: 8 }, env: 0.45 });

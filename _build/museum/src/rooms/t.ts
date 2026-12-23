@@ -101,7 +101,7 @@ export const jewishmuseum: RoomDef = {
     k.hemi(0xfff0dc, 0x3a3020, 0.6);
     k.sun(0xfff0d8, 1.6, 30, 60, 40, true, 60);
     /* 2026-11-24 (wave 5c): scanned CC0 surfaces (Poly Haven): limestone block, slate roof, herringbone parquet, dark oak panelling, white plaster */
-    const lime = sc(k, 'jewishmuseum', 'lime', 2.4, () => X.ashlar(0xb8b0a0, 277, 3), { roughness: 0.85, color: 0xc4c6c6 }, 0xa8a8a0), slate = sc(k, 'jewishmuseum', 'slate', 2.2, () => X.steel(0x3a3a44, false, 278), { roughness: 0.8, metalness: 0.1 }, 0x3a3a44),
+    const lime = sc(k, 'jewishmuseum', 'lime', 2.4, () => X.ashlar(0xb8b0a0, 277, 3), { roughness: 0.85, color: new T.Color(1.12, 1.17, 1.3) as unknown as number }, 0xb8b8b4), slate = sc(k, 'jewishmuseum', 'slate', 2.2, () => X.steel(0x3a3a44, false, 278), { roughness: 0.8, metalness: 0.1 }, 0x3a3a44),
       copper = k.pbr('jmCopper', X.patina(0x5f9a8c), 0.6, { roughness: 0.6, metalness: 0.3 }), oak = sc(k, 'jewishmuseum', 'oak', 1.4, () => X.planks(0x5a3a26, 4, 279, 0.15), { roughness: 0.5, color: 0xd8b890 }, 0x5a3a26),
       floorW = sc(k, 'jewishmuseum', 'parquet', 1.4, () => X.planks(0x9a7a56, 10, 280, 0.1), { roughness: 0.62 }, 0x7a5a3a), white = sc(k, 'jewishmuseum', 'plaster', 3, () => X.plaster(0xf4f4f2, 143), { roughness: 0.9, color: 0xffffff, emissive: 0x2a2a28 }, 0xe4e2dc),
       glass = k.glass(0xdcecf6, 0.14, 0.04), dark = k.flat(0x1a1c20, 0.5, 0.6), silver = k.flat(0xd8dce0, 0.9, 0.2), velvet = k.pbr('jmVelvet', X.velvet(0x2a2a5a), 0.4);
@@ -110,8 +110,18 @@ export const jewishmuseum: RoomDef = {
     const rnd = X.mulberry(92); for (let i = 0; i < 30; i++) k.tree(24 + rnd() * 60, 0, -80 + rnd() * 160, { kind: 'round', h: 8 + rnd() * 6, r: 3 + rnd() * 2, leaf: 0x4a7a3c, seed: i, species: i % 3 ? 'elm' : 'oak' });
     const MX = -26, MZ = 0, MW = 28, MD = 34;
     k.box(MW, 20, MD, MX, 10, MZ, lime);
-    k.mesh(new T.ConeGeometry(18, 8, 4), slate, MX, 24, MZ).rotation.y = PI / 4;
-    for (let i = 0; i < 4; i++) { const z = MZ - 12 + i * 8; k.box(3, 4, 3, MX + MW / 2 - 1.5, 21.5, z, lime); k.mesh(new T.ConeGeometry(2.2, 3.4, 4), slate, MX + MW / 2 - 1.5, 25.2, z).rotation.y = PI / 4; k.cyl(0.9, 6, MX + MW / 2 + 1.2, 23, z + 4, lime, 0.9, 12); k.mesh(new T.ConeGeometry(1.1, 2.4, 12), slate, MX + MW / 2 + 1.2, 27.2, z + 4); }
+    /* round 7, from photographs: the roof is half the house. A tall slate hip with copper cresting, and stone dormers carved to a point */
+    { const FXR = MX + MW / 2, rf = k.mesh(new T.CylinderGeometry(0.34, 0.7071, 11, 4, 1), slate, MX, 25.5, MZ); rf.rotation.y = PI / 4; rf.geometry.rotateY(PI / 4); rf.rotation.y = 0; rf.scale.set(MW, 1, MD);
+      k.box(MW * 0.49, 0.35, MD * 0.49, MX, 31.1, MZ, copper); for (let i = 0; i < 22; i++) k.box(0.1, 1, 0.1, MX + MW * 0.24, 31.8, MZ - MD * 0.24 + (i / 21) * MD * 0.48, copper);
+      for (const [z, w, h] of [[MZ - 11, 5, 11], [MZ - 2, 4.4, 9.5], [MZ + 9, 6.2, 12.5]]) {
+        const g = new T.Shape(); g.moveTo(-w / 2, 0); g.lineTo(-w / 2, h * 0.5); g.quadraticCurveTo(-w * 0.12, h * 0.6, 0, h); g.quadraticCurveTo(w * 0.12, h * 0.6, w / 2, h * 0.5); g.lineTo(w / 2, 0); g.closePath();
+        const m = k.mesh(new T.ExtrudeGeometry(g, { depth: 5, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 1 }), lime, FXR - 4.7, 19.8, z); m.rotation.y = PI / 2;
+        for (const d of [-w * 0.2, w * 0.2]) k.box(0.1, h * 0.36, w * 0.28, FXR + 0.46, 19.8 + h * 0.27, z + d, dark);
+        for (const d of [-w / 2 - 0.15, w / 2 + 0.15]) { k.box(0.7, h * 0.62, 0.7, FXR + 0.2, 19.8 + h * 0.31, z + d, lime); k.mesh(new T.ConeGeometry(0.5, h * 0.34, 6), lime, FXR + 0.2, 19.8 + h * 0.79, z + d); }
+        k.sphere(0.32, FXR + 0.3, 20.1 + h, z, lime, 8);
+      }
+      for (const z of [MZ - 6.6, MZ + 3.4]) k.box(3.4, 14, 2, FXR - 7, 27, z, lime); }
+    for (let i = 0; i < 4; i++) { const z = MZ - 12 + i * 8; if (i % 3) continue; k.cyl(0.9, 6, MX + MW / 2 + 1.2, 23, z + 4, lime, 0.9, 12); k.mesh(new T.ConeGeometry(1.1, 2.4, 12), slate, MX + MW / 2 + 1.2, 27.2, z + 4); }
     for (let f = 0; f < 3; f++) for (let i = 0; i < 6; i++) { const y = 4 + f * 5, z = MZ - 12.5 + i * 5; k.arch(1.6, 3.6, 0.5, MX + MW / 2 + 0.05, y - 1.6, z, lime, true, 0.7).rotation.y = PI / 2; k.box(0.06, 3, 1.2, MX + MW / 2 + 0.1, y, z, glass); }
     k.arch(3.2, 5.6, 3, MX + MW / 2 + 1, 0, MZ, lime, true, 0.8).rotation.y = PI / 2;
     k.block(MX + MW / 2 - 0.6, MX + MW / 2 + 2.6, MZ - MD / 2, MZ - 1.8); k.block(MX + MW / 2 - 0.6, MX + MW / 2 + 2.6, MZ + 1.8, MZ + MD / 2);
@@ -204,7 +214,7 @@ export const jewishmuseum: RoomDef = {
     for (const x of [-9, -3, 3, 9]) mounts.push({ position: v(MX + x, 2.8, MZ + ID / 2 - 0.38), rotation: PI, target: v(MX + x, 2.4, MZ), width: 3.6, height: 2.2, style: 'gilt', wash: true });
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = MZ - 12 + i * 8; mounts.push({ position: v(MX + s * (IW / 2 - 0.38), 8.2, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(MX, 7.6, z), width: 4.2, height: 2.6, style: 'white', wash: true }); }
     for (const x of [-8, 0, 8]) mounts.push({ position: v(MX + x, 8.2, MZ - ID / 2 + 0.38), rotation: 0, target: v(MX + x, 7.6, MZ - 3), width: 4.2, height: 2.6, style: 'white', wash: true });
-    return { mounts, spawn: v(10, 3, 10), look: v(MX + MW / 2, 12, MZ - 2), eye: 3, bounds: [MX - IW / 2 + 0.8, 14, MZ - ID / 2 + 1, 30], style: 'gilt', floorY: (x, z) => { if (x > MX + IW / 2 - 2.8 && x < MX + IW / 2 - 0.3 && z > MZ - ID / 2 + 1 && z < MZ - ID / 2 + 14) return Math.min(5.65, ((z - (MZ - ID / 2 + 1)) / 12.6) * 5.65); if (x > MX + IW / 2 - 2.8 && x < MX + IW / 2 - 0.3 && z >= MZ - ID / 2 + 14 && z < MZ + ID / 2) return 5.95; if (x > MX - IW / 2 && x <= MX + IW / 2 - 2.8 && z > MZ - ID / 2 && z < MZ + ID / 2 && false) return 5.95; return 0; } };
+    return { mounts, spawn: v(13, 3, 16), look: v(MX + MW / 2, 14.5, MZ - 1), eye: 3, bounds: [MX - IW / 2 + 0.8, 14, MZ - ID / 2 + 1, 30], style: 'gilt', floorY: (x, z) => { if (x > MX + IW / 2 - 2.8 && x < MX + IW / 2 - 0.3 && z > MZ - ID / 2 + 1 && z < MZ - ID / 2 + 14) return Math.min(5.65, ((z - (MZ - ID / 2 + 1)) / 12.6) * 5.65); if (x > MX + IW / 2 - 2.8 && x < MX + IW / 2 - 0.3 && z >= MZ - ID / 2 + 14 && z < MZ + ID / 2) return 5.95; if (x > MX - IW / 2 && x <= MX + IW / 2 - 2.8 && z > MZ - ID / 2 && z < MZ + ID / 2 && false) return 5.95; return 0; } };
   },
 };
 
@@ -305,7 +315,7 @@ export const rubin: RoomDef = {
     const path = [v(0, 3, 22), v(0, 3, CZ + 10), v(3.6, 3, CZ)];
     for (let i = 0; i <= 600; i += 4) path.push(hp[i].clone().add(v(0, 1.6, 0)));
     path.push(v(0, SY + 1.6, CZ));
-    return { mounts, spawn: path[0].clone(), look: v(0, 12, CZ), eye: 3, bounds: [-R + 1, R - 1, CZ - R + 1, 30], path, style: 'gilt' };
+    return { mounts, spawn: v(0, 3, CZ + R - 2.6), look: v(0, 12, CZ - 3), eye: 3, bounds: [-R + 1, R - 1, CZ - R + 1, 30], path, style: 'gilt' };
   },
 };
 
@@ -603,6 +613,6 @@ export const customhouse: RoomDef = {
     for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2; if (Math.abs(a - PI / 2) < 0.2) continue; const x = Math.cos(a) * (RA - 0.5), z = RZ + Math.sin(a) * (RB - 0.5); mounts.push({ position: v(x, 8.2, z), rotation: -a + PI / 2 + PI, target: v(0, 7, RZ), width: 4.4, height: 3.2, style: 'gilt', wash: true }); }
     for (let i = 0; i < 3; i++) { const z = FZ - 6 - i * 6; mounts.push({ position: v(11.66, 7.6, z), rotation: -PI / 2, target: v(z < -5 ? 4 : 2.5, 6.5, z), width: 4.4, height: 2.6, style: 'gilt', wash: true }); }
     for (const x of [-35, -7, 7, 35]) mounts.push({ position: v(x, 12, FZ + 0.42), rotation: 0, target: v(Math.max(-21, Math.min(21, x)), 7, FZ + 16), width: 4.6, height: 3.2, style: 'gilt', wash: false });
-    return { mounts, spawn: v(0, 3, 46), look: v(0, 18, FZ), eye: 3, bounds: [-23, 23, RZ - RB + 1.5, 54], style: 'gilt', floorY: (x, z) => { void x; if (z > FZ + 1.5 && z < FZ + 21) return Math.min(4.1, ((FZ + 21 - z) / 19.5) * 4.1); if (z <= FZ + 1.5) return 4.15; return 0; } };
+    return { mounts, spawn: v(0, 7, RZ + RB - 2.6), look: v(0, 13, RZ - RB), eye: 3, bounds: [-23, 23, RZ - RB + 1.5, 54], style: 'gilt', floorY: (x, z) => { void x; if (z > FZ + 1.5 && z < FZ + 21) return Math.min(4.1, ((FZ + 21 - z) / 19.5) * 4.1); if (z <= FZ + 1.5) return 4.15; return 0; } };
   },
 };

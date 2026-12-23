@@ -1,6 +1,7 @@
 /* Rooms 27 to 31: the Prospect Park Boathouse, the Hall of Fame colonnade, the TWA Flight Center, Snug Harbor, Wollman Rink. */
 import * as T from 'three';
 import * as X from '../textures';
+import { herringbone, ribbon } from './carved';
 import { v } from '../kit';
 import type { Kit, Mount } from '../kit';
 import type { RoomDef } from './types';
@@ -141,6 +142,13 @@ export const boathouse: RoomDef = {
     k.box(BW + 1.2, 0.18, 0.5, 0, 9.75, BZ - BD / 2 - 0.3, white);
     k.box(BW + 2, 0.3, BD + 2, 0, 9.9, BZ + 0.6, tileRoof);
     for (const s of [-1, 1]) { k.box(8, 6, 8, s * (BW / 2 + 4), 4, BZ + 2, terra); k.mesh(new T.ConeGeometry(6, 3, 4), tileRoof, s * (BW / 2 + 4), 8.5, BZ + 2).rotation.y = PI / 4; }
+    /* round 7: the thing everyone photographs in this building is over their head, Guastavino's vault of green herringbone tile between
+       white ribs. It was a flat slab. The visitor now starts inside, under it. */
+    { const N = 24, V = (x: number, dr = 0) => Array.from({ length: N + 1 }, (_, i) => { const t = (i / N) * PI; return v(x, 5.7 + Math.sin(t) * (2.35 - dr), BZ + Math.cos(t) * (BD / 2 - 0.5 - dr)); });
+      const gm = new T.MeshStandardMaterial({ color: 0xffffff, map: HAS_DOM ? herringbone('#5f8a72', '#e6e2d2') : null, roughness: 0.28, side: T.DoubleSide }), vg = ribbon(V(-BW / 2), V(BW / 2), 9), u = vg.attributes.uv as T.BufferAttribute;
+      for (let i = 0; i < u.count; i++) u.setY(i, u.getY(i) * 18); k.mesh(vg, gm, 0, 0, 0, true);
+      for (let i = 0; i <= 5; i++) { const x = -BW / 2 + 0.35 + (i * (BW - 0.7)) / 5; k.mesh(ribbon(V(x - 0.45, 0.14), V(x + 0.45, 0.14), 1), terra, 0, 0, 0, true); for (const d of [-0.45, 0.45]) k.curve(V(x + d, 0.1), 0.07, white, 32); }
+      for (const s of [-1, 1]) { k.box(BW, 0.3, 0.5, 0, 5.62, BZ + s * (BD / 2 - 0.6), white); } for (const x of [-9, 0, 9]) { k.beam(v(x, 8.0, BZ), v(x, 6.6, BZ), 0.03, iron, 5); k.sphere(0.26, x, 6.45, BZ, k.glow(0xfff0d0), 12); } }
     for (const x of [-9, -3, 3, 9]) k.point(x, 6.5, BZ, 0xfff0d6, 20, 14);
     // the terrace and dock over the water
     k.box(BW + 4, 0.4, 8, 0, 0.8, BZ - BD / 2 - 6, oak);
@@ -218,7 +226,7 @@ export const boathouse: RoomDef = {
     for (let i = 0; i < 6; i++) { const x = -15 + i * 6; k.box(4.6, 3.8, 0.4, x, 2.9, BZ - BD / 2 - 9.6, terra); k.box(5.0, 0.3, 0.6, x, 4.95, BZ - BD / 2 - 9.6, terra); mounts.push({ position: v(x, 3.2, BZ - BD / 2 - 9.38), rotation: 0, target: v(x, 3, BZ - BD / 2 - 5), width: 4.2, height: 2.5, style: 'white', wash: false }); }
     for (let i = 0; i < 4; i++) { const z = BZ - BD / 2 - 12 - i * 3.2; k.box(0.4, 3.4, 2.8, -14.8, 2.5, z, white); mounts.push({ position: v(-14.58, 2.8, z), rotation: PI / 2, target: v(-11.5, 3, z), width: 2.6, height: 1.9, style: 'white', wash: false }); }
     for (let i = 0; i < 3; i++) { const x = -10 + i * 10; mounts.push({ position: v(x, 3.6, BZ + BD / 2 - 0.34), rotation: PI, target: v(x, 3, BZ), width: 4.2, height: 2.4, style: 'oak' }); }
-    return { mounts, spawn: v(0, 3, BZ - BD / 2 - 5), look: v(0, 5, BZ), eye: 3, bounds: [-40, 40, BZ - BD / 2 - 25, 50], style: 'oak' };
+    return { mounts, spawn: v(-11.5, 3, BZ - 0.6), look: v(12, 5.4, BZ), eye: 3, bounds: [-40, 40, BZ - BD / 2 - 25, 50], style: 'oak' };
   },
 };
 
@@ -475,7 +483,7 @@ export const twa: RoomDef = {
     k.beam(v(-4, 8.2, -12), v(-4, 13, -12), 0.08, steel, 6);
     k.beam(v(4, 8.2, -12), v(4, 13, -12), 0.08, steel, 6);
     k.censusWall({ x: 0, y: 6.4, z: -11.68, rotY: 0, cols: 16, rows: 4, tile: 0.55, gap: 0.05, start: ctx.wallStart(4800, 64), pieces: ctx.all, backing: dark });
-    k.sign('DEPARTURES  ·  ALL NEW YORKERS  ·  ON TIME', 9.6, 0.5, 0, 8.4, -11.68, '#111', '#ffd27a', 60, 0);
+    k.sign('DEPARTURES  ·  ALL N3W YORKERS  ·  ON TIME', 9.6, 0.5, 0, 8.4, -11.68, '#111', '#ffd27a', 60, 0);
     const boardRows = ctx.pieces.slice(80, 86);
     boardRows.forEach((p, j) => k.sign(`${String(p.n).padStart(4, '0')}   ${p.t.slice(0, 30).toUpperCase().padEnd(32, ' ')}  GATE ${1 + j}`, 9.6, 0.36, 0, 4.2 - j * 0.4, -11.68, '#111', '#e8e2c8', 44, 0, { align: 'left' } as never));
     // the tubes: two red carpeted flight tubes leaving the back wall; the trick is that they shrink as they go
@@ -537,7 +545,7 @@ export const twa: RoomDef = {
     for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2; const x = Math.cos(a) * 11.5, z = -30 + Math.sin(a) * 11.5; k.box(0.3, 3, 4, 0, 0, 0, redSolid).position.set(x, 1.6, z); k.objects[k.objects.length - 1].rotation.y = -a; mounts.push({ position: v(x + Math.cos(a) * 0.2, 1.9, z + Math.sin(a) * 0.2), rotation: -a + PI / 2, target: v(Math.cos(a) * 15, 3, -30 + Math.sin(a) * 15), width: 3.6, height: 2.0, style: 'white', wash: false }); }
     for (const x of [-6.8, 6.8]) mounts.push({ position: v(x, 4.2, -11.68), rotation: 0, target: v(x, 3, -6), width: 4.4, height: 2.5, style: 'steel' });
     for (const s of [-1, 1]) mounts.push({ position: v(s * 26, 3.4, -59.7), rotation: 0, target: v(s * 22, 3, -50), width: 4.4, height: 2.5, style: 'white', wash: false });
-    return { mounts, spawn: v(0, 3, 16), look: v(0, 9, -34), eye: 3, bounds: [-25, 25, -58, 20], style: 'white' };
+    return { mounts, spawn: v(0, 3, -13), look: v(0, 6.5, -50), eye: 3, bounds: [-25, 25, -58, 20], style: 'white' };
   },
 };
 
@@ -556,7 +564,7 @@ export const snug: RoomDef = {
     k.sun(0xfff0d4, 2.4, 40, 60, 30, true, 100);
     /* wave 2b: Tuckahoe marble, stucco, the old plank floor, lawn, gravel, grey roof tile, the garden's pebble mosaic
        and its white walls are Poly Haven scans */
-    const lime = scan(k, 'snug', 'marble_01', 2.6, () => X.ashlar(0xd6cdb6, 27, 3), { color: new T.Color(1.12, 1.1, 1.04), roughness: 0.55 }),
+    const lime = scan(k, 'snug', 'marble_01', 2.6, () => X.ashlar(0xd6cdb6, 27, 3), { color: new T.Color(1.2, 1.36, 1.86), roughness: 0.55 }),
       plaster = scan(k, 'snug', 'white_stucco', 2.4, () => X.plaster(0xece6d8, 32), { color: new T.Color(1.22, 1.18, 1.1) }),
       floorW = scan(k, 'snug', 'old_wood_floor', 2.2, () => X.planks(0x8a6a48, 8, 37), { color: new T.Color(1.1, 1.0, 0.9) }),
       lawn = scan(k, 'snug', 'leafy_grass', 3, () => X.grass(0x4a7a3a, 16), { color: new T.Color(0.78, 1.12, 0.72) }),
@@ -712,7 +720,7 @@ export const snug: RoomDef = {
     k.keepOut.push({ x: 0, z: 14, r: 1.8 });
     const sLamps: number[][] = [];
     for (const z of [36, 24, 6]) for (const sx of [-4.2, 4.2]) { sLamps.push([sx, 0, z, 0]); k.point(sx, 4.3, z, 0xffe0b0, 16, 12); k.keepOut.push({ x: sx, z, r: 0.4 }); }
-    models(k, 'snug/cp_gaslamp', { height: 4.6 }, sLamps);
+    models(k, 'cp_gaslamp', { height: 4.6 }, sLamps);
     glbs(k, 'snug/cp_bench', { width: 2.2 }, [[-9, 0, 30, PI / 2], [9, 0, 30, -PI / 2], [-9, 0, 18, PI / 2], [9, 0, 18, -PI / 2]]);
     const iron2 = k.flat(0x161a1e, 0.6, 0.45);
     for (let x = -57; x <= 57; x += 1.5) { if (Math.abs(x) < 4) continue; k.box(0.08, 2.0, 0.08, x, 1.0, 43, iron2); k.mesh(new T.ConeGeometry(0.09, 0.25, 6), iron2, x, 2.1, 43); }
@@ -844,8 +852,14 @@ export const wollman: RoomDef = {
     for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2, x = Math.cos(a) * (RX + 5), z = -30 + Math.sin(a) * (RZ + 5); lamps.push([x, 0, z, -a]); k.point(x, 4.1, z, 0xffe0b0, 26, 16); k.keepOut.push({ x, z, r: 0.4 }); }
     glbs(k, 'wollman/cp_gaslamp', { height: 4.4 }, lamps, undefined, 12);
     glbs(k, 'wollman/cp_bench', { width: 2.2 }, [[-24, 0, 4.6, PI], [-28.5, 0, 4.6, PI], [31, 0, 1.6, PI], [35, 0, 1.6, PI]]);
-    k.skyline({ z: 70, count: 30, spacing: 6.5, scale: 2.4, base: -2, seed: 93, lit: 0.55, glow: 1.6, tint: 0x232a3a });
-    k.skyline({ z: 110, count: 26, spacing: 9, scale: 3.2, base: -2, seed: 94, lit: 0.45, glow: 1.3, tint: 0x2a3140, rows: 1 });
+    /* round 7: every photograph of this rink looks south at the wall of Central Park South and the pencil towers behind it. The
+       skyline stood behind the visitor; it now rises over the far boards, with the four supertalls where they stand. */
+    k.skyline({ z: -96, count: 34, spacing: 6.2, scale: 2.1, base: -2, seed: 93, lit: 0.5, glow: 1.3, tint: 0x3a3f4a });
+    k.skyline({ z: -128, count: 26, spacing: 9, scale: 3.0, base: -2, seed: 94, lit: 0.45, glow: 1.1, tint: 0x39424e, rows: 1 });
+    { const tall = (name: string, tint: number, seed: number) => k.pbr(name, X.windows(seed, 0.4, tint, true), 0.11, { emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.35 });
+      const st = tall('cpsSteinway', 0x9a8a72, 611), gl = tall('cpsGlass', 0x4c6478, 612), ln = tall('cpsStone', 0xc9bfae, 613), bl = tall('cpsBlue', 0x55708a, 614);
+      for (let i = 0; i < 9; i++) k.box(8, 10, 8 - i * 0.75, 18, 88 + i * 5, -112 - i * 0.35, st); k.box(8, 88, 8, 18, 42, -112, st);
+      k.box(9, 118, 9, 46, 57, -120, gl); k.box(13, 74, 13, -6, 35, -114, ln); for (const [w, y, h] of [[11, 74, 8], [8, 82, 6], [4, 88, 5]]) k.box(w, h, w, -6, y + h / 2, -114, ln); k.box(15, 122, 11, -34, 59, -124, bl); }
     /* Firefly queue: the towers of Central Park South at night over the bare trees, a plate far behind the code skyline */
     fireflyPlate(k, 'assets/museum/tex/wollman/ff_cps_backdrop.webp', 420, 105, 0, 46, 160, PI, new T.MeshBasicMaterial({ visible: false }), true);
     k.box(80, 0.4, 60, 0, -0.2, -80, snow);

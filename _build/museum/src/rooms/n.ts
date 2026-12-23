@@ -1,5 +1,5 @@
 /* Rooms 62 to 66: Studio 8H, Carnegie Hall, the Village Vanguard, Rucker Park, 1520 Sedgwick Avenue.
-   Fourth set: the cultural icons. Every room here is marked fresh in CURATION, so the walls show New Yorkers no other room has shown. */
+   Fourth set: the cultural icons. Every room here is marked fresh in CURATION, so the walls show N3W YORKERS no other room has shown. */
 import * as T from 'three';
 import * as X from '../textures';
 import { v } from '../kit';
@@ -512,7 +512,7 @@ export const vanguard: RoomDef = {
     for (const x of [-19, -15.2, -4.4, -0.6]) mounts.push({ position: v(x, SY + 2.0, P1.z + 0.24), rotation: 0, target: v(x, SY + 1.5, P1.z + 6), width: 1.8, height: 1.2, style: 'black', wash: false });
     for (let i = 0; i < 4; i++) { const z = AZ - 4 - i * 2.6; const y = -0.17 - ((AZ - 1 - z) / 0.7) * (5.2 / STEPS) + 1.6; mounts.push({ position: v(AX + 0.42, y, z), rotation: PI / 2, target: v(AX + 1.2, y, z), width: 0.9, height: 0.7, style: 'black', wash: false }); }
     const stairY = (z: number) => { const i = (AZ - 1 - z) / 0.7; return -Math.min(STEPS, Math.max(0, i)) * (5.2 / STEPS); };
-    return { mounts, spawn: v(AX + 8, 3, AZ + 6), look: v(AX + 1, 3, AZ - 4), eye: 3, bounds: [AX - 11, AX + 17, AZ - 41, AZ + 30], style: 'black', floorY: (x, z) => { if (x > AX - 0.2 && x < AX + 2.6 && z < AZ + 0.5 && z > AZ - 14) return stairY(z); if (z <= AZ - 14 && z > P1.z) return SY; return 0; } };
+    return { mounts, spawn: v(AX + 1.4, SY + 3, AZ - 17), look: v(AX + 1, SY + 2.6, AZ - 38), eye: 3, bounds: [AX - 11, AX + 17, AZ - 41, AZ + 30], style: 'black', floorY: (x, z) => { if (x > AX - 0.2 && x < AX + 2.6 && z < AZ + 0.5 && z > AZ - 14) return stairY(z); if (z <= AZ - 14 && z > P1.z) return SY; return 0; } };
   },
 };
 
@@ -762,6 +762,6 @@ export const sedgwick: RoomDef = {
     for (let i = 0; i < 3; i++) { const x = -8 + i * 8; mounts.push({ position: v(x, RY + 3.0, RZ - 15.78), rotation: 0, target: v(x, RY + 1.5, RZ - 8), width: 2.6, height: 0.8, style: 'none', wash: false }); }
     for (let i = 0; i < 4; i++) { const x = -12 + i * 8; mounts.push({ position: v(x, 2.6, -9.78), rotation: 0, target: v(x, 2, 0), width: 3.6, height: 2.1, style: 'black', wash: false }); }
     for (let i = 0; i < 4; i++) { const x = -40 + i * 8; k.box(3.6, 2.6, 0.2, x, 1.6, 30, dark); mounts.push({ position: v(x, 1.7, 29.88), rotation: PI, target: v(x, 2, 20), width: 3.2, height: 1.9, style: 'black', wash: false }); }
-    return { mounts, spawn: v(-30, 3, 36), look: v(12, 5, 4), eye: 3, bounds: [-50, 50, RZ - 15.5, 38], style: 'black', floorY: (x, z) => { if (x > -11.6 && x < -8.4 && z < -21.6 && z > -30) return -Math.min(3.6, ((-21.6 - z) / 8) * 3.6); if (z < -16 && Math.abs(x) < RW / 2 && z > RZ - 16) return RY; return 0; } };
+    return { mounts, spawn: v(5, RY + 3, RZ + 2), look: v(0, RY + 2.4, RZ - 14), eye: 3, bounds: [-50, 50, RZ - 15.5, 38], style: 'black', floorY: (x, z) => { if (x > -11.6 && x < -8.4 && z < -21.6 && z > -30) return -Math.min(3.6, ((-21.6 - z) / 8) * 3.6); if (z < -16 && Math.abs(x) < RW / 2 && z > RZ - 16) return RY; return 0; } };
   },
 };

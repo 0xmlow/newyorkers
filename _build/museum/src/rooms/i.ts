@@ -399,7 +399,7 @@ export const cathedral: RoomDef = {
       flame = k.glow(0xffb060),
       pane = [k.glow(0x3a5ad8), k.glow(0xd83a3a), k.glow(0xd8b83a), k.glow(0x3ad87a), k.glow(0x8a3ad8)];
     // Amsterdam Avenue and the west front
-    street(k, { w: 20, len: 120, z: 40, x: 0 });
+    street(k, { w: 20, len: 56, z: 42, x: 0 });
     blockFront(k, { x: -40, z0: 80, count: 6, face: 1, seed: 73, h: [14, 20] });
     const FX = 0, FZ = 6, NW = 32, NL = 80, NH = 36;
     k.box(NW + 20, 44, 6, FX, 22, FZ + 3, stoneD);
@@ -435,8 +435,11 @@ export const cathedral: RoomDef = {
       k.box(1.6, 12, NL, FX + s * NW / 2, 22, FZ - NL / 2, stone);
       /* the clerestory lancets: they were a box buried inside the 1.6 m wall; now leaded glass on its inner face, in a reveal */
       for (let i = 0; i < 8; i++) { const z = FZ - 5 - i * 10; const lw = k.mesh(new T.PlaneGeometry(3.2, 8), lancetM, FX + s * (NW / 2 - 0.82), 24, z, true); lw.rotation.y = -s * PI / 2; for (const dz of [-1.75, 1.75]) k.box(0.5, 8.6, 0.3, FX + s * (NW / 2 - 0.95), 24, z + dz, stoneD); k.box(0.5, 0.4, 3.8, FX + s * (NW / 2 - 0.95), 19.8, z, stoneD); k.box(0.5, 0.5, 3.8, FX + s * (NW / 2 - 0.95), 28.2, z, stoneD); k.column(FX + s * (NW / 2 - 1.4), 0.1, z + 5, 15.6, 0.8, stone, true, stoneD); }
-      k.box(0.6, 10, NL, FX + s * (NW / 2 + 10), 5, FZ - NL / 2, stone);
-      k.box(10, 0.6, NL, FX + s * (NW / 2 + 5), 10, FZ - NL / 2, stoneD);
+      /* round 7: the aisle roofs sat below the arch heads, so the sky showed through every bay. They clear the arches now, and a tall
+         lancet of leaded glass stands in the outer wall of each bay, which is where the colour in this church comes from. */
+      k.box(0.6, 16, NL, FX + s * (NW / 2 + 10), 8, FZ - NL / 2, stoneD);
+      k.box(10.6, 0.6, NL, FX + s * (NW / 2 + 5), 16, FZ - NL / 2, stoneD);
+      for (let i = 0; i < 8; i++) { const z = FZ - 5 - i * 10; k.mesh(new T.PlaneGeometry(3.0, 7.6), lancetM, FX + s * (NW / 2 + 9.66), 10.6, z, true).rotation.y = -s * PI / 2; for (const dz of [-1.65, 1.65]) k.box(0.4, 8.2, 0.3, FX + s * (NW / 2 + 9.6), 10.6, z + dz, stone); }
       k.block(FX + s * (NW / 2 + 10) - 0.4, FX + s * (NW / 2 + 10) + 0.4, FZ - NL, FZ);
     }
     for (let i = 0; i <= 8; i++) {
@@ -460,9 +463,12 @@ export const cathedral: RoomDef = {
        beyond it. So: the choir wall now sits on the east (-z) side and only above the ambulatory, the eight granite
        columns carry it, and the chapels open off an ambulatory whose outer wall lines up with the aisle walls. */
     const AR = NW / 2 + 11, granite = skin(k, 'cathedral', 'granite', 2, { color: 0x9a96a0, roughness: 0.4 });
-    k.mesh(new T.CylinderGeometry(NW / 2 + 2, NW / 2 + 2, 16, 32, 1, true, PI / 2, PI), stone, FX, 22, CZ);
+    const sIn = k.flat(0x8f8892, 0, 0.85); sIn.side = T.DoubleSide;
+    k.mesh(new T.CylinderGeometry(NW / 2 + 2, NW / 2 + 2, 16, 32, 1, true, PI / 2, PI), sIn, FX, 22, CZ);
+    for (let i = 0; i < 7; i++) { const a = PI + ((i + 0.5) / 7) * PI, r = NW / 2 + 1.8; const w = k.mesh(new T.PlaneGeometry(3.4, 11), lancetM, FX + Math.cos(a) * r, 22.5, CZ + Math.sin(a) * r, true); w.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); }
+    k.point(FX, 9, CZ - 4, 0xffb866, 90, 34); for (const z of [FZ - 20, FZ - 48]) k.point(FX, 12, z, 0xffc88a, 50, 30);
     k.mesh(new T.SphereGeometry(NW / 2 + 2, 32, 12, PI, PI, 0, PI / 2), vault, FX, 30, CZ);
-    k.mesh(new T.CylinderGeometry(AR, AR, 14, 40, 1, true, PI / 2, PI), stoneD, FX, 7, CZ);
+    k.mesh(new T.CylinderGeometry(AR, AR, 14, 40, 1, true, PI / 2, PI), sIn, FX, 7, CZ);
     { const g = new T.RingGeometry(NW / 2 + 1.4, AR, 40, 1, PI, PI); g.rotateX(PI / 2); k.mesh(g, vault, FX, 14, CZ); }
     for (let j = 0; j <= 7; j++) { const a = PI + (j / 7) * PI; k.column(FX + Math.cos(a) * (NW / 2 - 0.5), 0.1, CZ + Math.sin(a) * (NW / 2 - 0.5), 14, 0.85, granite, false, stone); k.keepOut.push({ x: FX + Math.cos(a) * (NW / 2 - 0.5), z: CZ + Math.sin(a) * (NW / 2 - 0.5), r: 1.2 }); }
     for (let i = 0; i < 7; i++) {
@@ -527,7 +533,7 @@ export const cathedral: RoomDef = {
     for (const s of [-1, 1]) for (let i = 0; i < 7; i++) { const z = FZ - 10 - i * 10; mounts.push({ position: v(FX + s * (NW / 2 + 9.66), 3.8, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(FX + s * (NW / 2 + 4), 3, z), width: 4.6, height: 2.7, style: 'gilt', wash: true }); }
     for (let i = 0; i < 7; i++) { const a = PI + ((i + 0.5) / 7) * PI, ca = Math.cos(a), sa = Math.sin(a); const cx = FX + ca * (NW / 2 + 6), cz = CZ + sa * (NW / 2 + 6); mounts.push({ position: v(cx + ca * 3.9, 4.2, cz + sa * 3.9), rotation: Math.atan2(-ca, -sa), target: v(cx - ca * 2.6, 3, cz - sa * 2.6), width: 3.4, height: 2.0, style: 'gilt', wash: false }); }
     for (const s of [-1, 1]) mounts.push({ position: v(FX + s * 12, 4, FZ - 0.2), rotation: PI, target: v(FX + s * 12, 3, FZ - 6), width: 4.6, height: 2.7, style: 'gilt' });
-    return { mounts, spawn: v(0, 3, 46), look: v(0, 24, FZ + 6), eye: 3, bounds: [-NW / 2 - 9, NW / 2 + 9, CZ - NW / 2 - 10.6, 52], style: 'gilt' };
+    return { mounts, spawn: v(0, 3, FZ - 5), look: v(0, 13, CZ + 6), eye: 3, bounds: [-NW / 2 - 9, NW / 2 + 9, CZ - NW / 2 - 10.6, 52], style: 'gilt' };
   },
 };
 
@@ -571,7 +577,7 @@ export const queensboro: RoomDef = {
     // the viaduct: columns, girders, two levels of track, the platform between the tracks on the lower level
     const ballast = skin(k, 'queensboro', 'ballast', 1.4, { color: 0x8a867e });
     for (let z = 60; z > -100; z -= 12) for (const x of [-9, 9]) {
-      k.box(1.0, PY - 1, 1.0, x, (PY - 1) / 2, z, green); k.box(1.6, 0.4, 1.6, x, 0.2, z, green); k.box(20, 1.2, 1.0, 0, PY - 1.4, z, green);
+      k.box(1.0, PY - 1, 1.0, x, (PY - 1) / 2, z, green); k.box(1.6, 0.4, 1.6, x, 0.2, z, green); k.block(x - 0.8, x + 0.8, z - 0.8, z + 0.8); k.box(20, 1.2, 1.0, 0, PY - 1.4, z, green);
       /* built up column: flanges either side, a cap, and knee braces into the cross girder */
       for (const dz of [-0.55, 0.55]) k.box(1.2, PY - 1.6, 0.1, x, (PY - 1) / 2, z + dz, green);
       k.box(1.5, 0.3, 1.5, x, PY - 2.1, z, green);
@@ -586,8 +592,9 @@ export const queensboro: RoomDef = {
     for (const x of [-6.5, 6.5]) { k.box(3, 0.3, 170, x, PY - 0.25, -20, ballast); for (let z = 64; z > -104; z -= 0.75) k.box(2.5, 0.1, 0.22, x, PY - 0.06, z, k.flat(0x3a3028, 0, 0.95)); for (const dx of [-0.7, 0.7]) k.box(0.1, 0.16, 170, x + dx, PY + 0.04, -20, k.flat(0x8a8a90, 0.8, 0.4)); }
     k.box(6, 0.4, 150, 0, PY - 0.2, -20, conc);
     for (const s of [-1, 1]) { k.box(0.6, 0.03, 146, s * 2.68, PY + 0.015, -20, yellow); k.box(0.12, 0.42, 150, s * 3.0, PY - 0.2, -20, k.flat(0xd8d2c2, 0, 0.8)); }
-    k.block(-30, -3.2, -96, 56);
-    k.block(3.2, 30, -96, 56);
+    /* the edge of the stair and the platform only: Queens Boulevard underneath is open to walk, and four works hang on it */
+    k.block(-3.8, -3.2, -96, 56);
+    k.block(3.2, 3.8, -96, 56);
     const tubes: [number, number, number, number][] = [];
     /* the canopy sat at 3.4 m, level with the visitor's eye; it goes up to 4.6 so the signs and lights hang above it */
     const CY = PY + 4.6;
@@ -699,7 +706,7 @@ export const queensboro: RoomDef = {
     const mounts: Mount[] = [];
     for (let i = 0; i < 12; i++) { const z = 44 - i * 8; const s = i % 2 ? 1 : -1; k.box(0.2, 3, 4.2, s * 2.9, PY + 1.8, z - 4, steel); mounts.push({ position: v(s * 2.78, PY + 2.0, z - 4), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(s * -0.5, PY + 3, z - 4), width: 3.6, height: 2.1, style: 'steel', wash: false }); }
     for (let i = 0; i < 6; i++) { const z = 30 - i * 14; mounts.push({ position: v(0, PY + 2.9, z), rotation: 0, target: v(0, PY + 3, z + 5), width: 2.6, height: 1.5, style: 'steel', wash: false, lookAt: v(0, PY + 2.9, z) }); k.box(3, 1.9, 0.12, 0, PY + 2.9, z - 0.1, steel); }
-    for (const x of [-14, 14]) for (const z of [20, -20]) { k.box(4.6, 4, 0.4, x, 2, z, steel); mounts.push({ position: v(x, 2.6, z + 0.22), rotation: 0, target: v(x, 3, z + 5), width: 4.2, height: 2.5, style: 'steel', wash: false }); }
+    for (const x of [-14, 14]) for (const z of [20, -20]) { k.box(4.6, 4, 0.4, x, 2, z, steel); k.block(x - 2.3, x + 2.3, z - 0.3, z + 0.3); mounts.push({ position: v(x, 2.6, z + 0.22), rotation: 0, target: v(x, 3, z + 5), width: 4.2, height: 2.5, style: 'steel', wash: false }); }
     return { mounts, spawn: v(0, 3, 60), look: v(0, PY + 3, 0), eye: 3, bounds: [-18, 18, -92, 62], style: 'steel', floorY: (x, z) => { if (Math.abs(x) < 3.2 && z <= 56 && z > -96) return z > 34.4 ? Math.max(0, ((56 - z) / 21.6) * PY) : PY; return 0; } };
   },
 };

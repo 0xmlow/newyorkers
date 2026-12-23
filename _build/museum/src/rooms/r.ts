@@ -124,10 +124,10 @@ export const metgreathall: RoomDef = {
        hall floor as grey and white marble slabs, the domes as hand floated plaster, the stair as veined marble, the
        plaza as granite setts. Each wears about 40 percent of its own colour until its maps arrive. */
     const R = 'metgreathall';
-    const lime = sc(k, R, 'marble_01', 6, () => X.ashlar(0xd8d0bc, 251, 4), { color: 0xfaf4ea, roughness: 0.8 }, 0x8a8272),
-      limeD = sc(k, R, 'marble_01', 3, () => X.ashlar(0xc0b8a4, 252, 3), { color: 0xe4dccc, roughness: 0.8 }, 0x7a7262),
-      floorM = sc(k, R, 'floor_tiles_02', 4.8, () => X.terrazzo(0xc8c0b0, 117), { color: 0xf2f0ec, roughness: 0.3 }, 0x7a7670),
-      plaster = sc(k, R, 'white_plaster_02', 3, () => X.plaster(0xe8e2d4, 118), { color: 0xf4eee2, side: T.BackSide, roughness: 0.9 }, 0x908a80),
+    const lime = sc(k, R, 'marble_01', 6, () => X.ashlar(0xd8d0bc, 251, 4), { color: new T.Color(1.06, 1.12, 1.28) as unknown as number, roughness: 0.8 }, 0x8a8272),
+      limeD = sc(k, R, 'marble_01', 3, () => X.ashlar(0xc0b8a4, 252, 3), { color: new T.Color(0.95, 1.0, 1.14) as unknown as number, roughness: 0.8 }, 0x7a7262),
+      floorM = sc(k, R, 'floor_tiles_02', 4.8, () => X.terrazzo(0xc8c0b0, 117), { color: new T.Color(1, 1.04, 1.14) as unknown as number, roughness: 0.3 }, 0x7a7670),
+      plaster = sc(k, R, 'white_plaster_02', 3, () => X.plaster(0xe8e2d4, 118), { color: new T.Color(1, 1.03, 1.12) as unknown as number, side: T.BackSide, roughness: 0.9 }, 0x908a80),
       plasterF = sc(k, R, 'white_plaster_02', 3, () => X.plaster(0xe8e2d4, 118), { color: 0xf0e8da, roughness: 0.9 }, 0x908a80),
       marbleS = sc(k, R, 'floor_tiles_02', 2.4, () => X.marble(0xe0dcd2, 0xa09a90, 16), { color: 0xf4f2ee, roughness: 0.3 }, 0x8a8680),
       bronze = k.flat(0x4a3a28, 0.8, 0.4),
@@ -174,7 +174,7 @@ export const metgreathall: RoomDef = {
     mlowBanner(k, 0, 13, FZ + 2.6, 0, 4.6, true);
     blossomFlag(k, -18, 13, FZ + 2.6, 0, 3.4, 5, 'electric');
     blossomFlag(k, 18, 13, FZ + 2.6, 0, 3.4, 1, 'ink');
-    k.sign('THE MUSEUM  ·  THE NEW YORKERS  ·  THROUGH THE WINTER', 20, 1.0, 0, 24.2, FZ + 1.6, 'transparent', '#3a3020', 80, 0);
+    k.sign('THE MUSEUM  ·  THE N3W YORKERS  ·  THROUGH THE WINTER', 20, 1.0, 0, 24.2, FZ + 1.6, 'transparent', '#3a3020', 80, 0);
     // the Great Hall: a long room with three saucer domes on arches, the oculi, the desk, the urns of flowers
     const HW = 70, HD = 30, HH = 22, HZ = FZ - HD / 2 - 1;
     k.box(HW, 0.3, HD, 0, 4.15, HZ, floorM);
@@ -261,7 +261,7 @@ export const metgreathall: RoomDef = {
       k.keepOut.push({ x, z, r: 0.8 });
     };
     totem(-5.2, SZ + 3.2, 0, 'EUROPEAN PAINTINGS', 'UP THE GRAND STAIRCASE');
-    totem(5.2, SZ + 3.2, 0, 'THE NEW YORKERS', 'SECOND FLOOR  GALLERIES 600');
+    totem(5.2, SZ + 3.2, 0, 'THE N3W YORKERS', 'SECOND FLOOR  GALLERIES 600');
     totem(-31, HZ + 3, PI / 2, 'EGYPTIAN ART', 'NORTH WING  TEMPLE OF DENDUR');
     totem(31, HZ + 3, -PI / 2, 'GREEK AND ROMAN ART', 'SOUTH WING');
     /* the illusion (one trick a room): THE GREAT HALL is painted flat across the marble, stretched toward the west bay,

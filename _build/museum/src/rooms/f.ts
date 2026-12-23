@@ -2,6 +2,7 @@
    Every interior comes with its street and its skin: walk in from outside. */
 import * as T from 'three';
 import * as X from '../textures';
+import { carved, coffer, cut, eggDart, frieze, ribbon, trophy, victory } from './carved';
 import { v } from '../kit';
 import type { Kit, Mount } from '../kit';
 import type { RoomDef, RoomCtx } from './types';
@@ -26,7 +27,7 @@ function houseFont(family: string): Promise<void> {
   if (typeof FontFace === 'undefined' || typeof document === 'undefined' || !(document as Document).fonts) return Promise.resolve();
   let p = fontReady.get(family);
   if (!p) {
-    p = new FontFace(family, `url(${FONTS[family]})`).load().then((f) => { (document.fonts as unknown as { add(f: FontFace): void }).add(f); }).catch(() => {});
+    p = new FontFace(family, `url(${FONTS[family] ?? FONTS['W2 ' + family] ?? FONTS['W2 Archivo Narrow']})`).load().then((f) => { (document.fonts as unknown as { add(f: FontFace): void }).add(f); }).catch(() => {});
     fontReady.set(family, p);
   }
   return p;
@@ -269,7 +270,7 @@ export function blockFront(k: Kit, p: { x: number; z0: number; count: number; de
   const bricks = [k.pbr('nbBrickA', X.brick(0x6b4437, 21), 0.28), k.pbr('nbBrickB', X.brick(0x4f3b36, 22), 0.28), k.pbr('nbStone', X.ashlar(0xb9ad97, 23, 3), 0.22), k.pbr('nbGlass', X.windows(24, 0.25, 0x51697a, false), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.5, stretch: 0.42 })];
   const cornice = k.pbr('nbCornice', X.plaster(0xb8ad9a, 3), 0.6),
     glassDark = k.glass(0x9fc4d8, 0.35, 0.08),
-    warm = k.glow(0xffd28a),
+    warm = k.pane(),
     iron = k.flat(0x1f262b, 0.75, 0.45);
   for (let b = 0; b < count; b++) {
     const z = z0 - b * 8,
@@ -520,7 +521,7 @@ export const chrysler: RoomDef = {
       k.box(0.6, 4.4, 4.2, 14.9, 2.2, z, marbleRed);
       mounts.push({ position: v(14.55, 2.7, z), rotation: -PI / 2, target: v(9, 3, z), width: 3.6, height: 2.6, style: 'black' });
     }
-    return { mounts, spawn: v(-6, 3, 26), look: v(TX, 60, TZ), eye: 3, bounds: [-12.2, LX + 16.6, -60, 32], style: 'black' };
+    return { mounts, /* round 7: start in the lobby, the red marble everyone comes for; the avenue is through the doors */ spawn: v(LX + 8.5, 3, LZ + 16.5), look: v(LX + 8.5, 5.4, LZ - 16), eye: 3, bounds: [-12.2, LX + 16.6, -60, 32], style: 'black' };
   },
 };
 
@@ -1120,27 +1121,63 @@ export const washington: RoomDef = {
     k.keepOut.push({ x: 0, z: -30, r: 12 });
     // the arch to the north, the avenue framed through it
     const AZ = 22;
-    k.arch(9, 14, 5, 0, 0, AZ, marble, false, 0.7);
-    for (const s of [-1, 1]) {
-      k.box(5.8, 12, 5.2, s * 8.6, 6, AZ, marble);
-      k.rounded(3.2, 4.2, 0.2, s * 8.6, 8.6, AZ + 2.7, k.flat(0xd9d4ca, 0, 0.7), 0.04);
-      k.column(s * 6.2, 12.4, AZ + 2.4, 3.6, 0.22, marble, true);
-      k.column(s * 11, 12.4, AZ + 2.4, 3.6, 0.22, marble, true);
+    /* ROUND 7, 2026-12-23: the arch rebuilt from its real measurements and photographs: 77 feet high, 57 wide, a 30 foot opening 47
+       feet high (0.3 of a unit to the foot here). It had been 23 wide and as tall as it was broad, with bare walls. Now: plain piers to the
+       impost, carved trophies over them, a coffered vault, the Victories, a frieze of wreaths, stars and swags, the deep cornice, and
+       the attic with Washington's line cut in it. */
+    const SP = 9.6, RO = 4.5, HW = 8.6, HD = 2.8, stone = 0xf4f1ea; marble.color = new T.Color(1.32, 1.4, 1.52);   // Tuckahoe marble is white; the scan under it is a tan stone
+   
+    const carvedStone = k.flat(0xeae6dd, 0, 0.7), friezeM = carved(2048, 256, frieze, stone, 0.09), trophyM = carved(512, 640, trophy, stone, 0.12), eggM = carved(1024, 128, eggDart, stone, 0.06, 1, 1, { side: T.DoubleSide }), coffM = carved(256, 256, coffer, 0xe6e1d6, 0.14, 1, 1, { side: T.DoubleSide });
+    {
+      const sh = new T.Shape(); sh.moveTo(-HW, 0); sh.lineTo(-RO, 0); sh.lineTo(-RO, SP); sh.absarc(0, SP, RO, PI, 0, true); sh.lineTo(RO, 0); sh.lineTo(HW, 0); sh.lineTo(HW, 15.2); sh.lineTo(-HW, 15.2); sh.closePath();
+      const g = new T.ExtrudeGeometry(sh, { depth: HD * 2, bevelEnabled: false, curveSegments: 40 }); g.translate(0, 0, -HD); k.mesh(g, marble, 0, 0, AZ);
+      // the coffered vault
+      const A: T.Vector3[] = [], B: T.Vector3[] = []; for (let q = 0; q <= 48; q++) { const t = (q / 48) * PI; A.push(v(Math.cos(t) * (RO - 0.03), SP + Math.sin(t) * (RO - 0.03), AZ - HD + 0.5)); B.push(v(Math.cos(t) * (RO - 0.03), SP + Math.sin(t) * (RO - 0.03), AZ + HD - 0.5)); }
+      const cg = ribbon(A, B, 15), cu = cg.attributes.uv as T.BufferAttribute; for (let q = 0; q < cu.count; q++) cu.setY(q, cu.getY(q) * 5); k.mesh(cg, coffM, 0, 0, 0, true);
+      for (const s of [-1, 1]) {
+        const cx = s * (HW + RO) / 2, w = HW - RO;
+        k.box(w + 0.5, 1.3, HD * 2 + 0.5, cx, 0.65, AZ, marble); k.box(w + 0.3, 0.25, HD * 2 + 0.3, cx, 1.42, AZ, carvedStone);
+        k.box(w + 0.24, 0.22, HD * 2 + 0.24, cx, SP - 0.55, AZ, carvedStone); k.box(w + 0.5, 0.26, HD * 2 + 0.5, cx, SP - 0.3, AZ, carvedStone); k.box(w + 0.34, 0.16, HD * 2 + 0.34, cx, SP - 0.1, AZ, carvedStone);
+        k.block(cx - w / 2 - 0.3, cx + w / 2 + 0.3, AZ - HD - 0.3, AZ + HD + 0.3);
+      }
+      for (const f of [-1, 1]) {
+        const zf = AZ + f * HD, ry = f < 0 ? PI : 0;
+        for (const s of [-1, 1]) k.mesh(new T.PlaneGeometry(3.3, 4.5), trophyM, s * 6.75, 12.35, zf + f * 0.03, true).rotation.y = ry;
+        // the moulded ring round the opening, and the scroll keystone the eagle stands on
+        const ringAt = (r: number, o: number) => Array.from({ length: 49 }, (_, q) => { const t = (q / 48) * PI; return v(Math.cos(t) * r, SP + Math.sin(t) * r, zf + f * o); });
+        k.mesh(ribbon(ringAt(RO, 0.1), ringAt(RO + 0.42, 0.14), 8), eggM, 0, 0, 0, true); k.curve(ringAt(RO + 0.5, 0.06), 0.1, carvedStone, 56); k.curve(ringAt(RO + 0.02, 0.06), 0.07, carvedStone, 56);
+        k.box(1.2, 1.5, 0.7, 0, SP + RO + 0.55, zf + f * 0.2, carvedStone); k.torus(0.36, 0.14, 0, SP + RO - 0.05, zf + f * 0.5, carvedStone, 20);
+        // the Victories, cut to the shape of the spandrels
+        const vict = carved(1024, 780, victory, stone, 0.12);
+        for (const s of [-1, 1]) {
+          const sp = new T.Shape(), a0 = 0.42, a1 = 1.4, R = RO + 0.62; sp.moveTo(Math.cos(a0) * R, SP + Math.sin(a0) * R); sp.absarc(0, SP, R, a0, a1, false); sp.lineTo(0.78, 14.75); sp.lineTo(4.95, 14.75); sp.lineTo(4.95, SP + Math.sin(a0) * R); sp.closePath();
+          const vg = new T.ShapeGeometry(sp, 20), vp = vg.attributes.position as T.BufferAttribute, vu = vg.attributes.uv as T.BufferAttribute; for (let q = 0; q < vu.count; q++) vu.setXY(q, (vp.getX(q) - 0.78) / 4.17, (vp.getY(q) - 11.6) / 3.15);
+          const o = k.mesh(vg, vict, 0, 0, zf + f * 0.035, true); o.scale.x = s;
+        }
+        // entablature: three stepped fascias, the carved frieze, the long egg and dart
+        const strip = (y: number, h: number, w: number, o: number, m: T.Material, rep: number) => { const g2 = new T.PlaneGeometry(w, h), u = g2.attributes.uv as T.BufferAttribute; for (let q = 0; q < u.count; q++) u.setX(q, u.getX(q) * rep); k.mesh(g2, m, 0, y, zf + f * o, true).rotation.y = ry; };
+        strip(16.45, 1.3, HW * 2 + 0.3, 0.17, friezeM, 2); strip(17.25, 0.3, HW * 2 + 0.7, 0.37, eggM, 6);
+        // the attic: a carved panel at each end and the words between them
+        const words = carved(2048, 420, cut(['LET US RAISE A STANDARD TO WHICH THE WISE', 'AND THE HONEST CAN REPAIR  \u00b7  THE EVENT', 'IS IN THE HAND OF GOD    WASHINGTON'], 84), stone, 0.05);
+        k.mesh(new T.PlaneGeometry(10.2, 2.1), words, 0, 20.45, zf + f * 0.36, true).rotation.y = ry;
+        for (const s of [-1, 1]) { k.box(0.35, 2.7, 0.2, s * 5.5, 20.4, zf + f * 0.4, carvedStone); const e = new T.PlaneGeometry(2.7, 2.0), u = e.attributes.uv as T.BufferAttribute; for (let q = 0; q < u.count; q++) u.setX(q, u.getX(q) * 0.36 + 0.07); k.mesh(e, friezeM, s * 7.2, 20.45, zf + f * 0.36, true).rotation.y = ry; }
+      }
+      const slab = (y: number, h: number, o: number) => k.box((HW + o) * 2, h, (HD + o) * 2, 0, y, AZ, carvedStone);
+      slab(15.0, 0.3, 0.1); slab(15.32, 0.34, 0.17); slab(15.66, 0.3, 0.25); slab(16.45, 1.36, 0.14); slab(17.25, 0.32, 0.34); slab(17.7, 0.3, 1.0); slab(17.98, 0.26, 1.15); slab(18.22, 0.22, 1.32);
+      slab(18.75, 0.9, 0.5); slab(20.4, 2.6, 0.3); slab(21.85, 0.3, 0.45); slab(22.2, 0.4, 0.75); slab(22.55, 0.3, 0.6); slab(22.95, 0.5, 0.2);
+      const md: T.Matrix4[] = []; for (const f of [-1, 1]) for (let x = -9.3; x <= 9.31; x += 0.55) md.push(new T.Matrix4().makeTranslation(x, 17.47, AZ + f * (HD + 0.62))); for (const s of [-1, 1]) for (let z = -HD - 0.5; z <= HD + 0.5; z += 0.55) md.push(new T.Matrix4().makeTranslation(s * (HW + 0.62), 17.47, AZ + z));
+      k.instances(new T.BoxGeometry(0.28, 0.2, 0.62), carvedStone, md);
+      // One Fifth Avenue steps up behind it on the right, the way every photograph has it, and Two Fifth on the left
+      const tan = k.pbr('oneFifth', X.windows(126, 0.1, 0xb48f68, true), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.75 }), pale = k.pbr('twoFifth', X.windows(127, 0.1, 0xc9bdb0, true), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.4, roughness: 0.75 });
+      for (const [w, y, h, d] of [[24, 0, 34, 22], [19, 34, 7, 18], [14, 41, 14, 14], [10, 55, 8, 10], [6, 63, 6, 6]]) k.box(w, h, d, -25, y + h / 2, AZ + 44, tan);
+      k.mesh(new T.ConeGeometry(3.6, 5, 8), k.flat(0x7fa898, 0.3, 0.6), -25, 71.5, AZ + 44);
+      k.box(26, 46, 30, 27, 23, AZ + 48, pale);
     }
-    /* 2026-10-09 truth pass: the real arch is 77 ft to the top over a 47 ft high, 30 ft wide opening,
-       so the attic stands well above the vault. At this room's scale (the 9 wide opening is the 30 ft)
-       the top belongs near 23; the attic was a thin band topping out near 19.5. */
-    k.box(23, 6.2, 6, 0, 18.9, AZ, marble);
-    k.box(23.6, 0.5, 6.4, 0, 16.0, AZ, marble);
-    k.moulding([[0, 0], [0.9, 0], [1.0, 0.3], [0.6, 0.5], [0.7, 0.8], [0.3, 1.0], [0, 1.1]], 23.4, 0, 22.0, AZ + 3.0, marble, 0);
-    k.sign('MDCCLXXXIX', 8, 0.9, 0, 19.4, AZ + 3.05, 'transparent', '#5a544a', 110, 0);
-    k.block(-11.5, -3.9, AZ - 2.7, AZ + 2.7);
-    k.block(3.9, 11.5, AZ - 2.7, AZ + 2.7);
     k.point(0, 10, AZ, 0xfff4e0, 30, 22);
     scanStreet(k, 'washington', { w: 14, len: 120, z: AZ + 70 });
     k.skyline({ z: 160, count: 26, spacing: 7, scale: 2.4, base: -2, seed: 61, lit: 0.12, glow: 0.3, tint: 0x7e8290, rows: 1 });
     // the Row on the north side, the university red brick south and east
-    for (let i = 0; i < 10; i++) { const x = -45 + i * 10; if (Math.abs(x) < 16) continue; k.box(9.6, 16, 12, x, 8, AZ + 12, brickRow); k.box(9.8, 0.6, 12.4, x, 16, AZ + 12, stoneRow); for (let y = 3; y < 14; y += 3.2) for (const dx of [-3, 0, 3]) k.box(1.3, 2, 0.1, x + dx, y, AZ + 5.95, y < 6 ? k.glow(0xffe0b0) : k.glass(0x8fb0c0, 0.4, 0.1)); k.prop('stoop', x, 0, AZ + 5.2, { height: 2, rotY: PI }); }
+    for (let i = 0; i < 10; i++) { const x = -45 + i * 10; if (Math.abs(x) < 12) continue; k.box(9.6, 16, 12, x, 8, AZ + 12, brickRow); k.box(9.8, 0.6, 12.4, x, 16, AZ + 12, stoneRow); for (let y = 3; y < 14; y += 3.2) for (const dx of [-3, 0, 3]) k.box(1.3, 2, 0.1, x + dx, y, AZ + 5.95, y < 6 ? k.glow(0xffe0b0) : k.glass(0x8fb0c0, 0.4, 0.1)); k.prop('stoop', x, 0, AZ + 5.2, { height: 2, rotY: PI }); }
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -70 + i * 14; k.box(12, 22, 12, s * 62, 11, z, brickRow); }
     // trees, benches, chess tables, the players' corner, lamps
     const rnd = X.mulberry(26);
@@ -1165,25 +1202,15 @@ export const washington: RoomDef = {
     /* ---- THE BIG UPGRADE, wave 2a (2026-11-23) ---- */
     {
       /* Philip Martiny's keystone eagles, both faces (the Penn Station eagle from the museum's kit, in marble) */
-      k.box(1.6, 2.0, 5.6, 0, 14.9, AZ, marble);
-      glbs(k, 'washington/penn_eagle', { height: 1.9 }, [[0, 13.95, AZ - 2.95, PI], [0, 13.95, AZ + 2.95, 0]], (os) => steelUp(os[0], 0xf2efe8, 0, 0.6));
-      for (const sz of [-1, 1]) k.box(1.3, 0.25, 0.6, 0, 13.85, AZ + sz * 2.75, marble);
-      /* dentils under the cornice */
-      { const dm: T.Matrix4[] = []; for (const sz of [-1, 1]) for (let x = -11.4; x <= 11.4; x += 0.42) dm.push(new T.Matrix4().makeTranslation(x, 15.6, AZ + sz * 3.12)); k.instances(new T.BoxGeometry(0.22, 0.3, 0.2), marble, dm); }
-      /* the winged Victories in the spandrels, as relief plates until Firefly's carving lands */
-      const vic = new T.MeshStandardMaterial({ map: paintTex(512, 512, victoryRelief), roughness: 0.7 });
-      for (const sz of [-1, 1]) for (const sx of [-1, 1]) {
-        const o = fireflyPlate(k, 'assets/museum/tex/washington/ff_spandrel_victory.webp', 3.0, 3.0, sx * 3.75, 13.1, AZ + sz * 2.54, sz < 0 ? PI : 0, vic);
-        if (sx * sz > 0) o.scale.x = -1;
-      }
+      glbs(k, 'washington/penn_eagle', { height: 2.3 }, [[0, 14.2, AZ - 3.35, PI], [0, 14.2, AZ + 3.35, 0]], (os) => steelUp(os[0], 0xeeeae0, 0, 0.7, false));
       /* Washington at War and Washington at Peace stand in front of the piers on the Fifth Avenue face (stand in
          figures from the museum's kit, not likenesses of MacNeil's and Calder's statues) */
-      for (const s3 of [-1, 1]) { k.box(3.4, 1.8, 2.0, s3 * 8.6, 0.9, AZ + 3.6, marble); k.block(s3 * 8.6 - 1.8, s3 * 8.6 + 1.8, AZ + 2.6, AZ + 4.7); }
-      glbs(k, 'washington/cp_statue', { height: 4.4 }, [[-8.6, 1.8, AZ + 3.6, 0], [8.6, 1.8, AZ + 3.6, 0]], (os) => steelUp(os[0], 0xf4f1ea, 0, 0.55));
+      for (const s3 of [-1, 1]) { k.box(3.2, 1.8, 2.0, s3 * 6.55, 0.9, AZ + 3.8, marble); k.block(s3 * 6.55 - 1.8, s3 * 6.55 + 1.8, AZ + 2.6, AZ + 4.9); }
+      glbs(k, 'washington/cp_statue', { height: 4.4 }, [[-6.55, 1.8, AZ + 3.8, 0], [6.55, 1.8, AZ + 3.8, 0]], (os) => steelUp(os[0], 0xf4f1ea, 0, 0.55));
       /* the Row: white marble doorways, lintels, iron railings at the stoops */
       const trim = k.flat(0xece8de, 0, 0.6);
       for (let i = 0; i < 10; i++) {
-        const x = -45 + i * 10; if (Math.abs(x) < 16) continue;
+        const x = -45 + i * 10; if (Math.abs(x) < 12) continue;
         k.box(2.0, 3.3, 0.3, x, 3.4, AZ + 5.9, trim); k.box(1.2, 2.5, 0.1, x, 3.2, AZ + 5.75, k.flat(0x1a1c1e, 0.2, 0.4));
         for (let y = 3; y < 14; y += 3.2) for (const dx of [-3, 0, 3]) { if (y < 6 && dx === 0) continue; k.box(1.6, 0.22, 0.2, x + dx, y + 1.12, AZ + 5.92, trim); k.box(1.5, 0.1, 0.25, x + dx, y - 1.05, AZ + 5.9, trim); }
         k.rail(x - 1.3, AZ + 4.4, 1.8, iron, 1.0, 'z', 0.3); k.rail(x + 1.3, AZ + 4.4, 1.8, iron, 1.0, 'z', 0.3);
@@ -1220,8 +1247,8 @@ export const washington: RoomDef = {
     /* landmark eggs */
     const ARCH = { name: 'Washington Square Arch, Wikipedia', url: 'https://en.wikipedia.org/wiki/Washington_Square_Arch' };
     k.egg(v(0, 20, AZ), { id: 'washington-arch', title: 'First in wood', year: '1895', text: 'A temporary arch of plaster and wood went up over Fifth Avenue in 1889 for the centennial of Washington\'s inauguration. Stanford White\'s permanent arch of white Tuckahoe marble, modelled on the Arch of Titus in Rome, followed and was dedicated in 1895: 77 feet high, its piers 30 feet apart. The flying figures in the spandrels are winged victories by Frederick MacMonnies, the keystone eagles are by Philip Martiny.', clue: 'Look up at the top of the arch.', source: ARCH }, { r: 3 });
-    k.egg(v(-11.7, 1.0, AZ), { id: 'washington-coffin', title: 'A gravestone from 1803', text: 'Digging the foundation for the eastern pier, workers found human remains, a coffin and a gravestone dated 1803, about 10 feet below the ground.', clue: 'Stand at the foot of the eastern pier.', source: ARCH }, { r: 1.2 });
-    k.egg(v(11.7, 2.0, AZ), { id: 'washington-republic', title: 'The republic on the roof', year: '1917', text: 'After dark on 23 January 1917, John Sloan, Marcel Duchamp, the poet Gertrude Drick and three actors slipped through a little door in the west pier, climbed the spiral stair and came out on top of the arch. They picnicked, fired cap pistols and declared the Free and Independent Republic of Washington Square; Sloan made an etching of it, Arch Conspirators.', clue: 'Find the door in the west pier.', source: { name: '100 Years Ago Today: Arch Conspirators, Washington Square Park Blog', url: 'https://www.washingtonsquareparkblog.com/2017/01/23/100-years-ago-today-arch-conspirators-free-and-independent-washington-square-park/' } }, { r: 1.2 });
+    k.egg(v(-9.4, 1.0, AZ), { id: 'washington-coffin', title: 'A gravestone from 1803', text: 'Digging the foundation for the eastern pier, workers found human remains, a coffin and a gravestone dated 1803, about 10 feet below the ground.', clue: 'Stand at the foot of the eastern pier.', source: ARCH }, { r: 1.2 });
+    k.egg(v(9.4, 2.0, AZ), { id: 'washington-republic', title: 'The republic on the roof', year: '1917', text: 'After dark on 23 January 1917, John Sloan, Marcel Duchamp, the poet Gertrude Drick and three actors slipped through a little door in the west pier, climbed the spiral stair and came out on top of the arch. They picnicked, fired cap pistols and declared the Free and Independent Republic of Washington Square; Sloan made an etching of it, Arch Conspirators.', clue: 'Find the door in the west pier.', source: { name: '100 Years Ago Today: Arch Conspirators, Washington Square Park Blog', url: 'https://www.washingtonsquareparkblog.com/2017/01/23/100-years-ago-today-arch-conspirators-free-and-independent-washington-square-park/' } }, { r: 1.2 });
     const WSP = { name: 'Washington Square Park, Wikipedia', url: 'https://en.wikipedia.org/wiki/Washington_Square_Park' };
     k.egg(v(-22, 0.6, -78), { id: 'washington-pottersfield', title: 'Twenty thousand underfoot', text: 'Before it was a park this was a potter\'s field, a burial ground for yellow fever victims and the city\'s poor, with an estimated 10,000 to 22,000 burials between 1789 and 1823. The remains of more than 20,000 people still rest under the square.', clue: 'Walk out onto the south lawn and look down.', source: WSP }, { r: 1.6 });
     k.egg(v(0, 3, -30), { id: 'washington-fountain', title: 'A fountain that moved', year: '2009', text: 'The first fountain here was finished in 1852 and replaced in 1872. A $2.5 million gift named it the Tisch Fountain in 2005, and the redesign that followed shifted it off its old centre so it lines up with the arch and Fifth Avenue.', clue: 'Look along Fifth Avenue through the arch to the fountain jet.', source: WSP }, { r: 2 });
@@ -1233,14 +1260,14 @@ export const washington: RoomDef = {
       const a = (i / 12) * PI * 2 + PI / 24, r = 15.5, x = Math.cos(a) * r, z = -30 + Math.sin(a) * r;
       /* 2026-11-23: a slim board on two legs, not a slab that hid the fountain */
       k.box(0.12, 3.3, 5.3, 0, 0, 0, easelM).position.set(x, 2.6, z);
-      k.objects[k.objects.length - 1].rotation.y = -a - PI / 2;
+      k.objects[k.objects.length - 1].rotation.y = -a;
       for (const sd of [-1, 1]) { const tx = -Math.sin(a) * sd * 2.3, tz = Math.cos(a) * sd * 2.3; k.box(0.14, 1.0, 0.14, x + tx, 0.5, z + tz, iron); }
       k.box(1.0, 0.25, 6, 0, 0, 0, granite).position.set(x, 0.12, z);
-      k.objects[k.objects.length - 1].rotation.y = -a - PI / 2;
+      k.objects[k.objects.length - 1].rotation.y = -a;
       mounts.push({ position: v(x + Math.cos(a) * 0.2, 2.6, z + Math.sin(a) * 0.2), rotation: -a + PI / 2, target: v(Math.cos(a) * (r + 4.5), 3, -30 + Math.sin(a) * (r + 4.5)), width: 4.8, height: 2.8, style: 'steel', wash: false });
     }
-    for (const s of [-1, 1]) { mounts.push({ position: v(s * 8.6, 3.2, AZ - 2.65), rotation: PI, target: v(s * 8.6, 3, AZ - 8), width: 4.6, height: 2.7, style: 'white', wash: false }); mounts.push({ position: v(s * 5.65, 3.2, AZ), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(s * 1.2, 3, AZ), width: 3.6, height: 2.2, style: 'white', wash: false }); }
-    for (const a of [PI / 4, (3 * PI) / 4, (5 * PI) / 4, (7 * PI) / 4]) { const x = Math.cos(a) * 34, z = -30 + Math.sin(a) * 34; k.box(0.4, 4, 5, 0, 0, 0, granite).position.set(x, 2, z); k.objects[k.objects.length - 1].rotation.y = -a - PI / 2; mounts.push({ position: v(x - Math.cos(a) * 0.25, 2.6, z - Math.sin(a) * 0.25), rotation: -a - PI / 2, target: v(Math.cos(a) * 29, 3, -30 + Math.sin(a) * 29), width: 4.4, height: 2.6, style: 'steel', wash: false }); }
+    for (const s of [-1, 1]) { mounts.push({ position: v(s * 6.55, 3.4, AZ - 2.9), rotation: PI, target: v(s * 6.55, 3, AZ - 8), width: 3.6, height: 2.3, style: 'white', wash: false }); mounts.push({ position: v(s * 4.42, 3.2, AZ), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(s * 1.2, 3, AZ), width: 3.6, height: 2.2, style: 'white', wash: false }); }
+    for (const a of [PI / 4, (3 * PI) / 4, (5 * PI) / 4, (7 * PI) / 4]) { const x = Math.cos(a) * 34, z = -30 + Math.sin(a) * 34; k.box(0.4, 4, 5, 0, 0, 0, granite).position.set(x, 2, z); k.objects[k.objects.length - 1].rotation.y = -a; mounts.push({ position: v(x - Math.cos(a) * 0.25, 2.6, z - Math.sin(a) * 0.25), rotation: -a - PI / 2, target: v(Math.cos(a) * 29, 3, -30 + Math.sin(a) * 29), width: 4.4, height: 2.6, style: 'steel', wash: false }); }
     // Expanded south and west park rooms: additional art stays clear of the arch/fountain axis.
     for (const sx of [-1, 1]) {
       k.rail(sx * 53, -34, 102, iron, 1.05, 'z', 2);
@@ -1252,6 +1279,6 @@ export const washington: RoomDef = {
       }
     }
     k.sign('THE PARK / THE PEOPLE', 8, .7, 0, 1.1, -84, '#26342c', '#ebe6da', 55);
-    return { mounts, spawn: v(0, 3, 7), look: v(0, 9, AZ), eye: 3, bounds: [-58, 58, -95, AZ + 60], style: 'steel' };
+    return { mounts, spawn: v(0, 3, -7.5), look: v(0, 9.5, AZ), eye: 3, bounds: [-58, 58, -95, AZ + 60], style: 'steel' };
   },
 };

@@ -1,7 +1,7 @@
 /* 112 to 116: working worlds. Five speculative rooms built around real New York places: a Queens
    laundromat at 3 a.m., a Long Island City taxi garage at shift change, the 28th Street flower cold
    room before dawn, a Lower East Side handball court at golden hour, the Spring Street Salt Shed.
-   Each carries its street, its envelope, its machines and its life, then hangs New Yorkers. */
+   Each carries its street, its envelope, its machines and its life, then hangs N3W YORKERS. */
 import * as T from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -226,7 +226,7 @@ export const laundry: RoomDef = {
       dark = k.flat(0x1c1f24, 0.4, 0.6),
       blue = k.flat(0x2a4aa8, 0.2, 0.5),
       tube = k.glow(0xeef4ff),
-      warm = k.glow(0xffd28a),
+      warm = k.pane(),
       glassDark = k.glass(0x9fc4d8, 0.35, 0.08),
       iron = k.flat(0x1f262b, 0.75, 0.45),
       steel = k.flat(0x5a6470, 0.8, 0.4),
@@ -831,7 +831,7 @@ export const flowercold: RoomDef = {
       glassDark = k.glass(0x9fc4d8, 0.35, 0.08),
       strip = k.glass(0xd8ecf4, 0.22, 0.1),
       frost = k.glow(0xdff4ff),
-      warm = k.glow(0xffd28a);
+      warm = k.pane();
     // the street: wholesalers under awnings, buckets on the sidewalk, palms in pots, the van at the curb
     street(k, { w: 16, len: 130, z: 0 });
     blockFront(k, { x: -13, z0: 52, count: 13, face: 1, seed: 446, h: [12, 20] });

@@ -145,7 +145,8 @@ export const belvedere: RoomDef = {
     const RY = 9;
     k.mesh(mound(19, 26, RY, 52), rock, 0, RY / 2 - 0.2, 6, true);
     k.water({ y: 0.2, color: 0x2e5a4e, w: 70, d: 44, x: 4, z: -40, amp: 0.4 });
-    k.mesh(new T.CylinderGeometry(40, 40, 0.5, 48), pathM, 4, -0.05, -40);
+    k.block(-31, 39.5, -62.5, -17.5);
+    k.box(70, 0.1, 44, 4, 0.02, -40, k.flat(0x24382c, 0, 0.9));
     k.box(140, 0.3, 120, 0, 0.05, -120, k.pbr('bvGreat', X.grass(0x6a8a3a, 60), 0.06));
     k.skyline({ z: -250, count: 30, spacing: 10, scale: 2.6, base: -1, seed: 120, lit: 0.25, glow: 0.5, tint: 0x8a7a6e, rows: 1, spires: true });
     for (const x of [-40, 60]) { for (const s of [-1, 1]) k.box(10, 40, 10, x + s * 9, 20, -250, k.pbr('bvTwin', X.windows(121, 0.3, 0x9a8a7a, true), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.4, stretch: 0.42 })); k.box(28, 26, 12, x, 13, -250, k.pbr('bvTwin', X.windows(121, 0.3, 0x9a8a7a, true), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.4, stretch: 0.42 })); }
@@ -164,6 +165,17 @@ export const belvedere: RoomDef = {
     k.mesh(new T.ConeGeometry(3.9, 4.5, 12), scan(k, 'belvedere', 'roof_slates_02', 1.6, () => X.ashlar(0x4a4e58, 131, 4), { roughness: 0.7, color: 0x9aa0aa }, 0x4a4e58), TWX, CY + 18.2, TWZ);
     for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; k.box(0.7, 0.9, 0.7, TWX + Math.cos(a) * 3.3, CY + 16.4, TWZ + Math.sin(a) * 3.3, granite); }
     k.block(TWX - 3.3, TWX + 3.3, TWZ - 3.3, TWZ + 2.6);
+    /* round 7, from photographs: the castle is a long low pile with the tower at one end, on a wall that grows out of the cliff.
+       A west wing, a stair turret, corbels and slit windows, the retaining wall with its arches, broken rock and trees at its foot. */
+    { const WX = CX - 10, WZ = CZ + 1; k.box(8, 5.4, 8, WX, CY + 2.7, WZ, schist); k.box(8.6, 0.45, 8.6, WX, CY + 5.5, WZ, granite); k.block(WX - 4.3, WX + 4.3, WZ - 4.3, WZ + 4.3);
+      for (let i = 0; i < 5; i++) k.box(0.8, 0.8, 0.8, WX - 3.8 + i * 1.9, CY + 6.1, WZ - 3.9, granite); for (let i = 0; i < 6; i++) k.box(0.8, 0.8, 0.8, CX - 5.4 + i * 2.1, CY + 8.9, CZ - 5.1, granite);
+      const dk = k.flat(0x14130f, 0, 1); for (const x of [WX - 2, WX + 2]) { k.arch(1.8, 3.2, 0.3, x, CY, WZ - 4.05, granite, true, 0.4); k.box(1.7, 2.6, 0.06, x, CY + 1.3, WZ - 4.02, dk); }
+      k.cyl(1.3, 20, TWX - 3.2, CY + 10, TWZ - 1.6, schist, 1.3, 12); k.mesh(new T.ConeGeometry(1.7, 3, 12), k.flat(0x4a4e58, 0, 0.7), TWX - 3.2, CY + 21.4, TWZ - 1.6);
+      k.torus(3.5, 0.28, TWX, CY + 15.6, TWZ, granite, 24).rotation.x = PI / 2; k.torus(3.45, 0.18, TWX, CY + 8, TWZ, granite, 24).rotation.x = PI / 2;
+      for (const y of [4.5, 10, 13]) for (const a of [-PI / 2, -PI / 2 + 0.9, -PI / 2 - 0.9]) { const w = k.box(0.7, 1.9, 0.12, TWX + Math.cos(a) * 3.38, CY + y, TWZ + Math.sin(a) * 3.38, dk); w.rotation.y = -a + PI / 2; }
+      k.box(27, 6, 1.2, CX, CY - 3.2, CZ - 19.2, schist); k.box(27.6, 0.4, 1.6, CX, CY - 0.1, CZ - 19.2, granite); for (const x of [-9, 0, 9]) { k.arch(3, 4.4, 0.4, CX + x, CY - 6, CZ - 19.9, granite, true, 0.5); k.box(2.9, 3.8, 0.06, CX + x, CY - 4.1, CZ - 19.84, dk); }
+      const rr = X.mulberry(701); for (let i = 0; i < 9; i++) { const x = -20 + i * 5; k.mesh(mound(2.2 + rr() * 1.6, 4.6 + rr() * 2, 4.5 + rr() * 3, 710 + i), rock, x, 1.6 + rr(), -11 - rr() * 3 + Math.abs(x) * 0.32, true); }
+      for (let i = 0; i < 30; i++) { const s = i % 2 ? 1 : -1, x = s * (21 + rr() * 26), z = -12 + rr() * 26; if (x < -27 && z < -8) continue; k.tree(x, 0, z, { kind: 'round', h: 9 + rr() * 7, r: 3.4 + rr() * 2.4, leaf: [0x4f7a34, 0x62883a, 0x7a8a3a][i % 3], seed: 720 + i }); } }
     // the weather instruments on the tower: a mast with the flag, the wind vane and the cup anemometer
     k.cyl(0.07, 5, TWX, CY + 22.9, TWZ, iron, 0.07, 6);
     const vane = k.box(1.4, 0.35, 0.05, TWX + 0.6, CY + 24.6, TWZ, iron);
@@ -244,9 +256,9 @@ export const belvedere: RoomDef = {
     for (let i = 0; i < 6; i++) { const x = CX - 10 + i * 4; k.box(3.2, 2.2, 0.16, x, CY + 1.5, CZ - 18.5, iron); mounts.push({ position: v(x, CY + 1.6, CZ - 18.4), rotation: 0, target: v(x, CY + 2, CZ - 12), width: 2.8, height: 1.7, style: 'steel', wash: false }); }
     for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const z = CZ - 15 + i * 5; k.box(0.16, 2.2, 3.2, CX + s * 12.5, CY + 1.5, z, iron); mounts.push({ position: v(CX + s * 12.4, CY + 1.6, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(CX, CY + 2, z), width: 2.8, height: 1.7, style: 'steel', wash: false }); }
     for (let i = 0; i < 4; i++) { const z = CZ - 12 + i * 5; k.box(0.16, 2.2, 3.2, LX - 6.5, LY + 1.5, z, iron); mounts.push({ position: v(LX - 6.4, LY + 1.6, z), rotation: PI / 2, target: v(LX, LY + 2, z), width: 2.8, height: 1.7, style: 'steel', wash: false }); }
-    for (const s of [-1, 1]) mounts.push({ position: v(CX + s * 6.2, CY + 4, CZ), rotation: s < 0 ? -PI / 2 : PI / 2, target: v(CX + s * 14, CY + 3, CZ), width: 3.4, height: 2.0, style: 'gilt', wash: false });
+    for (const s of [-1, 1]) mounts.push(s < 0 ? { position: v(CX - 10, CY + 4.25, CZ - 3.12), rotation: PI, target: v(CX - 10, CY + 3, CZ - 8.4), width: 3.2, height: 1.8, style: 'gilt', wash: false } : { position: v(CX + 6.2, CY + 4, CZ), rotation: PI / 2, target: v(CX + 14, CY + 3, CZ), width: 3.4, height: 2.0, style: 'gilt', wash: false });
     for (let i = 0; i < 4; i++) { const x = -14 + i * 9.3; k.box(3.6, 2.6, 0.2, x, 1.6, CZ + 32.4, iron); mounts.push({ position: v(x, 1.7, CZ + 32.28), rotation: PI, target: v(x, 2, CZ + 26), width: 3.2, height: 1.9, style: 'steel', wash: false }); }
-    return { mounts, spawn: v(0, 3, CZ + 36), look: v(CX, CY + 10, CZ), eye: 3, bounds: [-30, 30, CZ - 20, CZ + 44], style: 'steel', floorY: (x, z) => {
+    return { mounts, /* round 7: the picture everyone knows is from across Turtle Pond, looking up at the castle on its rock */ spawn: v(20, 3, -67), look: v(CX + 2, CY + 5, CZ - 6), eye: 3, bounds: [-30, 52, -76, CZ + 44], style: 'steel', floorY: (x, z) => {
       // the switchback steps up the south face, the upper terrace and castle floor, the west stair, the lower terrace
       if (Math.abs(x - (CX + 9 - 2.6)) < 2.6 && z < CZ + 24.6 && z > CZ + 0.5) return Math.min(RY, ((CZ + 24.6 - z) / 22.5) * RY);
       if (Math.abs(x - (CX + 3.8)) < 1.6 && z <= CZ + 8 && z > CZ - 0.5) return RY;
@@ -364,7 +376,7 @@ export const highbridge: RoomDef = {
     anamorph(k, 'MANHATTAN', 0, -12, DY + 1.9, DY + 0.22, 3.2, 1.6, 1.0, '#f4ead2', 170);
     k.egg(v(0, DY + 0.4, -19), { id: 'highbridge-borough-line', title: 'Standing in two boroughs', text: 'The Harlem River is the line between Manhattan and the Bronx, and the High Bridge is the oldest way across it still standing. From the painted line over the water the word on the walk ahead stands up off the bricks; take one step and it lies down flat again.', clue: 'Stand on the white line over the river and look toward the water tower.', source: { name: 'High Bridge (New York City), Wikipedia', url: 'https://en.wikipedia.org/wiki/High_Bridge_(New_York_City)' } }, { r: 2 });
     // Firefly (FIREFLY_QUEUE.md): the Harlem River valley at blue hour, behind the code skyline on both banks
-    ffPlate(k, 'assets/museum/tex/highbridge/ff_harlem_valley.webp', 620, 150, 0, 60, -280, 0);
+    if (k.night > 0.5) ffPlate(k, 'assets/museum/tex/highbridge/ff_harlem_valley.webp', 620, 150, 0, 60, -280, 0);
     // the eggs
     k.egg(v(0, DY + 2.2, ZB - 2), { id: 'highbridge-oldest', title: 'The oldest bridge in the city', year: '1848', text: 'Water first flowed across the High Bridge on May 30, 1848, carrying the Croton Aqueduct into Manhattan. It is the oldest surviving major bridge in New York City, and is sometimes cited as the oldest bridge of any kind. It cost $963,427.80.', clue: 'Look up at the sign at the Bronx end of the walk.', source: { name: 'High Bridge (New York City), Wikipedia', url: 'https://en.wikipedia.org/wiki/High_Bridge_(New_York_City)' } }, { r: 1.8 });
     k.egg(v(7, DY - 1, -10), { id: 'highbridge-steel-arch', title: 'Five arches gone', year: '1928', text: 'The stone piers standing in the river were a hazard to boats, so the five mid river arches were taken out and replaced by a single steel arch, which began carrying water on April 15, 1928. The original bridge had 15 stone arches. None of the river piers remain.', clue: 'Lean over the parapet in the middle of the river and look down at the steel.', source: { name: 'High Bridge (New York City), Wikipedia', url: 'https://en.wikipedia.org/wiki/High_Bridge_(New_York_City)' } }, { r: 2.4 });
@@ -500,7 +512,13 @@ export const wavehill: RoomDef = {
     for (let i = 0; i <= 10; i++) { const x = -PL / 2 + i * (PL / 10); for (const dz of [0, 5]) { k.box(0.9, 3.4, 0.9, x, 2.0, PZ - 2 + dz, stone); k.keepOut.push({ x, z: PZ - 2 + dz, r: 0.7 }); } k.box(0.3, 0.3, 6.4, x, 3.9, PZ + 0.5, timber); }
     k.box(PL + 1, 0.3, 0.4, 0, 3.9, PZ - 2, timber); k.box(PL + 1, 0.3, 0.4, 0, 3.9, PZ + 3, timber);
     for (let x = -PL / 2 + 0.6; x < PL / 2; x += 1.2) k.box(0.16, 0.24, 7, x, 4.15, PZ + 0.5, timber);
-    for (let i = 0; i < 40; i++) { const x = -PL / 2 + rnd() * PL, z = PZ - 2 + rnd() * 6; k.mesh(new T.SphereGeometry(0.6 + rnd() * 0.5, 7, 5), k.flat(0x4a7a3a, 0, 0.9), x, 4.6 + rnd() * 0.5, z); if (rnd() > 0.5) k.mesh(new T.SphereGeometry(0.25, 6, 4), bloom[i % 5], x, 3.6 + rnd() * 0.6, z); }
+    /* round 7: the vines were forty green balls. Keep the seeded numbers, then hang real leaf: scanned shrub laid along the
+       beams and fern spilling between them, with wisteria racemes of small flowers under the timber. */
+    { const at: [number, number, number, number][] = [], spill: [number, number, number, number][] = [];
+      for (let i = 0; i < 40; i++) { const x = -PL / 2 + rnd() * PL, z = PZ - 2 + rnd() * 6; rnd(); rnd(); const hang = rnd() > 0.5; if (hang) rnd();
+        if (i % 2) at.push([x, 4.12, z, i * 1.3]); else spill.push([x, 4.2, z, i * 0.9]);
+        if (hang) { const m: T.Matrix4[] = []; for (let j = 0; j < 26; j++) { const f = j / 26, a = j * 2.4, r = 0.15 * (1 - f); m.push(new T.Matrix4().compose(v(x + Math.cos(a) * r, 3.95 - f * 0.75, z + Math.sin(a) * r), new T.Quaternion(), v(1, 0.8, 1).multiplyScalar(1 - f * 0.55))); } k.instances(new T.IcosahedronGeometry(0.045, 0), k.flat([0x9a86c8, 0xb9a9dc, 0xe6e0f0][i % 3], 0, 0.8), m); } }
+      glbs(k, 'wavehill/ph_shrub_02', { length: 3.0 }, at); glbs(k, 'wavehill/ph_fern_02', { width: 2.6 }, spill); }
     // the benches under the pergola (Poly Haven painted_wooden_bench, CC0), facing the river
     glbs(k, 'wavehill/ph_painted_wooden_bench', { width: 2.0 }, [[-20, 0.6, PZ + 1.4, PI], [0, 0.6, PZ + 1.4, PI], [20, 0.6, PZ + 1.4, PI]]);
     for (const x of [-20, 0, 20]) k.block(x - 1, x + 1, PZ + 1.05, PZ + 1.75);
@@ -696,7 +714,7 @@ export const gantry: RoomDef = {
     anamorph(k, 'EAST RIVER', -60, -20, 1.75, 0.57, 3.0, 2.4, 0.7, '#f4ead2', 170);
     k.egg(v(-60, 0.8, -25), { id: 'gantry-east-river', title: 'A river that is not a river', text: 'The water in front of the gantries is the East River, which is not a river at all but a tidal strait between Long Island Sound and New York Harbor, running both ways with the tide. From the land end of the first pier the name on the deck stands up like a sign.', clue: 'Stand where the first pier leaves the esplanade and look out along it.', source: { name: 'East River, Wikipedia', url: 'https://en.wikipedia.org/wiki/East_River' } }, { r: 2 });
     // Firefly (FIREFLY_QUEUE.md): Midtown at night across the water, a painted plate behind the code towers
-    ffPlate(k, 'assets/museum/tex/gantry/ff_midtown_night.webp', 1100, 260, -20, 118, -640, 0);
+    if (k.night > 0.5) ffPlate(k, 'assets/museum/tex/gantry/ff_midtown_night.webp', 1100, 260, -20, 118, -640, 0);
     // the fish cleaning table on the fishing pier
     const fishTable = k.box(0.8, 0.9, 1.8, 62.4, 0.95, -61, steel);
     const W = 'https://en.wikipedia.org/wiki/Gantry_Plaza_State_Park', WN = 'Gantry Plaza State Park, Wikipedia';

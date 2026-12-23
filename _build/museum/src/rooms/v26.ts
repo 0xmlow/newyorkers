@@ -1,6 +1,6 @@
 /* 183: THE HONORARIES. Room 28 (g.ts) is the early sketch of the same place; this is its full build. Stanford White's Hall of Fame for Great Americans at University Heights in
    the Bronx (dedicated May 30, 1901), and the Gould Memorial Library it wraps, rebuilt as the house of
-   every honorary New Yorker MLow has painted. Not census pieces: the honoraries hang from their own
+   every honorary N3W YORKER MLow has painted. Not census pieces: the honoraries hang from their own
    atlases (honor_atlas.py writes assets/museum/honor/), one frame per portrait, and a tap on one opens
    the honoree's card (main.ts openHonor) instead of a census record.
 
@@ -257,7 +257,7 @@ export const honoraries: RoomDef = {
   mood: 'Green marble, gold frames and every face MLow has honoured',
   color: '#b59655',
   daylit: true,
-  description: 'Stanford White\'s Hall of Fame for Great Americans, the 630 foot colonnade on the heights over the Harlem River, and the Gould Memorial Library it wraps, rebuilt as the house of every honorary New Yorker MLow has painted. Under the coffered dome and its Tiffany laylight, sixteen green Connemara marble columns ring a drum hung floor to ceiling with portraits in three tiers. A vaulted passage of census works leads west to the colonnade, where each bay holds two more over a bronze tablet with the names, and the river and the Palisades lie beyond the parapet. Stand on the bronze laurel in the middle of the rotunda and the dome calls a name.',
+  description: 'Stanford White\'s Hall of Fame for Great Americans, the 630 foot colonnade on the heights over the Harlem River, and the Gould Memorial Library it wraps, rebuilt as the house of every honorary N3W YORKER MLow has painted. Under the coffered dome and its Tiffany laylight, sixteen green Connemara marble columns ring a drum hung floor to ceiling with portraits in three tiers. A vaulted passage of census works leads west to the colonnade, where each bay holds two more over a bronze tablet with the names, and the river and the Palisades lie beyond the parapet. Stand on the bronze laurel in the middle of the rotunda and the dome calls a name.',
   signatures: 'Sixteen freestanding green Connemara marble columns with gilt Corinthian capitals, the sixteen sided drum in oxblood damask with a salon hang in three tiers, two galleries with iron railings and glass floors, the coffered saucer dome with gilt rosettes, the round Tiffany laylight in its eye, reading tables with green glass lamps, the bronze laurel in the floor that calls the roll, the Guastavino vaulted passage, the curving colonnade of limestone columns with a granite parapet and herringbone tile vault, Tiffany style bronze tablets under every bay, brass picture lights, the laurel pedestal at the end of the walk, the Harlem River, Inwood Hill and the Palisades to the west.',
   build(k, ctx) {
     const P = plan(HONOR_N);
@@ -340,7 +340,7 @@ export const honoraries: RoomDef = {
         g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, 54, 17, 0, 0, TAU); g.fill(); g.restore();
       }
       g.fillStyle = '#c9a160'; g.font = font(800, 58, AX); g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('HONORARY', c, c - 52, 560); g.fillText('NEW YORKERS', c, c + 40, 600);
+      g.fillText('HONORARY', c, c - 52, 560); g.fillText('N3W YORKERS', c, c + 40, 600);
       g.font = font(500, 22, JB); g.fillStyle = '#a8865a'; g.fillText('STAND HERE AND THE DOME CALLS A NAME', c, c + 150, 560);
     }, [AX, JB]);
     const laurel = new T.Mesh(new T.CircleGeometry(1.45, 64).rotateX(-PI / 2), new T.MeshStandardMaterial({ map: laurelT, metalness: 0.75, roughness: 0.4 }));
@@ -380,7 +380,7 @@ export const honoraries: RoomDef = {
     const friezeT = canvasTex(4096, 128, (g) => {
       g.fillStyle = '#e7dcc6'; g.fillRect(0, 0, 4096, 128);
       g.fillStyle = '#8a6a3a'; g.font = font(700, 50, AX); g.textAlign = 'center'; g.textBaseline = 'middle';
-      const line = 'THE CITY KEEPS ITS OWN  ·  ONE ARTIST, EVERY FACE ON THESE WALLS  ·  HONORARY NEW YORKERS BY MLOW  ·  ';
+      const line = 'THE CITY KEEPS ITS OWN  ·  ONE ARTIST, EVERY FACE ON THESE WALLS  ·  HONORARY N3W YORKERS BY MLOW  ·  ';
       g.fillText(line, 2048, 66, 4000);
       g.fillStyle = '#b8955a'; g.fillRect(0, 6, 4096, 4); g.fillRect(0, 118, 4096, 4);
     }, [AX]);

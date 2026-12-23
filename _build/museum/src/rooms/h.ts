@@ -608,7 +608,7 @@ export const rock: RoomDef = {
     /* THE BIG UPGRADE 2c: the fog and haze were so heavy that from the decks the city was a white wall. The air is
        clearer now and the city is built at its real depth, 260 m down, with Midtown around the tower, the towers of
        57th Street and the park to the north and the Empire State Building to the south. */
-    k.sky({ top: 0x122446, horizon: 0x8a9cc4, ground: 0x0e1420, fog: 0.00075, stars: 400, sun: { az: 1.6, el: 0.5, color: 0xffa070, size: 10 }, haze: 0.12, env: 0.7 });
+    k.sky({ top: 0x122446, horizon: 0x8a9cc4, ground: 0x0e1420, fog: 0.00042, stars: 400, sun: { az: 1.6, el: 0.5, color: 0xffa070, size: 10 }, haze: 0.12, env: 0.7 });
     k.hemi(0xbfd0ff, 0x1a1e2a, 0.65);
     k.sun(0xffc09a, 1.3, -60, 12, 30, true, 60);
     const R = 'rock';
@@ -703,9 +703,9 @@ export const rock: RoomDef = {
       board(k, 1.6, 0.36, x, y, z, 0, (g, W, H) => { g.fillStyle = '#16181c'; g.fillRect(0, 0, W, H); g.strokeStyle = '#c9a24a'; g.lineWidth = 4; g.strokeRect(6, 6, W - 12, H - 12); g.fillStyle = '#e8c46a'; g.font = `800 ${H * 0.55}px "Archivo Expanded", "Archivo", sans-serif`; g.fillText(n, W / 2, H * 0.54); }, { px: 512 });
     // the tower below the decks and the crown behind
     k.box(44, 260, 30, 0, -130, -8, facade);
-    k.box(24, 10, 12, 0, 20, -40, lime);
-    k.box(16, 6, 8, 0, 28, -42, lime);
-    k.cyl(0.4, 30, 0, 44, -42, steel, 0.1, 8);
+    /* round 7: a block of masonry stood here above the top deck and hid the Empire State Building; it is the roof below the rail now */
+    k.box(24, 10, 12, 0, 9.4, -40, lime);
+    k.cyl(0.3, 26, -14, 28, -40, steel, 0.1, 8);
     /* the city, built round the tower at street level 260 m down: a grid of blocks with prewar, deco and glass towers
        taller toward Midtown's spine, the avenues and streets cut through, the rivers at both edges */
     {
@@ -742,7 +742,7 @@ export const rock: RoomDef = {
         k.box(w, h, w * 1.1, x, G + h / 2, z, m); k.box(w * 0.86, 6, w * 0.95, x, G + h + 3, z, roofM);
       }
       /* the Empire State Building, 1.6 km south: setbacks, the tower, the mast. A real model is queued. */
-      { const x = 60, z = -1050, s = 1;
+      { const x = 48, z = -960, s = 1.3;
         tower(x, z, 130 * s, 60 * s, 25 * s, 0);
         k.box(80 * s, 250 * s, 50 * s, x, G + 125 * s, z, mats[3]);
         k.box(56 * s, 40 * s, 38 * s, x, G + 270 * s, z, mats[3]);
@@ -791,7 +791,7 @@ export const rock: RoomDef = {
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const z = 6 - i * 6; mounts.push({ position: v(s * 16.45, 1.6, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(s * 12, 3, z), width: 3.4, height: 2.0, style: 'steel', wash: false }); }
     for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { const z = -12 - i * 5; mounts.push({ position: v(s * 12.45, 9.1, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(s * 8.5, 10.5, z), width: 3.2, height: 1.9, style: 'steel', wash: false }); }
     for (const x of [-5, 5]) mounts.push({ position: v(x, 16.6, -29.55), rotation: 0, target: v(x, 18, -25), width: 3.4, height: 2.0, style: 'steel', wash: false });
-    return { mounts, spawn: v(0, 3, -4), look: v(0, -36, 120), eye: 3, bounds: [-16.6, 16.6, -29.6, 9.4], style: 'steel', floorY: (x, z) => {
+    return { mounts, /* round 7: the picture from this roof is the Empire State Building, dead ahead to the south */ spawn: v(0, 18, -23.5), look: v(48, -10, -1050), eye: 3, bounds: [-16.6, 16.6, -29.6, 9.4], style: 'steel', floorY: (x, z) => {
       for (const [y, zz, w, d] of decks) if (Math.abs(x) < w / 2 && z > zz - d / 2 && z < zz + d / 2) { if (Math.abs(Math.abs(x) - 12) < 2 && z > -14 && z < -8) return ((-8 - z) / 6) * 7.5; if (Math.abs(Math.abs(x) - 8) < 1.5 && z > -26 && z < -21) return 7.5 + ((-21 - z) / 5) * 7.5; return y; }
       return 0;
     } };
@@ -959,7 +959,7 @@ export const frick: RoomDef = {
     for (const x of [MX - 20, MX + 20]) mounts.push({ position: v(x, 3.6, MZ + CD / 2 + 5.76), rotation: PI, target: v(x, 3, MZ + CD / 2), width: 4.4, height: 2.6, style: 'gilt' });
     for (const x of [MX - 8, MX + 8]) mounts.push({ position: v(x, 3.6, MZ - CD / 2 - 5.76), rotation: 0, target: v(x, 3, MZ - CD / 2), width: 4.4, height: 2.6, style: 'gilt' });
     for (let i = 0; i < 4; i++) { const z = MZ - 12 + i * 8; if (Math.abs(z - (MZ + 12)) < 3) continue; mounts.push({ position: v(MX - MW / 2 - 0.1, 3.4, z), rotation: -PI / 2, target: v(MX - MW / 2 - 5, 3, z), width: 3.2, height: 1.9, style: 'black', wash: false }); }
-    return { mounts, spawn: v(MX - MW / 2 - 14, 3, MZ + 14), look: v(MX - MW / 2, 5, MZ - 2), eye: 3, bounds: [MX - MW / 2 - 16, MX + MW / 2 - 1, MZ - MD / 2 + 1, MZ + MD / 2 + 8], style: 'gilt' };
+    return { mounts, spawn: v(CX, 3, CZ + CD / 2 - 2), look: v(CX, 4.4, CZ - 12), eye: 3, bounds: [MX - MW / 2 - 16, MX + MW / 2 - 1, MZ - MD / 2 + 1, MZ + MD / 2 + 8], style: 'gilt' };
   },
 };
 

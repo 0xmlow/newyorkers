@@ -234,7 +234,7 @@ export const brooklyn: RoomDef = {
       k.lathe([[0.22, 0], [0.22, 0.75], [0.28, 0.85], [0.28, 0.95]], -12.9, 0, z, iron, 14);
       k.curve([v(-12.9, 0.8, z), v(-12.9, 0.55, z - 3), v(-12.9, 0.8, z - 6)], 0.035, iron, 16);
     }
-    /* DUMBO's cast iron gas lamp heads (a NEW YORKERS edit of a Poly Haven CC0 model) for the generic posts */
+    /* DUMBO's cast iron gas lamp heads (a N3W YORKERS edit of a Poly Haven CC0 model) for the generic posts */
     glbs(k, 'brooklyn/nyb_dumbo_gaslamp', { height: 6.4 }, [[7.4, 0, 6, -PI / 2], [7.4, 0, -14, -PI / 2], [7.4, 0, -34, -PI / 2], [7.4, 0, -54, -PI / 2]]);
     for (const z of [6, -14, -34, -54]) k.keepOut.push({ x: 7.4, z, r: 0.45 });
     for (const z of [6, -14, -34, -54]) k.point(7.4, 6, z, 0xffd0a0, 26, 15);
@@ -369,7 +369,7 @@ export const times: RoomDef = {
   area: 'TIMES SQUARE',
   mood: 'Midnight',
   color: '#e477bc',
-  description: 'A canyon of lit billboards showing nothing but New Yorkers, the red steps and the ball at the end.',
+  description: 'A canyon of lit billboards showing nothing but N3W YORKERS, the red steps and the ball at the end.',
   signatures: 'Stacked wraparound screens, the red TKTS staircase, One Times Square with its mast and ball.',
   build(k, ctx) {
     k.sky({ top: 0x070914, horizon: 0x1c1a33, ground: 0x0a0a12, fog: 0.007, haze: 0.2, env: 0.5 });
@@ -422,7 +422,7 @@ export const times: RoomDef = {
     k.egg(v(0, 49.5, ZC - L / 2 - 12), { id: 'times-the-ball', title: 'From 700 pounds to 12,300', year: '1907', text: 'The first ball dropped on December 31, 1907: iron and wood, lit by a hundred incandescent bulbs, weighing 700 pounds. The present ball is 12.5 feet across, weighs over 12,300 pounds and is covered in 5,280 Waterford Crystal panels, and it has stayed on top of One Times Square nearly all year since 2009. The drop was paused for New Year\'s Eve 1942 and 1943 because of wartime lighting rules.', clue: 'Look up at the ball on the mast above the tower.', source: { name: 'Times Square Ball, Wikipedia', url: 'https://en.wikipedia.org/wiki/Times_Square_Ball' } }, { r: 2.6 });
     k.egg(v(0, 9, ZC - L / 2 - 6.9), { id: 'times-longacre', title: 'Longacre Square', year: '1904', text: 'Until April 8, 1904 this was Longacre Square. It was renamed after The New York Times moved its headquarters into the Times Building, now One Times Square. New Year fireworks there from 1904 to 1906 were stopped by city officials for fear of fire, and the first ball dropped instead at the end of 1907.', clue: 'Look at the foot of the tower behind the red steps.', source: { name: 'Times Square, Wikipedia', url: 'https://en.wikipedia.org/wiki/Times_Square' } }, { r: 2.2 });
     k.egg(v(0, 34, ZC - L / 2 - 6.9), { id: 'times-empty-tower', title: 'A tower made of billboards', year: '1928', text: 'The Times left its tower in 1913 and the last office tenants moved out in 1996, so the building now earns its keep from the signs on its face, estimated at $23 million a year in 2019. Its news zipper began on November 6, 1928, and the first headline it ran was Herbert Hoover\'s presidential win.', clue: 'Look at the signs high on the tower face.', source: { name: 'One Times Square, Wikipedia', url: 'https://en.wikipedia.org/wiki/One_Times_Square' } }, { r: 2.4 });
-    k.sign('NEW YORKERS', 12, 4, 0, 30, ZC - L / 2 - 6.9, '#c33064', '#ffffff', 160, 0);
+    k.sign('N3W YORKERS', 12, 4, 0, 30, ZC - L / 2 - 6.9, '#c33064', '#ffffff', 160, 0);
     k.sign('BY MLOW', 12, 2.2, 0, 26.6, ZC - L / 2 - 6.9, '#2654b9', '#ffffff', 130, 0);
     k.sign('THE CENSUS IS COMING', 12, 1.3, 0, 24.7, ZC - L / 2 - 6.9, '#111925', '#00e5ff', 90, 0);
     // a plain steel grate on the plaza between 45th and 46th: the sound piece under it has no sign, by the artist's wish
@@ -450,7 +450,7 @@ export const times: RoomDef = {
     }
     /* the zipper: a news ribbon running round the tower, as the Times started it on November 6, 1928 */
     if (typeof window !== 'undefined' && typeof HTMLImageElement !== 'undefined') {
-      const zt = X.signText('NEW YORKERS BY MLOW   +++   THE CENSUS COUNTED EVERY ONE   +++   OPEN AFTER MIDNIGHT   +++   ', 2048, 96, '#050607', '#ffb43a', 64, { align: 'left' });
+      const zt = X.signText('N3W YORKERS BY MLOW   +++   THE CENSUS COUNTED EVERY ONE   +++   OPEN AFTER MIDNIGHT   +++   ', 2048, 96, '#050607', '#ffb43a', 64, { align: 'left' });
       zt.wrapS = T.RepeatWrapping;
       zt.repeat.x = 0.6;
       const zm = new T.MeshBasicMaterial({ map: zt });
@@ -458,7 +458,7 @@ export const times: RoomDef = {
       if (!ctx.reduced) k.ticks.push((_t, dt) => { zt.offset.x = (zt.offset.x + dt * 0.045) % 1; });
     }
     k.box(14.6, 1.5, 10.6, 0, 11.4, ZC - L / 2 - 12, steel);
-    /* chase lights round the NEW YORKERS sign on the tower: 96 bulbs, every third lit in turn */
+    /* chase lights round the N3W YORKERS sign on the tower: 96 bulbs, every third lit in turn */
     {
       const pts: T.Vector3[] = [];
       for (let i = 0; i < 32; i++) { const x = -6.4 + (12.8 * i) / 31; pts.push(v(x, 32.4, TW + 0.15), v(x, 23.6, TW + 0.15)); }
@@ -488,13 +488,13 @@ export const times: RoomDef = {
       g.computeVertexNormals();
       for (let i = 0; i < N; i++) { g.addGroup(i * 12, 6, 0); g.addGroup(i * 12 + 6, 6, 1); }
       const dom = typeof window !== 'undefined' && typeof HTMLImageElement !== 'undefined';
-      const ta = dom ? new T.MeshBasicMaterial({ map: X.signText('NEW YORKERS', 1024, 316, '#c33064', '#ffffff', 170) }) : k.glow(0xc33064);
+      const ta = dom ? new T.MeshBasicMaterial({ map: X.signText('N3W YORKERS', 1024, 316, '#c33064', '#ffffff', 170) }) : k.glow(0xc33064);
       const tb = dom ? new T.MeshBasicMaterial({ map: X.signText('BY MLOW', 1024, 316, '#2654b9', '#ffffff', 220) }) : k.glow(0x2654b9);
       k.mesh(g, [ta, tb] as unknown as T.Material, 0, 0, 0, true);
       k.box(W + 0.4, H + 0.4, 0.3, cx, cy, TW + 0.1, steel);
       k.egg(v(cx, cy, z0), { id: 'times-lenticular', title: 'The sign that turns', year: '1906', text: 'The red and blue sign over the steps is two signs at once: sixty prism slats show one message to the left of the plaza and another to the right. Corrugated turning pictures, tabula scalata, were popular in England from the sixteenth century, and in 1906 H. C. J. Deeks patented a postcard that did it with fine vertical ridges pressed into photographic paper.', clue: 'Walk from one side of the plaza to the other and watch the sign above the red steps.', source: { name: 'Lenticular printing, Wikipedia', url: 'https://en.wikipedia.org/wiki/Lenticular_printing' } }, { r: 2.2 });
     }
-    /* the sidewalk: a coffee cart, a newsstand rack and the counted department's barriers (NEW YORKERS edits of CC0 models) */
+    /* the sidewalk: a coffee cart, a newsstand rack and the counted department's barriers (N3W YORKERS edits of CC0 models) */
     glbs(k, 'times/nyb_coffeecart', { height: 1.9 }, [[-7.6, 0.14, -8, PI / 2]]);
     glbs(k, 'times/nyb_naked_newsstand', { height: 1.8 }, [[7.9, 0.14, -36, -PI / 2]]);
     glbs(k, 'times/nyb_barrier', { width: 1.6 }, [[-4.2, 0, -52.5, 0.1], [-2.4, 0, -52.8, -0.05], [4.0, 0, -52.6, 0.08]]);
@@ -515,7 +515,7 @@ export const ferry: RoomDef = {
   area: 'STATEN ISLAND FERRY',
   mood: 'Sunset crossing',
   color: '#f8af72',
-  description: 'Orange decks, white rails, the cabin walls hung with New Yorkers, Liberty off the port side.',
+  description: 'Orange decks, white rails, the cabin walls hung with N3W YORKERS, Liberty off the port side.',
   signatures: 'The orange hull and white superstructure, side promenade decks, wheelhouse and funnel, Liberty and the skyline off the water.',
   build(k, ctx) {
     k.sky({ top: 0x5a6fa8, horizon: 0xf0a06a, ground: 0x2c2a30, fog: 0.0016, sun: { az: 4.6, el: 0.07, color: 0xffb060, size: 18 }, haze: 0.4, env: 0.9 });
@@ -555,7 +555,7 @@ export const ferry: RoomDef = {
       k.box(0.3, 1.0, L, s * 12.85, 0.5, ZC, orange);
       k.rail(s * 12.85, ZC, L, rail, 1.55, 'z', 1.6);
       for (let z = 2; z > ZC - L / 2; z -= 12) k.prop('life_ring', s * 12.85 - s * 0.3, 1.7, z, { height: 0.85, rotY: PI / 2 });
-      /* the real ferry bench (a NEW YORKERS edit of Poly Haven CC0 models) facing the water */
+      /* the real ferry bench (a N3W YORKERS edit of Poly Haven CC0 models) facing the water */
       const seats: [number, number, number, number][] = [];
       for (let z = -6; z > ZC - L / 2 + 8; z -= 16) { seats.push([s * 6.6, 0, z, s > 0 ? PI / 2 : -PI / 2]); k.keepOut.push({ x: s * 6.6, z: z - 1.3, r: 0.8 }, { x: s * 6.6, z: z + 1.3, r: 0.8 }); }
       glbs(k, 'ferry/nyb_ferry_bench', { width: 4.2 }, seats);

@@ -204,7 +204,7 @@ export const nyhistorical: RoomDef = {
     for (const x of [-10, 0, 10]) mounts.push({ position: v(BX + x, 10.4, BZ - ID / 2 + 0.38), rotation: 0, target: v(BX + x, 9, BZ - 8), width: 4.4, height: 2.6, style: 'gilt', wash: false });
     for (let i = 0; i < 3; i++) { const z = BZ + 4 + i * 6; mounts.push({ position: v(BX + IW / 2 - 0.38, 3.4, z), rotation: -PI / 2, target: v(BX, 2.8, z), width: 3.6, height: 2.2, style: 'gilt', wash: true }); }
     /* wave 6a: the park side boards faced the park, and the first stood outside the room's bounds; now they face the avenue */ for (let i = 0; i < 3; i++) { const z = -14 + i * 22; k.box(0.3, 3, 4.6, 18.4, 1.9, z, dark); mounts.push({ position: v(18.2, 2.0, z), rotation: -PI / 2, target: v(8, 2, z), width: 4.2, height: 2.5, style: 'black', wash: false }); }
-    return { mounts, spawn: v(2, 3, 22), look: v(BX + BW / 2, 12, BZ), eye: 3, bounds: [BX - IW / 2 + 0.8, 40, BZ - ID / 2 + 1, 60], style: 'gilt', floorY: (x, z) => { if (x > BX + IW / 2 - 2.8 && x < BX + IW / 2 - 0.3 && z < BZ + ID / 2 - 1.5 && z > BZ + ID / 2 - 20) return Math.min(7.8, ((BZ + ID / 2 - 1.5 - z) / 18) * 7.8); if (((x > BX - IW / 2 && x < BX - IW / 2 + 8) || (z > BZ - ID / 2 && z < BZ - ID / 2 + 8) || (z > BZ + ID / 2 - 3 && x < BX + IW / 2 - 3)) && x > BX - IW / 2 && x < BX + IW / 2 - 2.8 && z > BZ - ID / 2 && z < BZ + ID / 2) return 8.2; return 0; } };
+    return { mounts, spawn: v(BX, 3, BZ + ID / 2 - 5), look: v(BX, 6, BZ - 18), eye: 3, bounds: [BX - IW / 2 + 0.8, 40, BZ - ID / 2 + 1, 60], style: 'gilt', floorY: (x, z) => { if (x > BX + IW / 2 - 2.8 && x < BX + IW / 2 - 0.3 && z < BZ + ID / 2 - 1.5 && z > BZ + ID / 2 - 20) return Math.min(7.8, ((BZ + ID / 2 - 1.5 - z) / 18) * 7.8); if (((x > BX - IW / 2 && x < BX - IW / 2 + 8) || (z > BZ - ID / 2 && z < BZ - ID / 2 + 8) || (z > BZ + ID / 2 - 3 && x < BX + IW / 2 - 3)) && x > BX - IW / 2 && x < BX + IW / 2 - 2.8 && z > BZ - ID / 2 && z < BZ + ID / 2) return 8.2; return 0; } };
   },
 };
 
@@ -396,7 +396,7 @@ export const chelseablock: RoomDef = {
         for (let i = -d / 2 + 2.5; i < d / 2 - 1; i += 4) at.push([x + i, 5.76, z, 0]);
         many(k, 'chelseablock/ph_mounted_fluorescent_lights', { width: 1.2 }, at);
         hsign(k, 'OPENING RECEPTION TONIGHT  ·  6 TO 8 PM', 3.4, 0.24, -7.66, 1.6, z + w / 2 - 1.5 + 0.0, PI / 2, { fg: '#0d0d0d', bg: '#f6f6f4', size: 0.5, font: 'W2 JetBrains Mono' });
-        hsign(k, ['STUDIO PAINTINGS', 'SCULPTURE', 'NEW YORKERS'][gi], 2.6, 0.3, x - d / 2 + 0.17, 5.0, z, PI / 2, { fg: '#0d0d0d', size: 0.6, font: 'W2 Archivo Expanded', lit: false });
+        hsign(k, ['STUDIO PAINTINGS', 'SCULPTURE', 'N3W YORKERS'][gi], 2.6, 0.3, x - d / 2 + 0.17, 5.0, z, PI / 2, { fg: '#0d0d0d', size: 0.6, font: 'W2 Archivo Expanded', lit: false });
       });
       const plinth = k.flat(0xf6f6f4, 0, 0.85);
       k.box(1.4, 0.9, 1.4, -23.75, 0.75, 40, plinth); many(k, 'chelseablock/ph_concrete_cat_statue', { height: 1.1 }, [[-23.75, 1.2, 40, -PI / 2]]); k.keepOut.push({ x: -23.75, z: 40, r: 1.0 }); k.spot(-23.75, 5.4, 37, -23.75, 1.6, 40, 0xfff6ea, 40, 0.4, 0.6, 9);
@@ -428,7 +428,7 @@ export const chelseablock: RoomDef = {
       { const o = k.mesh(new T.PlaneGeometry(16, 13), spill, -4.6, 0.03, gz, true); o.rotation.x = -PI / 2; o.renderOrder = 2; }
       k.point(-6.2, 3.4, gz, 0xfff2dc, 18, 14); for (const s of [-1, 1]) k.point(gx - 2, 4.6, gz + s * 3.5, 0xfbfaf6, 55, 18); k.point(gx - 7, 4.6, gz, 0xfbfaf6, 45, 16);
       // the steel canopy over the rolled door and the show title in vinyl on the brick
-      hsign(k, 'NEW YORKERS  ·  THROUGH JANUARY', 2.6, 0.5, -7.83, 4.6, gz - gw / 2 + 1.5, PI / 2, { fg: '#0d0d0d', size: 0.5, font: 'W2 Archivo Expanded', lit: false });
+      hsign(k, 'N3W YORKERS  ·  THROUGH JANUARY', 2.6, 0.5, -7.83, 4.6, gz - gw / 2 + 1.5, PI / 2, { fg: '#0d0d0d', size: 0.5, font: 'W2 Archivo Expanded', lit: false });
     }
     eyeMonument(k, -6, 0, -46, PI, 4.2);
     // the High Line crosses 24th Street mid block on its steel bridge, planted on top

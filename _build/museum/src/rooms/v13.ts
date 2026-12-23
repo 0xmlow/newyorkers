@@ -1,6 +1,6 @@
 /* 124 rebuilt and 164: the Eldridge Street Synagogue as restored, and Gramercy Park with its key.
    Eldridge Street: the 1887 front on a street of tenements, the museum on the lower level where the
-   New Yorkers hang, a stair up into the sanctuary under its painted stars, and the 2010 east window
+   N3W YORKERS hang, a stair up into the sanctuary under its painted stars, and the 2010 east window
    lit over the ark. No work hangs in the sanctuary. Gramercy Park: the locked park seen through its
    fence, the works hung on the railings and under the awnings, and a brass key that opens the gate. */
 import * as T from 'three';
@@ -165,7 +165,7 @@ export const eldridge2: RoomDef = {
   area: 'ELDRIDGE STREET SYNAGOGUE',
   mood: 'Painted stars, a window of blue glass',
   color: '#2f4f9a',
-  description: 'The 1887 front of the Eldridge Street Synagogue on a Lower East Side street of tenements, with its horseshoe arches, twin towers and rose window. Go in by the museum doors in the towers: the New Yorkers hang on the lower level, and a stair climbs from there into the restored sanctuary, where gold stars cover the blue vaults, brass chandeliers hang over the pews and the round east window of 2010 glows above the ark.',
+  description: 'The 1887 front of the Eldridge Street Synagogue on a Lower East Side street of tenements, with its horseshoe arches, twin towers and rose window. Go in by the museum doors in the towers: the N3W YORKERS hang on the lower level, and a stair climbs from there into the restored sanctuary, where gold stars cover the blue vaults, brass chandeliers hang over the pews and the round east window of 2010 glows above the ark.',
   signatures: 'The Moorish Revival front by Peter and Francis William Herter with its horseshoe arches, towers and rose window of twelve roundels, the Museum at Eldridge Street on the lower level, the sanctuary with its women\'s gallery on columns, painted stars on blue vaults, brass chandeliers, the central bimah and the carved walnut ark, the ner tamid, and the 2010 east window by Kiki Smith and Deborah Gans.',
   build(k, ctx) {
     k.sky({ top: 0x6f98d0, horizon: 0xe4e0d8, ground: 0x4a4a48, fog: 0.0026, sun: { az: 1.4, el: 0.5, color: 0xfff0d8, size: 12 }, env: 0.75 });
@@ -300,7 +300,7 @@ export const eldridge2: RoomDef = {
     k.rail(FX + 3.0, -5.6, 4.6, iron, 1.0, 'z', 0.5); k.rail(FX + 3.0, 5.6, 4.6, iron, 1.0, 'z', 0.5);
     k.block(FX + 2.9, FX + 3.1, 3.3, 7.9); k.block(FX + 2.9, FX + 3.1, -7.9, -3.3);
 
-    /* ---- the lower level: the Museum at Eldridge Street, where the New Yorkers hang ---- */
+    /* ---- the lower level: the Museum at Eldridge Street, where the N3W YORKERS hang ---- */
     k.box(8.0, 0.3, 14.8, (FI + SW) / 2, F0 - 0.15, 0, floorW);
     { const ramp = k.box(1.9, 0.3, 14.8, FX - 0.9, -0.75, 0, floorW); ramp.rotation.z = Math.atan2(1.2, 1.8); }
     for (const s of [-1, 1]) k.box(6.6, 0.3, 5.85, (SW + FI - 1.4) / 2, S0 - 0.15, s * 4.47, wallL);
@@ -538,7 +538,7 @@ export const eldridge2: RoomDef = {
       if (x > SW) { if (Math.abs(z) < 1.4 && x < -10) return F0 + ((S0 - F0) * (-10 - x)) / 6.5; return F0; }
       return S0;
     };
-    return { mounts, spawn: v(6.4, 3, 13), look: v(FX, 10.5, 1), eye: 3, floorY, bounds: [EI + 0.2, 7.6, -44, 44], style: 'gilt' };
+    return { mounts, spawn: v(SW - 1.6, S0 + 3, 0.6), look: v(EI, S0 + 6.4, 0), eye: 3, floorY, bounds: [EI + 0.2, 7.6, -44, 44], style: 'gilt' };
   },
 };
 
@@ -619,7 +619,7 @@ export const gramercy: RoomDef = {
   mood: 'Behind the railings, a key away',
   color: '#3f5a3a',
   daylit: true,
-  description: 'The last private park in Manhattan, two acres of gravel paths, planting and old trees behind a locked iron fence, with Edwin Booth on his pedestal in the middle. The New Yorkers hang on the railings facing the street, under the hotel awning and on the fronts of the clubs on Gramercy Park South. Only the houses round the square hold keys, and somewhere on this block one is waiting to be found: find it and the gate opens.',
+  description: 'The last private park in Manhattan, two acres of gravel paths, planting and old trees behind a locked iron fence, with Edwin Booth on his pedestal in the middle. The N3W YORKERS hang on the railings facing the street, under the hotel awning and on the fronts of the clubs on Gramercy Park South. Only the houses round the square hold keys, and somewhere on this block one is waiting to be found: find it and the gate opens.',
   signatures: 'The locked iron fence with its spear points and gates, the gravel paths and planting, Edmond T. Quinn\'s statue of Edwin Booth, the National Arts Club in the Tilden mansion and The Players on Gramercy Park South, the Gramercy Park Hotel and its awning, 34 and 36 Gramercy Park East, the brownstones with iron porches on the west side, and the key.',
   build(k, ctx) {
     k.sky({ top: 0x6a9ad6, horizon: 0xdfe6ee, ground: 0x4a4a48, fog: 0.0028, sun: { az: 2.3, el: 0.62, color: 0xfff2dc, size: 12 }, env: 0.8 });
@@ -647,7 +647,7 @@ export const gramercy: RoomDef = {
       terra = k.pbr('grTerra', X.ashlar(0xe8e2d4, 1652, 6), 0.35),
       cornice = k.flat(0xcfc6b2, 0, 0.7),
       glassM = k.flat(0x1e2a36, 0.6, 0.18),
-      warm = k.glow(0xffd28a),
+      warm = k.pane(),
       awningM = k.flat(0x1d3a2a, 0, 0.9),
       boardM = k.flat(0x1c2a22, 0.3, 0.6),
       white = k.flat(0xe8e4dc, 0, 0.7);
