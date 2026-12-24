@@ -74,12 +74,12 @@ export function hsign(k: Kit, text: string, w: number, h: number, x: number, y: 
    along `yaw` (0 is -z, as the camera) it stands up as a board W wide and H tall whose foot is D ahead. A floor point at
    distance d carries board height y where d = D * eh / (eh - y). */
 export function anamorphTex(k: Kit, tex: T.Texture, ex: number, ez: number, eh: number, floor: number, yaw: number, D: number, W: number, H: number, opacity = 0.92) {
-  const rows = 40, g = new T.BufferGeometry(), pos: number[] = [], uv: number[] = [], idx: number[] = [], h = eh - floor;
+  const rows = 40, cols = 24, g = new T.BufferGeometry(), pos: number[] = [], uv: number[] = [], idx: number[] = [], h = eh - floor;
   for (let i = 0; i <= rows; i++) {
     const vv = i / rows, d = (D * h) / (h - vv * H), half = ((W / 2) * d) / D;
-    pos.push(-half, 0, -d, half, 0, -d);
-    uv.push(0, vv, 1, vv);
-    if (i < rows) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    /* round 11: columns, as in anamorph() in a.ts; one quad a row gives every letter saw teeth */
+    for (let c = 0; c <= cols; c++) { const uu = c / cols; pos.push(-half + 2 * half * uu, 0, -d); uv.push(uu, vv); }
+    if (i < rows) for (let c = 0; c < cols; c++) { const a = i * (cols + 1) + c, u = a + cols + 1; idx.push(a, a + 1, u, a + 1, u + 1, u); }
   }
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));

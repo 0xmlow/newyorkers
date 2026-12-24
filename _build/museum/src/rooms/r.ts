@@ -268,7 +268,7 @@ export const metgreathall: RoomDef = {
     /* the illusion (one trick a room): THE GREAT HALL is painted flat across the marble, stretched toward the west bay,
        so that from where you arrive it stands up off the floor like a sign. Walk onto it and it falls back into long
        smears of ink and gold. */
-    { const t = floorType('THE GREAT HALL', ['#1a1c20', '#a8802e']); if (t) anamorphTex(k, t, 15, HZ + 9, 7.15, 4.3, 1.35, 8.5, 6.4, 1.2, 0.82); }
+    { const t = floorType('THE GREAT HALL', ['#0d0d0d', '#2962ff']); if (t) anamorphTex(k, t, 15, HZ + 9, 7.15, 4.3, 1.35, 8.5, 6.4, 1.2, 0.82); }
     k.egg(v(9.4, 4.9, HZ + 7.7), { id: 'metgreathall-anamorph', title: 'A sign that is not there', text: 'THE GREAT HALL is painted flat on the marble, stretched toward the west, so that from the spot where you arrive it stands up off the floor like a sign. Walk onto it and it falls back into long smears of ink and gold. The trick is anamorphosis, the same one that hides a skull across the floor of Hans Holbein\'s The Ambassadors of 1533.', clue: 'Go back to where you came in and look along the floor to the west.', source: { name: 'Anamorphosis, Wikipedia', url: 'https://en.wikipedia.org/wiki/Anamorphosis' } }, { r: 1.6 });
     // Hang on unobstructed side walls, between the column lines. Inspection
     // positions remain inside the room and clear of desks, urns and benches.
@@ -383,7 +383,7 @@ export const metamerican: RoomDef = {
     hsign(k, 'THE CHARLES ENGELHARD COURT', 13, 0.9, -CW / 2 + 0.42, 14.2, 6, PI / 2, { fg: '#6a6050', size: 0.6 });
     /* the illusion (one trick a room): THE AMERICAN WING painted flat across the marble toward the glass wall, so that
        from where you arrive it stands up off the floor like a sign; walk onto it and it falls back into smears */
-    { const t = floorType('THE AMERICAN WING', ['#1a1c20', '#a8802e']); if (t) anamorphTex(k, t, -4, 16, 3, 0.01, -0.105, 8.5, 6.6, 1.0, 0.82); }
+    { const t = floorType('THE AMERICAN WING', ['#0d0d0d', '#2962ff']); if (t) anamorphTex(k, t, -4, 16, 3, 0.01, -0.105, 8.5, 6.6, 1.0, 0.82); }
     k.egg(v(-4.8, 0.6, 6.6), { id: 'metamerican-anamorph', title: 'A sign that is not there', text: 'THE AMERICAN WING is painted flat on the marble, stretched toward the glass wall, so that from the spot where you arrive it stands up off the floor like a sign. Walk onto it and it falls back into long smears of ink and gold. The trick is anamorphosis, the same one that hides a skull across the floor of Hans Holbein\'s The Ambassadors of 1533.', clue: 'Go back to where you came in and look along the floor toward the park.', source: { name: 'Anamorphosis, Wikipedia', url: 'https://en.wikipedia.org/wiki/Anamorphosis' } }, { r: 1.6 });
     k.crowd([v(-20, 0, 18), v(-8, 0, 4), v(6, 0, -8), v(20, 0, 4), v(10, 0, 18)], 22, { seed: 111, speed: 0.4, spread: 2.4, animate: !ctx.reduced, closed: true, colors: [0x24262c, 0x8a3a3a, 0x33477f, 0xd8d0c0, 0x151517] });
     k.censusWall({ x: -CW / 2 + 0.82, y: 4.4, z: 4, rotY: PI / 2, cols: 30, rows: 5, tile: 0.55, gap: 0.05, start: ctx.wallStart(900, 150), pieces: ctx.all, backing: dark });

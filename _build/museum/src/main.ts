@@ -348,7 +348,7 @@ function paintFloors(s: T.Scene) {
     const g = m.geometry; if (!g.attributes.normal) return;
     n.fromBufferAttribute(g.attributes.normal as T.BufferAttribute, 0).applyQuaternion(m.getWorldQuaternion(q)); if (n.y < 0.97) return;
     const p = new T.MeshLambertMaterial({ map: a.map, color: a.color, transparent: true, opacity: Math.min(a.opacity, 0.86), depthWrite: false, polygonOffset: true, polygonOffsetFactor: a.polygonOffsetFactor, polygonOffsetUnits: a.polygonOffsetUnits, side: a.side, alphaTest: a.alphaTest });
-    m.material = p; m.receiveShadow = true;
+    m.material = p; m.receiveShadow = true; m.userData.noProbe = true;   // still lettering: kept out of the reflections, or a skylight shows it backwards
   });
 }
 /* the free cell nearest a point, searching a little way out if the point itself is too close to a wall */
