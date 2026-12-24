@@ -19,6 +19,7 @@ export const BEYOND: Record<string, Beyond> = {
   intrepid: { c: [0, 330], reach: 330, y: 0, h: [16, 34], tall: 0.3, th: [60, 170], over: true, near: 0, clear: [[-330, 330, 0, 226]] },
   rockaway: { c: [0, 170], reach: 330, y: -0.05, h: [6, 11], tall: 0.05, th: [28, 42], near: 0, clear: [[-330, 330, -160, 30]], seed: 11 },
   rock: { c: [0, 0], reach: 3000, y: -260, u: 6, h: [22, 60], tall: 0.07, th: [80, 150], over: true, near: 0, roads: false, grid: [270, 180], clear: [[-1900, -1180, -3000, 3000], [1150, 1500, -3000, 3000]] },
+  brooklynbridge: { c: [0, -330], reach: 330, y: -43.3, h: [18, 44], tall: 0.3, th: [60, 150], over: true, near: 0, cars: false, roads: false, clear: [[-330, 330, -128, 400], [-24, 24, -700, 0]], grid: [84, 54], seed: 21 },
   flatiron: { c: [0, 10], h: [30, 58], tall: 0.25, th: [70, 130] },
   bowery: { c: [0, -20], h: [15, 26], tall: 0.06, th: [40, 70] },
   deli: { near: 5, c: [0, 0], h: [15, 24], tall: 0.06, th: [36, 60] },

@@ -2,6 +2,7 @@
 import * as T from 'three';
 import * as X from '../textures';
 import { v } from '../kit';
+import { brooklynBridge, BRIDGE, cableY, archLine } from '../bridge';
 import type { Kit } from '../kit';
 import { corridorMounts } from './types';
 import type { RoomDef } from './types';
@@ -187,7 +188,7 @@ export const brooklyn: RoomDef = {
   description: 'A granite promenade under the bridge, weathered steel screens on the river side, Manhattan lit across the water.',
   signatures: 'Gothic pointed arches in the towers, sagging main cables with vertical suspenders and diagonal stays, the deck truss.',
   build(k, ctx) {
-    k.sky({ top: 0x0f1f3d, horizon: 0x4d6f9c, ground: 0x111a26, fog: 0.0035, stars: 300, sun: { az: 0.6, el: 0.5, color: 0xd8e6ff, size: 9 }, env: 0.6 });
+    k.sky({ top: 0x0f1f3d, horizon: 0x4d6f9c, ground: 0x111a26, fog: 0.0016, stars: 300, sun: { az: 0.6, el: 0.5, color: 0xd8e6ff, size: 9 }, env: 0.6 });
     k.hemi(0xa9c4ee, 0x1c2531, 0.7);
     k.sun(0xcfe0ff, 1.4, 20, 40, 30, true, 80);
     /* 2026-11-23: Poly Haven scans (CC0) at real size: granite setts, dressed granite for the bridge, weathering steel,
@@ -201,7 +202,7 @@ export const brooklyn: RoomDef = {
       timber = scan(k, 'brooklyn', 'wood_planks_dirt', 2, () => X.planks(0x4d3b2d, 5, 8), { color: 0x9a8a78 }),
       glassDark = k.glass(0x8fb6c9, 0.3, 0.1);
     const L = 78, ZC = 12 - L / 2;
-    k.water({ y: -1.6, color: 0x1d3a55, w: 420, d: 360, z: -90, amp: 1.2 });
+    k.water({ y: -1.6, color: 0x1d3a55, w: 1300, d: 420, x: -260, z: -110, amp: 1.2 });
     k.box(28, 1.6, L, 0, -0.8, ZC, granite);
     k.box(0.5, 2.6, L, -14.2, -1.3, ZC, masonry);
     k.rail(-13.6, ZC, L, iron, 1.15, 'z', 1.2);
@@ -248,46 +249,15 @@ export const brooklyn: RoomDef = {
     k.prop('bell', 5.2, 1.5, ZC - L / 2 + 5, { height: 1.1 });
     k.box(0.3, 1.5, 0.3, 5.2, 0.75, ZC - L / 2 + 5, iron);
     for (const z of [-8, -28, -46]) k.bench(4.4, z, PI, k.pbr('benchB', X.planks(0x5d4939, 3, 9), 1.2), iron, 2.6);
-    // the bridge across the view
-    const bx = 30, bz = -82;
-    for (const x of [-bx, bx]) {
-      for (const dz of [-2.2, 2.2]) k.arch(4.2, 20, 3.6, x, 9, bz + dz, masonry, true, 0.7);
-      k.box(14, 0.9, 6.4, x, 33.5, bz, masonry);
-      for (let kk = 0; kk < 4; kk++) k.box(13.6 - kk * 0.5, 0.4, 6.6 - kk * 0.25, x, 34 + kk * 0.4, bz, masonry);
-      for (const dx of [-6, 0, 6]) k.box(1.4, 25, 6, x + dx, 21, bz, masonry);
-      k.box(15, 10, 7, x, 4, bz, masonry);
-    }
-    for (const z of [bz - 2.5, bz + 2.5]) {
-      const pts = [];
-      for (let kk = 0; kk <= 120; kk++) {
-        const x = -bx * 2 + kk, y = Math.abs(x) <= bx ? 12 + 20 * (x / bx) ** 2 : 32 - 20 * ((Math.abs(x) - bx) / bx);
-        pts.push(v(x, y, z));
-        if (kk % 2 === 0 && Math.abs(x) < bx * 2 - 2) k.beam(v(x, 9.5, z), v(x, y, z), 0.03, steelW, 5);
-      }
-      k.curve(pts, 0.12, steelW, 120);
-      for (const tower of [-bx, bx]) for (let dx = -20; dx <= 20; dx += 2.5) k.beam(v(tower, 32, z), v(tower + dx, 9.5, z), 0.025, steelW, 4);
-    }
-    // the bridge has four main cables, not two: the inner pair between the roadways and the promenade
-    for (const z of [bz - 0.9, bz + 0.9]) {
-      const pts = [];
-      for (let kk = 0; kk <= 120; kk += 2) {
-        const x = -bx * 2 + kk, y = Math.abs(x) <= bx ? 12 + 20 * (x / bx) ** 2 : 32 - 20 * ((Math.abs(x) - bx) / bx);
-        pts.push(v(x, y, z));
-        if (kk % 4 === 0 && Math.abs(x) < bx * 2 - 2) k.beam(v(x, 9.5, z), v(x, y, z), 0.03, steelW, 5);
-      }
-      k.curve(pts, 0.12, steelW, 120);
-    }
-    k.box(128, 0.6, 7, 0, 9, bz, iron);
+    /* the bridge across the view. 2026-12-24: MLow's own, at real size (bridge.ts): the Brooklyn tower stands in the river off the end of
+       the pier, the main span goes off to the left for Manhattan and the side span comes ashore behind the warehouses */
+    const bx = 74.5, bz = -131, WY = -1.6, bridge = brooklynBridge(k, v(-bx - BRIDGE.HALF, WY, bz), PI / 2, { far: true });
+    for (let i = 0; i < 40; i++) k.sphere(0.2, -bx + 200 - i * 14.5, WY + BRIDGE.PROM + 4.2, bz + (i % 2 ? 2.45 : -2.45), k.glow(0xfff0c8), 6);
     /* eggs: the bridge across the view */
-    k.egg(v(-15, 17.5, bz), { id: 'brooklyn-haigh-wire', title: 'The crooked wire', text: 'Each of the four main cables is 15.75 inches thick and holds 5,282 parallel galvanized steel wires. The contractor J. Lloyd Haigh supplied substandard wire: of eighty rings tested, only five met the standard, so 150 extra wires were added to each cable to make up for it.', clue: 'Follow the main cables as they sag between the towers.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 3 });
-    k.egg(v(bx, 22, bz), { id: 'brooklyn-towers', title: 'Limestone, granite, cement', text: 'Each tower is built of limestone, granite and Rosendale cement and stands 278.25 feet above mean high water. Each holds a pair of Gothic Revival pointed arches that the roadways run through, and the main span between the two towers is 1,595.5 feet.', clue: 'Look at the pointed arches in the tower on the right.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 3 });
-    k.egg(v(-bx, 22, bz), { id: 'brooklyn-opening-day', title: 'Opening day and the stampede', year: '1883', text: 'The New York and Brooklyn Bridge opened on May 24, 1883, and officially Emily Warren Roebling was the first to cross it. Six days later a woman fell on a stairway at the Brooklyn approach and set off a stampede that crushed at least twelve people to death.', clue: 'Look at the tower on the left, the Manhattan side.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 3 });
-    k.egg(v(0, 10.2, bz), { id: 'brooklyn-jumbo', title: 'Twenty one elephants', year: '1884', text: 'On May 17, 1884, P. T. Barnum sent Jumbo at the head of a parade of 21 elephants over the Brooklyn Bridge. The march promoted his circus and helped quiet doubts about whether the bridge was stable.', clue: 'Look at the middle of the deck, halfway between the towers.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 3 });
-    for (let x = -62; x < 62; x += 2.5) {
-      k.beam(v(x, 8, bz - 3), v(x + 2.5, 9, bz - 3), 0.05, iron, 5);
-      k.beam(v(x, 9, bz - 3), v(x + 2.5, 8, bz - 3), 0.05, iron, 5);
-    }
-    for (let x = -60; x <= 60; x += 6) { k.sphere(0.2, x, 10.4, bz, k.glow(0xfff0c8), 8); }
+    k.egg(v(-bx - 40, WY + cableY(203), bz + 3.9), { id: 'brooklyn-haigh-wire', title: 'The crooked wire', text: 'Each of the four main cables is 15.75 inches thick and holds 5,282 parallel galvanized steel wires. The contractor J. Lloyd Haigh supplied substandard wire: of eighty rings tested, only five met the standard, so 150 extra wires were added to each cable to make up for it.', clue: 'Follow the main cables down from the tower, out over the river.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 7 });
+    k.egg(v(-bx, WY + 66, bz + 8.6), { id: 'brooklyn-towers', title: 'Limestone, granite, cement', text: 'Each tower is built of limestone, granite and Rosendale cement and stands 278.25 feet above mean high water. Each holds a pair of Gothic Revival pointed arches that the roadways run through, and the main span between the two towers is 1,595.5 feet.', clue: 'Look at the stone between the two pointed arches.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 7 });
+    k.egg(v(-bx + 1.85, WY + 89, bz), { id: 'brooklyn-opening-day', title: 'Opening day and the stampede', year: '1883', text: 'The New York and Brooklyn Bridge opened on May 24, 1883, and officially Emily Warren Roebling was the first to cross it. Six days later a woman fell on a stairway at the Brooklyn approach and set off a stampede that crushed at least twelve people to death.', clue: 'Look up at the flag on top of the tower.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 7 });
+    k.egg(v(-bx + 45, WY + BRIDGE.PROM + 1.5, bz), { id: 'brooklyn-jumbo', title: 'Twenty one elephants', year: '1884', text: 'On May 17, 1884, P. T. Barnum sent Jumbo at the head of a parade of 21 elephants over the Brooklyn Bridge. The march promoted his circus and helped quiet doubts about whether the bridge was stable.', clue: 'Look at the walkway on the deck, just to the right of the tower.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 7 });
     /* ---- THE BIG UPGRADE (2026-11-23) ---- */
     /* the river works: a ferry crossing under the bridge and a tug pushing up the channel, the museum's own hero models */
     {
@@ -296,8 +266,8 @@ export const brooklyn: RoomDef = {
       glbs(k, 'h_ferry', { length: 34 }, [[0, 0, 0, 0]], (os) => { k.scene.remove(os[0]); ferryBoat.add(os[0]); });
       glbs(k, 'h_tug_lo', { length: 19 }, [[0, 0, 0, 0]], (os) => { k.scene.remove(os[0]); tug.add(os[0]); });
       const wy = -1.9;
-      const fr = k.spline([v(-170, wy, -104), v(0, wy, -100), v(170, wy, -104), v(170, wy, -122), v(0, wy, -126), v(-170, wy, -122)], true);
-      const tr = k.spline([v(-42, wy, 60), v(-40, wy, -60), v(-44, wy, -170), v(-62, wy, -170), v(-60, wy, -60), v(-62, wy, 60)], true);
+      const fr = k.spline([v(-300, wy, -88), v(-80, wy, -86), v(120, wy, -88), v(120, wy, -97), v(-80, wy, -98), v(-300, wy, -100)], true);
+      const tr = k.spline([v(-30, wy, 60), v(-28, wy, -60), v(-30, wy, -190), v(-44, wy, -190), v(-42, wy, -60), v(-44, wy, 60)], true);
       if (!ctx.reduced) { k.rider(ferryBoat, fr, 6.5, 30); k.rider(tug, tr, 3.2, 90); }
       else { ferryBoat.position.set(20, wy, -101); ferryBoat.rotation.y = PI / 2; tug.position.set(-41, wy, -20); }
     }
@@ -307,17 +277,18 @@ export const brooklyn: RoomDef = {
     {
       const E = v(-1.5, 3, -50), zg = -52.6, line = k.glow(0xf4f8ff, 0.85);
       const proj = (p: T.Vector3) => { const t = (zg - E.z) / (p.z - E.z); return v(E.x + t * (p.x - E.x), E.y + t * (p.y - E.y), zg + 0.02); };
-      /* the pane frames the Manhattan tower only; lines outside it are dropped */
-      const box = [proj(v(-bx - 9, 4, bz)).x, proj(v(-bx + 9, 4, bz)).x, proj(v(0, 3.6, bz)).y, proj(v(0, 37, bz)).y];
+      /* the pane frames the near tower only; lines outside it are dropped. Points are given in the bridge's own measurements */
+      const at = (x: number, y: number, z = BRIDGE.HALF) => bridge.at(x, y, z), F = BRIDGE.HALF - BRIDGE.TD / 2, corners = [[-22, F], [22, F], [-22, F + BRIDGE.TD], [22, F + BRIDGE.TD]].flatMap(([x, z]) => [proj(at(x, 6, z)), proj(at(x, 88, z))]);
+      const box = [Math.min(...corners.map((c) => c.x)) - 0.12, Math.max(...corners.map((c) => c.x)) + 0.12, Math.min(...corners.map((c) => c.y)), Math.max(...corners.map((c) => c.y))];
       const inside = (p: T.Vector3) => p.x >= box[0] && p.x <= box[1] && p.y >= box[2] && p.y <= box[3];
       const draw = (pts: T.Vector3[]) => { for (let i = 0; i < pts.length - 1; i++) { const a = proj(pts[i]), b = proj(pts[i + 1]); if (inside(a) && inside(b)) k.beam(a, b, 0.0035, line, 4); } };
-      const cy = (x: number) => (Math.abs(x) <= bx ? 12 + 20 * (x / bx) ** 2 : 32 - 20 * ((Math.abs(x) - bx) / bx));
-      for (const x of [-bx]) {
-        draw([v(x - 7, 4, bz + 3), v(x - 7, 35.2, bz + 3), v(x + 7, 35.2, bz + 3), v(x + 7, 4, bz + 3)]);
-        for (const dx of [-3.3, 3.3]) { const a = []; for (let i = 0; i <= 8; i++) { const u = i / 8; a.push(v(x + dx - 2.1 + 4.2 * u, 19 + 10 * Math.sin(PI * u) ** 0.7, bz + 3)); } draw([v(x + dx - 2.1, 9.5, bz + 3), ...a, v(x + dx + 2.1, 9.5, bz + 3)]); }
-      }
-      { const a = []; for (let x = -bx * 2; x <= bx * 2; x += 1) a.push(v(x, cy(x), bz + 2.5)); draw(a); }
-      { const a = []; for (let x = -bx - 9; x <= -bx + 9; x += 1) a.push(v(x, 9.4, bz + 3)); draw(a); }
+      /* the bridge runs across the view, so what faces the pier is the tower's narrow end (x 20.6) and, slantwise, the arches facing the river (z F) */
+      const X1 = BRIDGE.TW / 2, B = F + BRIDGE.TD, up = (x: number, z: number, y0 = 6, y1 = 83) => { const o = []; for (let i = 0; i <= 12; i++) o.push(at(x, y0 + (y1 - y0) * i / 12, z)); return o; };
+      for (const [x, z] of [[X1, F], [X1, B], [-X1, B]] as const) draw(up(x, z));
+      for (const y of [83, 78.4, BRIDGE.DECK - 2.3]) { draw([at(X1, y, F), at(X1, y, B)]); draw([at(X1, y, B), at(0, y, B), at(-X1, y, B)]); }
+      for (const s of [0, 1] as const) { const l = archLine(s); draw([l[0], ...l.slice(1, -1), l[l.length - 1]].map(([x, y]) => at(x, y, B))); }
+      for (const x of [-12.6, -3.9, 3.9, 12.6]) { const a: T.Vector3[] = []; for (let z = BRIDGE.HALF - 60; z <= BRIDGE.HALF + 60; z += 1.5) a.push(at(x, cableY(z), z)); draw(a); }
+      for (const y of [BRIDGE.DECK, BRIDGE.DECK + 7.7]) { const a: T.Vector3[] = []; for (let z = BRIDGE.HALF - 60; z <= BRIDGE.HALF + 60; z += 1.5) a.push(at(12.9, y, z)); draw(a); }
       const xs = [box[0], box[1]], ys = [box[2], box[3]];
       const pw = xs[1] - xs[0] + 0.12, ph = ys[1] - ys[0] + 0.12, pcx = (xs[0] + xs[1]) / 2, pcy = (ys[0] + ys[1]) / 2;
       k.mesh(new T.PlaneGeometry(pw, ph), k.glass(0xd6e6f2, 0.16, 0.05), pcx, pcy, zg, true);
@@ -347,8 +318,8 @@ export const brooklyn: RoomDef = {
     }
     /* Firefly plate, queued: a weathered painted ghost sign high on the second warehouse */
     fireflyPlate(k, 'assets/museum/tex/brooklyn/ff_ghost_sign.webp', 8, 2.6, 11.93, 15.2, -3, -PI / 2, new T.MeshBasicMaterial({ visible: false }));
-    k.skyline({ z: -140, count: 34, spacing: 6.5, scale: 2.2, base: -2, seed: 12, lit: 0.45, glow: 1.5, tint: 0x1f2a3a });
-    k.skyline({ z: -185, count: 30, spacing: 8.5, scale: 3, base: -2, seed: 13, lit: 0.35, glow: 1.1, tint: 0x27303d, rows: 1 });
+    k.skyline({ z: -330, count: 44, spacing: 7, scale: 4, base: -2, seed: 12, lit: 0.45, glow: 1.5, tint: 0x1f2a3a });
+    k.skyline({ z: -420, count: 34, spacing: 9, scale: 5.4, base: -2, seed: 13, lit: 0.35, glow: 1.1, tint: 0x27303d, rows: 1 });
     const mounts = corridorMounts({ pairs: 10, x: 9.2, z0: 2, pitch: 6.6, y: 3.0, width: 5.4, height: 3.1, inset: 4.6, style: 'steel' });
     for (let i = 1; i < 20; i += 2) {
       mounts[i].position.x = 11.85;

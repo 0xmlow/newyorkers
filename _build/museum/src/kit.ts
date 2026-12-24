@@ -639,7 +639,7 @@ float gt=max(ga+gl*(1.-ga),1e-3);outgoingLight=((outgoingLight-totalSpecular)*ga
      ahead so it reads in the first frame. Both are clamped inside the room's
      walkable bounds, so a room with tight geometry cannot push them into a
      wall. */
-  brand(b: { path?: T.Vector3[]; spawn: T.Vector3; look: T.Vector3; bounds: [number, number, number, number]; floorY?: (x: number, z: number) => number }, roomName: string) {
+  brand(b: { path?: T.Vector3[]; spawn: T.Vector3; look: T.Vector3; bounds: [number, number, number, number]; floorY?: (x: number, z: number) => number; banner?: boolean }, roomName: string) {
     this.walk = { x: b.spawn.x, z: b.spawn.z, b: b.bounds };
     const B = 'assets/brand/';
     const at = (x: number, z: number) => (b.floorY ? b.floorY(x, z) : 0);
@@ -694,7 +694,7 @@ float gt=max(ga+gl*(1.-ga),1e-3);outgoingLight=((outgoingLight-totalSpecular)*ga
        It sits along the reverse of the opening look vector, which is by construction outside the opening shot,
        and is dropped whenever that point falls outside the room or the room is too small to carry it. */
     const wide = x1 - x0, deep = z1 - z0;
-    if (wide > 11 && deep > 11) {
+    if (wide > 11 && deep > 11 && b.banner !== false) {
       const bx = b.spawn.x + out.x * 7.4, bz = b.spawn.z + out.z * 7.4;
       if (bx > x0 + 0.6 && bx < x1 - 0.6 && bz > z0 + 0.6 && bz < z1 - 0.6) {
         const by = at(bx, bz) + 3.15;

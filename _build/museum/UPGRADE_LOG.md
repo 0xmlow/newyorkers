@@ -659,3 +659,15 @@ Neon and Astra put the same fault first: a landmark on an empty plane. Report: `
 - `kit.ts`: glass keeps its reflection, the sun reaches rooms with a low sun, a skyline off to one side turns to face the room,
   `k.owned` frees what the scene walk cannot see. `k.scene.userData.treesFar` thins trees only seen through glass.
 - `fx.ts` and the fog: haze was drawn twice; clear days now keep their colour a mile off.
+
+## The bridge, 2026-12-24: one Brooklyn Bridge, not three
+
+The site had a far better Brooklyn Bridge at /bridge than the two inside the museum. Both rooms now stand on that one.
+
+- `bridge.ts` ports its towers, cables, stays, trusses and promenade at true size (1 unit is 1 m, 486 m between towers). Its own
+  stone, plank and road surfaces were baked once from the running page to `assets/museum/tex/bridge10`.
+- Room `brooklynbridge`: the walk opens round both towers and runs on to the Brooklyn one; the art hangs on the tower and on posts.
+  An egg by the start opens the whole bridge at /bridge. The tower is lit after dark.
+- Room `brooklyn`: the same bridge crosses the river at real size; the etched window traces its tower by projection.
+- `kit.ts`: a room can return `banner: false` to leave out the house banner, which would stand across a long narrow walk.
+- The deck is level past the towers, where the real one falls 2.4 in 100. Traffic, weather and the crowd stay on /bridge.

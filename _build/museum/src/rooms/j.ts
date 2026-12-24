@@ -11,6 +11,7 @@ import type { Kit } from '../kit';
 import { street, blockFront, anamorphTex } from './f';
 import { hero, heroInstances, standIn, hide } from './heroes';
 import { fireflyPlate } from './a';
+import { brooklynBridge, BRIDGE, cableY } from '../bridge';
 
 const PI = Math.PI;
 
@@ -301,89 +302,24 @@ export const brooklynbridge: RoomDef = {
        the mains; Central Park style lanterns (CC0) on the lamp posts and park benches; the Emily Warren Roebling
        plaque; the trick is the date painted on the planks. */
     const R = 'brooklynbridge';
-    const granite = sk(k, R, 'stone', 4.5, { tint: 0xf4ead6, roughness: 0.85, gain: 1.25 }),
-      plank = sk(k, R, 'plank', 2.0, { tint: 0xf2dcc0, roughness: 0.8 }),
-      cable = k.flat(0x8c8476, 0.5, 0.55),
-      iron = k.flat(0x24262a, 0.75, 0.45),
-      tan = sk(k, R, 'steel', 1.5, { tint: 0xc4b496, colour: false, roughness: 0.55, metalness: 0.35 }),
-      asphalt = sk(k, R, 'road', 4, { tint: 0x8a8a8a, roughness: 0.9 }),
-      glass = k.glass(0x9fc4d8, 0.35, 0.08),
-      warm = k.glow(0xffd8a0);
-    const TZ = [-70, 210];    // the two towers along z; the visitor works the Manhattan half
-    const DECK = 0, ROAD = -5.5, RIVER = -38;   // the promenade runs 18 ft (5.5 m) above the roadways; 127 ft clearance over the river
-    // river, both shores, the skylines, the other bridges far
-    k.water({ y: RIVER, color: 0x30506a, w: 1600, d: 1100, z: -20, amp: 1.2 });
-    /* round 9: the shore stood 120 m past the tower and its low blocks filled the river; the East River is open now and the city is on its far side */
-    k.skyline({ z: -400, count: 46, spacing: 9, scale: 5.4, base: RIVER, seed: 109, lit: 0.45, glow: 1.2, tint: 0x3a4250, spires: true });
-    k.skyline({ z: 330, count: 30, spacing: 10, scale: 2.2, base: RIVER, seed: 110, lit: 0.3, glow: 0.8, tint: 0x4a4a52, rows: 1 });
-    for (const z of [-100, 300]) { k.box(180, 6, 60, 0, RIVER + 3, z, k.pbr('bbQuay', X.ashlar(0x6a6a64, 85, 2), 0.1)); }
-    for (let x = -100; x <= -60; x += 8) k.box(3, 30, 1.2, x, RIVER + 15, 130, iron);
-    k.box(44, 1.2, 1.4, -80, RIVER + 30, 130, iron);
-    // the towers: two piers each with a pointed arch pair, the cornice, the saddles
-    for (const tz of TZ) {
-      for (const s of [-1, 1]) k.box(10, 84, 14, s * 12, RIVER + 42, tz, granite);
-      k.box(34, 18, 14, 0, RIVER + 84 - 9, tz, granite);
-      k.box(36, 2, 16, 0, RIVER + 85, tz, granite);
-      k.box(34, 4, 14, 0, ROAD - 2.5, tz, granite);
-      // a pair of Gothic pointed arches, 117 ft (35.7 m) tall from the roadway and 33.75 ft (10.3 m) wide
-      for (const s of [-1, 1]) { k.arch(10.3, 35.7, 14, s * 6.4, ROAD, tz, granite, true, 0.8); }
-      // the flagpole on each tower top
-      k.beam(v(0, RIVER + 85.5, tz), v(0, RIVER + 95, tz), 0.12, iron, 6);
-      k.box(0.06, 1.6, 2.6, 0, RIVER + 94.1, tz + 1.4, k.flat(0xb22234, 0, 0.8));
-      k.box(2.4, 84, 14, 0, RIVER + 42, tz, granite);
-      /* pilasters up both faces of each pier, string courses at the roadway and the arch heads, a corbelled cornice */
-      for (const s of [-1, 1]) for (const dx of [-4.2, 4.2]) for (const f of [-1, 1]) k.box(1.4, 80, 0.5, s * 12 + dx, RIVER + 40, tz + f * 7.2, granite);
-      for (const y of [ROAD + 0.6, ROAD + 30.2, RIVER + 80.5]) for (const f of [-1, 1]) k.box(35, 0.9, 0.7, 0, y, tz + f * 7.3, granite);
-      for (let x = -16.5; x <= 16.5; x += 1.5) for (const f of [-1, 1]) k.box(0.6, 0.7, 0.5, x, RIVER + 83.4, tz + f * 7.4, granite);
-      for (const s of [-1, 1]) k.box(4, 3, 4, s * 12, RIVER + 87, tz, iron);
-      k.block(-17, -7, tz - 7.2, tz + 7.2);
-      k.block(-1.3, 1.3, tz - 7.2, tz + 7.2);
-      k.block(7, 17, tz - 7.2, tz + 7.2);
-    }
-    // the deck: two roadways at ROAD, the promenade raised on its trusses between them
-    for (const s of [-1, 1]) { k.box(11, 0.6, 400, s * 9.5, ROAD - 0.3, 70, asphalt); for (const dx of [-0.14, 0.14]) k.box(0.1, 0.012, 380, s * 9.5 + dx, ROAD + 0.01, 70, k.flat(0xe6a626, 0, 0.6)); }
-    k.box(6.4, 0.3, 400, 0, DECK - 0.15, 70, plank);
-    for (let z = -140; z <= 280; z += 4) { k.box(6.6, 0.3, 0.3, 0, DECK - 0.45, z, iron); k.box(0.24, -ROAD, 0.24, -3.4, ROAD / 2, z, iron); k.box(0.24, -ROAD, 0.24, 3.4, ROAD / 2, z, iron); }
-    for (const s of [-1, 1]) { k.rail(s * 3.1, 70, 400, iron, 1.05, 'z', 2); k.box(0.06, 0.06, 400, s * 3.1, DECK + 0.6, 70, iron); }
-    k.box(50, 1.4, 400, 0, ROAD - 1.3, 70, tan);
-    /* the stiffening trusses: lattice under the promenade's two edges, and the outer pair beside the roadways that
-       stand above the traffic; verticals every four metres, an X in every panel, top and bottom chords */
-    { const tm: T.Matrix4[] = [], ch: T.Matrix4[] = [];
-      for (const [x, y0, y1] of [[-3.4, ROAD, DECK - 0.45], [3.4, ROAD, DECK - 0.45], [-15.6, ROAD - 0.6, ROAD + 3.2], [15.6, ROAD - 0.6, ROAD + 3.2]] as const) {
-        for (let z = -140; z < 280; z += 4) {
-          if (TZ.some((t) => Math.abs(z + 2 - t) < 9)) continue;
-          if (Math.abs(x) > 10) tm.push(beamAt(v(x, y0, z), v(x, y1, z), 0));
-          tm.push(beamAt(v(x, y0, z), v(x, y1, z + 4), 0), beamAt(v(x, y0, z + 4), v(x, y1, z), 0));
-        }
-        for (const y of [y0, y1]) for (let z = -140; z < 280; z += 20) ch.push(beamAt(v(x, y, z), v(x, y, z + 20), PI / 2));
-      }
-      k.instances(iSection(0.2, 0.14, 0.02, 0.02), tan, tm);
-      k.instances(iSection(0.42, 0.3, 0.03, 0.04), tan, ch);
-    }
-    k.box(6.4, 0.02, 400, 0, RIVER + 0.3, 70, k.flat(0x1a1a1a, 0, 1));
-    // cables: four main catenaries between the towers and down to the anchorages, suspenders, and the diagonal stays
-    const sag = (z: number, z0: number, z1: number, top: number, low: number) => { const t = (z - z0) / (z1 - z0); return low + (top - low) * (2 * t - 1) ** 2; };
-    for (const x of [-15.5, -8.5, 8.5, 15.5]) {
-      const mid: T.Vector3[] = []; for (let z = TZ[0]; z <= TZ[1]; z += 8) mid.push(v(x, sag(z, TZ[0], TZ[1], RIVER + 86, DECK + 4), z));
-      k.curve(mid, 0.28, cable, 40);
-      const back: T.Vector3[] = []; for (let z = TZ[0]; z >= TZ[0] - 180; z -= 10) back.push(v(x, RIVER + 86 - ((TZ[0] - z) / 180) ** 1.15 * (RIVER + 86 - ROAD + 2), z));
-      k.curve(back, 0.28, cable, 20);
-      const fwd: T.Vector3[] = []; for (let z = TZ[1]; z <= TZ[1] + 120; z += 12) fwd.push(v(x, RIVER + 86 - ((z - TZ[1]) / 180) ** 1.15 * (RIVER + 86 - ROAD + 2), z));
-      k.curve(fwd, 0.28, cable, 12);
-      for (let z = TZ[0] + 8; z < TZ[1]; z += 8) k.beam(v(x, sag(z, TZ[0], TZ[1], RIVER + 86, DECK + 4), z), v(x, ROAD, z), 0.035, cable, 3);
-      for (let z = TZ[0] - 8; z > TZ[0] - 170; z -= 8) k.beam(v(x, RIVER + 86 - ((TZ[0] - z) / 180) ** 1.15 * (RIVER + 86 - ROAD + 2), z), v(x, ROAD, z), 0.035, cable, 3);
-    }
-    { const bands: T.Matrix4[] = [];
-      for (const x of [-15.5, -8.5, 8.5, 15.5]) for (let z = TZ[0] + 8; z < TZ[1]; z += 8) { const y = sag(z, TZ[0], TZ[1], RIVER + 86, DECK + 4), y2 = sag(z + 0.5, TZ[0], TZ[1], RIVER + 86, DECK + 4); bands.push(beamAt(v(x, y - (y2 - y) * 0.5, z - 0.25), v(x, y2, z + 0.25))); }
-      const bg = new T.CylinderGeometry(0.36, 0.36, 1, 10); bg.translate(0, 0.5, 0);
-      k.instances(bg, iron, bands);
-    }
-    for (const tz of TZ) for (const x of [-15.5, -8.5, 8.5, 15.5]) for (let i = 1; i <= 12; i++) { for (const d of [-1, 1]) k.beam(v(x, RIVER + 82, tz), v(x, ROAD, tz + d * i * 9), 0.03, cable, 3); }
+    /* 2026-12-24: the towers, cables, deck and trusses are MLow's own bridge from n3wyorkers.com/bridge at its real size (bridge.ts).
+       The walk is the floor, so high water is 46.5 m down; the Manhattan tower stands at z -70 and the Brooklyn one 486 m behind it. */
+    const DECK = 0, RIVER = -BRIDGE.PROM, ROAD = BRIDGE.DECK - BRIDGE.PROM, TZ = [-70, -70 + 2 * BRIDGE.HALF], ZM = -70 + BRIDGE.HALF;
+    const plank = sk(k, R, 'plank', 2.0, { tint: 0xf2dcc0, roughness: 0.8 }), iron = k.flat(0x24262a, 0.75, 0.45), warm = k.glow(0xffd8a0);
+    brooklynBridge(k, v(0, RIVER, ZM), 0, { end: 760 });
+    k.water({ y: RIVER, color: 0x30506a, w: 1600, d: 1100, z: ZM, amp: 1.2 });
+    /* both shores, with the streets and roofs of beyond.ts on the Manhattan one, and the skyline behind them */
+    for (const z of [-119 - 350, 465 + 350]) k.box(1700, 7, 700, 0, RIVER + 3.2 - 3.5, z, k.pbr('bbQuay', X.ashlar(0x6a6a64, 85, 2), 0.1));
+    k.skyline({ z: -470, count: 40, spacing: 9, scale: 4.6, base: RIVER + 3, seed: 109, lit: 0.45, glow: 1.2, tint: 0x3a4250, spires: true });
+    k.skyline({ z: 610, count: 34, spacing: 10, scale: 2.6, base: RIVER + 3, seed: 110, lit: 0.3, glow: 0.8, tint: 0x4a4a52, rows: 1 });
+    /* the walk is 5.5 m wide and opens to 13 m round the middle leg of each tower */
+    for (const s of [-1, 1]) { const x0 = s < 0 ? -9 : 2.5, x1 = s < 0 ? -2.5 : 9, L = BRIDGE.LANDZ - 0.4; k.block(x0, x1, -300, TZ[0] - L); k.block(x0, x1, TZ[0] + L, TZ[1] - L); }
+    for (const tz of TZ) k.block(-3.9, 3.9, tz - 8.9, tz + 8.9);
     // lamps, benches, the pedestrians, traffic on both roadways
     /* the lamp posts and benches: built in code first, then the CC0 models (Central Park lantern, park bench) take
        their place when they load; a failed load keeps the code ones */
     { const lampAt: [number, number][] = [], lm = k.objects.length;
-      for (let z = -130; z <= 200; z += 22) for (const s of [-1, 1]) { k.lamp(s * 2.7, z, 3.8, iron, 0xffd9a8, 22); lampAt.push([s * 2.7, z]); }
+      for (let z = -130; z <= 390; z += 26) { if (Math.abs(z - TZ[0]) < 15) continue; const s = ((z + 130) / 26) % 2 ? 1 : -1; k.lamp(s * 2.42, z, 3.8, iron, 0xffd9a8, 26); lampAt.push([s * 2.42, z]); }
       const posts = standIn(k, lm).filter((o) => o instanceof T.Mesh && o.geometry instanceof T.LatheGeometry);
       void hero(k, 'brooklynbridge/cp_gaslamp', { height: 4.1 }).then((h) => {
         if (!h || !k.live) return;
@@ -393,7 +329,7 @@ export const brooklynbridge: RoomDef = {
         ins.commit();
       });
       const benchAt: number[] = [], benches: T.Object3D[] = [];   // k.bench goes straight into the scene, where standIn does not look
-      for (let z = -120; z <= 40; z += 40) { benches.push(k.bench(-2.2, z, PI / 2, plank, iron, 2.0)); benchAt.push(z); }
+      for (const z of [-122, -40, 0, 40, 120, 200, 280, 360]) { benches.push(k.bench(-2.2, z, PI / 2, plank, iron, 2.0)); benchAt.push(z); }
       void hero(k, 'r9/park_bench', { width: 2.0 }).then((h) => {
         if (!h || !k.live) return;
         hide(benches);
@@ -402,45 +338,50 @@ export const brooklynbridge: RoomDef = {
         ins.commit();
       });
     }
-    k.crowd([v(0.6, DECK, -150), v(0.8, DECK, -60), v(0.6, DECK, 40), v(0.8, DECK, 150)], 36, { seed: 44, speed: 1.2, spread: 2.6, animate: !ctx.reduced });
+    k.crowd([v(0.4, DECK, -156), v(0.4, DECK, -96), v(1.6, DECK, -86), v(5.0, DECK, -78), v(5.0, DECK, -62), v(1.6, DECK, -54), v(0.4, DECK, -44), v(0.5, DECK, 60), v(0.4, DECK, 200), v(0.4, DECK, 392)], 54, { seed: 44, speed: 1.2, spread: 2.2, animate: !ctx.reduced });
     const carG = new T.BoxGeometry(1.8, 1.4, 4.2), cars: T.Object3D[] = [];
     const carCols = [0xd8d0c0, 0x1a1a1a, 0xc62828, 0x2b4a8a, 0xf1c531, 0x6a6a6e];
-    for (let i = 0; i < 28; i++) { const s = i % 2 ? 1 : -1; const c = new T.Mesh(carG, k.flat(carCols[i % carCols.length], 0.4, 0.4)); c.position.set(s * (9.5 + (i % 4 < 2 ? -2.4 : 2.4)), ROAD + 0.7, -150 + (i * 31) % 420); c.userData.s = s; c.userData.v = 10 + (i % 4) * 1.2; vehicle(c); k.add(c); cars.push(c); const lamp = new T.Mesh(new T.BoxGeometry(1.4, 0.2, 0.1), warm); lamp.position.set(0, 0, s * 2.1); c.add(lamp); }
-    if (!ctx.reduced) k.ticks.push((_t, dt) => { for (const c of cars) { c.position.z += c.userData.s * c.userData.v * Math.min(dt, 0.1); if (c.position.z > 290) c.position.z = -150; if (c.position.z < -150) c.position.z = 290; } });
+    for (let i = 0; i < 40; i++) { const s = i % 2 ? 1 : -1; const c = new T.Mesh(carG, k.flat(carCols[i % carCols.length], 0.4, 0.4)); c.position.set(s * BRIDGE.LANES[i % 4 < 2 ? 0 : 1], ROAD + 0.73, -330 + (i * 41) % 800); c.userData.s = s; c.userData.v = 10 + (i % 4) * 1.2; vehicle(c); k.add(c); cars.push(c); const lamp = new T.Mesh(new T.BoxGeometry(1.4, 0.2, 0.1), warm); lamp.position.set(0, 0, s * 2.1); c.add(lamp); }
+    if (!ctx.reduced) k.ticks.push((_t, dt) => { for (const c of cars) { c.position.z += c.userData.s * c.userData.v * Math.min(dt, 0.1); if (c.position.z > 470) c.position.z = -330; if (c.position.z < -330) c.position.z = 470; } });
     const boats: T.Group[] = [];
-    for (const z of [-40, 60, 160]) { const boat = new T.Group(); const hull = new T.Mesh(new T.BoxGeometry(6, 2.2, 22), k.flat(0xe6e2da, 0.2, 0.6)); hull.position.y = 1; boat.add(hull); const cab = new T.Mesh(new T.BoxGeometry(4, 2.4, 8), k.flat(0xd84a2a, 0.2, 0.6)); cab.position.set(0, 3.2, 0); boat.add(cab); k.add(boat); boats.push(boat); const route = k.spline([v(-120, RIVER + 0.3, z), v(0, RIVER + 0.3, z + 40), v(120, RIVER + 0.3, z), v(0, RIVER + 0.3, z - 40)], true); if (!ctx.reduced) k.rider(boat, route, 3.2, z); else boat.position.copy(route.getPointAt(0.1)); }
+    for (const z of [30, 150, 280]) { const boat = new T.Group(); const hull = new T.Mesh(new T.BoxGeometry(6, 2.2, 22), k.flat(0xe6e2da, 0.2, 0.6)); hull.position.y = 1; boat.add(hull); const cab = new T.Mesh(new T.BoxGeometry(4, 2.4, 8), k.flat(0xd84a2a, 0.2, 0.6)); cab.position.set(0, 3.2, 0); boat.add(cab); k.add(boat); boats.push(boat); const route = k.spline([v(-120, RIVER + 0.3, z), v(0, RIVER + 0.3, z + 40), v(120, RIVER + 0.3, z), v(0, RIVER + 0.3, z - 40)], true); if (!ctx.reduced) k.rider(boat, route, 3.2, z); else boat.position.copy(route.getPointAt(0.1)); }
     /* 2026-10-28: the box boats become the hero ferry and tug (h_ferry, h_tug, made 2026-10-09 nose to +z, the way
        k.rider points them): a ferry, a tug, a ferry. A failed load keeps the boxes. */
     boats.forEach((boat, i) => { void hero(k, i === 1 ? 'h_tug' : 'h_ferry', { length: i === 1 ? 14 : 22 }).then((h) => { if (!h) return; for (const m of boat.children) m.visible = false; h.position.y = -0.7; boat.add(h); }); });
-    k.censusWall({ x: -3.22, y: 1.6, z: -30, rotY: PI / 2, cols: 40, rows: 2, tile: 0.55, gap: 0.05, start: ctx.wallStart(3000, 80), pieces: ctx.all, backing: iron });
-    k.sign('BROOKLYN BRIDGE  ·  1883', 8, 0.8, 0, DECK + 5.4, TZ[0] + 7.3, '#2a2622', '#e8dcc0', 80, 0, { border: true });
+    k.censusWall({ x: -2.74, y: 1.6, z: -30, rotY: PI / 2, cols: 40, rows: 2, tile: 0.55, gap: 0.05, start: ctx.wallStart(3000, 80), pieces: ctx.all, backing: iron });
+    k.sign('BROOKLYN BRIDGE  ·  1883', 3.7, 0.42, 0, DECK + 5.3, TZ[0] + 8.22, '#2a2622', '#e8dcc0', 80, 0, { border: true });
     /* the bronze plaque on the Manhattan tower, set up in 1951 by the Brooklyn Engineers' Club */
-    k.box(2.3, 1.3, 0.08, 0, DECK + 2.0, TZ[0] + 7.04, k.pbr('bbBronze', X.gilt(0x6a5434), 2, { metalness: 0.8, roughness: 0.45 }));
-    k.sign('EMILY WARREN ROEBLING  1843  1903', 2.1, 0.34, 0, DECK + 2.4, TZ[0] + 7.1, '#4a3a22', '#e8d29a', 46, 0);
-    k.sign('WHOSE FAITH AND COURAGE HELPED HER HUSBAND', 2.1, 0.24, 0, DECK + 2.0, TZ[0] + 7.1, '#4a3a22', '#e8d29a', 34, 0);
-    k.sign('COMPLETE THE CONSTRUCTION OF THIS BRIDGE', 2.1, 0.24, 0, DECK + 1.72, TZ[0] + 7.1, '#4a3a22', '#e8d29a', 34, 0);
-    k.sign('PEDESTRIANS  KEEP RIGHT', 2.4, 0.5, -2.95, DECK + 2.6, 24, '#1f5a3a', '#f2f2ea', 60, PI / 2, { border: true });
-    k.sign('MANHATTAN', 2.4, 0.5, 2.95, DECK + 2.6, 24, '#1f5a3a', '#f2f2ea', 80, -PI / 2, { border: true });
+    k.box(2.3, 1.3, 0.08, 0, DECK + 2.0, TZ[0] + 8.2, k.pbr('bbBronze', X.gilt(0x6a5434), 2, { metalness: 0.8, roughness: 0.45 }));
+    k.sign('EMILY WARREN ROEBLING  1843  1903', 2.1, 0.34, 0, DECK + 2.4, TZ[0] + 8.26, '#4a3a22', '#e8d29a', 46, 0);
+    k.sign('WHOSE FAITH AND COURAGE HELPED HER HUSBAND', 2.1, 0.24, 0, DECK + 2.0, TZ[0] + 8.26, '#4a3a22', '#e8d29a', 34, 0);
+    k.sign('COMPLETE THE CONSTRUCTION OF THIS BRIDGE', 2.1, 0.24, 0, DECK + 1.72, TZ[0] + 8.26, '#4a3a22', '#e8d29a', 34, 0);
+    k.sign('PEDESTRIANS  KEEP RIGHT', 2.4, 0.5, -2.62, DECK + 2.6, 24, '#1f5a3a', '#f2f2ea', 60, PI / 2, { border: true });
+    k.sign('MANHATTAN', 2.4, 0.5, 2.62, DECK + 2.6, 24, '#1f5a3a', '#f2f2ea', 80, -PI / 2, { border: true });
     /* a Firefly matte of Lower Manhattan for far behind the code skyline; invisible until the file lands */
-    fireflyPlate(k, 'assets/museum/tex/brooklynbridge/ff_lower_manhattan.webp', 1200, 300, 0, RIVER + 120, -640, 0, new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), true);
+    fireflyPlate(k, 'assets/museum/tex/brooklynbridge/ff_lower_manhattan.webp', 1500, 375, 0, RIVER + 150, -900, 0, new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), true);
     // eggs
-    k.egg(v(8.5, 4.2, 70), { id: 'brooklynbridge-wire', title: 'The crooked wire', year: '1877', text: 'The contractor J. Lloyd Haigh supplied inferior wire for the cables: of 80 rings tested, only five met the standard. Because the bad wire was already spun in, 150 extra wires were added to each cable, leaving the bridge about four times as strong as needed instead of six to eight.', clue: 'Look at the main cable where it dips lowest beside the walk, midway between the towers.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.8 });
-    k.egg(v(0, 2.4, TZ[0] + 7.6), { id: 'brooklynbridge-caisson', title: 'The bends, named here', year: '1872', text: 'The towers stand on caissons sunk into the riverbed, and the men who dug in them came up sick. The project physician Andrew Smith named it caisson disease and treated 110 cases between January and May 1872. The chief engineer, Washington Roebling, was paralysed by it.', clue: 'Stand at the foot of the Manhattan tower, between the two arches.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
-    k.egg(v(0, RIVER + 94, TZ[0]), { id: 'brooklynbridge-whiteflags', title: 'The white flags', year: '2014', text: 'On 22 July 2014 the American flags on top of both towers were found swapped for bleached white flags. Two Berlin artists later claimed it, saying the flags celebrated the beauty of public space.', clue: 'Look up at the flagpole on top of the Manhattan tower.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 2.4 });
-    k.egg(v(0, 1.4, 186), { id: 'brooklynbridge-stampede', title: 'Six days after opening', year: '1883', text: 'The bridge opened on 24 May 1883. On 30 May a woman fell down a stairway at the Brooklyn approach, and the rumour that the bridge was collapsing set off a stampede that killed at least twelve people.', clue: 'Walk toward the Brooklyn tower until the planks run out.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
-    k.egg(v(-1.6, 1.2, 120), { id: 'brooklynbridge-jumbo', title: 'Twenty one elephants', year: '1884', text: 'On 17 May 1884 Jumbo the elephant led a parade of 21 elephants across the bridge, a show by P. T. Barnum that also answered anyone still doubting it would hold.', clue: 'Look along the planks past the middle of the span.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
-    k.egg(v(0, 1.2, -156), { id: 'brooklynbridge-vaults', title: 'Wine under the anchorage', year: '1876', text: 'From 1876 the city rented out the vaults inside the Manhattan anchorage to pay for upkeep, and they were used to store wine at a steady 60 degrees. During the 1950s rebuilding a fallout shelter was built beneath the Manhattan approach and stocked for a nuclear attack.', clue: 'Walk to the Manhattan end of the promenade, over the anchorage.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
-    k.egg(v(0, DECK + 2.0, TZ[0] + 7.4), { id: 'brooklynbridge-emily', title: 'The engineer nobody hired', year: '1883', text: 'When Washington Roebling was confined to his room by caisson disease, his wife Emily Warren Roebling carried his instructions to the site and dealt with the engineers and officials for years. She was the first person to cross the finished bridge, carrying a rooster as a sign of victory. The plaque on the tower honours her.', clue: 'Read the bronze plaque at the foot of the Manhattan tower.', source: { name: 'Emily Warren Roebling, Wikipedia', url: 'https://en.wikipedia.org/wiki/Emily_Warren_Roebling' } }, { r: 1.6 });
+    k.egg(v(3.9, cableY(0) + RIVER, ZM), { id: 'brooklynbridge-wire', title: 'The crooked wire', year: '1877', text: 'The contractor J. Lloyd Haigh supplied inferior wire for the cables: of 80 rings tested, only five met the standard. Because the bad wire was already spun in, 150 extra wires were added to each cable, leaving the bridge about four times as strong as needed instead of six to eight.', clue: 'Look at the main cable where it dips lowest beside the walk, midway between the towers.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.8 });
+    k.egg(v(0, 0.6, TZ[0] + 8.9), { id: 'brooklynbridge-caisson', title: 'The bends, named here', year: '1872', text: 'The towers stand on caissons sunk into the riverbed, and the men who dug in them came up sick. The project physician Andrew Smith named it caisson disease and treated 110 cases between January and May 1872. The chief engineer, Washington Roebling, was paralysed by it.', clue: 'Stand at the foot of the Manhattan tower, between the two arches.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
+    k.egg(v(1.85, RIVER + 89, TZ[0]), { id: 'brooklynbridge-whiteflags', title: 'The white flags', year: '2014', text: 'On 22 July 2014 the American flags on top of both towers were found swapped for bleached white flags. Two Berlin artists later claimed it, saying the flags celebrated the beauty of public space.', clue: 'Look up at the flagpole on top of the Manhattan tower.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 2.4 });
+    k.egg(v(0, 1.4, 398), { id: 'brooklynbridge-stampede', title: 'Six days after opening', year: '1883', text: 'The bridge opened on 24 May 1883. On 30 May a woman fell down a stairway at the Brooklyn approach, and the rumour that the bridge was collapsing set off a stampede that killed at least twelve people.', clue: 'Turn round and walk all the way to the Brooklyn tower.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
+    k.egg(v(-1.6, 1.2, 230), { id: 'brooklynbridge-jumbo', title: 'Twenty one elephants', year: '1884', text: 'On 17 May 1884 Jumbo the elephant led a parade of 21 elephants across the bridge, a show by P. T. Barnum that also answered anyone still doubting it would hold.', clue: 'Look along the planks past the middle of the span.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
+    k.egg(v(0, 1.2, -156), { id: 'brooklynbridge-vaults', title: 'Wine under the anchorage', year: '1876', text: 'From 1876 the city rented out the vaults inside the Manhattan anchorage to pay for upkeep, and they were used to store wine at a steady 60 degrees. During the 1950s rebuilding a fallout shelter was built beneath the Manhattan approach and stocked for a nuclear attack.', clue: 'Go round the Manhattan tower and walk on toward the city until you can go no further.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
+    k.egg(v(0, DECK + 2.0, TZ[0] + 8.5), { id: 'brooklynbridge-emily', title: 'The engineer nobody hired', year: '1883', text: 'When Washington Roebling was confined to his room by caisson disease, his wife Emily Warren Roebling carried his instructions to the site and dealt with the engineers and officials for years. She was the first person to cross the finished bridge, carrying a rooster as a sign of victory. The plaque on the tower honours her.', clue: 'Read the bronze plaque at the foot of the Manhattan tower.', source: { name: 'Emily Warren Roebling, Wikipedia', url: 'https://en.wikipedia.org/wiki/Emily_Warren_Roebling' } }, { r: 1.6 });
     /* THE TRICK, anamorphic floor type: from the middle of the walk, facing Manhattan, the year painted along the
        planks stands up in the air like a sign hung between the cables; a step to either side and it falls flat */
     floorType(k, '1883', 0, 46, 3, DECK, 0, 9, 3.4, 2.0, '#f2ead6', 520);
     k.egg(v(0, DECK + 0.4, 30), { id: 'brooklynbridge-floor-sign', title: 'A year standing on the planks', text: 'The 1883 ahead of you is painted flat on the boards, stretched so that from one spot on the walk it stands upright. The bridge opened on 24 May 1883 after fourteen years of building.', clue: 'Stand in the middle of the walk well short of the Manhattan tower and look ahead at the planks.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
+    k.egg(v(2.6, 1.5, 12), { id: 'brooklynbridge-whole', title: 'The whole bridge', text: 'This is the middle of a larger piece. MLow built the Brooklyn Bridge at its real size with the real sun for any date and hour, the weather, the traffic and the crowd, and it has a page of its own where you can fly to the tower or look up from DUMBO.', clue: 'Look at the rail on your right as you set off for Manhattan.', source: { name: 'Open the whole bridge', url: 'https://n3wyorkers.com/bridge' } }, { r: 1.6 });
     // the works: the Manhattan tower's arch piers on both faces, lamp banners along the walk, rail panels
     const mounts: Mount[] = [];
-    for (const dz of [-7.3, 7.3]) for (const x of [-10, 10]) mounts.push({ position: v(x, 3.6, TZ[0] + dz + (dz > 0 ? 0.02 : -0.02)), rotation: dz > 0 ? 0 : PI, target: v(Math.sign(x) * 2.6, 3, TZ[0] + dz * 2), width: 2.8, height: 1.8, style: 'steel', wash: false });
-    for (let i = 0; i < 10; i++) { const z = -130 + i * 22; const s = i % 2 ? 1 : -1; k.box(0.1, 2.2, 1.5, s * 2.75, 5.0, z + 1.2, iron); mounts.push({ position: v(s * 2.68, 5.0, z + 1.2), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(0, 3, z + 1.2), width: 1.4, height: 2.0, style: 'steel', wash: false }); }
-    for (let i = 0; i < 8; i++) { const z = -16 + i * 9; const s = i % 2 ? 1 : -1; k.box(0.1, 1.5, 3.4, s * 3.16, 1.65, z, iron); mounts.push({ position: v(s * 3.08, 1.7, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(0, 2, z), width: 3.0, height: 1.3, style: 'steel', wash: false }); }
-    return { mounts, spawn: v(0, DECK + 3, 30), look: v(0, 30, TZ[0]), eye: 3, bounds: [-3.0, 3.0, -160, 190], style: 'steel' };
+    /* both faces of the middle leg, and its two sides, which you pass an arm's length away under the arches */
+    for (const f of [-1, 1]) { mounts.push({ position: v(0, 3.75, TZ[0] + f * 8.24), rotation: f > 0 ? 0 : PI, target: v(0, 3, TZ[0] + f * 13), width: 2.8, height: 1.8, style: 'steel', wash: false }); mounts.push({ position: v(f * 3.5, 2.3, TZ[0]), rotation: f * PI / 2, target: v(f * 5.9, 3, TZ[0]), width: 2.8, height: 1.8, style: 'steel', wash: false }); }
+    /* banners on their own posts, hung from two arms */
+    for (let i = 0; i < 10; i++) { const z = -118 + i * 22 + (i > 1 ? 12 : 0), s = i % 2 ? 1 : -1; k.box(0.1, 2.2, 1.5, s * 2.62, 5.0, z, iron); k.cyl(0.05, 6.4, s * 2.62, 3.2, z - 0.9, iron, 0.06, 10); for (const y of [3.95, 6.05]) k.box(0.05, 0.05, 0.9, s * 2.62, y, z - 0.45, iron); mounts.push({ position: v(s * 2.55, 5.0, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(-s * 1.6, 3, z), width: 1.4, height: 2.0, style: 'steel', wash: false }); }
+    for (let i = 0; i < 8; i++) { const z = -14 + i * 9; const s = i % 2 ? 1 : -1; k.box(0.1, 1.5, 3.4, s * 2.68, 1.65, z, iron); mounts.push({ position: v(s * 2.6, 1.7, z), rotation: s < 0 ? PI / 2 : -PI / 2, target: v(-s * 1.4, 2, z), width: 3.0, height: 1.3, style: 'steel', wash: false }); }
+    /* after dark the tower is lit from the deck, as it is on the bridge's own page */
+    if (k.night > 0.3) for (const s of [-1, 1]) k.spot(s * 9, ROAD + 1.5, TZ[0] + 34, s * 6, 26, TZ[0] + 8, 0xffd2a0, 2100 * k.night, 0.62, 0.9, 110);
+    return { mounts, spawn: v(0, DECK + 3, 30), look: v(0, 30, TZ[0]), eye: 3, bounds: [-6.2, 6.2, -160, 400], banner: false, style: 'steel' };
   },
 };
 
