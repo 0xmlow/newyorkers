@@ -1,0 +1,13 @@
+Road vehicles, round 9 (2026-12-23). All by MLow.
+
+cab_suv, cab_sedan, cab_cross, cab_van, cab_mini
+  MLow's own five taxi models (Tripo from his street photos, h_taxi*.glb), rebuilt in Blender and Python: one closed skin,
+  flat glass, modelled wheels, separate finish for paint, glass, lamps, tyres, trim and metal. His livery is kept.
+car_suv, car_sedan, car_cross, car_van, car_mini
+  The same five bodies with the cab lettering taken off and the paint made neutral, so the room can colour them. No car badges.
+bus, truck, engine (fire engine), tractor (highway tractor), loader (wheel loader)
+old29, old50, old73 (cars of 1929, about 1950 and 1973, for rooms set in those years), truck50 (mail truck, about 1950)
+  Modelled and painted in code for this museum. No outside models, textures or brands.
+
+Each file holds three levels of detail (near, far, tiny) sharing one colour map and one finish map
+(red: clearcoat and paint mask, green: roughness, blue: metal). Metres, nose toward +z, tyres on y 0. Nothing here was downloaded.

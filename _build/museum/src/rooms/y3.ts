@@ -1,6 +1,7 @@
 /* Rooms 134 to 136: Essex Market, the Louis Armstrong House garden, Hamilton Grange.
    Landmark inspired exhibition adaptations, not measured reconstructions. Every one comes with its
    street and its skin: walk up from outside, read the building, then go in. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import * as X from '../textures';
 import { v } from '../kit';
@@ -175,8 +176,9 @@ function traffic3(k: Kit, lanes: { at: number; dir: number }[], axis: 'x' | 'z',
   const cab = k.instances(new T.BoxGeometry(1.7, 0.62, 2.2), k.flat(0x1a2530, 0.6, 0.15), blank());
   const wg = new T.CylinderGeometry(0.34, 0.34, 2.02, 12); wg.rotateZ(PI / 2);
   const wheels = k.instances(wg, k.flat(0x111111, 0.1, 0.8), Array.from({ length: n * 2 }, () => new T.Matrix4()));
+  vehicle(body, { riders: [cab, wheels] });
   const cols = [0xf2c21b, 0xf2c21b, 0x1f2a36, 0xd8d8d4, 0x8a1c1c, 0x3a4a5a, 0x5a6a7a, 0xf2c21b];
-  const c = new T.Color(), st = Array.from({ length: n }, (_, i) => ({ lane: lanes[i % lanes.length], s: rnd() * len, v: 5 + rnd() * 4 }));
+  const c = new T.Color(), st = Array.from({ length: n }, (_, i) => ({ lane: lanes[i % lanes.length], s: ((Math.floor(i / lanes.length) + rnd() * 0.45) / Math.ceil(n / lanes.length)) * len, v: (rnd(), 6.2 + (i % lanes.length) * 0.7) }));   // spaced out, one speed to a lane
   st.forEach((_, i) => body.setColorAt(i, c.set(cols[Math.floor(rnd() * cols.length)])));
   if (body.instanceColor) body.instanceColor.needsUpdate = true;
   const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), one = new T.Vector3(1, 1, 1);
@@ -866,7 +868,7 @@ export const grange: RoomDef = {
     for (const i of [20, 50, 95, 135]) { const p = path[i], lx = p.x, lz = p.z + 2.2, ly = H(lx, lz); gas.push([lx, ly - 0.05, lz, 0]); k.sphere(0.2, lx, ly + 4.0, lz, k.glow(0xffd7a0), 10); k.point(lx, ly + 3.9, lz, 0xffd7a0, 26, 16); k.keepOut.push({ x: lx, z: lz, r: 0.4 }); }
     many(k, HG, 'cp_gaslamp', { height: 4.3 }, gas);
     for (const i of [60, 120]) { const p = path[i], bz = p.z - 2.4; seat.push([p.x, H(p.x, bz), bz, 0]); k.keepOut.push({ x: p.x, z: bz, r: 1.1 }); }
-    many(k, HG, 'cp_bench', { width: 2.0 }, seat);
+    many(k, 'r9', 'park_bench', { width: 2.0 }, seat);
     void benchS;
     // the schist outcrop, the big park trees, the thirteen sweetgums, City College on the ridge behind
     /* 2026-11-24 wave 7d: the outcrop is scanned boulders now (Poly Haven CC0, darkened to Manhattan schist), not dodecahedra;

@@ -10,6 +10,7 @@
    targets outside the room's own bounds: corridorMounts put the viewing spot at
    x = 6.45 on a deck that ends at 5.6, so nobody could ever stand where the
    works were meant to be seen from. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag, boxCrowdTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -373,9 +374,9 @@ export const highline2: RoomDef = {
       const cabs = k.instances(new T.BoxGeometry(1.8, 1.3, 4.2), k.flat(0xf0c22a, 0.2, 0.5), Array.from({ length: 10 }, () => new T.Matrix4()));
       const cars = k.instances(new T.BoxGeometry(1.8, 1.25, 4.4), k.flat(0x2a3038, 0.3, 0.5), Array.from({ length: 10 }, () => new T.Matrix4()));
       const tail = k.instances(new T.BoxGeometry(1.6, 0.18, 0.18), k.glow(0xff3322), Array.from({ length: 20 }, () => new T.Matrix4()));
-      cabs.frustumCulled = cars.frustumCulled = tail.frustumCulled = false;
+      cabs.frustumCulled = cars.frustumCulled = tail.frustumCulled = false; vehicle(cabs, { riders: [tail] }); vehicle(cars);
       const rnd = X.mulberry(11), m = new T.Matrix4();
-      const st = Array.from({ length: 20 }, (_, i) => ({ s: rnd() * 180, x: (i % 2 ? -1 : 1) * (3 + (i % 3) * 3.4), v: 9 + rnd() * 7, d: i % 2 ? 1 : -1 }));
+      const st = Array.from({ length: 20 }, (_, i) => ({ s: (Math.floor(i / 6) + rnd() * 0.45) * 50, x: (i % 2 ? -1 : 1) * (3 + (i % 3) * 3.4), v: (rnd(), 11 + (i % 3)), d: i % 2 ? 1 : -1 }));
       const place = (_t: number, dt: number) => {
         st.forEach((a, i) => {
           a.s = (a.s + a.v * Math.min(dt, 0.1)) % 200;

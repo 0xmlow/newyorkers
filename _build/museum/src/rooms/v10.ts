@@ -4,6 +4,7 @@
    (tablets and doors are blank or carry abstract marks), and the N3W YORKERS hang only where a
    congregation honestly shows art: the vestibule, the lobby, the museum galleries, the school corridor,
    the social hall. Each sanctuary is the view you walk into, with its eternal light lit. */
+import { vehicle, parkCars } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -12,6 +13,7 @@ import { v, type Mount } from '../kit';
 import type { RoomDef } from './types';
 import { followInstances, hero, heroInstances } from './heroes';
 import { hsign } from './f';
+import { KIND, terrace, windowCard } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 const one = new T.Vector3(1, 1, 1);
@@ -144,9 +146,9 @@ function nerTamid(k: K, x: number, y: number, z: number, top: number, bronze: T.
 function traffic(k: K, n: number, lanes: number[], dir: number, span: number, y: number, seed: number, reduced: boolean) {
   const cars = k.instances(new T.BoxGeometry(4.4, 1.45, 1.9), new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.3 }), Array.from({ length: n }, () => new T.Matrix4()));
   const tops = k.instances(new T.BoxGeometry(2.3, 0.6, 1.7), new T.MeshStandardMaterial({ roughness: 0.2, metalness: 0.5, color: 0x1a2028 }), Array.from({ length: n }, () => new T.Matrix4()));
-  cars.frustumCulled = tops.frustumCulled = false;
+  cars.frustumCulled = tops.frustumCulled = false; vehicle(cars, { riders: [tops] });
   const rnd = X.mulberry(seed), c = new T.Color();
-  const st = Array.from({ length: n }, (_, i) => ({ s: rnd() * span, lane: lanes[i % lanes.length], v: 6 + rnd() * 5 }));
+  const st = Array.from({ length: n }, (_, i) => ({ s: ((Math.floor(i / lanes.length) + rnd() * 0.45) / Math.ceil(n / lanes.length)) * span, lane: lanes[i % lanes.length], v: (rnd(), 7.6 + (i % lanes.length) * 0.8) }));   // spaced out, one speed to a lane
   st.forEach((_, i) => cars.setColorAt(i, c.set(i % 3 !== 2 ? 0xf2c21a : [0x1c1e22, 0xe8e8e8, 0x2a3a5a, 0x6a1a1a][i % 4])));
   if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
   const m = new T.Matrix4();
@@ -642,17 +644,7 @@ function rowhouseTex(seed: number, body: string, trim: string, storeys = 4) {
 }
 /* a row of rowhouses facing +z (dir 1) or -z (dir -1), front at z, from x0 for n houses of width w */
 function rowhouses(k: K, x0: number, n: number, w: number, z: number, dir: number, seed: number, mats: T.Material[], h = 17) {
-  const brown = k.flat(0x4a3024, 0, 0.9), cornice = k.flat(0x2a2420, 0.2, 0.7), stoop = k.flat(0x5a4032, 0, 0.9), iron = k.flat(0x1a1a1a, 0.5, 0.5);
-  for (let i = 0; i < n; i++) {
-    const x = x0 + (i + 0.5) * w, hh = h + ((i * 7 + seed) % 3) * 0.9;
-    k.box(w, hh, 12, x, hh / 2, z - dir * 6.05, brown);
-    k.plane(w, hh, x, hh / 2, z + dir * 0.01, mats[(i + seed) % mats.length], dir > 0 ? 0 : PI);
-    k.box(w + 0.1, 0.7, 0.6, x, hh - 0.35, z + dir * 0.3, cornice);
-    /* the stoop: steps up to the parlour door, iron railings */
-    const sx = x - w * 0.5 + 1.55 * (w / 6);
-    for (let s = 0; s < 6; s++) k.box(1.7, 0.6 * (s + 1), 0.45, sx, 0.3 * (s + 1), z + dir * (0.225 + (5 - s) * 0.45), stoop);
-    for (const e of [-0.9, 0.9]) k.bar(v(sx + e, 1.0, z + dir * 2.7), v(sx + e, 4.2, z + dir * 0.2), 0.05, 0.05, iron);
-  }
+  terrace(k, { u0: x0, u1: x0 + n * w, line: z, face: dir > 0 ? 1 : -1, h: [h - 1, h + 2], w: [w * 0.9, w * 1.1], depth: 12, seed }); void mats;
   k.block(x0, x0 + n * w, Math.min(z, z - dir * 12.1), Math.max(z, z - dir * 12.1) + (dir > 0 ? 3 : 0));
 }
 
@@ -695,16 +687,7 @@ export const kehilathjeshurun: RoomDef = {
     for (const [x, z] of [[-17, 4.4], [-6.5, 4.4], [15, 4.4], [26, 4.4], [-24, 15.6], [-9, 15.6], [8, 15.6], [22, 15.6]]) { k.tree(x, 0, z, { h: 6.5, r: 2.4, seed: 157 + x, leaf: 0x4a7a3a }); k.box(1.4, 0.06, 1.4, x, 0.01, z, k.flat(0x3a2e24, 0, 1)); k.keepOut.push({ x, z, r: 0.7 }); }
     {
       const parked = [[-30, 6.4, 0x2a3a5a], [-22.5, 6.4, 0x8a8a8a], [-14, 6.4, 0x1c1e22], [20, 6.4, 0xe8e8e8], [28, 6.4, 0x5a1a1a], [-26, 13.6, 0xd8d0c0], [-12, 13.6, 0x2a4a3a], [4, 13.6, 0x1c1e22], [12, 13.6, 0x6a6a70], [26, 13.6, 0x2a3a5a]] as [number, number, number][];
-      const old: T.Object3D[] = [];
-      const body = k.instances(new T.BoxGeometry(4.4, 1.2, 1.9), new T.MeshStandardMaterial({ roughness: 0.45, metalness: 0.3 }), parked.map(([x, z]) => new T.Matrix4().makeTranslation(x, 0.5, z)));
-      const c = new T.Color(); parked.forEach(([, , col], i) => body.setColorAt(i, c.set(col))); if (body.instanceColor) body.instanceColor.needsUpdate = true;
-      old.push(body, k.instances(new T.BoxGeometry(2.4, 0.6, 1.7), k.flat(0x1a2028, 0.5, 0.2), parked.map(([x, z]) => new T.Matrix4().makeTranslation(x - 0.2, 1.4, z))));
-      /* the kit's swapCabs must not lay its own taxis under these: mark the stand ins and the real cars as cabs (as y1.ts) */
-      for (const o of old) o.userData.cab = true;
-      const asCab = (h: T.Object3D) => h.traverse((c) => { c.userData.cab = true; if (c instanceof T.Mesh) c.castShadow = false; });
-      let got = 0; const both = () => { if (++got === 2) w8dHide(old); };
-      w8dPlace(k, 'kehilathjeshurun/h_car_camry_lo', { length: 4.7 }, parked.filter((_, i) => i % 2 === 0).map(([x, z]) => [x, 0, z, z < 10 ? -PI / 2 : PI / 2]), asCab, both);
-      w8dPlace(k, 'kehilathjeshurun/h_car_escape_lo', { length: 4.5 }, parked.filter((_, i) => i % 2 === 1).map(([x, z]) => [x, 0, z, z < 10 ? -PI / 2 : PI / 2]), asCab, both);
+      parkCars(k, parked.map(([x, z, c]) => [x, 0, z, z < 10 ? -PI / 2 : PI / 2, c]));
     }
     { const lmk = w8dMark(k); for (const x of [-20, 4, 24]) k.lamp(x, 4.7, 5.6, iron, 0xffe0b0, 8);
       /* 2026-11-24 (wave 8d): the street lamps and the parked cars as real models (Poly Haven street lamp, CC0; our own low cars) */
@@ -1084,7 +1067,7 @@ export const jewishcenter: RoomDef = {
     k.sign('THE JEWISH CENTER', 7, 0.6, 0, 6.65, 0.7, '#c8bca0', '#4a3e2e', 62);
     const glassOut = new T.MeshStandardMaterial({ map: stainedGlass(1589, 176, 480, [0x3a5a8a, 0xc8a84a, 0xd8c890, 0x5a7a6a, 0x8a3a2a]), color: 0x8a8480, roughness: 0.15, metalness: 0.3, side: T.DoubleSide });
     for (const cx of [-6, 0, 6]) k.plane(3.2, 8.4, cx, 11.4, -0.5, glassOut);
-    const darkGlass = k.flat(0x1a2228, 0.6, 0.15);
+    const darkGlass = windowCard(k, { kind: KIND.casement, lit: 0.5, reveal: 0xb5aa94 });
     for (const cx of [-6.6, 6.6]) k.plane(2.2, 3.0, cx, 2.8, -0.7, darkGlass);
     /* the doors: bronze and glass, one swinging now and then */
     const leaves: T.Object3D[] = [];

@@ -6,6 +6,7 @@
    on the forecourt below the terrace; the lobby behind the screen is the second space. The Arch and the
    Bailey Fountain stand across the plaza behind the visitor. Moving things are instanced rigs or single
    groups on k.ticks, and nothing moves when ctx.reduced is set. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -185,7 +186,7 @@ export const brooklyncentral: RoomDef = {
       bronzeDark = k.flat(0x221c16, 0.6, 0.5),
       gold = k.pbr('bcGold', X.gilt(0xd8b056), 2, { metalness: 0.9, roughness: 0.26 }),
       slot = k.flat(0x1f262c, 0.55, 0.22, { emissive: 0xffc98a, emissiveIntensity: 0.02 + 0.28 * k.night }),
-      iron = k.flat(0x1e2226, 0.6, 0.45), hedge = k.flat(0x46703a, 0, 0.95), soil = k.pbr('bark', X.bark(), 0.7, { roughness: 1 });
+      iron = k.flat(0x1e2226, 0.6, 0.45), hedge = k.leafy(0x46683a), soil = k.pbr('bark', X.bark(), 0.7, { roughness: 1 });
 
     /* everybody who stands or sits still, gathered into two instanced meshes at the end */
     const noShadow: T.Object3D[] = [];
@@ -453,16 +454,16 @@ export const brooklyncentral: RoomDef = {
       for (let i = 0; i < 7; i++) { const p = wpt(-1, 10 + i * 17, 36 + (i % 2) * 6), h = 20 + rnd() * 18; const o = k.box(24, h, 15, p.x, h / 2, p.z, apt); o.rotation.y = Math.atan2(0.8, -0.6) * -1; }
     }
     /* London planes on the forecourt edge */
-    for (const x of [-56, -46, -36, -26, 26, 36, 46, 56]) { k.tree(x, 0, 11, { kind: 'round', h: 12, r: 5, seed: 1000 + x, leaf: 0x557a40 }); k.box(1.6, 0.12, 1.6, x, 0.08, 11, soil); if (Math.abs(x) < 38) k.keepOut.push({ x, z: 11, r: 0.8 }); }
+    for (const x of [-56, -46, -36, -26, 26, 36, 46, 56]) { k.tree(x, 0, 11, { kind: 'round', h: 12, r: 5, seed: 1000 + x, leaf: 0x557a40 }); if (Math.abs(x) < 38) k.keepOut.push({ x, z: 11, r: 0.8 }); }
 
     /* ---- traffic round the plaza: cars, cabs and a bus, one instanced mesh ---- */
     {
       const carGeo = mergeGeometries([part(1.85, 0.8, 4.5, 0, 0.62, 0), part(1.6, 0.62, 2.4, 0, 1.3, -0.2)])!;
       const NC = 30, cars = k.instances(carGeo, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.4 }), Array.from({ length: NC }, () => new T.Matrix4()));
       /* w8b: marked as cabs so the kit does not swap 14k triangle shadow casting taxis in under the plaza traffic */
-      cars.frustumCulled = false; cars.userData.cab = true; noShadow.push(cars);
+      cars.frustumCulled = false; vehicle(cars); noShadow.push(cars);
       const rnd = X.mulberry(1892), c = new T.Color(), pal = [0xf2c21a, 0xf2c21a, 0xf2c21a, 0x1c1e22, 0xe8e8e4, 0x8a1c22, 0x2a4a78, 0x9aa0a8, 0x2a2c30, 0x3a5a48];
-      const st = Array.from({ length: NC }, (_, i) => ({ a: (i / NC) * PI * 2 + rnd() * 0.1, lane: i % 2, w: 0.075 + rnd() * 0.02 }));
+      const st = Array.from({ length: NC }, (_, i) => ({ a: (i / NC) * PI * 2 + rnd() * 0.1, lane: i % 2, w: (rnd(), 0.085) }));
       for (let i = 0; i < NC; i++) cars.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)]));
       if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
       const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0);
@@ -481,7 +482,7 @@ export const brooklyncentral: RoomDef = {
       const bb = new T.Mesh(new T.BoxGeometry(2.6, 3.0, 12.2), k.flat(0xe8ecee, 0.3, 0.4)); bb.position.y = 1.7; bus.add(bb);
       const bw = new T.Mesh(new T.BoxGeometry(2.64, 1.0, 11.4), k.flat(0x1a2530, 0.4, 0.2)); bw.position.y = 2.3; bus.add(bw);
       const bs = new T.Mesh(new T.BoxGeometry(2.65, 0.35, 12.25), k.flat(0x1f5aa8, 0.2, 0.5)); bs.position.y = 1.0; bus.add(bs);
-      k.add(bus);
+      k.add(vehicle(bus, { as: 'bus' }));
       const d = WD(1), b0 = wpt(1, -6, 10.5), b1 = wpt(1, 180, 10.5);
       if (!ctx.reduced) k.rider(bus, k.spline([b0, b1, wpt(1, 184, 16), wpt(1, -10, 16)], true, 0.1), 9, 0);
       else { bus.position.copy(b0).addScaledVector(d, 50); bus.rotation.y = Math.atan2(d.x, d.z); }

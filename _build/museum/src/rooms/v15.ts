@@ -11,11 +11,13 @@
    Rules kept: no likeness of any real person, no lettered text beyond the station name, the bank's
    name and a direction sign, nothing hung on the cages, and the vault eggs are about the building
    and the vault, not about money. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
 import { v, type Mount, type FrameStyle } from '../kit';
+import { KIND, windowCard } from '../facades';
 import type { RoomDef } from './types';
 import { hero, heroInstances, standIn, hide } from './heroes';
 import { hsign } from './f';
@@ -89,7 +91,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const cars: { x: number; z: number; dir: number; v: number; len: number }[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
     const len = 4.2 + rnd() * 0.8;
-    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (0.8 + rnd() * 0.35), len });
+    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len });
   }
   const n = cars.length;
   const prof = (pts: number[][], depth: number) => { const sh = new T.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) sh.lineTo(p[0], p[1]); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
@@ -98,7 +100,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), Array.from({ length: n }, () => new T.Matrix4()));
   const cab = k.instances(cabG, new T.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.15, metalness: 0.7 }), Array.from({ length: n }, () => new T.Matrix4()));
   const wheel = k.instances(new T.CylinderGeometry(0.34, 0.34, 1.9, 10).rotateX(PI / 2), new T.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }), Array.from({ length: n * 2 }, () => new T.Matrix4()));
-  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false;
+  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false; vehicle(body, { riders: [cab, wheel] });
   const pal = [0xf2c318, 0xf2c318, 0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a, 0xf2c318];
   const c = new T.Color();
   cars.forEach((a, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
@@ -663,7 +665,7 @@ export const goldvault: RoomDef = {
       limeIn = w9Scan(k, GV, 'lime', 5.0, () => X.ashlar(0xd8cfb8, 168, 5), { color: 0xfff8ea, normal: 0.35, roughness: 0.85 }, 0xd8cfb8, '-i'),
       limeDark = k.flat(0x8a7f68, 0, 0.85), marble = w9Scan(k, GV, 'marble', 1.6, () => X.marble(0xb4a68a, 0x7a6a50, 169), { color: 0xd8ccb4, roughness: 0.35 }, 0xb4a68a),
       iron = k.flat(0x1a1a1c, 0.6, 0.5), ironWarm = k.flat(0x2a2420, 0.5, 0.6), bronze = k.flat(0x7a5a34, 0.9, 0.4), brass = k.flat(0xc8a050, 1, 0.3),
-      glassDark = k.flat(0x1e2830, 0.4, 0.2), glassSky = k.flat(0x9ab8d0, 0.6, 0.15),
+      glassDark = windowCard(k, { kind: KIND.casement, lit: 0.3, reveal: 0x8f8878 }), glassSky = k.flat(0x9ab8d0, 0.6, 0.15),
       asph = w9Scan(k, GV, 'asph', 3.2, () => X.asphalt(), { color: 0x9a9a9a, roughness: 0.9 }, 0x34363a), walk = w9Scan(k, GV, 'walk', 2.4, () => X.pavers(0x9a968c, 170), { color: 0xd8d2c6 }, 0x9a968c), curb = k.flat(0x8a8680, 0, 0.8), line = k.flat(0xe8e4d8, 0, 0.8),
       concrete = w9Scan(k, GV, 'concrete_wall_008', 2.4, () => X.concrete(0x8c8a84, 171), { color: 0xc8c4bc, roughness: 0.9 }, 0x8c8a84), concDark = w9Scan(k, GV, 'concrete_wall_008', 2.4, () => X.concrete(0x5e5c58, 172), { color: 0x8a8680, roughness: 0.9 }, 0x5e5c58, '-d'),
       vfloor = w9Scan(k, GV, 'smooth_concrete_floor', 2.0, () => X.concrete(0x8c8a84, 174), { color: 0xe4e2dc, roughness: 0.6 }, 0x8c8a84),
@@ -721,7 +723,7 @@ export const goldvault: RoomDef = {
     for (let x = -FW / 2 + 1; x < FW / 2; x += 1.0) k.cyl(0.14, 1.0, x, 51.6, 0.1, lime, 0.18, 8);
     for (const x of [-22, 22]) { k.box(0.6, FH + 1.2, 30, x, (FH + 1.2) / 2, -14.5, lime); }
     for (const cx of [-6, -12, -18, 6, 12, 18]) {
-      k.plane(3.0, 6.0, cx, 4.2, -0.2, glassSky);
+      k.plane(3.0, 6.0, cx, 4.2, -0.2, windowCard(k, { kind: KIND.arch, lit: 0.45, reveal: 0xa09684 }));
       for (let i = -3; i <= 3; i++) k.box(0.05, 5.9, 0.06, cx + i * 0.42, 4.15, 0.02, iron);
       for (const y of [2.4, 4.0, 5.6]) k.box(2.9, 0.05, 0.06, cx, y, 0.03, iron);
       k.box(0.08, 0.5, 0.08, cx, 7.0, 0.04, iron); k.torus(0.32, 0.03, cx, 6.7, 0.04, iron, 20);

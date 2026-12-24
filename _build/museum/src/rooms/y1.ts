@@ -1,7 +1,10 @@
 /* 122 to 126: five New York landmarks, each with its street, its skin and its life.
    Astor Hall, Jefferson Market, Eldridge Street, the City Hall rotunda, Castle Clinton.
    Landmark inspired exhibition adaptations, not measured reconstructions. */
+import { vehicle } from '../vehicles';
+import { shelve } from '../books';
 import * as T from 'three';
+import { leafGeometry } from '../planting9';
 import * as X from '../textures';
 import { v } from '../kit';
 import type { Kit, Mount } from '../kit';
@@ -11,6 +14,7 @@ import { liberty, LIBERTY_CREDIT } from './b';
 import { hero, standIn, hide, heroInstances, followInstances } from './heroes';
 import { fireflyPlate } from './a';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { KIND, terrace, windowCard } from '../facades';
 
 const PI = Math.PI;
 
@@ -35,21 +39,7 @@ function avenueX(k: Kit, p: { w: number; len: number; z: number; x?: number; wal
 /* A row of brick neighbours along x. face 1: the buildings stand on the -z side of z and look toward +z. */
 function rowX(k: Kit, p: { z: number; x0: number; count: number; face: 1 | -1; seed?: number; h?: [number, number]; depth?: number; w?: number }) {
   const { z, x0, count, face, seed = 1, h = [14, 24], depth = 10, w = 9 } = p;
-  const rnd = X.mulberry(seed);
-  const bricks = [k.pbr('nbBrickA', X.brick(0x6b4437, 21), 0.28), k.pbr('nbBrickB', X.brick(0x4f3b36, 22), 0.28), k.pbr('nbStone', X.ashlar(0xb9ad97, 23, 3), 0.22)];
-  const cornice = k.pbr('nbCornice', X.plaster(0xb8ad9a, 3), 0.6), glassDark = k.glass(0x9fc4d8, 0.35, 0.08), warm = k.pane(), iron = k.flat(0x1f262b, 0.75, 0.45);
-  for (let b = 0; b < count; b++) {
-    const x = x0 + b * w, hh = h[0] + Math.floor(rnd() * (h[1] - h[0])), m = bricks[Math.floor(rnd() * bricks.length)];
-    k.box(w - 0.1, hh, depth, x, hh / 2, z - face * depth / 2, m);
-    k.moulding([[0, 0], [0.7, 0], [0.8, 0.2], [0.5, 0.35], [0.6, 0.55], [0.25, 0.75], [0, 0.85]], w + 0.1, x, hh - 0.5, z + face * 0.05, cornice, face > 0 ? -PI / 2 : PI / 2);
-    for (let y = 3.2; y < hh - 1.5; y += 2.7) for (const dx of [-2.6, 0, 2.6]) {
-      k.box(1.35, 1.9, 0.2, x + dx, y, z + face * 0.06, cornice);
-      k.box(1.1, 1.65, 0.05, x + dx, y, z + face * 0.1, rnd() > 0.72 ? warm : glassDark);
-      k.box(0.05, 1.7, 0.05, x + dx, y, z + face * 0.12, iron);
-    }
-    if (rnd() > 0.5) k.prop('fire_escape', x, 6.6 + rnd() * 3, z + face * 1.05, { height: 3.2, rotY: face > 0 ? PI : 0 });
-    if (rnd() > 0.6) k.prop('water_tower', x + 1.5, hh, z - face * depth / 2, { height: 5 });
-  }
+  terrace(k, { u0: x0 - w / 2, u1: x0 + (count - 0.5) * w, line: z, face, h, depth, seed, shops: 0.5 });
 }
 
 /* A waving flag on a pole. colorAt(u, v) paints the cloth, u along the fly, v up. One draw, one tick. */
@@ -194,7 +184,7 @@ function traffic(k: Kit, ctx: RoomCtx, lanes: { a: T.Vector3; b: T.Vector3; n: n
   if (!ctx.reduced) k.ticks.push(place);
   /* with a model the kit must not also swap these boxes for its own taxis (swapCabs), which added a second fleet of
      14k triangle cabs casting shadows under the real cars */
-  if (model) { mesh.userData.cab = true; followInstances(k, mesh, model, { length: 4.7 }); }
+  vehicle(mesh);
   return mesh;
 }
 
@@ -844,7 +834,9 @@ export const jefferson: RoomDef = {
     for (let i = 0; i < 5; i++) {
       const z = -11 + i * 4.6;
       k.box(0.7, 2.5, 4.2, X1 + 0.97, 1.25, z, oak);
-      for (let j = 0; j < 4; j++) k.box(0.5, 0.5, 3.9, X1 + 1.07, 0.5 + j * 0.54, z, j % 2 ? books : books2);
+      k.box(0.06, 1.94, 4.1, X1 + 0.78, 1.03, z, lead);
+      /* round 9: the heights of the scanned case's own boards, so every book stands on one */
+      shelve(k, [[0.112, 0.24], [0.392, 0.24], [0.672, 0.245], [0.962, 0.275], [1.282, 0.34], [1.672, 0.35]].flatMap(([y, h]) => [-1, 0, 1].map((q) => ({ x: X1 + 1.24, y, z: z + q * 1.39, rot: PI / 2, len: 1.24, h }))), 'cloth', 40 + i, 6);
     }
     /* wave 7b: the stacks are real worn bookcases (Poly Haven wooden_bookshelf_worn, CC0), three to a bay */
     const shelfOld = standIn(k, shelfM).filter((o) => (o as T.Mesh).material === oak);
@@ -940,7 +932,7 @@ export const jefferson: RoomDef = {
     gulls(k, ctx, Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * PI * 2; return v(TX + Math.cos(a) * 13, 29 + (i % 2) * 2, TZ + Math.sin(a) * 13); }), 12, 482, 0x80848e, 0.42);
     pigeons(k, ctx, [v(-14.2, 0, 1), v(-14.4, 0, -9), v(14.6, 0, 20), v(GX0 - 4, 0.15, -27)], 14, 483, 2.2);
     {
-      const n = 36, leaf = new T.InstancedMesh(new T.PlaneGeometry(0.16, 0.11), k.flat(0xb8862a, 0, 0.9, { side: T.DoubleSide }), n), rs = X.mulberry(484);
+      const n = 36, leaf = new T.InstancedMesh(leafGeometry(0.1, 0.07), k.flat(0xb8862a, 0, 0.9, { side: T.DoubleSide }), n), rs = X.mulberry(484);
       const st = Array.from({ length: n }, () => ({ x: GX1 + 5 + rs() * (GX0 - GX1 - 10), z: GZ1 + 5 + rs() * (GZ0 - GZ1 - 10), h: 5 + rs() * 3, v: 0.35 + rs() * 0.3, ph: rs() * 6.28 }));
       leaf.frustumCulled = false;
       k.add(leaf);
@@ -1273,7 +1265,7 @@ export const cityhall: RoomDef = {
     const benchM = k.objects.length, benchAt: number[][] = [];
     for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2; if (Math.abs(Math.sin(a)) < 0.3) continue; const bx = Math.cos(a) * 13, bz = 32 + Math.sin(a) * 13; parkBench(k, bx, bz, -a + PI / 2, slat, iron, 2.4); benchAt.push([bx, 0, bz, -a]); }
     const benchOld = standIn(k, benchM);
-    w7Place(k, 'cp_bench', { width: 2.4 }, benchAt, undefined, () => hide(benchOld));
+    w7Place(k, 'r9/park_bench', { width: 2.4 }, benchAt, undefined, () => hide(benchOld));
     w7Place(k, 'cp_gaslamp', { height: 4.6 }, [0.5, 1.5, 2.6, 3.7, 4.7, 5.8].map((a) => [Math.cos(a) * 18, 0, 32 + Math.sin(a) * 18, a]));
     for (const a of [0.5, 1.5, 2.6, 3.7, 4.7, 5.8]) { w7Lamp(k, Math.cos(a) * 18, 4.3, 32 + Math.sin(a) * 18, 0xffe0b0, 22); k.keepOut.push({ x: Math.cos(a) * 18, z: 32 + Math.sin(a) * 18, r: 0.4 }); }
     k.box(2.2, 1.6, 2.2, -24, 0.8, 22, granite); k.box(2.5, 0.2, 2.5, -24, 1.7, 22, granite);
@@ -1589,7 +1581,7 @@ export const castle: RoomDef = {
     const pbM = k.objects.length;
     for (const x of [-30, -10, 10, 30, 50, 70]) parkBench(k, x, CZ - 34.4, PI, slat, iron, 2.4);
     const pbOld = standIn(k, pbM);
-    w7Place(k, 'cp_bench', { width: 2.4 }, [-30, -10, 10, 30, 50, 70].map((x) => [x, 0, CZ - 34.4, PI - PI / 2]), undefined, () => hide(pbOld));
+    w7Place(k, 'r9/park_bench', { width: 2.4 }, [-30, -10, 10, 30, 50, 70].map((x) => [x, 0, CZ - 34.4, PI - PI / 2]), undefined, () => hide(pbOld));
     w7Place(k, 'castleclinton/street_lamp', { height: 5.6 }, [-46, -20, 20, 46, 72].map((x) => [x, 0, CZ - 33.2, 0]));
     for (const x of [-46, -20, 20, 46, 72]) { w7Lamp(k, x, 5.2, CZ - 33.2, 0xffe0b0, 24); k.keepOut.push({ x, z: CZ - 33.2, r: 0.5 }); }
     w7Place(k, 'castleclinton/lifebuoy', { height: 0.75 }, [-40, -15, 0, 25, 40, 60, 85].map((x) => [x, 0.82, CZ - 39.45, PI]), (h) => w7Tint(h, 0xffffff, 0.7));
@@ -1677,7 +1669,7 @@ export const castle: RoomDef = {
     k.crowd([v(28, 0, CZ), v(14, 0, CZ + 12), v(-8, 0, CZ + 14), v(-16, 0, CZ), v(-6, 0, CZ - 14), v(12, 0, CZ - 12)], 10, { seed: 71, speed: 0.4, spread: 2.5, animate: !ctx.reduced, closed: true });
     // Ellis Island to the west: the red brick main building with its four domed towers
     {
-      const eb = k.pbr('ellisBrick', X.brick(0x9a4a36, 524), 0.28), trim = k.flat(0xd8cfbc, 0, 0.7), dome = k.pbr('patina', X.patina(), 0.4, { roughness: 0.55, metalness: 0.25 }), slateE = k.flat(0x4a4e56, 0, 0.8), darkE = k.flat(0x2a3038, 0.3, 0.4);
+      const eb = k.pbr('ellisBrick', X.brick(0x9a4a36, 524), 0.28), trim = k.flat(0xd8cfbc, 0, 0.7), dome = k.pbr('patina', X.patina(), 0.4, { roughness: 0.55, metalness: 0.25 }), slateE = k.flat(0x4a4e56, 0, 0.8), darkE = windowCard(k, { kind: KIND.sash6, lit: 0.12, reveal: 0xcfc6b4 });
       const EXx = -215, EZ = -25;
       k.box(80, 2.2, 46, EXx, -0.5, EZ, island);
       k.box(13, 11, 40, EXx, 6.1, EZ, eb);

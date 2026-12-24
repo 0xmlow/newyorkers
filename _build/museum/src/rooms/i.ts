@@ -1,4 +1,5 @@
 /* Rooms 37 to 41: the Vessel, Little Island, the Cathedral, Queensboro Plaza, a Bushwick rooftop. */
+import { CAB, parkCars } from '../vehicles';
 import * as T from 'three';
 import * as X from '../textures';
 import { v } from '../kit';
@@ -574,6 +575,8 @@ export const queensboro: RoomDef = {
     blockFront(k, { x: -40, z0: 60, count: 8, face: 1, seed: 74, h: [14, 20] });
     for (const [x, z, w, h] of [[50, 60, 26, 90], [60, -40, 30, 120], [-60, -70, 24, 70]]) k.box(w as number, h as number, w as number, x as number, (h as number) / 2, z as number, glassT);
     for (const z of [30, -10, -50]) for (const s of [-1, 1]) k.lamp(s * 17, z, 7, k.flat(0x1f262b, 0.75, 0.45), 0xffd9a8, 30);
+    /* round 9: the cars this street always promised, at both kerbs, clear of the crossing avenue and of the works that hang at -20 and 20 */
+    [56, 49.6, 36.5, 30.2, 23.5, -20, -27, -40, -46.4, -60, -66.5].forEach((z, i) => { for (const s of [-1, 1]) if ((i * 3 + (s > 0 ? 1 : 0)) % 4 && !(z === -20 && s < 0) && !(z === 23.5 && s > 0)) { parkCars(k, [[s * 13.7, 0, z, s > 0 ? PI : 0, [CAB, 0x1a1c20, 0xe8e8e8, 0x5a6068, 0x1a2a4a, 0xb4b8bc, 0x1a1c20][(i * 2 + (s > 0 ? 3 : 0)) % 7]]]); k.block(s * 13.7 - 1, s * 13.7 + 1, z - 2.4, z + 2.4); } });
     // the viaduct: columns, girders, two levels of track, the platform between the tracks on the lower level
     const ballast = skin(k, 'queensboro', 'ballast', 1.4, { color: 0x8a867e });
     for (let z = 60; z > -100; z -= 12) for (const x of [-9, 9]) {

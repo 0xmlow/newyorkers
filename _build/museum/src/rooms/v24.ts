@@ -28,6 +28,7 @@ import { v, type Mount, type FrameStyle } from '../kit';
 import type { RoomDef } from './types';
 import { scan, glbs, fireflyPlate } from './a';
 import { hsign } from './f';
+import { terrace } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 type C = Parameters<RoomDef['build']>[1];
@@ -73,23 +74,8 @@ function bars(k: K, list: [T.Vector3, T.Vector3, number][], m: T.Material) {
   }));
 }
 function houses(k: K, x0: number, x1: number, z: number, facing: number, seed: number, p: { hMin?: number; hMax?: number; depth?: number; y?: number } = {}) {
-  const { hMin = 11, hMax = 17, depth = 12, y = 0 } = p, rnd = X.mulberry(seed);
-  const mats = [k.pbr('cpHsBrick' + seed, X.brick(0x7a4032, seed + 2), 0.9), k.pbr('cpHsBrown' + seed, X.ashlar(0x8a6a50, seed + 3, 5), 0.35, { normal: 0.4 }), k.pbr('cpHsBrick2' + seed, X.brick(0x8a5040, seed + 4), 0.9)];
-  const win = k.flat(0x1a2128, 0.6, 0.18), trim = k.flat(0xe8e2d4, 0, 0.6), corn = k.flat(0x4a4038, 0.2, 0.6);
-  const lit = k.flat(0x3a2a18, 0, 0.6, { emissive: 0xffc070, emissiveIntensity: 0.2 + 1.4 * k.night });
-  let x = x0;
-  while (x < x1 - 3) {
-    const w = Math.min(x1 - x, 7 + Math.floor(rnd() * 5)), h = hMin + rnd() * (hMax - hMin), m = mats[Math.floor(rnd() * mats.length)], cx = x + w / 2;
-    k.box(w, h, depth, cx, y + h / 2, z - facing * depth / 2, m);
-    const floors = Math.floor((h - 1.5) / 3.3), cols = Math.floor(w / 2.4);
-    for (let f = 1; f < floors; f++) for (let c = 0; c < cols; c++) {
-      const wx = x + ((c + 0.5) / cols) * w, wy = y + 2.4 + f * 3.3;
-      k.box(1.0, 1.9, 0.08, wx, wy, z + facing * 0.03, rnd() < 0.3 ? lit : win);
-      k.box(1.2, 0.14, 0.2, wx, wy + 1.02, z + facing * 0.08, trim);
-    }
-    k.box(w, 0.6, 0.8, cx, y + h - 0.3, z + facing * 0.3, corn);
-    x += w;
-  }
+  const { hMin = 14, hMax = 20, depth = 12, y = 0 } = p;
+  terrace(k, { u0: x0, u1: x1, line: z, face: facing > 0 ? 1 : -1, h: [hMin, hMax], depth, seed, y });
 }
 /* a half barrel along x or z, open, radius r, springing at y 0 */
 function barrelX(r: number, len: number, seg = 40) { const g = new T.CylinderGeometry(r, r, len, seg, 1, true, PI / 2, PI); g.rotateX(PI / 2); g.rotateY(PI / 2); return g; }
@@ -631,7 +617,7 @@ export const crystalpalace: RoomDef = {
     }
     propMany(k, 'cp_vitrine', vitAt, 1.15); for (const p of vitAt) k.keepOut.push({ x: p.x, z: p.z, r: 1.1 });
     propMany(k, 'cp_palm', palmAt, 3.4); for (const p of palmAt) k.keepOut.push({ x: p.x, z: p.z, r: 0.8 });
-    propMany(k, 'cp_bench', benchAt, 0.95); for (const p of benchAt) k.keepOut.push({ x: p.x, z: p.z, r: 0.9 });
+    propMany(k, 'r9/park_bench', benchAt, 0.95); for (const p of benchAt) k.keepOut.push({ x: p.x, z: p.z, r: 0.9 });
 
     /* the fountain's water: one cloud of points thrown from the top bowl and falling back */
     {

@@ -1,4 +1,5 @@
 /* Rooms 01 to 06: Bowery, Subway, Met roof, Brooklyn waterfront, Times Square, Ferry. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import * as X from '../textures';
 import { v, loadThumb } from '../kit';
@@ -122,8 +123,7 @@ export function anamorph(k: Kit, text: string, ex: number, ez: number, eh: numbe
 export function carBox(k: Kit, x: number, z: number, rotY: number, paint: number) {
   const g = new T.Group(), b = new T.Mesh(new T.BoxGeometry(1.9, 1.5, 4.6), k.flat(paint, 0.4, 0.4));
   b.position.y = 0.95;
-  if (paint !== 0xf3b81c) b.userData.car = true;
-  g.add(b);
+  g.add(b); vehicle(g);
   g.position.set(x, 0, z);
   g.rotation.y = rotY;
   k.add(g);
@@ -168,10 +168,11 @@ export const bowery: RoomDef = {
   signatures: 'Cast iron bases with brick uppers, fire escapes, roof tanks, an elevated girder crossing.',
   build(k, ctx) {
     k.sky({ top: 0x05070f, horizon: 0x13182a, ground: 0x07090f, fog: 0.011, stars: 900, env: 0.35 });
-    k.hemi(0x8fa7d6, 0x14110c, 0.55);
+    k.hemi(0x8fa7d6, 0x14110c, 0.55 + 0.45 * k.night);
     k.sun(0x9fb4ff, 0.9, -30, 60, 20, true, 70);
     /* 2026-11-23: Poly Haven scans (CC0) at their real size replace the painted asphalt, slabs, brick and cast iron */
     const asphalt = scan(k, 'bowery', 'asphalt_02', 3, () => X.asphalt(), { metalness: 0.05 }),
+      wetA = (asphalt.userData.wet = 0.9 * k.night),   // round 9: rain on the Bowery belongs to the night
       concrete = scan(k, 'bowery', 'concrete_pavement', 1.8, () => X.pavers(0x8e8b84)),
       granite = k.pbr('granite', X.ashlar(0x8a8a86, 4, 2), 0.35),
       ironGreen = scan(k, 'bowery', 'green_metal_rust', 1.2, () => X.steel(0x2b4a3f, false), { metalness: 0.45, color: 0x8fa896 }),

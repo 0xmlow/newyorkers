@@ -23,6 +23,7 @@
    hall rehangs itself with their own N3W YORKERS (the museum's collector hang) and the light sweeps
    along them. Rules kept: no likeness of anyone (Day and Night are draped forms with no faces), no
    lettering beyond the station's name, and the works are only ever called works. Helpers are copied from v14 and v22. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -32,6 +33,7 @@ import type { RoomDef } from './types';
 import { KEYSTONE } from '../keystone';
 import { scan, glbs, fireflyPlate } from './a';
 import { anamorphTex, paintTex } from './f';
+import { KIND, terrace, windowCard } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 type C = Parameters<RoomDef['build']>[1];
@@ -67,23 +69,8 @@ function still(k: K, pts: { x: number; y: number; z: number; ry: number; sit?: b
   if (o.instanceColor) o.instanceColor.needsUpdate = true;
 }
 function houses(k: K, x0: number, x1: number, z: number, facing: number, seed: number, p: { hMin?: number; hMax?: number; depth?: number; y?: number } = {}) {
-  const { hMin = 14, hMax = 20, depth = 12, y = 0 } = p, rnd = X.mulberry(seed);
-  const mats = [k.pbr('psHsBrick' + seed, X.brick(0x7a4032, seed + 2), 0.9), k.pbr('psHsLime' + seed, X.ashlar(0xcdbfa4, seed + 3, 5), 0.35, { normal: 0.4 }), k.pbr('psHsBrick2' + seed, X.brick(0x9a6a4e, seed + 4), 0.9)];
-  const win = k.flat(0x1a2128, 0.6, 0.18), trim = k.flat(0xe8e2d4, 0, 0.6), corn = k.flat(0x4a4038, 0.2, 0.6);
-  const lit = k.flat(0x3a2a18, 0, 0.6, { emissive: 0xffc070, emissiveIntensity: 0.2 + 1.4 * k.night });
-  let x = x0;
-  while (x < x1 - 3) {
-    const w = Math.min(x1 - x, 9 + Math.floor(rnd() * 6)), h = hMin + rnd() * (hMax - hMin), m = mats[Math.floor(rnd() * mats.length)], cx = x + w / 2;
-    k.box(w, h, depth, cx, y + h / 2, z - facing * depth / 2, m);
-    const floors = Math.floor((h - 1.5) / 3.3), cols = Math.floor(w / 2.6);
-    for (let f = 1; f < floors; f++) for (let c = 0; c < cols; c++) {
-      const wx = x + ((c + 0.5) / cols) * w, wy = y + 2.4 + f * 3.3;
-      k.box(1.15, 1.9, 0.08, wx, wy, z + facing * 0.03, rnd() < 0.25 ? lit : win);
-      k.box(1.35, 0.14, 0.2, wx, wy + 1.02, z + facing * 0.08, trim);
-    }
-    k.box(w, 0.6, 0.8, cx, y + h - 0.3, z + facing * 0.3, corn);
-    x += w;
-  }
+  const { hMin = 14, hMax = 20, depth = 12, y = 0 } = p;
+  terrace(k, { u0: x0, u1: x1, line: z, face: facing > 0 ? 1 : -1, h: [hMin, hMax], depth, seed, y });
 }
 /* cars on a street along x (v14) */
 function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; speed?: number }[]; x0: number; x1: number; seed: number; y?: number }) {
@@ -91,7 +78,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const cars: { x: number; z: number; dir: number; v: number; len: number }[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
     const len = 4.2 + rnd() * 0.8;
-    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (0.8 + rnd() * 0.35), len });
+    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len });
   }
   const n = cars.length;
   const prof = (pts: number[][], depth: number) => { const sh = new T.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) sh.lineTo(q[0], q[1]); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
@@ -100,7 +87,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), Array.from({ length: n }, () => new T.Matrix4()));
   const cab = k.instances(cabG, new T.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.15, metalness: 0.7 }), Array.from({ length: n }, () => new T.Matrix4()));
   const wheel = k.instances(new T.CylinderGeometry(0.34, 0.34, 1.9, 10).rotateX(PI / 2), new T.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }), Array.from({ length: n * 2 }, () => new T.Matrix4()));
-  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false;
+  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false; vehicle(body, { riders: [cab, wheel] });
   const pal = [0xf2c318, 0xf2c318, 0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a];
   const c = new T.Color();
   cars.forEach((_, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
@@ -446,7 +433,6 @@ export const pennstation: RoomDef = {
     const walk = scan(k, 'pennstation', 'granite_tile', 2.4, () => X.pavers(0x9a958a, 1807), { color: 0xd6d0c6, roughness: 0.7 }), asph = scan(k, 'pennstation', 'asphalt_02', 3, () => X.asphalt(), { color: 0x9a9a9a, roughness: 0.9 }), curb = k.flat(0x8a8680, 0, 0.8), line = k.flat(0xe8e4d8, 0, 0.8);
     const oak = k.pbr('psOak', X.planks(0x7a5230, 5, 1808), 0.9, { roughness: 0.55 }), oakDk = k.flat(0x3e2616, 0, 0.5);
     const brass = k.flat(0xc8a050, 1, 0.3), bronze = k.flat(0x6e5230, 0.9, 0.4), iron = k.flat(0x1c1c1e, 0.6, 0.5), velvet = k.flat(0x7a1420, 0, 0.75);
-    const shopGlass = k.flat(0x2a3038, 0.4, 0.15, { emissive: 0xffd8a0, emissiveIntensity: 0.12 + 0.25 * k.night });
     const vaultM = photoMat(k, 'coffer.jpg', 0, { roughness: 0.85, side: T.BackSide, color: 0xf4ead6 }, [7, 12.5]);
     if (typeof window === 'undefined') { vaultM.map = cofferTex(); }
     const winM = new T.MeshBasicMaterial({ map: lunetteTex(1809), color: new T.Color(0xfff4de).lerp(new T.Color(0x3a4a70), k.night * 0.85), transparent: true, alphaTest: 0.1, side: T.DoubleSide });
@@ -486,7 +472,7 @@ export const pennstation: RoomDef = {
     k.box(88, 1.6, 2.2, 0, S + CH + 2.9, CZ - 0.2, granite);                 /* attic */
     /* the facade wall behind the colonnade, the door to the arcade in the middle */
     k.mesh(holedWall(88, 16, 0.8, [{ kind: 'rect', cx: 0, y0: 0, w: 14, h: 12 }, ...[-30, -18, 18, 30].map((cx) => ({ kind: 'arch' as const, cx, y0: 2.5, w: 3.4, h: 6.5 }))]), granite, 0, S, 20);
-    for (const cx of [-30, -18, 18, 30]) { k.plane(3.4, 6.5, cx, S + 5.75, 19.7, shopGlass); }
+    for (const cx of [-30, -18, 18, 30]) { k.plane(3.4, 6.5, cx, S + 5.75, 19.7, windowCard(k, { kind: KIND.casement, lit: 0.3, reveal: 0xa89c88 })); }
     k.block(-46, -7.2, 19.4, 20.6); k.block(7.2, 46, 19.4, 20.6);
     k.block(-46, -44, 20, 30); k.block(44, 46, 20, 30);
     /* the central pavilion over the door: attic, clock, the Day and Night groups, small eagles */
@@ -557,7 +543,7 @@ export const pennstation: RoomDef = {
       k.box(0.6, 12, 16.4, s * (AX + 0.3), S + 6, 12, trav);
       for (const z of [8, 16]) {                                               /* shop fronts, no names */
         k.box(0.12, 4.2, 4.6, s * (AX - 0.02), S + 2.1, z, oakDk);
-        k.plane(4.0, 3.2, s * (AX - 0.1), S + 2.2, z, shopGlass, -s * PI / 2);
+        k.plane(4.0, 3.2, s * (AX - 0.1), S + 2.2, z, windowCard(k, { kind: KIND.shop, lit: 0.6, reveal: 0x3a2c20 }), -s * PI / 2);
         k.box(0.2, 0.7, 4.8, s * (AX - 0.1), S + 4.6, z, oak);
       }
       k.block(s > 0 ? AX - 0.1 : -AX - 1, s > 0 ? AX + 1 : -AX + 0.1, 4, 20);

@@ -158,11 +158,10 @@ export const liberty4: RoomDef = {
     /* the walk up from the dock: nothing on the sightline, she is the reason you came */
     k.box(9, 0.4, 44, 0, 1.0, 36, paving);
     for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2, x = Math.cos(a) * 52, z = Math.sin(a) * 52 + 4; if (Math.abs(x) < 17 && z > -6) continue; k.tree(x, 1.0, z, { h: 6.5, r: 3.0, kind: 'round', seed: i, leaf: 0x30582c }); }
-    { const at: [number, number, number][] = [], bm = k.objects.length;
-      for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { k.bench(s * 9, 44 - i * 7, s > 0 ? -PI / 2 : PI / 2, wood, iron, 2.2); at.push([s * 9, 44 - i * 7, s > 0 ? -PI / 2 : PI / 2]); }
-      const old = standIn(k, bm);
+    { const at: [number, number, number][] = [], old: T.Object3D[] = [];   // k.bench goes straight into the scene, where standIn does not look
+      for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { old.push(k.bench(s * 9, 44 - i * 7, s > 0 ? -PI / 2 : PI / 2, wood, iron, 2.2)); at.push([s * 9, 44 - i * 7, s > 0 ? -PI / 2 : PI / 2]); }
       /* the park benches (CC0, our Central Park bench) take the code benches' places when they load */
-      void hero(k, 'liberty/cp_bench', { width: 2.2 }).then((h) => {
+      void hero(k, 'r9/park_bench', { width: 2.2 }).then((h) => {
         if (!h || !k.live) return;
         hide(old);
         const ins = heroInstances(k, h, at.length), m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);

@@ -3,6 +3,7 @@
    Le Carrousel and the film screen that lights after dark. Helpers are copied from v14 and v3; nothing
    there is exported. Rules kept: no likeness of any real person (Washington is a plain bronze form on a
    plain bronze horse), no lettered text beyond public signage, no brand on any stall or kiosk. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -13,6 +14,7 @@ import { hero, standIn, hide, heroInstances } from './heroes';
 import { paintTex, anamorphTex, hsign } from './f';
 import { fireflyPlate } from './a';
 import type { Kit } from '../kit';
+import { KIND, windowCard } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 type C = Parameters<RoomDef['build']>[1];
@@ -34,7 +36,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const cars: { x: number; z: number; dir: number; v: number; len: number }[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
     const len = 4.2 + rnd() * 0.8;
-    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (0.8 + rnd() * 0.35), len });
+    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len });
   }
   const n = cars.length;
   const prof = (pts: number[][], depth: number) => { const sh = new T.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) sh.lineTo(p[0], p[1]); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
@@ -43,7 +45,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), Array.from({ length: n }, () => new T.Matrix4()));
   const cab = k.instances(cabG, new T.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.15, metalness: 0.7 }), Array.from({ length: n }, () => new T.Matrix4()));
   const wheel = k.instances(new T.CylinderGeometry(0.34, 0.34, 1.9, 10).rotateX(PI / 2), new T.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }), Array.from({ length: n * 2 }, () => new T.Matrix4()));
-  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false;
+  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false; vehicle(body, { riders: [cab, wheel] });
   const pal = [0xf2c318, 0xf2c318, 0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a, 0xf2c318];
   const c = new T.Color();
   cars.forEach((a, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
@@ -557,7 +559,7 @@ export const unionsquare: RoomDef = {
     /* the bronze tablet on the pedestal's north face (public inscription only) */
     k.box(1.6, 0.9, 0.05, 0, 2.3, 13 - 2.63, bronze); hsign(k, 'WASHINGTON  1856', 1.4, 0.3, 0, 2.3, 13 - 2.66, PI, { fg: '#d8c890', bg: '#3e4a3a', size: 0.55, lit: false });
     /* park benches (our Central Park cast) round the statue, and real litter bins */
-    for (const [x, z, r] of [[-8.2, 10.5, PI / 2], [-8.2, 15.5, PI / 2], [8.2, 10.5, -PI / 2], [8.2, 15.5, -PI / 2]] as number[][]) { k.prop('cp_bench', x, 0, z, { height: 1.0, rotY: r, keepOut: 1.1 }); }
+    for (const [x, z, r] of [[-8.2, 10.5, PI / 2], [-8.2, 15.5, PI / 2], [8.2, 10.5, -PI / 2], [8.2, 15.5, -PI / 2]] as number[][]) { k.prop('r9/park_bench', x, 0, z, { height: 1.0, rotY: r, keepOut: 1.1 }); }
     for (const [x, z] of [[-11, 19], [11, 19], [-30, 14], [30, 14]]) ph(k, US, 'ph_metal_trash_can', x, 0, z, { height: 0.9, rotY: PI, keepOut: 1.0 });
     /* the green street name signs at the corners of 14th Street */
     streetSign(k, -47.2, 30.0, SY, 'E 14 ST', 'UNION SQ W', 0);
@@ -620,7 +622,7 @@ export const bryantpark: RoomDef = {
       green = k.flat(0x2f5f3a, 0.2, 0.6), greenDark = k.flat(0x1f4a30, 0, 0.7), iron = k.flat(0x1c1c1c, 0.6, 0.5), brass = k.flat(0xc8a050, 1, 0.3),
       darkGlass = k.flat(0x24303a, 0.4, 0.2), cream = k.flat(0xf0e8d8, 0, 0.8), red = k.flat(0x9a2a2a, 0, 0.7), gilt = k.flat(0xd8b040, 1, 0.3),
       burgundy = k.flat(0x6a1e2a, 0, 0.9, { side: T.DoubleSide }), wood = k.flat(0x8a6a48, 0, 0.8), curb = k.flat(0x8a8680, 0, 0.8), line = k.flat(0xe8e4d8, 0, 0.8),
-      hedge = k.flat(0x2e5a2a, 0, 0.95), soil = k.flat(0x3a2a1c, 0, 1);
+      hedge = k.leafy(0x3a5a30), soil = k.flat(0x3a2a1c, 0, 1);
     const mounts: Mount[] = [], st: FrameStyle = 'black';
     const TY = 1.5, WY = 1.2; /* the library terrace and the fountain terrace stand above the lawn */
 
@@ -658,12 +660,12 @@ export const bryantpark: RoomDef = {
     const LX = 42.6;
     { const arches = Array.from({ length: 12 }, (_, i) => ({ cx: -33 + i * 6, y0: 0, w: 3.2, h: 6.2, arch: true }));
       const g = holedWall(72, 7.5, 1.2, arches); g.rotateY(-PI / 2); k.mesh(g, rust, LX, TY, 0);
-      for (const a of arches) k.plane(3.2, 6.2, LX + 0.2, TY + 3.1, a.cx, darkGlass, -PI / 2);
+      for (const a of arches) k.plane(3.2, 6.2, LX + 0.2, TY + 3.1, a.cx, windowCard(k, { kind: KIND.office, lit: 0.6, reveal: 0xc9c0ae }), -PI / 2);
       k.block(LX - 0.9, LX + 8, -37, 37); }
     k.box(1.4, 0.7, 73, LX, TY + 7.8, 0, lime);
     k.box(6, 15, 73, LX + 3, TY + 15.6, 0, lime);
     for (let i = 0; i < 11; i++) { const z = -30 + i * 6; k.box(0.4, 13.5, 1.3, LX - 0.2, TY + 15, z, lime); }
-    for (let i = 0; i < 12; i++) for (const y of [TY + 10.5, TY + 17.5]) { const z = -33 + i * 6; k.plane(2.6, 4.6, LX - 0.02, y, z, darkGlass, -PI / 2); k.box(0.3, 0.3, 3.2, LX - 0.1, y + 2.5, z, lime); }
+    for (let i = 0; i < 12; i++) for (const y of [TY + 10.5, TY + 17.5]) { const z = -33 + i * 6; k.plane(2.6, 4.6, LX - 0.02, y, z, windowCard(k, { kind: KIND.casement, lit: 0.4, reveal: 0xc9c0ae }), -PI / 2); k.box(0.3, 0.3, 3.2, LX - 0.1, y + 2.5, z, lime); }
     k.moulding([[0, 0], [0.9, 0], [0.9, 0.3], [0.6, 0.55], [0.3, 0.7], [0, 0.72]], 74, LX - 0.6, TY + 23.2, 0, lime, 0);
     k.box(7, 0.6, 74, LX + 2.5, TY + 24.2, 0, lime);
     for (let z = -36; z <= 36; z += 0.6) k.cyl(0.1, 0.9, LX - 0.5, TY + 24.9, z, lime, 0.12, 8);
@@ -723,11 +725,11 @@ export const bryantpark: RoomDef = {
         for (let i = 0; i < n; i++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (!clear(x, z)) continue; cm.push(new T.Matrix4().compose(v(x, y, z), new T.Quaternion().setFromAxisAngle(up, rnd() * PI * 2), one)); }
         for (let i = 0; i < n / 5; i++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (!clear(x, z)) continue; tm.push(new T.Matrix4().makeTranslation(x, y, z)); k.keepOut.push({ x, z, r: 0.5 }); }
       }
-      /* 2026-11-24 wave 9: every chair is the real folding bistro chair (Poly Haven CC0, instanced, decimated); the box
+      /* 2026-11-24 wave 9: every chair is the green slatted folding chair (round 9: our own model, instanced); the box
          chairs stand in until it loads and then go */
       const boxChairs = k.instances(chairG, green, cm); k.instances(tableG, greenDark, tm);
       const p0 = new T.Vector3(), q0 = new T.Quaternion(), s0 = new T.Vector3();
-      many(k, BP, 'ph_GreenChair_01', { height: 0.9 }, cm.map((m0) => { m0.decompose(p0, q0, s0); return [p0.x, p0.y, p0.z, new T.Euler().setFromQuaternion(q0, 'YXZ').y + PI]; }), undefined, () => { boxChairs.visible = false; });
+      many(k, 'r9', 'bistro_chair', { height: 0.84 }, cm.map((m0) => { m0.decompose(p0, q0, s0); return [p0.x, p0.y, p0.z, new T.Euler().setFromQuaternion(q0, 'YXZ').y]; }), undefined, () => { boxChairs.visible = false; });
       k.egg(v(0, 1.2, -26), { id: 'bp-chairs-1988', title: 'Two thousand chairs', year: '1988', text: 'The movable chairs are the mark of the park: 2,000 of them were put out in the redesign begun in 1988. The park closed for that renovation on July 11, 1988 and soft reopened on April 21, 1992, run by the Bryant Park Restoration Corporation that Dan Biederman founded in 1980.', clue: 'Pick a chair on the north promenade. Nobody will mind if you move it.', source: { name: 'Bryant Park, Wikipedia', url: 'https://en.wikipedia.org/wiki/Bryant_Park' } }, { r: 3.2 });
     }
     /* people: walkers on the promenades, a few sitting on the lawn by day, the film crowd after dark */
@@ -849,7 +851,7 @@ export const bryantpark: RoomDef = {
     for (const [x, z] of kiosks) {
       k.box(2.8, 2.6, 2.8, x, 1.3, z, greenDark); k.box(3.4, 0.16, 3.4, x, 2.7, z, iron);
       const r = k.mesh(new T.ConeGeometry(2.5, 0.9, 4, 1, false), greenDark, x, 3.2, z); r.rotation.y = PI / 4;
-      const f = z < 0 ? 1 : -1; k.plane(2.0, 1.2, x, 1.5, z + f * 1.41, k.flat(0x1a1a1a, 0.2, 0.4)); k.box(2.2, 0.06, 0.5, x, 0.95, z + f * 1.6, wood);
+      const f = z < 0 ? 1 : -1; k.plane(2.0, 1.2, x, 1.5, z + f * 1.41, windowCard(k, { kind: KIND.shop, lit: 0.7, reveal: 0x24382c, seed: 31 }), f > 0 ? 0 : PI); k.box(2.2, 0.06, 0.5, x, 0.95, z + f * 1.6, wood);
       k.block(x - 1.5, x + 1.5, z - 1.5, z + 1.5);
       for (const s of [-1, 1]) { k.box(0.06, 1.9, 2.5, x + s * 1.44, 1.45, z, k.flat(0x2a2a2a, 0, 0.8)); hang(mounts, x + s * 1.48, 1.45, z, s > 0 ? PI / 2 : -PI / 2, 2.1, 1.5, st, 3.2); }
       k.point(x, 2.4, z + f * 2.2, 0xffe0b8, 4 + 12 * k.night, 8);
@@ -897,7 +899,7 @@ export const bryantpark: RoomDef = {
     /* ---- 2026-11-24 wave 9: the terrace, the corners and the trick ---- */
     /* planters on the terrace balustrade, real litter bins, the projector lamps on the screen scaffold */
     { const pl: number[][] = []; for (let z = -33; z <= 33; z += 4.4) { if (Math.abs(z - S1) < 3.4 || Math.abs(z - S2) < 3.4 || z > 26) continue; pl.push([30.2, TY + 0.99, z, PI / 2]); }
-      many(k, BP, 'ph_planter_box_01', { width: 1.0 }, pl); }
+      many(k, BP, 'ph_planter_box_01', { width: 1.0 }, pl); const lm = k.leafy(0x41603a); for (const [x, y, z] of pl) k.box(0.3, 0.34, 0.84, x, y + 0.36, z, lm); }
     for (const [x, z, y] of [[-30, -21.5, 0], [24, 21.5, 0], [-8, -33.5, 0]]) ph(k, BP, 'ph_metal_trash_can', x, y, z, { height: 0.9, rotY: z > 0 ? 0 : PI, keepOut: 1.0 });
     ph(k, BP, 'ph_flood_lights', -33.8, 9.6, 0, { height: 1.2, rotY: PI / 2 });
     /* the green street name signs at the corners */

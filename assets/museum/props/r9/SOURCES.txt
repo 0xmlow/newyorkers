@@ -1,0 +1,7 @@
+MUSEUM SEATS, round 9, 2026-12-23. Built by _build/museum/blender/build_park_seats_r9.py. No downloads, no paid generation.
+
+park_bench.glb     The cast iron ends are our own Central Park bench model (cp_bench, full mesh, from "CRYSTAL PALACE 2026-10-02/props_raw").
+                   The slats and their wood grain are made by the script. By MLow.
+bistro_chair.glb   The green slatted folding chair of Bryant Park, modelled by the script. By MLow.
+
+- 2026-12-23: crowd bodies (cast_*, seat_*) rebuilt from MLow's own ON LOCATION characters with blender/cast_weld_r9.py; no outside source.

@@ -8,6 +8,7 @@ import type { Kit, Mount } from '../kit';
 import type { RoomDef, RoomCtx } from './types';
 import { billboard, scan, glbs, carBox, fireflyPlate } from './a';
 import { hero, heroInstances, standIn, hide } from './heroes';
+import { KIND, terrace, windowCard } from '../facades';
 
 const PI = Math.PI;
 
@@ -97,6 +98,7 @@ function scanStreet(k: Kit, room: string, p: { w: number; len: number; z: number
     granite = k.pbr('curbS', X.ashlar(0x8a8a86, 4, 2), 0.35),
     white = k.flat(0xdedbd2, 0, 0.7),
     yellow = k.flat(0xe6a626, 0, 0.6);
+  pav.userData.road = 0;   // the pavement wears the same scan as the road, and is not one
   k.box(w, 0.3, len, x, -0.15, z, asphalt);
   for (const s of [-1, 1]) {
     k.box(walk, 0.28, len, x + s * (w / 2 + walk / 2), 0.0, z, pav);
@@ -266,28 +268,8 @@ export function street(k: Kit, p: { w: number; len: number; z: number; x?: numbe
 /* A city block of brick and glass neighbours, with lit windows, along one side of a street. */
 export function blockFront(k: Kit, p: { x: number; z0: number; count: number; depth?: number; face: 1 | -1; seed?: number; h?: [number, number] }) {
   const { x, z0, count, depth = 9, face, seed = 1, h = [14, 26] } = p;
-  const rnd = X.mulberry(seed);
-  const bricks = [k.pbr('nbBrickA', X.brick(0x6b4437, 21), 0.28), k.pbr('nbBrickB', X.brick(0x4f3b36, 22), 0.28), k.pbr('nbStone', X.ashlar(0xb9ad97, 23, 3), 0.22), k.pbr('nbGlass', X.windows(24, 0.25, 0x51697a, false), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.5, stretch: 0.42 })];
-  const cornice = k.pbr('nbCornice', X.plaster(0xb8ad9a, 3), 0.6),
-    glassDark = k.glass(0x9fc4d8, 0.35, 0.08),
-    warm = k.pane(),
-    iron = k.flat(0x1f262b, 0.75, 0.45);
-  for (let b = 0; b < count; b++) {
-    const z = z0 - b * 8,
-      hh = h[0] + Math.floor(rnd() * (h[1] - h[0])),
-      m = bricks[Math.floor(rnd() * bricks.length)];
-    k.box(depth, hh, 7.9, x - face * depth / 2, hh / 2, z, m);
-    if (m !== bricks[3]) {
-      k.moulding([[0, 0], [0.7, 0], [0.8, 0.2], [0.5, 0.35], [0.6, 0.55], [0.25, 0.75], [0, 0.85]], 8.1, x - face * 0.05, hh - 0.5, z, cornice, face > 0 ? 0 : PI);
-      for (let y = 3.2; y < hh - 1.5; y += 2.7) for (const dz of [-2.6, 0, 2.6]) {
-        k.box(0.2, 1.9, 1.35, x - face * 0.06, y, z + dz, cornice);
-        k.box(0.05, 1.65, 1.1, x + face * 0.06, y, z + dz, rnd() > 0.72 ? warm : glassDark);
-        k.box(0.05, 1.7, 0.05, x + face * 0.1, y, z + dz, iron);
-      }
-      if (rnd() > 0.5) k.prop('fire_escape', x + face * 1.05, 6.6 + rnd() * 3, z, { height: 3.2, rotY: face > 0 ? -PI / 2 : PI / 2 });
-      if (rnd() > 0.6) k.prop('water_tower', x - face * (depth / 2), hh, z + 1.5, { height: 5 });
-    }
-  }
+  /* round 9: real houses from facades.ts over the same lots (eight metres each, running to -z) */
+  terrace(k, { u0: z0 - (count - 1) * 8 - 4, u1: z0 + 4, line: x, face, along: 'z', h, depth, seed, shops: 0.55 });
 }
 
 /* ---------------- 22 THE CHRYSLER BUILDING ---------------- */
@@ -657,6 +639,9 @@ export const flatiron: RoomDef = {
     k.box(0.4, 11, 6, 0, 5.5, -9, glass);
     k.box(0.5, 11, L - 8, -6.9, 5.5, -36, plaster).rotation.y = 0.21;
     k.box(0.5, 11, L - 8, 6.9, 5.5, -36, plaster).rotation.y = -0.21;
+    /* round 9: the gallery's white walls stood a hand's breadth outside the building; the street side wears its limestone base, shop fronts and windows */
+    for (const s of [-1, 1]) k.box(0.3, 11.6, L - 6.5, s * 7.32, 5.8, -36.4, terra).rotation.y = -s * 0.21;
+    k.box(150, 0.2, 190, 0, -0.34, -60, plaza);
     k.box(24, 11, 0.6, 0, 5.5, -65, plaster);
     for (const z of [-20, -34, -48]) { k.point(0, 9.5, z, 0xfff3e0, 34, 18); }
     /* The way in. There was no door here and nothing on the plaza to say the
@@ -738,14 +723,14 @@ export const flatiron: RoomDef = {
       }
       /* the plaza: wooden planters with box hedges at the edges, a coffee cart, the corner signs */
       glbs(k, 'flatiron/ph_planter_box_01', { width: 2.6 }, [[-22, 0.14, 6, 0], [22, 0.14, 6, 0], [-26, 0.14, 16, PI / 2], [26, 0.14, 16, PI / 2]]);
-      for (const [x, z] of [[-22, 6], [22, 6], [-26, 16], [26, 16]]) { k.tree(x, 1.2, z, { kind: 'round', h: 1.6, r: 0.9, leaf: 0x3d6a32, seed: x * 3 + z }); k.keepOut.push({ x, z, r: 1.4 }); }
+      for (const [x, z] of [[-22, 6], [22, 6], [-26, 16], [26, 16]]) { k.box(z === 6 ? 2.3 : 0.8, 0.1, z === 6 ? 0.8 : 2.3, x, 0.72, z, k.pbr('bark', X.bark(), 0.7, { roughness: 1 })); k.box(z === 6 ? 2.2 : 0.7, 0.4, z === 6 ? 0.7 : 2.2, x, 0.95, z, k.leafy(0x3d6032)); k.tree(x, 0.76, z, { kind: 'round', h: 2.0, r: 0.9, leaf: 0x3d6a32, seed: x * 3 + z }); k.keepOut.push({ x, z, r: 1.4 }); }
       glbs(k, 'flatiron/nyb_coffeecart', { width: 2.2 }, [[-11, 0.14, 15, 0.5]]);
       k.keepOut.push({ x: -11, z: 15, r: 1.4 });
       streetSign(k, 13.6, 27, '5 AV', 'E 23 ST', 0);
       streetSign(k, -13.6, 27, 'BROADWAY', 'E 23 ST', 0);
       hsign(k, 'FLATIRON PLAZA', 3.2, 0.42, -4.53, 2.38, 6.06, 0.5, { fg: '#f2ede2', bg: '#1d4a32', font: 'W2 Archivo Expanded', size: 0.5 });
       /* traffic on both avenues, cast by the kit as real cabs and cars */
-      for (const [x, z, paint, r] of [[18, -20, 0xf3b81c, 0], [26, -36, 0xf3b81c, 0], [18, -54, 0x2a3440, 0], [26, 6, 0xb8b8b4, 0], [-24, -20.2, 0xf3b81c, -0.2], [-27.6, -2, 0x1d1f22, -0.2], [-20.4, -44, 0xf3b81c, -0.2]] as [number, number, number, number][]) {
+      for (const [x, z, paint, r] of [[18, -20, 0xf3b81c, 0], [26, -36, 0xf3b81c, 0], [18, -54, 0x2a3440, 0], [26, -13, 0xb8b8b4, 0], [-24, -20.2, 0xf3b81c, -0.2], [-25.5, -11, 0x1d1f22, -0.2], [-20.4, -44, 0xf3b81c, -0.2]] as [number, number, number, number][]) {
         carBox(k, x, z, r, paint);
         k.keepOut.push({ x, z: z - 1.4, r: 1.0 }, { x, z: z + 1.4, r: 1.0 }, { x, z, r: 1.0 });
       }
@@ -958,7 +943,7 @@ export const deli: RoomDef = {
     sign('APPETIZING', 12, 7.2, neon);
     k.sign('APPETIZING  ·  SMOKED FISH  ·  SINCE 1914', 12, 1.0, SX - 0.45, 7.2, SZ - D / 2, 'transparent', '#ff5a4a', 110, PI / 2);
     k.box(0.06, 0.25, 8, SX - 0.4, 6.3, SZ - D / 2, neonB);
-    k.point(SX - 1.5, 6.5, SZ - D / 2, 0xff6a5a, 40, 14);
+    k.point(SX - 2.6, 5.9, SZ - D / 2, 0xff6a5a, k.night > 0.5 ? 14 : 2.5, 12);   // round 9: neon, not a floodlight; by day it hardly shows
     // inside: the long counter, cases lit from within, smoked fish on a rail, the ticket machine, fans
     const CX = SX + 6.5;
     k.box(1.2, 1.1, D - 6, CX, 0.55, SZ - D / 2, wood);
@@ -1177,7 +1162,7 @@ export const washington: RoomDef = {
     scanStreet(k, 'washington', { w: 14, len: 120, z: AZ + 70 });
     k.skyline({ z: 160, count: 26, spacing: 7, scale: 2.4, base: -2, seed: 61, lit: 0.12, glow: 0.3, tint: 0x7e8290, rows: 1 });
     // the Row on the north side, the university red brick south and east
-    for (let i = 0; i < 10; i++) { const x = -45 + i * 10; if (Math.abs(x) < 12) continue; k.box(9.6, 16, 12, x, 8, AZ + 12, brickRow); k.box(9.8, 0.6, 12.4, x, 16, AZ + 12, stoneRow); for (let y = 3; y < 14; y += 3.2) for (const dx of [-3, 0, 3]) k.box(1.3, 2, 0.1, x + dx, y, AZ + 5.95, y < 6 ? k.glow(0xffe0b0) : k.glass(0x8fb0c0, 0.4, 0.1)); k.prop('stoop', x, 0, AZ + 5.2, { height: 2, rotY: PI }); }
+    for (let i = 0; i < 10; i++) { const x = -45 + i * 10; if (Math.abs(x) < 12) continue; k.box(9.6, 16, 12, x, 8, AZ + 12, brickRow); k.box(9.8, 0.6, 12.4, x, 16, AZ + 12, stoneRow); for (let y = 3; y < 14; y += 3.2) for (const dx of [-3, 0, 3]) k.box(1.3, 2, 0.1, x + dx, y, AZ + 5.95, windowCard(k, { kind: KIND.sash6, lit: 0.3, reveal: 0xd8d2c4 })); k.prop('stoop', x, 0, AZ + 5.2, { height: 2, rotY: PI }); }
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -70 + i * 14; k.box(12, 22, 12, s * 62, 11, z, brickRow); }
     // trees, benches, chess tables, the players' corner, lamps
     const rnd = X.mulberry(26);
@@ -1185,7 +1170,7 @@ export const washington: RoomDef = {
     /* the park benches: the code benches stand in until the cast iron model (the museum's own kit) arrives */
     const benches: T.Object3D[] = [], benchAt: [number, number, number, number][] = [];
     for (let i = 0; i < 12; i++) { const a = (i / 12) * PI * 2; benches.push(k.bench(Math.cos(a) * 20, -30 + Math.sin(a) * 20, -a + PI / 2, k.pbr('benchW', X.planks(0x5d4939, 3, 32), 1.2), iron, 2.4)); benchAt.push([Math.cos(a) * 20, 0.02, -30 + Math.sin(a) * 20, -a - PI / 2]); }
-    glbs(k, 'washington/cp_bench', { width: 2.4 }, benchAt, () => hide(benches), 12);
+    glbs(k, 'r9/park_bench', { width: 2.4 }, benchAt, () => hide(benches), 12);
     /* the chess tables are in the southwest corner; north is +z here, so west is +x (they were in the southeast) */
     const chessAt: [number, number, number, number][] = [];
     for (let i = 0; i < 8; i++) { const x = 26.5 + (i % 4) * 3.5, z = -62 + Math.floor(i / 4) * 4; k.cyl(0.32, 0.9, x, 0.45, z, granite, 0.32, 12); k.box(1.2, 0.08, 1.2, x, 0.94, z, granite); chessAt.push([x, 0.98, z, (i % 3) * 0.6]); for (const s of [-1, 1]) k.box(0.5, 0.06, 0.5, x + s * 0.9, 0.5, z, granite); k.keepOut.push({ x, z, r: 0.9 }); }
@@ -1211,15 +1196,14 @@ export const washington: RoomDef = {
       const trim = k.flat(0xece8de, 0, 0.6);
       for (let i = 0; i < 10; i++) {
         const x = -45 + i * 10; if (Math.abs(x) < 12) continue;
-        k.box(2.0, 3.3, 0.3, x, 3.4, AZ + 5.9, trim); k.box(1.2, 2.5, 0.1, x, 3.2, AZ + 5.75, k.flat(0x1a1c1e, 0.2, 0.4));
+        k.box(2.0, 3.3, 0.3, x, 3.4, AZ + 5.9, trim); k.box(1.2, 2.5, 0.1, x, 3.2, AZ + 5.75, windowCard(k, { kind: KIND.door, lit: 0.5, reveal: 0xd8d4c8 }));
         for (let y = 3; y < 14; y += 3.2) for (const dx of [-3, 0, 3]) { if (y < 6 && dx === 0) continue; k.box(1.6, 0.22, 0.2, x + dx, y + 1.12, AZ + 5.92, trim); k.box(1.5, 0.1, 0.25, x + dx, y - 1.05, AZ + 5.9, trim); }
         k.rail(x - 1.3, AZ + 4.4, 1.8, iron, 1.0, 'z', 0.3); k.rail(x + 1.3, AZ + 4.4, 1.8, iron, 1.0, 'z', 0.3);
       }
       /* the university's buildings east and west: windows, not blank brick */
       { const wm: T.Matrix4[] = [], lm: T.Matrix4[] = [], rnd = X.mulberry(2026);
         for (const s3 of [-1, 1]) for (let i = 0; i < 6; i++) { const z = -70 + i * 14; for (let y = 3; y < 21; y += 3.4) for (const dz of [-4, -1.3, 1.3, 4]) (rnd() > 0.8 ? lm : wm).push(new T.Matrix4().makeTranslation(s3 * 55.95, y, z + dz)); }
-        k.instances(new T.BoxGeometry(0.12, 1.9, 1.3), k.flat(0x3a4a56, 0.6, 0.15), wm);
-        k.instances(new T.BoxGeometry(0.12, 1.9, 1.3), k.glow(0xffe2b0), lm);
+        k.instances(new T.BoxGeometry(0.12, 1.9, 1.3), windowCard(k, { kind: KIND.sash1, lit: 0.25 }), wm.concat(lm));
       }
       /* the chess corner: real chess sets on the granite, a sign, a hot dog cart by the fountain */
       glbs(k, 'washington/ph_chess_set', { width: 0.62 }, chessAt);

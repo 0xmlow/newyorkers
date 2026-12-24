@@ -1,5 +1,6 @@
 /* Rooms 62 to 66: Studio 8H, Carnegie Hall, the Village Vanguard, Rucker Park, 1520 Sedgwick Avenue.
    Fourth set: the cultural icons. Every room here is marked fresh in CURATION, so the walls show N3W YORKERS no other room has shown. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import * as X from '../textures';
 import { v } from '../kit';
@@ -370,12 +371,12 @@ export const vanguard: RoomDef = {
   daylit: false,
   build(k, ctx) {
     k.sky({ top: 0x101426, horizon: 0x3a3048, ground: 0x0a0a0e, fog: 0.004, stars: 100, env: 0.5 });
-    k.hemi(0xffd8c0, 0x14100c, 0.35);
+    k.hemi(0xffdcc4, 0x4a2a24, 1.0);
     /* 2026-11-24 (wave 4a): scanned red plaster on the walls (Poly Haven red_plaster_weathered, CC0), old boards on the floor,
        dark wood on the stair and the bandstand */
-    const redW = scn(k, 'vanguard', 'red_plaster_weathered', 2.2, () => X.plaster(0x8a1a1e, 82), { color: 0xd89a92, roughness: 0.9 }, 0x4a1214),
+    const redW = scn(k, 'vanguard', 'red_plaster_weathered', 2.2, () => X.plaster(0x8a1a1e, 82), { color: new T.Color(1.05, 0.12, 0.125) as unknown as number, roughness: 0.9 }, 0x4a1214),
       redC = k.flat(0xb8202a, 0.1, 0.7),
-      floorW = scn(k, 'vanguard', 'old_wooden_floor_02', 2.4, () => X.planks(0x3a2a1c, 5, 172, 0.4), { color: 0x9a8070 }, 0x2a1e14),
+      floorW = scn(k, 'vanguard', 'old_wooden_floor_02', 2.4, () => X.planks(0x3a2a1c, 5, 172, 0.4), { color: 0xc8a890 }, 0x2a1e14),
       dark = k.flat(0x111216, 0.5, 0.7),
       black = k.flat(0x0a0a0c, 0.3, 0.8),
       gloss = k.flat(0x08080a, 0.25, 0.14),
@@ -384,6 +385,7 @@ export const vanguard: RoomDef = {
       white = k.flat(0xf4f0e8, 0, 0.8),
       warm = k.glow(0xffd8a0),
       glass = k.glass(0xffe0b0, 0.3, 0.1);
+    redW.userData.tone = [0.4, 0.8, 0];   // round 9: the scan is orange brown; keep its wear, take the club's own deep red
     // Seventh Avenue South at night, the low buildings, the awning and the stair
     street(k, { w: 22, len: 140, z: 40, x: 0 });
     blockFront(k, { x: -12, z0: 100, count: 14, face: 1, seed: 174, h: [10, 18] });
@@ -413,7 +415,7 @@ export const vanguard: RoomDef = {
     const P0 = v(AX + 1.2, SY, AZ - 14), P1 = v(AX - 10, SY, AZ - 40), P2 = v(AX + 16, SY, AZ - 40);
     const tri = new T.Shape(); tri.moveTo(P0.x, -P0.z); tri.lineTo(P1.x, -P1.z); tri.lineTo(P2.x, -P2.z); tri.closePath();
     const fg = new T.ExtrudeGeometry(tri, { depth: 0.3, bevelEnabled: false }); fg.rotateX(-PI / 2); k.mesh(fg, floorW, 0, SY - 0.3, 0);
-    const cg = new T.ExtrudeGeometry(tri, { depth: 0.3, bevelEnabled: false }); cg.rotateX(-PI / 2); k.mesh(cg, dark, 0, SY + 3.4, 0);
+    const cg = new T.ExtrudeGeometry(tri, { depth: 0.3, bevelEnabled: false }); cg.rotateX(-PI / 2); k.mesh(cg, k.flat(0x5c524e, 0, 0.95), 0, SY + 3.4, 0);
     const wallAlong = (a: T.Vector3, b: T.Vector3) => { const len = a.distanceTo(b), m = a.clone().lerp(b, 0.5); const w = k.box(0.4, 3.6, len, m.x, SY + 1.8, m.z, redW); w.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); for (let t = 0.1; t < 0.95; t += 0.1) { const p = a.clone().lerp(b, t); k.keepOut.push({ x: p.x, z: p.z, r: 0.9 }); } return w; };
     wallAlong(P0, P1); wallAlong(P0, P2); wallAlong(P1, P2);
     /* a black skirting and a dark picture rail round the red, and three dark beams across the low ceiling */
@@ -459,21 +461,23 @@ export const vanguard: RoomDef = {
       const pin = new T.Mesh(new T.CylinderGeometry(0.01, 0.01, 0.2, 4), k.flat(0xc8ccd0, 1, 0.3)); pin.position.y = 0.1; g.add(pin);
     }
     k.cyl(0.05, 1.6, AX + 3, SY + 1.3, AZ - 36, dark, 0.05, 6); k.cyl(0.08, 0.2, AX + 3, SY + 2.15, AZ - 36, black, 0.08, 8);
-    k.spot(AX + 3, SY + 3.2, AZ - 30, AX + 3, SY + 0.5, AZ - 37, 0xffd8a0, 190, 0.62, 0.7, 16);
-    k.spot(AX + 8, SY + 3.2, AZ - 31, AX + 1, SY + 0.8, AZ - 38.5, 0xffc890, 120, 0.5, 0.7, 16);
+    k.spot(AX + 3, SY + 3.2, AZ - 30, AX + 3, SY + 0.5, AZ - 37, 0xffe2bc, 420, 0.72, 0.8, 18);
+    k.spot(AX + 8, SY + 3.2, AZ - 31, AX + 1, SY + 0.8, AZ - 38.5, 0xffdcb4, 280, 0.62, 0.8, 18);
     /* the tables: small round tops on one leg (Poly Haven round_wooden_table_01, CC0), cane chairs (gallinera_chair, CC0),
        a candle on each. The white tops bloomed under their own lamps; the wood does not. */
     const rnd = X.mulberry(64);
     const tables: number[][] = [], chairs: number[][] = [];
-    for (let i = 0; i < 14; i++) { const t = 0.25 + (i % 4) * 0.2, u = 0.2 + Math.floor(i / 4) * 0.22; const p = P0.clone().lerp(P1.clone().lerp(P2, t), u); tables.push([p.x, SY, p.z, rnd() * PI]); k.cyl(0.025, 0.08, p.x, SY + 0.77, p.z, k.flat(0x2a2a2a, 0.2, 0.3), 0.04, 8); k.cyl(0.012, 0.03, p.x, SY + 0.83, p.z, warm, 0.006, 6); k.point(p.x, SY + 1.0, p.z, 0xffc890, 1.2, 2.2); k.keepOut.push({ x: p.x, z: p.z, r: 0.6 }); for (let c = 0; c < 2; c++) { const a = rnd() * PI * 2; chairs.push([p.x + Math.cos(a) * 0.68, SY, p.z + Math.sin(a) * 0.68, Math.atan2(-Math.cos(a), -Math.sin(a))]); } }
+    for (let i = 0; i < 14; i++) { const t = 0.25 + (i % 4) * 0.2, u = 0.2 + Math.floor(i / 4) * 0.22; const p = P0.clone().lerp(P1.clone().lerp(P2, t), u); tables.push([p.x, SY, p.z, rnd() * PI]); k.cyl(0.025, 0.08, p.x, SY + 0.77, p.z, k.flat(0x2a2a2a, 0.2, 0.3), 0.04, 8); k.cyl(0.012, 0.03, p.x, SY + 0.83, p.z, warm, 0.006, 6); k.point(p.x, SY + 1.15, p.z, 0xffd0a0, 2.6, 3); k.keepOut.push({ x: p.x, z: p.z, r: 0.6 }); for (let c = 0; c < 2; c++) { const a = rnd() * PI * 2; chairs.push([p.x + Math.cos(a) * 0.68, SY, p.z + Math.sin(a) * 0.68, Math.atan2(-Math.cos(a), -Math.sin(a))]); } }
     many(k, 'vanguard/ph_round_wooden_table_01', { height: 0.74 }, tables, (h) => h.scale.multiplyScalar(1));
     many(k, 'vanguard/ph_gallinera_chair', { height: 0.88 }, chairs);
     /* a caged lamp over each table row, hung from the beams */
     many(k, 'vanguard/ph_caged_hanging_light', { width: 0.5 }, [0, 1, 2].map((i) => { const z = P0.z - (i + 1) * 6.5 + 0.6; return [AX + 1.6, SY + 2.72, z, 0]; }));
     k.box(1.0, 2.4, 0.1, AX + 13, SY + 1.2, AZ - 39.7, k.flat(0x8a6a48, 0, 0.7)); k.box(0.3, 0.3, 0.02, AX + 13.2, SY + 1.6, AZ - 39.64, glass);
     hsign(k, 'KITCHEN', 0.9, 0.2, AX + 13, SY + 2.55, AZ - 39.6, 0, { fg: '#f4f0e8', bg: '#1a1416', font: 'W2 Archivo Expanded', size: 0.55, lit: false });
-    k.point(AX + 2, SY + 2.4, AZ - 22, 0xffb890, 20, 12);
-    k.point(AX - 2, SY + 3, AZ - 32, 0xff9a70, 10, 10);
+    k.point(AX + 2, SY + 2.3, AZ - 22, 0xffd0a8, 34, 14);
+    k.point(AX - 3, SY + 2.3, AZ - 32, 0xffd0a8, 26, 13); k.point(AX + 9, SY + 2.3, AZ - 32, 0xffd0a8, 26, 13);
+    /* round 9: a little shaded lamp on every table, so the tables are islands of light */
+    { const at = tables.map(([x, y, z]) => new T.Matrix4().makeTranslation(x + 0.16, y + 0.76, z)), stem = new T.CylinderGeometry(0.012, 0.045, 0.2, 10); stem.translate(0, 0.1, 0); const shade = new T.CylinderGeometry(0.055, 0.115, 0.13, 18, 1, true); shade.translate(0, 0.24, 0); k.instances(stem, brass, at); const sh = k.instances(shade, k.glow(0xffb070), at); sh.castShadow = false; }
     k.crowd([v(AX + 1.2, SY, AZ - 16), v(AX + 4, SY, AZ - 26), v(AX + 8, SY, AZ - 34)], 4, { seed: 64, speed: 0.2, spread: 1, animate: !ctx.reduced, colors: [0x151517, 0x24262c] });
     k.censusWall({ x: AX + 1.2, y: 1.6, z: AZ - 13.8, rotY: 0, cols: 6, rows: 3, tile: 0.4, gap: 0.04, start: ctx.wallStart(6400, 18), pieces: ctx.all, backing: dark });
     /* the illusion: a Pepper's ghost. A horn player stands on the empty end of the bandstand as a faint blue figure, the way
@@ -533,6 +537,7 @@ export const rucker: RoomDef = {
     /* 2026-11-24 (wave 4a): the court is scanned asphalt painted green, the bleachers scanned plate, the walks scanned
        concrete (Poly Haven, CC0). The see through box fence is gone: real chain link panels and posts stand in its place. */
     const court = scn(k, 'rucker', 'asphalt_04', 3, () => X.asphalt(0x2a4a3a), { color: 0x5e8a6e, roughness: 0.85 }, 0x1e3428),
+      noRoad = (court.userData.road = 0),
       key = k.flat(0xc85a2a, 0, 0.9),
       white = k.flat(0xf4f0e8, 0, 0.6),
       steel = k.flat(0x8c98a4, 0.9, 0.3),
@@ -639,6 +644,7 @@ export const sedgwick: RoomDef = {
   signatures: 'The brown brick eighteen storey building at the top of the hill, the highway trench below, the lobby and the community room with its drop ceiling and cinderblock, two turntables on a folding table, a wall of speakers, a crowd in a circle around the floor.',
   daylit: false,
   build(k, ctx) {
+    k.scene.userData.era = '1973';   // August 1973, on the highway too
     k.sky({ top: 0x1a1a40, horizon: 0x8a5a60, ground: 0x0e0e12, fog: 0.0026, stars: 180, env: 0.6 });
     k.hemi(0xffd8c0, 0x1a1418, 0.5);
     k.sun(0xff9a60, 0.6, -80, 12, 40, true, 90);
@@ -677,7 +683,7 @@ export const sedgwick: RoomDef = {
     for (let i = 0; i < 6; i++) k.box(300, 12, 3, 0, -6, 40 + i * 0, k.pbr('sdWall', X.concrete(0x8a8a82, 87), 0.3));
     for (let i = 0; i < 6; i++) k.box(300, 12, 3, 0, -6, 80, k.pbr('sdWall', X.concrete(0x8a8a82, 87), 0.3));
     const cars: T.Mesh[] = [];
-    for (let i = 0; i < 20; i++) { const c = k.mesh(new T.BoxGeometry(4.2, 1.3, 1.8), k.flat([0xd8d0c0, 0x1a1a1a, 0xc62828, 0x2b4a8a][i % 4], 0.4, 0.4), -150 + i * 15, -11.2, 52 + (i % 2) * 8, true); c.userData.d = i % 2 ? 1 : -1; c.userData.car = true; cars.push(c); const l = new T.Mesh(new T.BoxGeometry(0.1, 0.2, 1.4), warm); l.position.set(c.userData.d * 2.1, 0, 0); c.add(l); }
+    for (let i = 0; i < 20; i++) { const c = k.mesh(new T.BoxGeometry(4.2, 1.3, 1.8), k.flat([0xd8d0c0, 0x1a1a1a, 0xc62828, 0x2b4a8a][i % 4], 0.4, 0.4), -150 + i * 15, -11.2, 52 + (i % 2) * 8, true); c.userData.d = i % 2 ? 1 : -1; vehicle(c); cars.push(c); const l = new T.Mesh(new T.BoxGeometry(0.1, 0.2, 1.4), warm); l.position.set(c.userData.d * 2.1, 0, 0); c.add(l); }
     if (!ctx.reduced) k.ticks.push((_t, dt) => cars.forEach((c) => { c.position.x += c.userData.d * 14 * Math.min(dt, 0.1); if (c.position.x > 160) c.position.x = -160; if (c.position.x < -160) c.position.x = 160; }));
     k.rail(0, 39, 300, steel, 1.1, 'x', 2.5);
     k.block(-150, 150, 38.6, 39.6);

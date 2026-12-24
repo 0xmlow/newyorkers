@@ -11,6 +11,7 @@ import { street, blockFront, paintTex, anamorphTex, hsign } from './f';
 import { hero, heroInstances } from './heroes';
 import { fireflyPlate } from './a';
 import type { Kit } from '../kit';
+import { vehicle } from '../vehicles';
 const PI = Math.PI;
 const UP = new T.Vector3(0, 1, 0);
 type K = Parameters<RoomDef['build']>[0];
@@ -728,16 +729,14 @@ export const enginecompany: RoomDef = {
       const intake = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.3, 12), chrome); intake.rotation.x = PI / 2; intake.position.set(1.0, 0.95, s * 1.3); rig.add(intake);
       const step = new T.Mesh(new T.BoxGeometry(5.6, 0.1, 0.45), chrome); step.position.set(-1.2, 0.86, s * 1.42); rig.add(step);
     }
-    const dash = k.sign('55', 0.7, 0.55, FX - 3.55, 2.0, 1.29, 'transparent', '#f0e6c8', 150, 0); dash.position.z = 1.3;
-    const dashB = k.sign('55', 0.7, 0.55, FX - 3.55, 2.0, -1.29, 'transparent', '#f0e6c8', 150, PI);
-    void dash; void dashB;
     const deckLight = new T.Mesh(new T.BoxGeometry(0.5, 0.18, 0.3), warm); deckLight.position.set(-4.6, 2.6, 0); rig.add(deckLight);
+    /* the lit lenses sit inside the light bar of the real engine and swell to fill it as they turn */
     const beacons: T.Mesh[] = [];
-    for (const s of [-1, 1]) { const b = new T.Mesh(new T.BoxGeometry(0.5, 0.22, 0.34), beaconRed); b.position.set(3.4, 2.72, s * 0.9); rig.add(b); beacons.push(b); }
+    for (const s of [-1, 1]) { const b = new T.Mesh(new T.BoxGeometry(0.215, 0.108, 0.4), beaconRed); b.position.set(FX - 2.65, 2.86, s * 0.66); k.add(b); beacons.push(b); }
     const bar = new T.Mesh(new T.BoxGeometry(1.7, 0.1, 0.3), dark); bar.position.set(3.4, 2.62, 0); rig.add(bar);
     const headA = new T.Mesh(new T.SphereGeometry(0.17, 10, 8), warm), headB = new T.Mesh(new T.SphereGeometry(0.17, 10, 8), warm);
     headA.position.set(4.6, 1.5, 0.8); headB.position.set(4.6, 1.5, -0.8); rig.add(headA); rig.add(headB);
-    k.add(rig);
+    k.add(rig); vehicle(rig, { as: 'engine', nose: true });
     k.block(FX - 12.2, FX - 1.4, -1.6, 1.6);
     const beaconLight = new T.PointLight(0xff3020, 0, 26, 2); beaconLight.position.set(FX - 3.2, 3.2, 0); k.add(beaconLight);
     const spill = k.wash(FX + 3.5, 0.06, 0, 0, 12, 14, 0xff3020, 0.0);

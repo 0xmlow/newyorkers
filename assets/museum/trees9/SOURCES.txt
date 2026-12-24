@@ -1,0 +1,10 @@
+MUSEUM TREES, round 9, 2026-12-23. Built by _build/museum/blender/build_tree_kit_r9.py. No paid generation and no downloads were made for this set.
+
+<species>.bin            tree shapes, grown by the script above. By MLow.
+<species>_leaf.webp      twigs laid out by the script from leaf sprays MLow already had (Krea, GPT Image 2.5 Flare, 2026-10-09; job ids in "MUSEUM TREES 2026-10-09/SOURCES.txt").
+twigs_leaf.webp          bare winter twigs, drawn by the script. By MLow.
+<species>_bark.webp      Poly Haven, CC0 (polyhaven.com/license), resized:
+<species>_barkn.webp       plane bark_platanus, locust bark_brown_01, ginkgo chinese_hackberry_bark, cherry sakura_bark, willow bark_willow,
+                           pine pine_bark, palm palm_tree_bark, maple trident_maple_bark,
+                           elm japanese_zelkova_bark, oak jolcham_oak_bark_01, linden japanese_hackberry_bark, pear tree_bark_03.
+Soil, petals and the bare earth round a tree are drawn in the browser by src/planting9.ts.

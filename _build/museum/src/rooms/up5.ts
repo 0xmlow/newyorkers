@@ -15,6 +15,7 @@
    was one solid box straight through the carriage arch with a block across it, so
    the courtyard could not be walked into at all. There was no 72nd Street for the
    arch to open onto. */
+import { vehicle } from '../vehicles';
 import { rowX } from './neighbours';
 import * as T from 'three';
 import { personTag } from '../kit';
@@ -28,6 +29,7 @@ import { mlowBanner, blossomFlag, donorWall, eyeMedallion } from './brand';
 import { fireflyPlate } from './a';
 import type { Kit } from '../kit';
 import { anamorphTex } from './f';
+import { KIND, terrace, windowCard } from '../facades';
 const PI = Math.PI;
 void blockFront;
 
@@ -142,7 +144,7 @@ export const mcny2: RoomDef = {
       const old = standIn(k, sm); void Promise.resolve(k.prop('bronze_figure', FX + 0.6, 4.0, z, { height: 2.5, rotY: PI / 2 })).then((o) => { if (!o) return; hide(old); o.traverse((c) => { if (c instanceof T.Mesh) { const m = (c.material as T.MeshStandardMaterial).clone(); m.color.setHex(0xe6e1d6); m.metalness = 0; m.roughness = 0.6; c.material = m; } }); }); } for (let i = 0; i < 4; i++) k.column(BX + BW / 2 + 2.4, 0.1, BZ - 4.5 + i * 3, 6, 0.6, marble, true); k.box(8, 1.4, 8, BX + BW / 2 + 0.8, 6.9, BZ, marble);
     const ped = new T.Shape(); ped.moveTo(-4, 0); ped.lineTo(4, 0); ped.lineTo(0, 2); ped.closePath(); k.mesh(new T.ExtrudeGeometry(ped, { depth: 6 }), marble, BX + BW / 2 + 3.4, 7.6, BZ - 3).rotation.y = PI / 2;
     k.cyl(2.4, 4, BX, 18, BZ, marble, 2.4, 12); k.mesh(new T.SphereGeometry(2.6, 16, 10, 0, PI * 2, 0, PI / 2), k.pbr('mcCopper', X.patina(0x5f9a8c), 0.6), BX, 20, BZ);
-    for (let f = 0; f < 3; f++) for (let i = 0; i < 7; i++) { const y = 4 + f * 4.2, z = BZ - 15 + i * 5; if (Math.abs(z) < 3.5 && f === 0) continue; k.box(0.16, 2.6, 1.6, BX + BW / 2 + 0.02, y, z, lime); k.box(0.06, 2.2, 1.2, BX + BW / 2 + 0.1, y, z, glass); }
+    for (let f = 0; f < 3; f++) for (let i = 0; i < 7; i++) { const y = 4 + f * 4.2, z = BZ - 15 + i * 5; if (Math.abs(z) < 3.5 && f === 0) continue; k.box(0.16, 2.6, 1.6, BX + BW / 2 + 0.02, y, z, lime); k.box(0.06, 2.2, 1.2, BX + BW / 2 + 0.1, y, z, windowCard(k, { kind: KIND.sash6, lit: 0.2, reveal: 0xd8d0c0 })); }
     k.arch(2.4, 4.2, 1.4, BX + BW / 2 + 0.2, 0, BZ, marble, false, 0.85).rotation.y = PI / 2;
     k.block(BX + BW / 2 - 0.6, BX + BW / 2 + 1.6, BZ - BD / 2, BZ - 1.4); k.block(BX + BW / 2 - 0.6, BX + BW / 2 + 1.6, BZ + 1.4, BZ + BD / 2);
     for (let i = 0; i < 8; i++) k.box(10, 0.3, 1.0, BX + BW / 2 + 4.4, 0.15 + i * 0.3, BZ - 5 + i * 0 + 0, marble), void i;
@@ -216,7 +218,7 @@ export const mcny2: RoomDef = {
     const guide = new T.Group(); { const b = new T.Mesh(new T.CapsuleGeometry(0.2, 0.82, 3, 8), new T.MeshStandardMaterial({ color: 0x1f3f6a })); b.position.y = 0.76; personTag(b, 'auto', 1.25); const h = personTag(new T.Mesh(new T.SphereGeometry(0.125, 8, 6), new T.MeshStandardMaterial({ color: 0x8d5a3b })), 'part'); h.position.y = 1.5; const flag = new T.Mesh(new T.BoxGeometry(0.02, 0.3, 0.4), new T.MeshBasicMaterial({ color: 0xff4a2a })); flag.position.set(0, 2.3, 0.2); const pole = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 1.2, 5), new T.MeshStandardMaterial({ color: 0x2a2a2a })); pole.position.set(0, 1.75, 0); guide.add(b, h, pole, flag); }
     k.add(guide);
     const tcars: { g: T.Group; dir: number; off: number }[] = [];
-    for (let i = 0; i < 6; i++) { const g = new T.Group(), dir = i % 2 ? -1 : 1; const body = new T.Mesh(new T.BoxGeometry(1.8, 0.75, 4.4), new T.MeshStandardMaterial({ color: [0xf2b705, 0x1a1c20, 0xd8d4cc, 0x2a3f6a, 0xf2b705, 0x8a2a2a][i], metalness: 0.4, roughness: 0.4 })); body.position.y = 0.6; body.userData.car = true; /* wave 5d: the kit casts every tagged box as a real car */ const cab = new T.Mesh(new T.BoxGeometry(1.6, 0.6, 2.2), new T.MeshStandardMaterial({ color: 0x22303a, metalness: 0.6, roughness: 0.2 })); cab.position.y = 1.28; g.add(body, cab); g.position.x = dir > 0 ? 4.5 : 9.5; k.add(g); tcars.push({ g, dir, off: i * 30 }); }
+    for (let i = 0; i < 6; i++) { const g = new T.Group(), dir = i % 2 ? -1 : 1; const body = new T.Mesh(new T.BoxGeometry(1.8, 0.75, 4.4), new T.MeshStandardMaterial({ color: [0xf2b705, 0x1a1c20, 0xd8d4cc, 0x2a3f6a, 0xf2b705, 0x8a2a2a][i], metalness: 0.4, roughness: 0.4 })); body.position.y = 0.6; vehicle(g); const cab = new T.Mesh(new T.BoxGeometry(1.6, 0.6, 2.2), new T.MeshStandardMaterial({ color: 0x22303a, metalness: 0.6, roughness: 0.2 })); cab.position.y = 1.28; g.add(body, cab); g.position.x = dir > 0 ? 4.5 : 9.5; k.add(g); tcars.push({ g, dir, off: i * 30 }); }
     const screenCol = new T.Color();
     if (!ctx.reduced) k.ticks.push((t) => {
       screenCol.setHSL((0.6 + 0.08 * Math.sin(t * 0.3)) % 1, 0.8, 0.45 + 0.1 * Math.sin(t * 1.3));
@@ -252,8 +254,8 @@ export const dakota2: RoomDef = {
     k.sun(0xffc08a, 1.8, -70, 16, -20, true, 90);
     /* 2026-11-24 (wave 4c): the Dakota is buff brick with Nova Scotia sandstone trim under a slate roof, not red brick: all
        Poly Haven scans now (CC0), with the courtyard's Belgian block and the park's hexagonal pavers */
-    const stone = sc(k, 'dakota', 'white_sandstone_blocks_02', 2.6, () => X.ashlar(0xb8a888, 206, 3), { color: 0xe6d6b4, roughness: 0.85 }, 0x9a8c74),
-      brick = sc(k, 'dakota', 'yellow_bricks', 1.25, () => X.brick(0x8a5a48, 207), { color: new T.Color(0xf4dcae).multiplyScalar(1.7), roughness: 0.88 }, 0xc4aa80),
+    const stone = sc(k, 'dakota', 'white_sandstone_blocks_02', 2.6, () => X.ashlar(0xb8a888, 206, 3), { color: 0xc4ae96, roughness: 0.85 }, 0x937f6b),
+      brick = sc(k, 'dakota', 'yellow_bricks', 1.25, () => X.brick(0x8a5a48, 207), { color: new T.Color(1.5, 1.42, 1.72), roughness: 0.88 }, 0xc0b09a),
       slate = sc(k, 'dakota', 'roof_slates_02', 2.2, () => X.steel(0x3a3a40, false, 208), { color: 0x9a9aa4, roughness: 0.75 }, 0x4a4a52),
       iron = k.flat(0x1a1c20, 0.7, 0.45),
       cobble = sc(k, 'dakota', 'square_cobblestone', 2, () => X.cobble(0x6f6c68, 96), { color: 0xa8a49c, roughness: 0.9 }, 0x5a5856),
@@ -272,11 +274,19 @@ export const dakota2: RoomDef = {
     /* the avenue's lamps are a real cast iron street lamp now (Poly Haven street_lamp_01, CC0), with their light */
     many(k, 'dakota/ph_street_lamp_01', { height: 4.8 }, [-60, -20, 20, 60].flatMap((z) => [-1, 1].map((s) => [s * 13.5, 0, z, s < 0 ? PI / 2 : -PI / 2])));
     for (const z of [-60, -20, 20, 60]) for (const s of [-1, 1]) { k.point(s * 13.5, 4.4, z, 0xffd9a8, 30, 16); k.keepOut.push({ x: s * 13.5, z, r: 0.5 }); }
+    /* round 9: past the avenue's ends there was only a pale void. The street wall of Central Park West runs on both ways, 72nd Street has a
+       block behind it, and Fifth Avenue stands over the far side of the park */
+    k.box(700, 0.3, 700, 0, -0.42, 0, k.pbr('dkFar', X.asphalt(0x3a3c3e), 0.1, { roughness: 0.95 }));
+    terrace(k, { u0: -230, u1: -40, line: -12, along: 'z', face: 1, h: [26, 48], w: [18, 30], depth: 24, seed: 721, lit: 0.36, detail: false });
+    terrace(k, { u0: 64, u1: 230, line: -12, along: 'z', face: 1, h: [28, 52], w: [18, 30], depth: 24, seed: 722, lit: 0.36, detail: false });
+    terrace(k, { u0: -150, u1: 40, line: -74, along: 'z', face: 1, h: [17, 26], w: [7, 11], depth: 14, seed: 723, lit: 0.34, detail: false });
+    terrace(k, { u0: -240, u1: 240, line: 185, along: 'z', face: -1, h: [38, 66], w: [20, 34], depth: 24, seed: 724, lit: 0.36, detail: false });
+    k.box(110, 0.4, 480, 128, -0.24, 0, lawn);
     // the building: a square block around a courtyard, gables and dormers, the carriage arch on 72nd
     const BX = -34, BZ = 0, BW = 44, BH = 30;
     for (const [x, z, w, d] of [[BX, BZ - BW / 2 + 5, BW, 10], [BX - 12.25, BZ + BW / 2 - 5, 19.5, 10], [BX + 12.25, BZ + BW / 2 - 5, 19.5, 10], [BX - BW / 2 + 5, BZ, 10, BW - 20], [BX + BW / 2 - 5, BZ, 10, BW - 20]]) { k.box(w, BH, d, x, BH / 2, z, brick); k.box(w + 0.4, 3, d + 0.4, x, 1.5, z, stone); k.box(w + 0.4, 0.8, d + 0.4, x, BH - 0.4, z, stone); }
     for (let i = 0; i < 5; i++) { const z = BZ - 16 + i * 8; const g = k.mesh(new T.ConeGeometry(4, 6, 4), slate, BX + BW / 2 - 5, BH + 3, z); g.rotation.y = PI / 4; k.box(1.2, 3, 1.2, BX + BW / 2 - 2, BH + 1.5, z + 3, brick); }
-    for (let f = 0; f < 7; f++) for (let i = 0; i < 9; i++) { const y = 4 + f * 3.6, z = BZ - 18 + i * 4.5; k.box(0.16, 2.2, 1.4, BX + BW / 2 + 0.02, y, z, stone); k.box(0.06, 1.9, 1.1, BX + BW / 2 + 0.1, y, z, rnd() > 0.6 ? warm : glass); if (f % 2 === 0) { k.box(0.6, 0.06, 1.6, BX + BW / 2 + 0.4, y - 1.1, z, iron); for (let b = -0.7; b <= 0.7; b += 0.2) k.box(0.03, 0.6, 0.03, BX + BW / 2 + 0.7, y - 0.8, z + b, iron); } }
+    for (let f = 0; f < 7; f++) for (let i = 0; i < 9; i++) { const y = 4 + f * 3.6, z = BZ - 18 + i * 4.5; k.box(0.16, 2.2, 1.4, BX + BW / 2 + 0.02, y, z, stone); k.box(0.06, 1.9, 1.1, BX + BW / 2 + 0.1, y, z, (rnd(), windowCard(k, { kind: KIND.sash1, lit: 0.36, seed: 25, reveal: 0x8f7a66 }))); if (f % 2 === 0) { k.box(0.6, 0.06, 1.6, BX + BW / 2 + 0.4, y - 1.1, z, iron); for (let b = -0.7; b <= 0.7; b += 0.2) k.box(0.03, 0.6, 0.03, BX + BW / 2 + 0.7, y - 0.8, z + b, iron); } }
     k.block(BX - BW / 2 - 0.5, BX + BW / 2 + 0.5, BZ - BW / 2 - 0.5, BZ - BW / 2 + 10.5); k.block(BX - BW / 2 - 0.5, BX - 2.4, BZ + BW / 2 - 10.5, BZ + BW / 2 + 0.5); k.block(BX + 2.4, BX + BW / 2 + 0.5, BZ + BW / 2 - 10.5, BZ + BW / 2 + 0.5);
     /* the old north wing was one solid box straight through the arch: nobody could walk into the courtyard */
     k.box(5, BH - 7, 10, BX, 7 + (BH - 7) / 2, BZ + BW / 2 - 5, brick); k.box(5.4, 0.8, 10.4, BX, BH - 0.4, BZ + BW / 2 - 5, stone);
@@ -292,7 +302,7 @@ export const dakota2: RoomDef = {
     k.box(CW, 0.3, CW, BX, 0.05, BZ, cobble);
     for (const dz of [-5, 5]) { k.mesh(new T.CylinderGeometry(2.4, 2.6, 0.7, 24), stone, BX, 0.35, BZ + dz); k.mesh(new T.CylinderGeometry(2.1, 2.1, 0.2, 24), waterM, BX, 0.75, BZ + dz); const j = k.mesh(new T.CylinderGeometry(0.06, 0.16, 2.2, 6), waterM, BX, 1.8, BZ + dz, true); if (!ctx.reduced) k.ticks.push((t) => { j.scale.y = 0.8 + 0.3 * Math.sin(t * 1.6 + dz); }); k.keepOut.push({ x: BX, z: BZ + dz, r: 2.8 }); }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { k.lamp(BX + sx * 7, BZ + sz * 7, 3.6, iron, 0xffd9a8, 20); k.arch(2, 3.4, 0.6, BX + sx * (CW / 2 - 0.1), 0, BZ + sz * 6, stone, false, 0.8).rotation.y = PI / 2; }
-    for (let f = 0; f < 7; f++) for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const y = 4 + f * 3.6, z = BZ - 8 + i * 4; k.box(0.16, 2.2, 1.4, BX + s * (CW / 2 + 0.02), y, z, stone); k.box(0.06, 1.9, 1.1, BX + s * (CW / 2 - 0.05), y, z, rnd() > 0.5 ? warm : glass); }
+    for (let f = 0; f < 7; f++) for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const y = 4 + f * 3.6, z = BZ - 8 + i * 4; k.box(0.16, 2.2, 1.4, BX + s * (CW / 2 + 0.02), y, z, stone); k.box(0.06, 1.9, 1.1, BX + s * (CW / 2 - 0.05), y, z, (rnd(), windowCard(k, { kind: KIND.sash1, lit: 0.4, seed: 25, reveal: 0x8f7a66 }))); }
     k.point(BX, 8, BZ, 0xffd8a0, 30, 20);
     // the mosaic across the avenue: the round of black and white with the word, the ring of flowers, the benches
     const MX = 34, MZ = 0;
@@ -345,7 +355,7 @@ export const dakota2: RoomDef = {
     many(k, 'dakota/ph_flower_gazania', { width: 0.36 }, Array.from({ length: 3 }, (_, i) => { const a = 0.3 + i * 1.3; return [MX + Math.cos(a) * 1.4, 0.29, MZ + Math.sin(a) * 1.4, a]; }));
     for (let i = 0; i < 5; i++) { const a = 2.6 + i * 0.35; const p = person([0x24262c, 0x8a3a3a, 0x151517, 0xd8d0c0, 0x33477f][i]); p.position.set(MX + Math.cos(a) * 4.6, 0, MZ + Math.sin(a) * 4.6); p.rotation.y = -a - PI / 2; k.add(p); }
     const acars: { g: T.Group; dir: number; off: number }[] = [];
-    for (let i = 0; i < 6; i++) { const g = new T.Group(), dir = i % 2 ? -1 : 1; const body = new T.Mesh(new T.BoxGeometry(1.8, 0.75, 4.4), new T.MeshStandardMaterial({ color: [0xf2b705, 0x1a1c20, 0xd8d4cc, 0xf2b705, 0x2a3f6a, 0x8a2a2a][i], metalness: 0.4, roughness: 0.4 })); body.position.y = 0.6; const cab = new T.Mesh(new T.BoxGeometry(1.6, 0.6, 2.2), new T.MeshStandardMaterial({ color: 0x22303a, metalness: 0.6, roughness: 0.2 })); cab.position.y = 1.28; const tl = new T.Mesh(new T.BoxGeometry(1.2, 0.18, 0.06), new T.MeshBasicMaterial({ color: 0xff3a2a })); tl.position.set(0, 0.7, -2.22); g.add(body, cab, tl); g.position.x = dir > 0 ? 3.5 : -3.5; k.add(g); acars.push({ g, dir, off: i * 28 }); }
+    for (let i = 0; i < 6; i++) { const g = new T.Group(), dir = i % 2 ? -1 : 1; const body = new T.Mesh(new T.BoxGeometry(1.8, 0.75, 4.4), new T.MeshStandardMaterial({ color: [0xf2b705, 0x1a1c20, 0xd8d4cc, 0xf2b705, 0x2a3f6a, 0x8a2a2a][i], metalness: 0.4, roughness: 0.4 })); body.position.y = 0.6; vehicle(g); const cab = new T.Mesh(new T.BoxGeometry(1.6, 0.6, 2.2), new T.MeshStandardMaterial({ color: 0x22303a, metalness: 0.6, roughness: 0.2 })); cab.position.y = 1.28; const tl = new T.Mesh(new T.BoxGeometry(1.2, 0.18, 0.06), new T.MeshBasicMaterial({ color: 0xff3a2a })); tl.position.set(0, 0.7, -2.22); g.add(body, cab, tl); g.position.x = dir > 0 ? 3.5 : -3.5; k.add(g); acars.push({ g, dir, off: i * 28 }); }
     if (!ctx.reduced) k.ticks.push((t) => {
       snow(t);
       strum.rotation.z = 0.5 * Math.sin(t * 7); busker.rotation.z = 0.03 * Math.sin(t * 3.5);
@@ -358,7 +368,7 @@ export const dakota2: RoomDef = {
        slate roof round all four wings, dormers on every slope (outside and over the courtyard), copper finials and tall
        chimneys; sandstone string courses and the windows of the 72nd Street front; the face over the arch; the street
        signs at the corner; fountains with an upper bowl and a falling veil; iron gates at the park. */
-    const patina = k.flat(0x5f9a8c, 0.45, 0.55), lit = k.glow(0xffd8a0), dk = k.glass(0x2a3038, 0.85, 0.1), trim = k.flat(0xd6c6a2, 0, 0.85);
+    const patina = k.flat(0x5f9a8c, 0.45, 0.55), lit = k.glow(0xffd8a0), dk = k.glass(0x2a3038, 0.85, 0.1), trim = k.flat(0x8f7a66, 0, 0.85);
     { const prof = new T.Shape(); prof.moveTo(-5.3, 0); prof.lineTo(5.3, 0); prof.lineTo(2.1, 6); prof.lineTo(-2.1, 6); prof.closePath();
       const run = (x: number, z: number, len: number, alongX: boolean) => { const g = new T.ExtrudeGeometry(prof, { depth: len, bevelEnabled: false }); g.translate(0, 0, -len / 2); const m = k.mesh(g, slate, x, BH + 0.2, z); if (alongX) m.rotation.y = PI / 2; k.box(alongX ? len : 4.3, 0.25, alongX ? 4.3 : len, x, BH + 6.3, z, iron); };
       run(BX, BZ - BW / 2 + 5, BW, true); run(BX, BZ + BW / 2 - 5, BW, true); run(BX - BW / 2 + 5, BZ, BW - 20, false); run(BX + BW / 2 - 5, BZ, BW - 20, false);
@@ -370,7 +380,7 @@ export const dakota2: RoomDef = {
       const body: T.Matrix4[] = [], cap: T.Matrix4[] = [], winL: T.Matrix4[] = [], winD: T.Matrix4[] = [], q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1), rr = X.mulberry(7212);
       for (const [x, z, r] of at) { q.setFromAxisAngle(up, r); const f = v(Math.sin(r), 0, Math.cos(r)); body.push(new T.Matrix4().compose(v(x, BH + 2.1, z), q, one)); cap.push(new T.Matrix4().compose(v(x, BH + 3.75, z), new T.Quaternion().setFromAxisAngle(up, r + PI / 4), one)); (rr() > 0.45 ? winL : winD).push(new T.Matrix4().compose(v(x + f.x * 0.82, BH + 2.0, z + f.z * 0.82), q, one)); }
       k.instances(new T.BoxGeometry(1.7, 2.3, 1.6), trim, body); k.instances(new T.ConeGeometry(1.35, 1.3, 4), slate, cap);
-      const wg = new T.PlaneGeometry(0.9, 1.4); k.instances(wg, lit, winL); k.instances(wg, dk, winD);
+      const wg = new T.PlaneGeometry(0.9, 1.4); { const pane = windowCard(k, { kind: KIND.sash1, lit: 0.4, seed: 25, reveal: 0x8f7a66 }); void lit; void dk; k.instances(wg, pane, winL.concat(winD)); }
       /* copper finials on the gables and the corners and along the ridges, and the chimneys */
       const fin: T.Matrix4[] = [], ball: T.Matrix4[] = [];
       const finAt: [number, number, number][] = [...[-16, -8, 0, 8, 16].map((z) => [BX + BW / 2 - 5, BH + 6, BZ + z] as [number, number, number]), ...[BX - 20, BX - 10, BX + 10, BX + 20].flatMap((x) => [[x, BH + 6.4, BZ - BW / 2 + 5], [x, BH + 6.4, BZ + BW / 2 - 5]] as [number, number, number][]), ...[-8, 8].map((z) => [BX - BW / 2 + 5, BH + 6.4, z] as [number, number, number])];
@@ -379,8 +389,8 @@ export const dakota2: RoomDef = {
       for (const [x, z] of [[BX - 12, BZ - 17], [BX + 12, BZ - 17], [BX - 12, BZ + 17], [BX + 12, BZ + 17], [BX - 17, BZ - 6], [BX - 17, BZ + 6]]) { k.box(1.3, 4.2, 2.2, x, BH + 7.3, z, brick); k.box(1.6, 0.35, 2.5, x, BH + 9.5, z, stone); } }
     /* the 72nd Street front: its windows (instanced), and sandstone string courses on both street fronts */
     { const SZf = BZ + BW / 2, frame: T.Matrix4[] = [], wl: T.Matrix4[] = [], wd: T.Matrix4[] = [], one = new T.Vector3(1, 1, 1), q = new T.Quaternion(), rr = X.mulberry(7213);
-      for (let f = 0; f < 7; f++) for (let x = BX - 19.8; x <= BX + 19.9; x += 4.4) { if (Math.abs(x - BX) < 4.5) continue; const y = 4 + f * 3.6; frame.push(new T.Matrix4().compose(v(x, y, SZf + 0.06), q, one)); (rr() > 0.55 ? wl : wd).push(new T.Matrix4().compose(v(x, y, SZf + 0.17), q, one)); }
-      k.instances(new T.BoxGeometry(1.5, 2.3, 0.22), trim, frame); const wg = new T.PlaneGeometry(1.1, 1.9); k.instances(wg, lit, wl); k.instances(wg, dk, wd);
+      for (let f = 0; f < 7; f++) for (let x = BX - 19.8; x <= BX + 19.9; x += 4.4) { if (Math.abs(x - BX) < 4.5) continue; const y = 4 + f * 3.6; frame.push(new T.Matrix4().compose(v(x, y, SZf + 0.06), q, one)); (rr() > 0.55 ? wl : wd).push(new T.Matrix4().compose(v(x, y, SZf + 0.2), q, one)); }
+      k.instances(new T.BoxGeometry(1.5, 2.3, 0.22), trim, frame); const wg = new T.PlaneGeometry(1.1, 1.9); k.instances(wg, windowCard(k, { kind: KIND.sash1, lit: 0.4, seed: 25, reveal: 0x8f7a66 }), wl.concat(wd));
       for (const y of [9.7, 16.9, 24.1]) { k.box(BW + 0.6, 0.42, 0.5, BX, y, SZf + 0.05, stone); k.box(0.5, 0.42, BW + 0.6, BX + BW / 2 + 0.05, y, BZ, stone); }
       /* the frieze under the cornice: sandstone now, a terracotta frieze when the Firefly plate lands (FIREFLY_QUEUE.md, dakota) */
       fireflyPlate(k, 'assets/museum/tex/dakota/ff_terracotta_frieze.webp', 25.6, 1.6, BX, 28.5, SZf + 0.32, 0, stone);

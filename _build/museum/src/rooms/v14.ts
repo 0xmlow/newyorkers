@@ -6,6 +6,7 @@
    and the roof garden above come from July. Rules kept: no likeness of any real person, no lettered
    scripture anywhere (the band over the ark is plain stone, the tablets are blank), and no N3W YORKER
    in the sanctuary: the art hangs in the lobby, the library, the social hall and on the roof. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -14,6 +15,7 @@ import { v, type Mount, type FrameStyle } from '../kit';
 import type { RoomDef } from './types';
 import { standIn, hide, hero, heroInstances } from './heroes';
 import { hsign } from './f';
+import { KIND, terrace, windowCard } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 type C = Parameters<RoomDef['build']>[1];
@@ -222,7 +224,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const cars: { x: number; z: number; dir: number; v: number; len: number }[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
     const len = 4.2 + rnd() * 0.8;
-    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (0.8 + rnd() * 0.35), len });
+    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len });
   }
   const n = cars.length;
   /* side profiles extruded across the width: a body with hood and boot, a glass house with raked screens */
@@ -232,7 +234,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), Array.from({ length: n }, () => new T.Matrix4()));
   const cab = k.instances(cabG, new T.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.15, metalness: 0.7 }), Array.from({ length: n }, () => new T.Matrix4()));
   const wheel = k.instances(new T.CylinderGeometry(0.34, 0.34, 1.9, 10).rotateX(PI / 2), new T.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }), Array.from({ length: n * 2 }, () => new T.Matrix4()));
-  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false;
+  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false; vehicle(body, { riders: [cab, wheel] });
   const pal = [0xf2c318, 0xf2c318, 0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a, 0xf2c318];
   const c = new T.Color();
   cars.forEach((a, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
@@ -253,23 +255,8 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
 }
 /* a row of New York house fronts: brownstone, brick and limestone, stoops and cornices; facing +z or -z */
 function houses(k: K, x0: number, x1: number, z: number, facing: number, seed: number, p: { hMin?: number; hMax?: number; depth?: number } = {}) {
-  const { hMin = 14, hMax = 20, depth = 12 } = p, rnd = X.mulberry(seed);
-  const mats = [k.pbr('hsBrown' + seed, X.ashlar(0x6e4c3c, seed + 1, 6), 0.4, { normal: 0.4 }), k.pbr('hsBrick' + seed, X.brick(0x7a4032, seed + 2), 0.9), k.pbr('hsLime' + seed, X.ashlar(0xcdbfa4, seed + 3, 5), 0.35, { normal: 0.4 }), k.pbr('hsBrick2' + seed, X.brick(0x9a6a4e, seed + 4), 0.9)];
-  const win = k.flat(0x1a2128, 0.6, 0.18), trim = k.flat(0xe8e2d4, 0, 0.6), corn = k.flat(0x4a4038, 0.2, 0.6), door = k.flat(0x2a1c14, 0, 0.5);
-  let x = x0;
-  while (x < x1 - 3) {
-    const w = Math.min(x1 - x, 6 + Math.floor(rnd() * 3)), h = hMin + rnd() * (hMax - hMin), m = mats[Math.floor(rnd() * mats.length)], cx = x + w / 2;
-    k.box(w, h, depth, cx, h / 2, z - facing * depth / 2, m);
-    const floors = Math.floor((h - 1.5) / 3.3), cols = w > 7 ? 3 : 2;
-    for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
-      const wx = x + ((c + 0.5) / cols) * w, wy = 2.4 + f * 3.3 + (f > 0 ? 0.6 : 0);
-      if (f === 0 && c === 0) { k.box(1.3, 2.6, 0.1, wx, 1.3 + 0.9, z + facing * 0.02, door); for (let s = 0; s < 5; s++) k.box(1.8, 0.18, 0.36, wx, 0.09 + s * 0.18, z + facing * (0.18 + (4 - s) * 0.36), m); continue; }
-      k.box(1.15, 1.9, 0.08, wx, wy, z + facing * 0.03, win);
-      k.box(1.35, 0.14, 0.2, wx, wy + 1.02, z + facing * 0.08, trim);
-    }
-    k.box(w, 0.5, 0.7, cx, h - 0.25, z + facing * 0.3, corn);
-    x += w;
-  }
+  const { hMin = 14, hMax = 20, depth = 12 } = p;
+  terrace(k, { u0: x0, u1: x1, line: z, face: facing > 0 ? 1 : -1, h: [hMin, hMax], depth, seed });
 }
 function bulbsMesh(k: K, bulbs: { x: number; y: number; z: number }[], color = 0xffe2a8, size = 0.07) {
   if (!bulbs.length) return;
@@ -338,7 +325,7 @@ export const safra2: RoomDef = {
       bronze = k.flat(0x8a6434, 0.9, 0.36), brass = k.flat(0xc8a050, 1, 0.3), silver = k.flat(0xd8dce0, 1, 0.22),
       leather = w8dScan(k, SF, 'velour_velvet', 0.8, () => X.velvet(0x7a1e22), { roughness: 1, color: 0xb83038 }, 0x7a1e22), lead = k.flat(0x9a968a, 0.3, 0.6),
       asph = w8dScan(k, SF, 'asphalt_02', 4, () => X.asphalt(), { roughness: 0.92, color: 0x8c8c8c }, 0x3a3c40), walk = w8dScan(k, SF, 'concrete_pavement', 2.2, () => X.pavers(0x9a968c, 166), { roughness: 0.9, color: 0xd0cac0 }, 0x9a968c), curb = k.flat(0x8a8680, 0, 0.8),
-      darkGlass = k.flat(0x2c3640, 0.35, 0.22), iron = k.flat(0x1c1c1c, 0.6, 0.5), cloth = k.flat(0xe8e2d4, 0, 0.9), line = k.flat(0xe8e4d8, 0, 0.8),
+      darkGlass = windowCard(k, { kind: KIND.casement, lit: 0.4, reveal: 0xb8a888 }), iron = k.flat(0x1c1c1c, 0.6, 0.5), cloth = k.flat(0xe8e2d4, 0, 0.9), line = k.flat(0xe8e4d8, 0, 0.8),
       colM = k.pbr('sfCol', X.marble(0xe2d6b8, 0xb8a888, 168), 0.4, { roughness: 0.3 }),
       deck = k.pbr('sfDeck', X.planks(0x8a6a4a, 8, 171), 0.7, { roughness: 0.8 }), soil = k.flat(0x3a2a1c, 0, 1);
     const coveGlow = new T.MeshBasicMaterial({ color: 0xffe2b0, side: T.DoubleSide });
@@ -626,7 +613,7 @@ export const safra2: RoomDef = {
       const n = Math.round((w * d) * 1.6);
       for (let i = 0; i < n; i++) { const s = 0.6 + srnd() * 0.7; shrubAt.push(new T.Matrix4().compose(v(x + (srnd() - 0.5) * (w - 0.4), RY + 0.8 + srnd() * 0.2, z + (srnd() - 0.5) * (d - 0.4)), new T.Quaternion().setFromAxisAngle(v(0, 1, 0), srnd() * 6), v(s, s * 1.15, s))); }
     }
-    k.instances(new T.IcosahedronGeometry(0.42, 0), k.flat(0x3e6a38, 0, 0.9), shrubAt);
+    { const lm = k.leafy(0x3e6238); for (const m of shrubAt) { const g = new T.IcosahedronGeometry(0.42, 1); g.applyMatrix4(m); k.mesh(g, lm); } }
     for (const [x, z] of [[26.9, -31.9], [26.9, -44.3]]) { k.tree(x, RY, z, { h: 4.2, r: 1.6, seed: 1619 }); k.keepOut.push({ x, z, r: 0.9 }); }
     /* the pergola and its benches, and the stone basin of still water */
     for (const [x, z] of [[20.5, -34], [25, -34], [20.5, -38.5], [25, -38.5]]) { k.box(0.2, 2.9, 0.2, x, RY + 1.45, z, woodDark); k.keepOut.push({ x, z, r: 0.35 }); }

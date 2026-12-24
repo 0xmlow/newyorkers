@@ -2,6 +2,7 @@
    770 Eastern Parkway with its three brick gables on the Parkway, and the study hall below it;
    the Ohel at Montefiore Cemetery, reached from the visitor center on Francis Lewis Boulevard.
    No likeness of any person, no lettered scripture, no art in a sanctuary or at the grave. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -223,9 +224,9 @@ function traffic(k: K, lanes: { z: number; dir: number; n: number; speed: number
   const g = mergeGeometries([b, c, w])!;
   const cars: { lane: number; x: number; v: number }[] = [];
   const r = X.mulberry(seed);
-  lanes.forEach((l, li) => { for (let i = 0; i < l.n; i++) cars.push({ lane: li, x: -span + (i + r() * 0.6) * ((2 * span) / l.n), v: l.speed * (0.85 + r() * 0.3) }); });
+  lanes.forEach((l, li) => { for (let i = 0; i < l.n; i++) cars.push({ lane: li, x: -span + (i + r() * 0.6) * ((2 * span) / l.n), v: l.speed * (r(), 1) }); });
   const o = k.instances(g, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.4 }), cars.map(() => new T.Matrix4()));
-  o.frustumCulled = false;
+  o.frustumCulled = false; vehicle(o);
   const pal = [0xf2c21a, 0x1a1c20, 0xe8e8e8, 0x8a9098, 0x2a3a5a, 0x7a1e1e, 0xf2c21a, 0x3a3e44];
   const col = new T.Color(), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), one = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0);
   cars.forEach((cc, i) => o.setColorAt(i, col.set(pal[Math.floor(r() * pal.length)])));
@@ -580,7 +581,7 @@ export const ohel: RoomDef = {
       desk = k.flat(0x6a4a30, 0, 0.6), paper = k.flat(0xf4f0e6, 0, 0.9), chair = k.flat(0x3a2a20, 0, 0.7),
       shelfM = new T.MeshStandardMaterial({ map: spines(1995), roughness: 0.8 }), darkWood = k.flat(0x3a2618, 0, 0.6),
       stoneM = k.pbr('ohStone', X.ashlar(0x8e8c86, 97, 6), 0.9, { roughness: 0.9 }), gravel = k.pbr('ohGravel', X.concrete(0x8a867c, 98), 0.8),
-      white = k.flat(0xf0eee8, 0, 0.7), canopy = k.flat(0xeae8e2, 0, 0.8, { side: T.DoubleSide, emissive: 0x4a4844 }), hedge = k.flat(0x2f4a2a, 0, 0.95), glass = k.glass(0xb0c4d0, 0.3, 0.08);
+      white = k.flat(0xf0eee8, 0, 0.7), canopy = k.flat(0xeae8e2, 0, 0.8, { side: T.DoubleSide, emissive: 0x4a4844 }), hedge = k.leafy(0x3a5a30), glass = k.glass(0xb0c4d0, 0.3, 0.08);
 
     /* ----- Francis Lewis Boulevard: sidewalk, road, the houses across ----- */
     k.box(90, 0.2, 83.5, 0, -0.12, -23.25, grass);

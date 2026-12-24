@@ -5,6 +5,7 @@
    Four Freedoms is a plain form with no modelled face), no lettered text beyond public signage
    (the band on the Room's wall is plain granite), the memorial keeps its tone and its Room stays
    empty of art. Helpers are copied from v14 and v3, nothing there is exported. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -154,7 +155,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const cars: { x: number; z: number; dir: number; v: number; len: number }[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
     const len = 4.2 + rnd() * 0.8;
-    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (0.8 + rnd() * 0.35), len });
+    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len });
   }
   const n = cars.length;
   const prof = (pts: number[][], depth: number) => { const sh = new T.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) sh.lineTo(p[0], p[1]); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
@@ -163,7 +164,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), Array.from({ length: n }, () => new T.Matrix4()));
   const cab = k.instances(cabG, new T.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.15, metalness: 0.7 }), Array.from({ length: n }, () => new T.Matrix4()));
   const wheel = k.instances(new T.CylinderGeometry(0.34, 0.34, 1.9, 10).rotateX(PI / 2), new T.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }), Array.from({ length: n * 2 }, () => new T.Matrix4()));
-  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false;
+  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false; vehicle(body, { riders: [cab, wheel] });
   const pal = [0xf2c318, 0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a, 0xe8e8ea, 0x3a3a3c];
   const c = new T.Color();
   cars.forEach((a, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
@@ -427,7 +428,7 @@ export const lighthouse: RoomDef = {
     k.sign('JEFFREY\'S HOOK', 2.6, 0.32, 0, 1.45, 28.07, '#2a4a2a', '#f0ead8', 52);
     k.keepOut.push({ x: 0, z: 28, r: 1.5 });
     /* park benches are our Central Park cast now, turned to face the river */
-    for (const [x, z] of [[4, -30], [4, 24], [15, -20], [15, 20]]) { k.prop('cp_bench', x, 0, z, { height: 1.0, rotY: -PI / 2, keepOut: 1.0 }); }
+    for (const [x, z] of [[4, -30], [4, 24], [15, -20], [15, 20]]) { k.prop('r9/park_bench', x, 0, z, { height: 1.0, rotY: -PI / 2, keepOut: 1.0 }); }
     void bench;
     for (const [x, z] of [[8, -26], [16, -8], [18, 26], [6, 26]]) { k.tree(x, 0, z, { h: 6.5, r: 2.8, seed: 172, leaf: 0x3e6a38 }); k.keepOut.push({ x, z, r: 0.6 }); }
 

@@ -6,12 +6,14 @@
    eight kilometres: anything past eight hundred metres is pulled in toward the visitor along its own
    line of sight and shrunk by the same factor, so from the deck it subtends exactly the angle it
    would, and the camera's far plane never cuts the horizon. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
 import { v, type Mount } from '../kit';
 import type { RoomDef } from './types';
+import { Walls, faceFor, skin, type FacadeSpec } from '../facades';
 import { standIn, hide, hero, heroInstances } from './heroes';
 import { scan, glbs, fireflyPlate } from './a';
 import { paintTex, hsign, anamorphTex, fit } from './f';
@@ -225,30 +227,22 @@ export const empirestate2: RoomDef = {
     /* ---------- the city: every block of the grid, lots on each, true heights ---------- */
     const facadeSurf = [X.windows(41, 0.06, 0x8a5a48, true), X.windows(42, 0.07, 0xb8ae9c, true), X.windows(43, 0.05, 0x4a6a8a, false), X.windows(44, 0.08, 0x62666e, true)];
     const bandOf = (s: number) => (s > 0.75 ? 1 : s > 0.4 ? 0.5 : s > 0.22 ? 0.28 : s > 0.13 ? 0.16 : 0.1);
-    const facade = (kind: number, s: number, glow = 0) => { const b = bandOf(s); return k.pbr('esF' + kind + '_' + b + '_' + glow, facadeSurf[kind], 0.1 / b, { emissive: 0xffffff, emissiveIntensity: 0.4 + glow, roughness: kind === 2 ? 0.25 : 0.8, metalness: kind === 2 ? 0.55 : 0, stretch: 0.25 }); };
+    const facade = (kind: number, s: number, glow = 0) => { const b = bandOf(s); return k.pbr('esF' + kind + '_' + b + '_' + glow, { facade: { ...facadeSurf[kind].facade!, unit: b } } as X.Surface, 0.1 / b, { emissive: 0xffffff, emissiveIntensity: 0.4 + glow, roughness: kind === 2 ? 0.25 : 0.8, metalness: kind === 2 ? 0.55 : 0, stretch: 0.25 }); };
     const roofs = [tar, gravel, roofLight, tar, roofGreen];
     /* the city is thousands of boxes: build them as bare side and roof quads, one mesh per material,
        kept out of the kit's batch so they never enter the shadow pass */
-    const city = new Map<T.Material, { p: number[]; n: number[]; u: number[] }>();
-    const buf = (m: T.Material) => { let b = city.get(m); if (!b) { b = { p: [], n: [], u: [] }; city.set(m, b); } return b; };
-    const quad = (m: T.Material, q: number[][], nx: number, ny: number, nz: number, dens: number, ax: 0 | 2) => {
-      const b = buf(m);
-      for (const i of [0, 1, 2, 0, 2, 3]) { const [x, y, z] = q[i]; b.p.push(x, y, z); b.n.push(nx, ny, nz); b.u.push((ny ? x : ax === 0 ? x : z) * dens, (ny ? z : y) * dens); }
-    };
-    const cityBox = (w: number, h: number, d: number, cx: number, cy: number, cz: number, side: T.Material, top: T.Material | null) => {
-      const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2, z0 = cz - d / 2, z1 = cz + d / 2, dn = ((side as T.MeshStandardMaterial).userData?.density as number) || 0.1;
-      quad(side, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], 0, 0, 1, dn, 0);
-      quad(side, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], 0, 0, -1, dn, 0);
-      quad(side, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], 1, 0, 0, dn, 2);
-      quad(side, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], -1, 0, 0, dn, 2);
-      quad(top ?? side, [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], 0, 1, 0, dn, 0);
+    /* round 9: every block carries the shared facade (true floors, seeded colours) and a roof with its own plant, all in one draw */
+    const city = new Walls(); let lots = 0;
+    const cityBox = (w: number, h: number, d: number, cx: number, cy: number, cz: number, side: T.Material, _top: T.Material | null, s: number) => {
+      const spec = (side.userData?.facade ?? { seed: 1, lit: 0.1, tint: 0x8a5a48, warm: true }) as FacadeSpec, n = ++lots;   // the headless audit has no real materials
+      city.block(cx, cz, w, d, cy - h / 2, h, (W0) => { const f = faceFor(W0 / s, h / s, spec, n, false); f.seed = n % 900; return f; }, s);
     };
     /* a building in true coordinates: base on the ground, its roof, sometimes a setback or a water tower */
     const bld = (x: number, z: number, w: number, d: number, h: number, kind: number, rnd: () => number) => {
       const s = warpS(x, z), c = W(x, GY + h / 2, z), mat = facade(kind, s);
       const roof = roofs[Math.floor(rnd() * roofs.length)];
-      cityBox(w * s, h * s, d * s, c.x, c.y, c.z, mat, roof);
-      if (h > 90 && rnd() > 0.45) { const h2 = h * (0.12 + rnd() * 0.18), c2 = W(x, GY + h + h2 / 2, z); cityBox(w * 0.62 * s, h2 * s, d * 0.62 * s, c2.x, c2.y, c2.z, mat, tar); }
+      cityBox(w * s, h * s, d * s, c.x, c.y, c.z, mat, roof, s);
+      if (h > 90 && rnd() > 0.45) { const h2 = h * (0.12 + rnd() * 0.18), c2 = W(x, GY + h + h2 / 2, z); cityBox(w * 0.62 * s, h2 * s, d * 0.62 * s, c2.x, c2.y, c2.z, mat, tar, s); }
       else if (s === 1 && h < 60 && Math.hypot(x, z) < 520 && rnd() > 0.6) {
         /* a water tower on a near roof */
         const tx = x + (rnd() - 0.5) * w * 0.5, tz = z + (rnd() - 0.5) * d * 0.5;
@@ -309,12 +303,12 @@ export const empirestate2: RoomDef = {
       }
     }
     /* ---------- the landmarks, each at its true corner ---------- */
-    const glassBlue = (s: number) => k.pbr('esGl' + bandOf(s), X.windows(51, 0.2, 0x40607e, false), 0.12 / bandOf(s), { emissive: 0xffffff, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.2, stretch: 0.3 });
+    const glassBlue = (s: number) => k.pbr('esGl' + bandOf(s), X.windows(51, 0.2, 0x40607e, false, bandOf(s)), 0.12 / bandOf(s), { emissive: 0xffffff, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.2, stretch: 0.3 });
     const steelBright = k.flat(0xe4e6ea, 1, 0.22);
     /* a tapering tower of stacked tiers, true coordinates */
     const tower = (x: number, z: number, tiers: [number, number, number][], mat: (s: number) => T.Material, cap?: { h: number; r: number; m: T.Material }) => {
       const s = warpS(x, z); let y = GY;
-      for (const [w, d, h] of tiers) { const c = W(x, y + h / 2, z); cityBox(w * s, h * s, d * s, c.x, c.y, c.z, mat(s), tar); y += h; }
+      for (const [w, d, h] of tiers) { const c = W(x, y + h / 2, z); cityBox(w * s, h * s, d * s, c.x, c.y, c.z, mat(s), tar, s); y += h; }
       if (cap) { const c = W(x, y + cap.h / 2, z); k.cyl(cap.r * s, cap.h * s, c.x, c.y, c.z, cap.m, 0.05 * s * cap.r, 8); }
       return y;
     };
@@ -376,10 +370,7 @@ export const empirestate2: RoomDef = {
     { const sh = new T.Shape(); sh.moveTo(-40, 30); sh.lineTo(40, 30); sh.lineTo(0, -45); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth: 87, bevelEnabled: false }); g.rotateX(-PI / 2); k.mesh(g, facade(1, 1), -60, GY, 820); k.box(40, 1, 30, -60, GY + 87.5, 830, tar); }
     tower(130, 770, [[40, 40, 180]], limeF); { const c = W(130, GY + 196, 770); k.cyl(24, 32, c.x, c.y, c.z, k.flat(0xc9a25a, 0.8, 0.35), 0.5, 4).rotation.y = PI / 4; }
 
-    for (const [m, b] of city) {
-      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(b.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(b.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(b.u, 2)); g.computeBoundingSphere();
-      k.scene.add(new T.Mesh(g, m));
-    }
+    { const g = city.geometry(); g.computeBoundingSphere(); k.scene.add(new T.Mesh(g, skin(k))); }
     /* ---------- the building under your feet: podium, shaft, setbacks, the 86th floor ---------- */
     const esb = k.pbr('esShaft', X.windows(45, 0.18, 0xb3a58c, true), 0.1, { emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.75, stretch: 0.25 });
     k.box(129, 22, 57, 0, GY + 11, 0, esb); k.box(130, 1, 58, 0, GY + 22.5, 0, tar);
@@ -491,9 +482,9 @@ export const empirestate2: RoomDef = {
       const NC = 190, cars = k.instances(new T.BoxGeometry(2.0, 1.6, 4.8), new T.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }), Array.from({ length: NC }, () => new T.Matrix4()));
       /* w8b: a thousand feet down these are dots; marked as cabs so the kit does not swap 190 fourteen thousand triangle
          taxis in under them (most of this room's triangle count) */
-      cars.frustumCulled = false; cars.userData.cab = true; cars.castShadow = false;
+      cars.frustumCulled = false; vehicle(cars); cars.castShadow = false;
       const rnd = X.mulberry(34), c = new T.Color(), pal = [0xf2c21a, 0xf2c21a, 0xf2c21a, 0x1c1e22, 0xe8e8e8, 0x2a3a5a, 0x8a1a1a, 0x9aa0a8];
-      const st = Array.from({ length: NC }, (_, i) => ({ l: i % lanes.length, s: rnd(), v: (9 + rnd() * 5) / 1560 }));
+      const st = Array.from({ length: NC }, (_, i) => ({ l: i % lanes.length, s: (Math.floor(i / lanes.length) + rnd() * 0.45) / Math.ceil(NC / lanes.length), v: (rnd(), 10.5 + (i % lanes.length) % 3) / 1560 }));
       for (let i = 0; i < NC; i++) cars.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)]));
       if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
       const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0);
@@ -502,7 +493,8 @@ export const empirestate2: RoomDef = {
           const a = st[i], L = lanes[a.l];
           const light = Math.floor(t / 22) % 2 === (Math.abs(L.a.x - L.b.x) > 1 ? 0 : 1);
           const u0 = a.s, block = (u0 * 20) % 1;
-          if (!(light && block > 0.88)) a.s = (a.s + a.v * Math.min(dt, 0.1)) % 1;
+          const lead = st[i + lanes.length < NC ? i + lanes.length : i % lanes.length];   // the car ahead in this lane: queue behind it, never inside it
+          if (!(light && block > 0.88) && (lead === a || (lead.s - a.s + 1) % 1 > 8 / 1560)) a.s = (a.s + a.v * Math.min(dt, 0.1)) % 1;
           p.lerpVectors(L.a, L.b, a.s); p.y = GY + 0.9;
           q.setFromAxisAngle(up, Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z));
           m.compose(p, q, one); cars.setMatrixAt(i, m);
@@ -1079,9 +1071,9 @@ export const stpatricks2: RoomDef = {
       if (!ctx.reduced) {
         const NC = 12, cabs = k.instances(new T.BoxGeometry(4.6, 1.5, 2), new T.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }), Array.from({ length: NC }, () => new T.Matrix4()));
         /* w8b: seen through the doors; kept as painted boxes (marked cabs) so the kit does not swap in 14k triangle taxis */
-        cabs.frustumCulled = false; cabs.userData.cab = true;
+        cabs.frustumCulled = false; vehicle(cabs);
         const rnd = X.mulberry(51), c = new T.Color();
-        const st = Array.from({ length: NC }, (_, i) => ({ s: rnd() * 120, lane: Z0 + 14 + (i % 4) * 4.2, v: 7 + rnd() * 5 }));
+        const st = Array.from({ length: NC }, (_, i) => ({ s: (Math.floor(i / 4) + rnd() * 0.45) * 40, lane: Z0 + 14 + (i % 4) * 4.2, v: (rnd(), 8.4 + (i % 4) * 0.7) }));
         st.forEach((_, i) => cabs.setColorAt(i, c.set(i % 3 ? 0xf2c21a : [0x1c1e22, 0xe8e8e8, 0x2a3a5a][i % 3 === 0 ? (i / 3) % 3 | 0 : 0])));
         if (cabs.instanceColor) cabs.instanceColor.needsUpdate = true;
         const m = new T.Matrix4();

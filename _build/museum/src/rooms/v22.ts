@@ -11,6 +11,7 @@
    are thickest before nine and thin after. Rules kept: no likeness of any real person, no lettered text
    beyond public signage in English, no Chinese characters anywhere (shop signs are plain coloured
    boards), no business names. Helpers are copied from v14 and v3, nothing there is exported. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -18,7 +19,9 @@ import * as X from '../textures';
 import { v, type Mount, type FrameStyle } from '../kit';
 import type { RoomDef } from './types';
 import { scan, glbs, fireflyPlate } from './a';
+import { hero, heroInstances } from './heroes';
 import { anamorphTex, hsign, paintTex } from './f';
+import { KIND, building, terrace, windowCard } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 type C = Parameters<RoomDef['build']>[1];
@@ -57,23 +60,8 @@ function still(k: K, pts: { x: number; y: number; z: number; ry: number; sit?: b
 }
 /* a row of New York house fronts: brownstone, brick and limestone, stoops and cornices; facing +z or -z (v14) */
 function houses(k: K, x0: number, x1: number, z: number, facing: number, seed: number, p: { hMin?: number; hMax?: number; depth?: number } = {}) {
-  const { hMin = 14, hMax = 20, depth = 12 } = p, rnd = X.mulberry(seed);
-  const mats = [k.pbr('cpHsBrown' + seed, X.ashlar(0x6e4c3c, seed + 1, 6), 0.4, { normal: 0.4 }), k.pbr('cpHsBrick' + seed, X.brick(0x7a4032, seed + 2), 0.9), k.pbr('cpHsLime' + seed, X.ashlar(0xcdbfa4, seed + 3, 5), 0.35, { normal: 0.4 }), k.pbr('cpHsBrick2' + seed, X.brick(0x9a6a4e, seed + 4), 0.9)];
-  const win = k.flat(0x1a2128, 0.6, 0.18), trim = k.flat(0xe8e2d4, 0, 0.6), corn = k.flat(0x4a4038, 0.2, 0.6), door = k.flat(0x2a1c14, 0, 0.5);
-  let x = x0;
-  while (x < x1 - 3) {
-    const w = Math.min(x1 - x, 6 + Math.floor(rnd() * 3)), h = hMin + rnd() * (hMax - hMin), m = mats[Math.floor(rnd() * mats.length)], cx = x + w / 2;
-    k.box(w, h, depth, cx, h / 2, z - facing * depth / 2, m);
-    const floors = Math.floor((h - 1.5) / 3.3), cols = w > 7 ? 3 : 2;
-    for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
-      const wx = x + ((c + 0.5) / cols) * w, wy = 2.4 + f * 3.3 + (f > 0 ? 0.6 : 0);
-      if (f === 0 && c === 0) { k.box(1.3, 2.6, 0.1, wx, 1.3 + 0.9, z + facing * 0.02, door); for (let s = 0; s < 5; s++) k.box(1.8, 0.18, 0.36, wx, 0.09 + s * 0.18, z + facing * (0.18 + (4 - s) * 0.36), m); continue; }
-      k.box(1.15, 1.9, 0.08, wx, wy, z + facing * 0.03, win);
-      k.box(1.35, 0.14, 0.2, wx, wy + 1.02, z + facing * 0.08, trim);
-    }
-    k.box(w, 0.5, 0.7, cx, h - 0.25, z + facing * 0.3, corn);
-    x += w;
-  }
+  const { hMin = 14, hMax = 20, depth = 12 } = p;
+  terrace(k, { u0: x0, u1: x1, line: z, face: facing > 0 ? 1 : -1, h: [hMin, hMax], depth, seed });
 }
 /* cars on a street along z: one instanced body, one instanced cabin, wheels; parked ones never move (v14's traffic turned through ninety degrees) */
 function trafficZ(k: K, ctx: C, p: { lanes: { x: number; dir: number; n: number; speed?: number }[]; z0: number; z1: number; seed: number; y?: number }) {
@@ -81,7 +69,7 @@ function trafficZ(k: K, ctx: C, p: { lanes: { x: number; dir: number; n: number;
   const cars: { x: number; z: number; dir: number; v: number; len: number }[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
     const len = 4.2 + rnd() * 0.8;
-    cars.push({ z: z0 + ((i + rnd() * 0.5) / l.n) * span, x: l.x, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 7) * (0.8 + rnd() * 0.35), len });
+    cars.push({ z: z0 + ((i + rnd() * 0.5) / l.n) * span, x: l.x, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 7) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len });
   }
   const n = cars.length;
   const prof = (pts: number[][], depth: number) => { const sh = new T.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) sh.lineTo(q[0], q[1]); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
@@ -90,7 +78,7 @@ function trafficZ(k: K, ctx: C, p: { lanes: { x: number; dir: number; n: number;
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), Array.from({ length: n }, () => new T.Matrix4()));
   const cab = k.instances(cabG, new T.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.15, metalness: 0.7 }), Array.from({ length: n }, () => new T.Matrix4()));
   const wheel = k.instances(new T.CylinderGeometry(0.34, 0.34, 1.9, 10).rotateX(PI / 2), new T.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }), Array.from({ length: n * 2 }, () => new T.Matrix4()));
-  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false;
+  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false; vehicle(body, { riders: [cab, wheel] });
   const pal = [0xf2c318, 0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a, 0xf2c318, 0xe8e8ea];
   const c = new T.Color();
   cars.forEach((a, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
@@ -160,6 +148,14 @@ const W9_HIDDEN = new T.MeshBasicMaterial({ visible: false });
 /* A Poly Haven model with its glass made plain (KHR transmission draws the room twice) and no shadows. */
 function w9Solid(o: T.Object3D) {
   o.traverse((c) => { if (!(c instanceof T.Mesh)) return; c.castShadow = false; for (const m of (Array.isArray(c.material) ? c.material : [c.material]) as T.MeshPhysicalMaterial[]) if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = 0.35; m.depthWrite = false; } });
+}
+/* the same model several times over, drawn once: eight lamps of three parts each were twenty four draws */
+function row9(k: K, name: string, fit: Parameters<typeof hero>[2], at: [number, number, number, number][]) {
+  if (at.length) void hero(k, name, fit).then((h) => {
+    if (!h || !k.live) return; w9Solid(h);
+    const ins = heroInstances(k, h, at.length), up = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1);
+    at.forEach(([x, y, z, r], i) => ins.setAt(i, new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(up, r), one))); ins.commit();
+  });
 }
 /* Red paper lanterns strung on a sagging wire between two points: instanced, swaying a little in the morning air. */
 function lanternStrings(k: K, ctx: C, wires: [T.Vector3, T.Vector3][], step = 1.7) {
@@ -385,12 +381,12 @@ export const columbuspark: RoomDef = {
     for (const x of [-22, -12, -3]) trees.push([x, 62]);
     trees.push([-21, -58], [20, -58]);
     for (let z = -60; z <= 60; z += 15) { trees.push([33.5, z]); trees.push([-33.5, z + 7]); }
-    for (const [x, z] of trees) { k.tree(x, 0, z, { h: 8 + rnd() * 3, r: 3.4 + rnd() * 1.2, seed: 179 + Math.round(x + z), leaf: 0x3f6b3e }); k.box(1.4, 0.06, 1.4, x, 0.03, z, iron); k.keepOut.push({ x, z, r: 0.9 }); }
+    for (const [x, z] of trees) { k.tree(x, 0, z, { h: 8 + rnd() * 3, r: 3.4 + rnd() * 1.2, seed: 179 + Math.round(x + z), leaf: 0x3f6b3e, species: Math.abs(x) > 30 ? 'locust' : 'plane' }); /* London planes in the park as its planting has it, honey locusts on the streets */ k.box(1.4, 0.06, 1.4, x, 0.03, z, iron); k.keepOut.push({ x, z, r: 0.9 }); }
     /* lamps, dim by day */
     /* wave 9: the lamps are a real cast iron street lamp model now (Poly Haven, CC0), lit after dark */
     {
       const lampAt = [[-14, -48], [14, -48], [-14, -10], [14, -10], [-4, 20], [4, 56], [26, 0], [-26, 40]];
-      glbs(k, 'columbuspark/ph_street_lamp_01', { height: 4.4 }, lampAt.map(([x, z], i) => [x, 0, z, i * 1.3] as [number, number, number, number]), (os) => os.forEach(w9Solid), 99);
+      row9(k, 'columbuspark/ph_street_lamp_01', { height: 4.4 }, lampAt.map(([x, z], i) => [x, 0, z, i * 1.3] as [number, number, number, number]));
       for (const [x, z] of lampAt) { k.keepOut.push({ x, z, r: 0.45 }); if (k.night > 0.3) k.point(x, 4.4, z, 0xffd7a0, 50, 16); }
     }
     /* benches along the plaza's sides and the field paths */
@@ -549,7 +545,7 @@ export const columbuspark: RoomDef = {
       const RX = -21.75, RZ = 6, RW = 8.5, RD = 14, RH = 4.6;
       k.box(RW, RH, RD, RX, RH / 2, RZ, lime); k.box(RW + 0.5, 0.4, RD + 0.5, RX, RH + 0.1, RZ, limeDark); k.box(RW - 0.6, 0.3, RD - 0.6, RX, RH + 0.3, RZ, concrete);
       k.block(RX - RW / 2 - 0.3, RX + RW / 2 + 0.3, RZ - RD / 2 - 0.3, RZ + RD / 2 + 0.3);
-      for (const z of [RZ - 5, RZ + 5]) { k.box(0.1, 1.0, 1.4, RX + RW / 2 + 0.02, 3.4, z, k.flat(0x1a2128, 0.6, 0.18)); k.box(0.16, 0.14, 1.6, RX + RW / 2 + 0.06, 3.98, z, limeDark); }
+      for (const z of [RZ - 5, RZ + 5]) { k.box(0.1, 1.0, 1.4, RX + RW / 2 + 0.02, 3.4, z, windowCard(k, { kind: KIND.office, lit: 0.4, reveal: 0xa89c86 })); k.box(0.16, 0.14, 1.6, RX + RW / 2 + 0.06, 3.98, z, limeDark); }
       k.box(0.12, 2.4, 1.2, RX + RW / 2 + 0.02, 1.2, RZ + RD / 2 - 1.2, woodDark); k.box(0.12, 2.4, 1.2, RX - RW / 2 - 0.02, 1.2, RZ - RD / 2 + 1.2, woodDark);
       k.censusWall({ x: RX + RW / 2 + 0.08, y: 2.25, z: RZ, rotY: PI / 2, cols: 13, rows: 5, tile: 0.48, gap: 0.04, start: ctx.wallStart(1650, 65), pieces: ctx.all, backing: limeDark });
       k.box(0.06, 0.3, RD - 1, RX + RW / 2 + 0.03, 4.15, RZ, limeDark);
@@ -623,40 +619,22 @@ export const columbuspark: RoomDef = {
     const shutters: [number, number, number, number][] = [];
     const tenements = (z0: number, z1: number, x: number, facing: number, seed: number) => {
       const r2 = X.mulberry(seed);
-      const bricks = [k.pbr('cpTenA' + seed, X.brick(0x7a4032, seed + 1), 0.9), k.pbr('cpTenB' + seed, X.brick(0x9a6a4e, seed + 2), 0.9), k.pbr('cpTenC' + seed, X.brick(0x5e3a30, seed + 3), 0.9), k.pbr('cpTenD' + seed, X.ashlar(0xb8a888, seed + 4, 6), 0.4)];
-      const win = k.flat(0x1a2128, 0.6, 0.18), sill = k.flat(0xd8d2c4, 0, 0.6), corn = k.flat(0x3a3028, 0.2, 0.6), fe = k.flat(0x1c1c1c, 0.6, 0.55);
+      const bricks = [0x76503f, 0x8d6450, 0x5e4438, 0xb0a084];
       const boards = [red, yellow, green, blue, orange, k.flat(0xf0f2f0, 0, 0.6), k.flat(0x8a2a5a, 0, 0.6)];
       let z = z0;
       while (z < z1 - 3) {
         const w = Math.min(z1 - z, 6.5 + Math.floor(r2() * 3)), floors = 5 + Math.floor(r2() * 2), h = 4.2 + (floors - 1) * 3.1 + 0.8, m = bricks[Math.floor(r2() * bricks.length)], cz = z + w / 2;
-        k.box(16, h, w, x + facing * 8, h / 2, cz, m);   /* the body stands behind the front; the front faces -x when facing is 1 */
-        k.box(0.7, 0.6, w, x - facing * 0.3, h - 0.3, cz, corn);
-        const cols = w > 8 ? 3 : 2;
-        for (let f = 0; f < floors; f++) {
-          const wy = f === 0 ? 2.1 : 4.2 + (f - 1) * 3.1 + 1.5;
-          if (f === 0) {
-            /* the shop: glazed front, a plain coloured board over it, an awning */
-            k.box(0.08, 2.6, w - 1.2, x - facing * 0.03, 1.5, cz, win);
-            k.box(0.12, 0.9, w - 0.8, x - facing * 0.1, 3.55, cz, boards[Math.floor(r2() * boards.length)]);
-            /* wave 9: at seven most shutters are still half down */
-            if (r2() < 0.7) shutters.push([x - facing * 0.2, 0, cz, facing > 0 ? PI / 2 : -PI / 2]);
-            if (r2() < 0.6) { const aw = k.box(1.6, 0.06, w - 1.4, x - facing * 0.9, 3.0, cz, boards[Math.floor(r2() * boards.length)]); aw.rotation.z = facing * 0.32; }
-            continue;
-          }
-          for (let c = 0; c < cols; c++) { const wz = z + ((c + 0.5) / cols) * w; k.box(0.08, 1.7, 1.1, x - facing * 0.03, wy, wz, win); k.box(0.2, 0.12, 1.3, x - facing * 0.08, wy - 0.9, wz, sill); }
-          /* the fire escape: a platform, its railing, and the ladder down to the floor below */
-          const px = x - facing * 0.55;
-          k.box(0.95, 0.05, w - 1.6, px, wy - 1.0, cz, fe);
-          k.box(0.04, 0.9, w - 1.6, x - facing * 1.0, wy - 0.55, cz, fe); k.box(0.04, 0.04, w - 1.6, x - facing * 1.0, wy - 0.12, cz, fe);
-          for (const dz of [-(w - 1.6) / 2, (w - 1.6) / 2]) k.box(0.95, 0.04, 0.04, px, wy - 0.12, cz + dz, fe);
-          for (let j = 0; j < 4; j++) k.box(0.04, 0.9, 0.04, x - facing * 1.0, wy - 0.55, cz - (w - 1.6) / 2 + (j / 3) * (w - 1.6), fe);
-          if (f > 1) { const lad = k.box(0.05, 3.0, 0.5, x - facing * 0.75, wy - 2.55, cz + (w - 1.6) / 2 - 0.5, fe); lad.rotation.x = facing * 0.32; }
-        }
+        /* round 9: the shared tenement: real windows, fire escape, cornice and shop; the street's own boards and awnings hang on it */
+        building(k, { u0: z, u1: z + w, line: x, face: facing > 0 ? -1 : 1, along: 'z', h, depth: 16, seed: seed + Math.round(z), ground: 'shop', color: m, wall: m === 0xb0a084 ? 1 : 0, escape: r2() < 0.75, sign: false, awning: false });
+        k.box(0.12, 0.9, w - 0.8, x - facing * 0.14, 3.6, cz, boards[Math.floor(r2() * boards.length)]);
+        /* wave 9: at seven most shutters are still half down */
+        if (r2() < 0.5) shutters.push([x - facing * 0.24, 0, cz, facing > 0 ? PI / 2 : -PI / 2]);
+        if (r2() < 0.6) { const aw = k.box(1.6, 0.06, w - 1.4, x - facing * 0.95, 3.0, cz, boards[Math.floor(r2() * boards.length)]); aw.rotation.z = facing * 0.32; }
         z += w;
       }
     };
     tenements(-70, 70, 50, 1, 1803);
-    glbs(k, 'columbuspark/ph_rollershutter_door', { width: 3.4 }, shutters, (os) => os.forEach(w9Solid), 99);
+    row9(k, 'columbuspark/ph_rollershutter_door', { width: 3.4 }, shutters);
     /* street signs on the corners, and two water towers on the roofs */
     for (const [x, z, text, r] of [[36.2, -68, 'MULBERRY ST', PI / 2], [36.2, 68, 'MULBERRY ST', PI / 2], [-36.2, -68, 'BAXTER ST', -PI / 2], [-36.2, 68, 'BAXTER ST', -PI / 2], [36.2, -68.8, 'BAYARD ST', PI], [-36.2, 68.8, 'WORTH ST', 0]] as [number, number, string, number][]) {
       k.box(0.08, 3.4, 0.08, x, 1.7, z, iron); k.sign(text, 1.3, 0.26, x + Math.sin(r) * 0.06, 3.1, z + Math.cos(r) * 0.06, '#1f5a2b', '#f4f1e6', 60, r, { double: true });
@@ -679,12 +657,11 @@ export const columbuspark: RoomDef = {
       k.beam(v(-70, 52, -40), v(-36, 49.5, -40), 0.06, iron, 4); k.beam(v(-70, 52, -40), v(-84, 49.5, -40), 0.06, iron, 4);
       k.beam(v(-46, 48.2, -40), v(-46, 6, -40), 0.05, iron, 4); k.box(1.4, 1.0, 1.4, -46, 6, -40, k.flat(0x3a4048, 0.6, 0.5));
       /* the Criminal Courts Building at 100 Centre Street: a limestone mass in setbacks, the tall slots of its windows */
-      const cc = k.pbr('cpCourt2', X.ashlar(0xbfb49a, 187, 8), 0.3), ccWin = k.pbr('cpCcWin', X.windows(188, 0.18, 0x3a4048, false), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.3 + 1.6 * k.night, roughness: 0.6, stretch: 0.5 });
-      k.box(40, 26, 62, -71, 13, 30, cc); k.box(39.6, 20, 61.6, -71, 13.2, 30, ccWin);
-      k.box(28, 26, 40, -73, 39, 30, cc); k.box(27.6, 24, 39.6, -73, 39.2, 30, ccWin);
-      k.box(16, 22, 22, -75, 65, 30, cc); k.box(15.6, 20, 21.6, -75, 65.2, 30, ccWin);
-      k.box(8, 8, 10, -75, 80, 30, cc);
-      for (const dz of [-16, 16]) { k.box(12, 22, 16, -71, 61, 30 + dz, cc); k.box(11.6, 20, 15.6, -71, 61.2, 30 + dz, ccWin); }
+      const plain = k.pbr('cpCourt2', X.ashlar(0xbfb49a, 187, 8), 0.3), cc = k.pbr('cpCcWin', X.windows(188, 0.18, 0xbfb49a, false), 0.12, { roughness: 0.6 });
+      /* its windows used to be smaller boxes sealed inside the stone; the stone carries them itself now */
+      k.box(40, 26, 62, -71, 13, 30, cc); k.box(28, 26, 40, -73, 39, 30, cc); k.box(16, 22, 22, -75, 65, 30, cc);
+      k.box(8, 8, 10, -75, 80, 30, plain);
+      for (const dz of [-16, 16]) k.box(12, 22, 16, -71, 61, 30 + dz, cc);
       k.box(6, 0.2, 62, -50.5, 26.05, 30, limeDark);
     }
     /* Bayard Street to the north and Worth Street to the south: more house fronts and the Civic Center beyond */
@@ -704,10 +681,10 @@ export const columbuspark: RoomDef = {
       wires.push([v(-14.6, TY + 5.0, PZ + 7.6), v(14.6, TY + 5.0, PZ + 7.6)]);
       lanternStrings(k, ctx, wires);
       /* paper lanterns hung under the pavilion roof between the piers (Poly Haven, CC0) */
-      glbs(k, 'columbuspark/ph_chinese_chandelier', { height: 1.1 }, [-10, -2.5, 2.5, 10].map((x) => [x, TY + 3.6, PZ + 0.5, 0] as [number, number, number, number]), (os) => os.forEach(w9Solid), 99);
+      row9(k, 'columbuspark/ph_chinese_chandelier', { height: 1.1 }, [-10, -2.5, 2.5, 10].map((x) => [x, TY + 3.6, PZ + 0.5, 0] as [number, number, number, number]));
       for (const x of [-10, -2.5, 2.5, 10]) k.curve([v(x, TY + 4.75, PZ + 0.5), v(x, TY + 4.9, PZ + 0.5)], 0.015, iron, 2);
       /* the musicians sit on real stools now */
-      glbs(k, 'columbuspark/ph_chinese_stool', { height: 0.46 }, [-10.5, -9, -7.5, -6, -4.5].map((x, i) => [x, TY, PZ - 1.1, i * 0.4] as [number, number, number, number]), (os) => os.forEach(w9Solid), 99);
+      row9(k, 'columbuspark/ph_chinese_stool', { height: 0.46 }, [-10.5, -9, -7.5, -6, -4.5].map((x, i) => [x, TY, PZ - 1.1, i * 0.4] as [number, number, number, number]));
       /* a mahjong game at two tea tables on the west of the plaza, monobloc chairs brought from home, tiles on the cloth */
       const mj = [{ x: -19.6, z: -44.5 }, { x: -19.4, z: -29.5 }];
       const chairs: [number, number, number, number][] = [], players: { x: number; y: number; z: number; ry: number; sit?: boolean }[] = [], tiles: T.Matrix4[] = [];
@@ -716,15 +693,15 @@ export const columbuspark: RoomDef = {
         for (let i = 0; i < 4; i++) for (let j = 0; j < 9; j++) { const a = (i / 4) * PI * 2, r = 0.32, off = (j - 4) * 0.045; tiles.push(new T.Matrix4().compose(v(t.x + Math.sin(a) * r + Math.cos(a) * off, 0.78, t.z + Math.cos(a) * r - Math.sin(a) * off), new T.Quaternion().setFromAxisAngle(UP, a), v(1, 1, 1))); }
         k.keepOut.push({ x: t.x, z: t.z, r: 1.6 });
       }
-      glbs(k, 'columbuspark/ph_chinese_tea_table', { height: 0.72 }, mj.map((t) => [t.x, 0, t.z, 0] as [number, number, number, number]), (os) => os.forEach(w9Solid), 99);
-      glbs(k, 'columbuspark/ph_plastic_monobloc_chair_01', { height: 0.8 }, chairs, (os) => os.forEach(w9Solid), 99);
+      row9(k, 'columbuspark/ph_chinese_tea_table', { height: 0.72 }, mj.map((t) => [t.x, 0, t.z, 0] as [number, number, number, number]));
+      row9(k, 'columbuspark/ph_plastic_monobloc_chair_01', { height: 0.8 }, chairs);
       still(k, players, 1810, [0x1c1e24, 0x6a1e22, 0x2c3a4a, 0x3a3230, 0xe0dcd0, 0x24405a]);
       k.instances(new T.BoxGeometry(0.035, 0.05, 0.026), k.flat(0xf2eee2, 0, 0.4), tiles);
       /* hydrants on the pavements, park bins by the gates and benches */
-      glbs(k, 'columbuspark/ph_fire_hydrant', { height: 0.85 }, [[34.6, 0, -50, 0], [34.6, 0, 12, 0], [-34.6, 0, -24, PI], [-34.6, 0, 44, PI]], (os) => os.forEach(w9Solid), 99);
+      row9(k, 'columbuspark/ph_fire_hydrant', { height: 0.85 }, [[34.6, 0, -50, 0], [34.6, 0, 12, 0], [-34.6, 0, -24, PI], [-34.6, 0, 44, PI]]);
       for (const [x, z] of [[34.6, -50], [34.6, 12], [-34.6, -24], [-34.6, 44]]) k.keepOut.push({ x, z, r: 0.4 });
       const bins: [number, number, number, number][] = [[26.9, 0, -30, PI / 2], [-26.9, 0, -30, PI / 2], [-5.8, 0, -12.8, 0], [-5.2, 0, 18.2, 0], [-12, 0, -47.6, 0]];
-      glbs(k, 'columbuspark/ph_metal_trash_can', { height: 0.9 }, bins, (os) => os.forEach(w9Solid), 99);
+      row9(k, 'columbuspark/ph_metal_trash_can', { height: 0.9 }, bins);
       for (const [x, , z] of bins) k.keepOut.push({ x, z, r: 0.95 });
       /* NYC Parks signs in the house font, green with white, at the plaza and the pavilion stair */
       if (W9_DOM) {

@@ -1,4 +1,5 @@
 /* Rooms 52 to 56: Belvedere Castle, the High Bridge, Arthur Avenue, Wave Hill, Gantry Plaza. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import * as X from '../textures';
 import { v } from '../kit';
@@ -206,7 +207,7 @@ export const belvedere: RoomDef = {
     // 2026-11-24: the park's own cast iron lamps and benches as models (our Central Park kit), not lathes and boxes
     glbs(k, 'belvedere/cp_gaslamp', { height: 3.6 }, [[-16, 0, CZ + 28, 0], [16, 0, CZ + 28, 0], [CX - 12.4, CY, CZ - 17.6, 0], [CX + 12.4, CY, CZ - 17.6, 0], [LX - 5.6, LY, CZ - 12.6, 0]]);
     for (const [x, y, z] of [[-16, 0, CZ + 28], [16, 0, CZ + 28], [CX - 12.4, CY, CZ - 17.6], [CX + 12.4, CY, CZ - 17.6], [LX - 5.6, LY, CZ - 12.6]]) { k.point(x, y + 3.5, z, 0xffe6c8, 14, 14); k.keepOut.push({ x, z, r: 0.4 }); }
-    glbs(k, 'belvedere/cp_bench', { box: [2.0, 0.86, 0.66] }, [[-6, 0, CZ + 32, PI], [6, 0, CZ + 32, PI], [CX - 8, CY, CZ - 7.6, 0], [CX + 8, CY, CZ - 7.6, 0]]);
+    glbs(k, 'r9/park_bench', { box: [2.0, 0.86, 0.66] }, [[-6, 0, CZ + 32, PI], [6, 0, CZ + 32, PI], [CX - 8, CY, CZ - 7.6, 0], [CX + 8, CY, CZ - 7.6, 0]]);
     for (const [x, z] of [[-6, CZ + 32], [6, CZ + 32], [CX - 8, CZ - 7.6], [CX + 8, CZ - 7.6]]) k.block(x - 1, x + 1, z - 0.35, z + 0.35);
     k.prop('lantern', CX + 12, CY, CZ - 6, { height: 0.9 });
     k.prop('lantern', CX - 12, CY, CZ - 6, { height: 0.9 });
@@ -315,7 +316,7 @@ export const highbridge: RoomDef = {
     { const wr = X.mulberry(1848); for (let i = 0; i < 84; i++) { const x = (wr() - 0.5) * 280, u = wr(); if (Math.abs(x) < 9) continue; k.tree(x, 2 + u * (DY - 4), -84 - u * 34 - wr() * 4, { h: 10 + wr() * 6, r: 6 + wr() * 2.4, kind: 'round', seed: i, leaf: [0x3a5a2e, 0x4a6430, 0x5a5a2c][i % 3] }); } }
     k.skyline({ z: 300, count: 22, spacing: 10, scale: 1.4, base: 0, seed: 128, lit: 0.4, glow: 0.9, tint: 0x4a4048, rows: 1 });
     const cars: T.Mesh[] = [];
-    for (let i = 0; i < 20; i++) { const hrd = i < 8, d = i % 2 ? 1 : -1; const c = k.mesh(new T.BoxGeometry(4.2, 1.3, 1.8), k.flat([0xd8d0c0, 0x1a1a1a, 0xc62828][i % 3], 0.4, 0.4), -280 + i * 29, 1.1, (hrd ? -70 : 68) + d * 4, true); c.userData.d = d; cars.push(c); const l = new T.Mesh(new T.BoxGeometry(0.1, 0.2, 1.4), warm); l.position.set(d * 2.1, 0, 0); c.add(l); }
+    for (let i = 0; i < 20; i++) { const hrd = i < 8, d = i % 2 ? 1 : -1; const c = k.mesh(new T.BoxGeometry(4.2, 1.3, 1.8), k.flat([0xd8d0c0, 0x1a1a1a, 0xc62828][i % 3], 0.4, 0.4), -280 + i * 29, 1.1, (hrd ? -70 : 68) + d * 4, true); c.userData.d = d; vehicle(c); cars.push(c); const l = new T.Mesh(new T.BoxGeometry(0.1, 0.2, 1.4), warm); l.position.set(d * 2.1, 0, 0); c.add(l); }
     if (!ctx.reduced) k.ticks.push((_t, dt) => cars.forEach((c) => { c.position.x += c.userData.d * 16 * Math.min(dt, 0.1); if (c.position.x > 300) c.position.x = -300; if (c.position.x < -300) c.position.x = 300; }));
     // the bridge deck: herringbone brick walk, brick and granite parapets, iron rails, Victorian lamps
     k.box(9, 2.4, deckLen, 0, DY - 1.2, ZC, stone);

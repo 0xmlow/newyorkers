@@ -6,7 +6,9 @@
    on k.ticks; every tick sits behind ctx.reduced; the props (koi, turtles, gulls, a dog) arrive
    as promises and attach their motion inside .then(). No lettered text beyond public signage,
    no likeness of anyone, no dates on anything a visitor reads except the eggs, which are sourced. */
+import { parkCars, vehicle } from '../vehicles';
 import * as T from 'three';
+import { petalGeometry } from '../planting9';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
@@ -15,6 +17,7 @@ import type { RoomDef } from './types';
 import { hero, heroInstances, standIn, hide } from './heroes';
 import { paintTex, hsign, anamorphTex } from './f';
 import { fireflyPlate } from './a';
+import { terrace } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 type C = Parameters<RoomDef['build']>[1];
@@ -179,7 +182,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const cars: { x: number; z: number; dir: number; v: number; len: number }[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
     const len = 4.2 + rnd() * 0.8;
-    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (0.8 + rnd() * 0.35), len });
+    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len });
   }
   const n = cars.length;
   const prof = (pts: number[][], depth: number) => { const sh = new T.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) sh.lineTo(q[0], q[1]); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
@@ -188,7 +191,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), Array.from({ length: n }, () => new T.Matrix4()));
   const cab = k.instances(cabG, new T.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.15, metalness: 0.7 }), Array.from({ length: n }, () => new T.Matrix4()));
   const wheel = k.instances(new T.CylinderGeometry(0.34, 0.34, 1.9, 10).rotateX(PI / 2), new T.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }), Array.from({ length: n * 2 }, () => new T.Matrix4()));
-  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false;
+  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false; vehicle(body, { riders: [cab, wheel] });
   const pal = [0xf2c318, 0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a, 0xe8e8ea, 0x3a3a3c];
   const c = new T.Color();
   cars.forEach((_a, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
@@ -209,23 +212,8 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
 }
 /* the backs of a row of Heights houses: brick, brownstone and limestone, rear windows, iron balconies, no stoops; facing +z or -z */
 function houseBacks(k: K, x0: number, x1: number, z: number, facing: number, seed: number, p: { hMin?: number; hMax?: number; depth?: number } = {}) {
-  const { hMin = 12, hMax = 17, depth = 14 } = p, rnd = X.mulberry(seed);
-  const mats = [k.pbr('hbBrown' + seed, X.ashlar(0x6e4c3c, seed + 1, 6), 0.4, { normal: 0.4 }), k.pbr('hbBrick' + seed, X.brick(0x7a4032, seed + 2), 0.9), k.pbr('hbLime' + seed, X.ashlar(0xcdbfa4, seed + 3, 5), 0.35, { normal: 0.4 }), k.pbr('hbBrick2' + seed, X.brick(0x9a6a4e, seed + 4), 0.9)];
-  const win = k.flat(0x1a2128, 0.6, 0.18), trim = k.flat(0xe8e2d4, 0, 0.6), corn = k.flat(0x4a4038, 0.2, 0.6), iron = k.flat(0x1c1c1c, 0.6, 0.5);
-  let x = x0;
-  while (x < x1 - 3) {
-    const w = Math.min(x1 - x, 6 + Math.floor(rnd() * 3)), h = hMin + rnd() * (hMax - hMin), m = mats[Math.floor(rnd() * mats.length)], cx = x + w / 2;
-    k.box(w, h, depth, cx, h / 2, z - facing * depth / 2, m);
-    const floors = Math.floor((h - 1.5) / 3.3), cols = w > 7 ? 3 : 2;
-    for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
-      const wx = x + ((c + 0.5) / cols) * w, wy = 2.4 + f * 3.3;
-      k.box(1.15, 1.9, 0.08, wx, wy, z + facing * 0.03, win);
-      k.box(1.35, 0.14, 0.2, wx, wy + 1.02, z + facing * 0.08, trim);
-      if (f === 1 && c === 0 && rnd() < 0.6) { k.box(2.2, 0.06, 0.9, wx + 0.5, wy - 1.0, z + facing * 0.5, iron); for (let i = -4; i <= 4; i++) k.box(0.03, 0.9, 0.03, wx + 0.5 + i * 0.26, wy - 0.55, z + facing * 0.95, iron); }
-    }
-    k.box(w, 0.5, 0.7, cx, h - 0.25, z + facing * 0.3, corn);
-    x += w;
-  }
+  const { hMin = 12, hMax = 17, depth = 14 } = p;
+  terrace(k, { u0: x0, u1: x1, line: z, face: facing > 0 ? 1 : -1, h: [hMin, hMax], depth, seed, back: true });
 }
 /* people sitting or standing still: one instanced figure each */
 function still(k: K, pts: { x: number; y: number; z: number; ry: number; sit?: boolean }[], seed: number, colours = [0x1c1e24, 0x2a2e38, 0x3a3230, 0xe8c8d0, 0x4a4a52, 0x2c3a4a, 0x5a4a3a, 0xe0dcd0, 0xf0e0a0, 0x8ab0d0]) {
@@ -396,7 +384,7 @@ export const cherryesplanade: RoomDef = {
     }
     /* the petals: a carpet already down, and a few thousand more on their way, drifting, tumbling, settling */
     {
-      const petalG = new T.PlaneGeometry(0.13, 0.09), petalM = new T.MeshBasicMaterial({ color: 0xf6c2d2, side: T.DoubleSide });
+      const petalG = petalGeometry(), petalM = new T.MeshStandardMaterial({ color: 0xf8d3dc, roughness: 0.7, side: T.DoubleSide, emissive: 0xf8c8d4, emissiveIntensity: 0.06 });
       const zone = () => { const s = rnd() < 0.5 ? -1 : 1, r = rnd(); return r < 0.75 ? { x: s * (12 + rnd() * 16), z: -40 + rnd() * 72 } : { x: (rnd() - 0.5) * 24, z: -40 + rnd() * 72 }; };
       const flat = new T.Quaternion().setFromEuler(new T.Euler(-PI / 2, 0, 0));
       const carpet: T.Matrix4[] = [];
@@ -426,7 +414,7 @@ export const cherryesplanade: RoomDef = {
     const benchMark = k.objects.length, benchAt: At[] = [];
     for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const r = s > 0 ? PI / 2 : -PI / 2; bench(k, s * 12.9, -34 + i * 12.5, r, plank, iron); benchAt.push([s * 12.9, 0, -34 + i * 12.5, r + PI]); }
     /* 2026-11-24 (wave 9): the benches are the real slatted park bench (our cp_bench model), the built ones stand in until it loads */
-    if (k.o.quality === 'high') { const old = standIn(k, benchMark); put(k, 'cherryesplanade/cp_bench', { width: 2.1 }, benchAt, undefined, () => hide(old)); }
+    if (k.o.quality === 'high') { const old = standIn(k, benchMark); put(k, 'r9/park_bench', { width: 2.1 }, benchAt, undefined, () => hide(old)); }
     for (const s of [-1, 1]) {
       for (const z of [-27.5, -3.5, 20.5]) boardR(k, mounts, s * 13.1, 0, z, s > 0 ? -PI / 2 : PI / 2, 2.4, 1.7, st, white, iron);
     }
@@ -693,7 +681,7 @@ export const promenade: RoomDef = {
     for (let i = 0; i < 6; i++) { const x = -60 + i * 24; k.cyl(0.07, 3.6, x, 1.8, -3.8, iron, 0.09, 8); k.sphere(0.24, x, 3.75, -3.8, k.glow(k.night > 0.3 ? 0xffe0a8 : 0xf4f2ee), 10); k.keepOut.push({ x, z: -3.8, r: 0.3 }); }
     {
       const old = standIn(k, prMark), benches = old.slice(), lamps = benches.splice(benches.length - 12);
-      if (k.o.quality === 'high') put(k, 'promenade/cp_bench', { width: 2.2 }, Array.from({ length: 12 }, (_, i): At => [-66 + i * 12, 0, 4.5, PI]), undefined, () => hide(benches));
+      if (k.o.quality === 'high') put(k, 'r9/park_bench', { width: 2.2 }, Array.from({ length: 12 }, (_, i): At => [-66 + i * 12, 0, 4.5, PI]), undefined, () => hide(benches));
       if (k.o.quality === 'high') put(k, 'promenade/lamppost', { height: 4.4 }, Array.from({ length: 6 }, (_, i): At => [-60 + i * 24, 0, -3.8, 0]), undefined, () => hide(lamps));
       if (k.o.quality === 'high') put(k, 'promenade/ph_metal_trash_can', { width: 1.1 }, [[-48, 0, 5.4, PI], [-12, 0, 5.4, PI], [24, 0, 5.4, PI], [60, 0, 5.4, PI]]);
       for (const x of [-48, -12, 24, 60]) k.keepOut.push({ x, z: 5.4, r: 0.7 });
@@ -731,7 +719,8 @@ export const promenade: RoomDef = {
       k.box(11, 0.7, 0.4, (EX0 + EX1) / 2, 3.6, 8.9, ironG);
       k.cyl(0.05, 3.0, EX1 + 0.6, 1.5, 12.5, iron, 0.05, 8); k.sign('MONTAGUE ST', 1.2, 0.26, EX1 + 0.6, 2.85, 12.5, '#1d7a3a', '#ffffff', 90, PI / 2, { border: true });
       k.crowd([v(46, 0, 34), v(46, 0, 12), v(40, 0, 4), v(20, 0, 1), v(-20, 0, 0.5), v(-60, 0, 1)], 16, { seed: 1744, spread: 2.2, speed: 0.9, animate: !ctx.reduced });
-      traffic(k, ctx, { lanes: [{ z: 25, dir: 0, n: 2 }], x0: 43.5, x1: 48.5, seed: 1745 });
+      /* parked along the two kerbs of Montague Street, each facing the way its side runs */
+      parkCars(k, [[40.2, 0.03, 20.5, 0, 0x6a7078], [40.2, 0.03, 26.2, 0, 0x1c1e22], [51.8, 0.03, 22.4, PI, 0xe8e8ea], [51.8, 0.03, 28.2, PI, 0x2a3a5a]]);
     }
     /* the pergola at the north end: timber on brick piers, a back panel of works */
     { const PX0 = -70, PX1 = -56, PZ0 = 3.5, PZ1 = 8.4;

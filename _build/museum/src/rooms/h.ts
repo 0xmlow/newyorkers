@@ -1,4 +1,5 @@
 /* Rooms 32 to 36: Doyers Street, Strivers' Row, Top of the Rock, the Frick garden court, South Street Seaport. */
+import { planting } from '../dress';
 import * as T from 'three';
 import * as X from '../textures';
 import { v } from '../kit';
@@ -6,6 +7,7 @@ import type { Kit, Mount } from '../kit';
 import type { RoomDef } from './types';
 import { street, blockFront } from './f';
 import { glbs, anamorph } from './a';
+import { KIND, windowCard } from '../facades';
 
 const PI = Math.PI;
 
@@ -86,12 +88,11 @@ function win(k: Kit, x: number, y: number, z: number, nx: number, nz: number, w:
     const b = k.box(deep, tall, along, x + nx * off - nz * dt, y + dy, z + nz * off + nx * dt, m);
     b.rotation.y = a;
   };
-  put(w, h, 0.04, 0.02, 0, 0, pane);
+  /* round 9: the pane was a flat colour; it is the shared window now (a real sash, glass that reflects, a room behind) */
+  void pane; put(w, h, 0.04, 0.02, 0, 0, windowCard(k, { kind: bars > 2 ? KIND.sash6 : bars > 1 ? KIND.sash2 : KIND.sash1, lit: 0.34 }));
   put(w + 0.16, 0.09, 0.12, 0.06, h / 2 + 0.045, 0, frame);
   put(w + 0.16, 0.09, 0.12, 0.06, -h / 2 - 0.045, 0, frame);
   for (const s of [-1, 1]) put(0.09, h, 0.12, 0.06, 0, s * (w / 2 + 0.045), frame);
-  put(w, 0.05, 0.07, 0.05, h * 0.04, 0, frame);
-  if (bars > 1) for (let i = 1; i < bars; i++) put(0.04, h, 0.06, 0.05, 0, -w / 2 + (w * i) / bars, frame);
   if (stone) { put(w + 0.36, 0.1, 0.24, 0.1, -h / 2 - 0.14, 0, stone); put(w + 0.36, 0.24, 0.16, 0.08, h / 2 + 0.21, 0, stone); }
 }
 /* A Firefly plate that does not exist yet (FIREFLY_QUEUE.md): hidden, or showing `standIn`, until the file lands. */
@@ -212,7 +213,7 @@ export const doyers: RoomDef = {
         if (i % 2 === 0) k.prop('fire_escape', cx + nx * 5.1, 6.8 + rnd() * 3, cz + nz * 5.1, { height: 3.2, rotY: ang + (side > 0 ? PI / 2 : -PI / 2) });
         if (i === gap) continue;
         /* the storefront: dark shop glass behind the works, cast iron piers, a lit sign band and a striped awning */
-        { const g = k.box(0.06, 3.4, 7.2, fx + nx * 0.03, 2.3, fz + nz * 0.03, shopGlass); g.rotation.y = ang; }
+        { const g = k.box(0.06, 3.4, 7.2, fx + nx * 0.03, 2.3, fz + nz * 0.03, windowCard(k, { kind: KIND.shop, lit: 0.12, reveal: 0x2a2c2e })); g.rotation.y = ang; }
         for (const t of [-3.8, 3.8]) if (clear(fx + tx * t, fz + tz * t)) { const p = k.box(0.18, 4.4, 0.34, fx + nx * 0.09 + tx * t, 2.2, fz + nz * 0.09 + tz * t, castIron); p.rotation.y = ang; }
         { const p = k.box(0.2, 0.22, 7.9, fx + nx * 0.1, 4.28, fz + nz * 0.1, castIron); p.rotation.y = ang; }
         const [zh, en] = trades[tradeN++ % trades.length];
@@ -394,7 +395,7 @@ export const strivers: RoomDef = {
     /* THE BIG UPGRADE 2c: the row in scanned yellow brick and white limestone (Price and Luce's side of 138th), the
        parlour in scanned herringbone oak, plaster, dark panelling and marble. */
     const R = 'strivers';
-    const buff = scan(k, R, 'yellow_bricks', 2, () => X.brick(0xb99a72, 45), { color: 0xffffff }, 0xb99a72),
+    const buff = scan(k, R, 'yellow_bricks', 0.92, () => X.brick(0xb99a72, 45), { color: new T.Color(1.22, 1.24, 1.62) }, 0xa8a092),
       cornice = scan(k, R, 'white_sandstone_blocks_02', 2, () => X.plaster(0xb8ad9a, 35), { color: 0xfff8ee }, 0xd6cebe),
       iron = k.flat(0x1f242a, 0.75, 0.45),
       glass = k.glass(0xbfd6e2, 0.3, 0.08),
@@ -412,7 +413,7 @@ export const strivers: RoomDef = {
     // the block: a service alley behind, the tree lined street in front
     street(k, { w: 16, len: 120, z: -10 });
     const rnd = X.mulberry(33);
-    for (let i = 0; i < 12; i++) { const z = 40 - i * 7; k.tree(-12.4, 0, z + 3, { kind: 'round', h: 6 + rnd() * 3, r: 3 + rnd(), leaf: 0x3f6b36, seed: i }); }
+    for (let i = 0; i < 12; i++) { const z = 40 - i * 7; k.tree(-8.8, 0, z + 3, { kind: 'round', h: 6 + rnd() * 3, r: 3 + rnd(), leaf: 0x3f6b36, seed: i }); }
     /* the near side trees stood at x = 12.6, inside the house fronts (which start at HX = 12.4); they belong at the kerb */
     for (let i = 0; i < 6; i++) k.tree(8.8, 0, 34 - i * 12, { kind: 'round', h: 6 + rnd() * 3, r: 3 + rnd(), leaf: 0x3f6b36, seed: 30 + i });
     /* the row: eleven houses, every one with a stoop and a bay. Each block face of the real district is one architect's
@@ -821,7 +822,7 @@ export const frick: RoomDef = {
       parquet = scan(k, R, 'herringbone_parquet', 3.4, () => X.planks(0x6a4a30, 8, 55), { roughness: 0.5 }, 0x6a4a30),
       glass = k.glass(0xf2f6f8, 0.22, 0.25),
       iron = k.flat(0x1f242a, 0.75, 0.45),
-      water = k.flat(0x3a6a6a, 0.5, 0.2, { transparent: true, opacity: 0.9 }),
+      water = k.flat(0x2c423d, 0.1, 0.05, { transparent: true, opacity: 0.62 }),
       lawn = k.pbr('frickLawn', X.grass(0x4c7a3c, 19), 0.15),
       gold = k.pbr('frickGold', X.gilt(0xc9a552), 2, { metalness: 0.85, roughness: 0.3 }),
       plasterW = k.flat(0xf1ebe0, 0, 0.75);
@@ -871,8 +872,9 @@ export const frick: RoomDef = {
        round basin here. */
     const PL = 16, PWd = 3.2;
     k.box(PWd + 0.6, 0.5, PL + 0.6, CX, 0.25, CZ, marble);
-    k.box(PWd + 0.9, 0.1, PL + 0.9, CX, 0.52, CZ, marble);
-    k.box(PWd, 0.5, PL, CX, 0.3, CZ, water);
+    /* round 9: the marble coping was one slab laid over the whole pool, so the court had a stone table and no water */
+    for (const s of [-1, 1]) { k.box(0.62, 0.12, PL + 0.9, CX + s * (PWd / 2 + 0.14), 0.53, CZ, marble); k.box(PWd - 0.34, 0.12, 0.62, CX, 0.53, CZ + s * (PL / 2 + 0.14), marble); }
+    k.box(PWd - 0.3, 0.02, PL - 0.3, CX, 0.502, CZ, k.flat(0x23352f, 0, 0.9)); k.box(PWd - 0.3, 0.012, PL - 0.3, CX, 0.53, CZ, water);
     k.lathe([[0.9, 0], [0.6, 0.4], [0.3, 1.2], [1.2, 1.4], [1.25, 1.5], [1.2, 1.6], [0.2, 1.8], [0.25, 2.2], [0.55, 2.3], [0.5, 2.38], [0.12, 2.45], [0.12, 2.9], [0.22, 3.0], [0.0, 3.25]], CX, 0.55, CZ, marble, 32);
     const frogM = k.flat(0x4a5a3a, 0.7, 0.45);
     /* round 8: the jets were white glowing rods, the brightest thing in the court; water is thin and mostly clear */
@@ -891,6 +893,12 @@ export const frick: RoomDef = {
     const plants: [number, number, number, number][] = [];
     for (const s of [-1, 1]) { k.box(2, 0.8, 8, CX + s * 8, 0.4, CZ, marble); k.box(1.8, 0.1, 7.8, CX + s * 8, 0.82, CZ, k.flat(0x3a2a1e, 0, 1)); for (let j = -3; j <= 3; j += 2) plants.push([CX + s * 8, 0.86, CZ + j, j]); k.block(CX + s * 8 - 1.2, CX + s * 8 + 1.2, CZ - 4.2, CZ + 4.2); }
     glbs(k, 'frick/ph_potted_plant_01', { height: 1.9 }, plants);
+    /* round 9: the beds were bare soil with a row of pots. They are full now, as the court's beds are, and there are two more at the ends */
+    for (const s of [-1, 1]) planting(k, CX + s * 8 - 0.88, CX + s * 8 + 0.88, CZ - 3.85, CZ + 3.85, 0.87, 60 + s, { tall: 1.25 });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = CX + sx * 5.2, z = CZ + sz * (CD / 2 - 2.2); k.box(4.2, 0.55, 1.3, x, 0.42, z, marble); k.box(4.0, 0.06, 1.1, x, 0.69, z, k.flat(0x3a2a1e, 0, 1)); planting(k, x - 1.95, x + 1.95, z - 0.5, z + 0.5, 0.71, 80 + sx * 3 + sz, { tall: 1.1, flower: [0xf2ece6, 0xe9dfe6] }); k.block(x - 2.2, x + 2.2, z - 0.75, z + 0.75); }
+    for (const s of [-1, 1]) for (const dz of [-1, 1]) { k.box(0.52, 0.09, 1.7, CX + s * 5.3, 0.55, CZ + dz * 2.9, marble); for (const e of [-0.6, 0.6]) k.box(0.4, 0.4, 0.16, CX + s * 5.3, 0.32, CZ + dz * 2.9 + e, marble); k.keepOut.push({ x: CX + s * 5.3, z: CZ + dz * 2.9, r: 0.7 }); }
+    /* round 9: at night the court was unlit. Small lamps among the plants wash the columns */
+    if (k.night > 0.3) for (const s of [-1, 1]) for (const z of [-3.6, 3.6]) k.point(CX + s * 7.4, 1.7, CZ + z, 0xffe4c4, 26 * k.night, 16);
     /* marble busts on pedestals at the court's four corners, a small horse in the middle of the south end */
     const busts: [number, number, number, number][] = [];
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const x = CX + sx * (CW / 2 - 1.2), z = CZ + sz * (CD / 2 - 1.2); k.box(0.7, 1.4, 0.7, x, 0.7, z, marble); k.box(0.86, 0.12, 0.86, x, 1.44, z, marble); busts.push([x, 1.5, z, Math.atan2(CX - x, CZ - z)]); k.keepOut.push({ x, z, r: 0.7 }); }
@@ -1028,7 +1036,7 @@ export const seaport: RoomDef = {
       /* two dormers on the street slope of each roof */
       for (const dz of [-2.4, 2.4]) { k.box(1.6, 1.5, 1.5, -21.3, h + 1.25, z + dz, brick); win(k, -20.5, h + 1.2, z + dz, 1, 0, 0.9, 0.9, sashW, paneD, undefined, 2); const c = new T.CylinderGeometry(1, 1, 1.7, 3); c.rotateZ(PI / 2); const cm = k.mesh(c, slate, -21.2, h + 2.2, z + dz); cm.scale.set(1, 0.55, 0.95); }
       for (let dz = -3.6; dz <= 3.6; dz += 2.4) { k.box(0.6, 3.6, 0.5, -20, 1.8, z + dz, granite); }
-      k.box(0.1, 3.4, 8.4, -19.85, 1.9, z, paneD);
+      k.box(0.1, 3.4, 8.4, -19.85, 1.9, z, windowCard(k, { kind: KIND.shop, lit: 0.12, reveal: 0x8a857a }));
       k.box(0.5, 0.5, 9.6, -19.9, 3.85, z, granite);
       /* the trade painted on the granite lintel, gilt on black */
       board(k, 6.2, 0.42, -19.63, 3.85, z, PI / 2, (g, W, H) => { g.fillStyle = '#16191c'; g.fillRect(0, 0, W, H); g.fillStyle = '#e2c27a'; fitFont(g, trades[i], (px) => `800 ${px}px "Archivo Expanded", "Archivo", serif`, H * 0.6, W * 0.9); g.fillText(trades[i], W / 2, H * 0.55); }, { px: 1024, lit: false });

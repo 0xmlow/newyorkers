@@ -1,4 +1,5 @@
 /* The architecture kit: everything the rooms are built from. */
+import { readyVehicles, swapVehicles } from './vehicles';
 import { trueColour } from './art';
 import * as T from 'three';
 import { makeDome, OLD_DOME } from './skydome';
@@ -10,6 +11,10 @@ import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import * as X from './textures';
+import { plantTrees, type Tree9 } from './trees9';
+import { readGround, dressFeet } from './planting9';
+import { wear, cloneWorn, bevelBox, isPlainBox, easeable, easeOf, grainAxis, projectMetre, tameLamps, WEAR_ON, ROAD_NAME, roadPlan, kerbLike, KERB_EASE } from './wear';
+import { facadeMaterial, dressFacade, dressInstanced, windowCard, asWindow, skin, streetSkin, cityBehind, type FacadeSpec } from './facades';
 import type { Piece } from './data';
 
 export const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -55,7 +60,7 @@ if (typeof window !== 'undefined' && typeof Worker !== 'undefined') {
   gltf.setDRACOLoader(draco);
 }
 const STREET_SKIN: Record<string, [number, number, number]> = {
-  stoop: [0x7a5344, 0, 0.85], hydrant: [0x23262a, 0.45, 0.5], fire_escape: [0x1d2023, 0.5, 0.55], lamppost: [0x1e2622, 0.5, 0.5], lantern: [0x2a2520, 0.6, 0.45], fence: [0x1b1d20, 0.5, 0.5],
+  mailbox: [0x1d3558, 0.1, 0.45], stoop: [0x665349, 0, 0.88], hydrant: [0x23262a, 0.45, 0.5], fire_escape: [0x1d2023, 0.5, 0.55], lamppost: [0x1e2622, 0.5, 0.5], lantern: [0x2a2520, 0.6, 0.45], fence: [0x1b1d20, 0.5, 0.5],
   storm_drain: [0x3a3b3c, 0.6, 0.6], water_tower: [0x7b5e45, 0, 0.9], utility_pole: [0x5d4938, 0, 0.9], balustrade: [0xcfc6b4, 0, 0.8], corinthian_capital: [0xd6cdbb, 0, 0.8], ionic_capital: [0xd6cdbb, 0, 0.8],
   caryatid: [0xd9d2c4, 0, 0.75], newel_urn: [0xcfc6b4, 0, 0.8], torchere: [0x6b4f2c, 0.75, 0.4], cleat: [0x2a2c2f, 0.6, 0.5], museum_bench: [0x6d4d36, 0, 0.5], hook: [0x2b2d30, 0.7, 0.5], lobster_trap: [0x8a7250, 0, 0.9], buoy: [0xa8382c, 0, 0.5], bell: [0x6b5636, 0.75, 0.4], life_ring: [0xf2f0ea, 0, 0.6], ships_wheel: [0x6d4628, 0, 0.5], penn_luggage: [0x5a3a26, 0, 0.6],
 };
@@ -118,58 +123,22 @@ function shadowOptOut(c: T.Mesh) {
   const ms = [c.material].flat() as T.Material[];
   return ms.length > 0 && ms.every(clearMat);
 }
-/* The tree kit (2026-10-09): twelve New York species as branching skeletons with photo leaf cards,
-   built by blender/build_tree_kit.py into assets/museum/trees/tree_<species>.glb (two variants, a near
-   and a far version of each). k.tree queues trees; plantSpecies instances them per species. ?trees=old
-   brings back the blob trees. */
+/* The tree kit: twelve New York species, three trees of each (round 9, see trees9.ts and blender/build_tree_kit_r9.py).
+   k.tree queues trees; plantSpecies plants them per species. ?trees=old brings back the blob trees. */
 export const TREE_SPECIES = ['plane', 'elm', 'locust', 'oak', 'linden', 'ginkgo', 'maple', 'cherry', 'pear', 'willow', 'pine', 'palm'] as const;
 export type TreeSpecies = (typeof TREE_SPECIES)[number];
 /* a room that names no species gets a New York street mix, chosen by seed so a row stays one kind */
 const STREET_MIX: TreeSpecies[] = ['plane', 'linden', 'plane', 'locust', 'oak', 'plane'];
 const OLD_SKY = typeof location !== 'undefined' && /[?&]skyline=old/.test(location.search);
 const OLD_TREES = typeof location !== 'undefined' && /[?&]trees=old/.test(location.search);
-const treeCache = new Map<string, Promise<T.Group>>();
 /* Photo surfaces (2026-10-09): Poly Haven CC0 sets in assets/museum/surfaces, their colour normalised to
    a neutral mean so the room's own tint still colours them. k.pbr swaps them in for the procedural
    painter of the same kind; repeat matches a photo tile to one procedural tile (12 brick courses, 6
    boards...). ?surfaces=old shows the painted canvases. */
 const PHOTO: Record<string, { repeat: number; rot: number; normal: number; mean: number }> = {"brick": {repeat: 0.7, rot: 0, normal: 1.0, mean: 0.4}, "ashlar": {repeat: 1.0, rot: 0, normal: 1.6, mean: 0.4}, "planks": {repeat: 0.5, rot: 0, normal: 0.7, mean: 0.4}, "plaster": {repeat: 1.0, rot: 0, normal: 0.6, mean: 0.4}, "pavers": {repeat: 1.2, rot: 0, normal: 0.8, mean: 0.4}, "steel": {repeat: 1.0, rot: 0, normal: 0.5, mean: 0.4}, "concrete": {repeat: 1.0, rot: 0, normal: 0.7, mean: 0.4}, "grass": {repeat: 1.5, rot: 0, normal: 0.8, mean: 0.4}, "marble": {repeat: 1.0, rot: 0, normal: 0.4, mean: 0.4}, "asphalt": {repeat: 1.0, rot: 0, normal: 0.8, mean: 0.4}, "cobble": {repeat: 0.62, rot: 0, normal: 1.0, mean: 0.4}, "patina": {repeat: 1.0, rot: 0, normal: 0.6, mean: 0.4}, "terrazzo": {repeat: 1.0, rot: 0, normal: 0.7, mean: 0.4}, "boardwalk": {repeat: 0.5, rot: 1, normal: 0.8, mean: 0.4}};
-/* No real surface is perfectly even. A material with no maps of its own (paint, steel, plastic, lacquer) gets a fine normal
-   and roughness from one shared texture, laid on in metres in the object's own space so it never swims on a thing that
-   moves: brushed for metal, orange peel for paint. One program, one texture, for every such object in every room. */
-let grainTex: T.DataTexture | null = null;
-function grainMap() {
-  if (grainTex) return grainTex;
-  const N = 256, h = new Float32Array(N * N), rnd = X.mulberry(77);
-  for (const [cells, amp] of [[8, 0.5], [24, 0.28], [64, 0.16], [128, 0.1]]) { const g = Float32Array.from({ length: cells * cells }, () => rnd()), at = (x: number, y: number) => g[((y + cells) % cells) * cells + ((x + cells) % cells)];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x / N) * cells, v = (y / N) * cells, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b); h[y * N + x] += amp * ((at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t); } }
-  const d = new Uint8Array(N * N * 4);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, dx = h[y * N + ((x + 1) % N)] - h[y * N + ((x + N - 1) % N)], dy = h[((y + 1) % N) * N + x] - h[((y + N - 1) % N) * N + x]; d[i * 4] = 128 + Math.max(-127, Math.min(127, dx * 620)); d[i * 4 + 1] = 128 + Math.max(-127, Math.min(127, dy * 620)); d[i * 4 + 2] = Math.min(255, h[i] * 255); d[i * 4 + 3] = 255; }
-  grainTex = new T.DataTexture(d, N, N); grainTex.wrapS = grainTex.wrapT = T.RepeatWrapping; grainTex.magFilter = T.LinearFilter; grainTex.minFilter = T.LinearMipmapLinearFilter; grainTex.generateMipmaps = true; grainTex.anisotropy = 4; grainTex.needsUpdate = true; markShared(grainTex);
-  return grainTex;
-}
-function grain(m: T.MeshStandardMaterial) {
-  if (m.map || m.normalMap || m.roughnessMap || m.transparent || m.emissiveMap) return;
-  const u = { value: grainMap() };
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.tGrain = u;
-    sh.vertexShader = 'varying vec3 vGp,vGn;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      { mat4 gm = modelMatrix;
-      #ifdef USE_INSTANCING
-        gm = gm * instanceMatrix;
-      #endif
-      vec3 gs = vec3(length(gm[0].xyz), length(gm[1].xyz), length(gm[2].xyz)); vGp = position * gs; vGn = normal / max(gs, vec3(1e-4)); }`);
-    sh.fragmentShader = 'varying vec3 vGp,vGn;uniform sampler2D tGrain;\n' + sh.fragmentShader
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-      vec3 gN = abs(normalize(vGn + 1e-5)); vec2 gUv = gN.y > gN.x && gN.y > gN.z ? vGp.xz : gN.x > gN.z ? vGp.zy : vGp.xy;
-      vec4 gA = texture2D(tGrain, gUv * mix(vec2(1.7), vec2(.6, 7.), metalness)), gB = texture2D(tGrain, gUv * .31 + .4);
-      roughnessFactor = clamp(roughnessFactor * (.82 + .36 * gA.b) + (gB.b - .5) * .12, .03, 1.); diffuseColor.rgb *= .95 + .1 * gB.b;`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { vec3 gd = dFdx(-vViewPosition), ge = dFdy(-vViewPosition); vec2 gx = dFdx(gUv), gy = dFdy(gUv); vec3 gt = gd * gy.y - ge * gx.y, gb = ge * gx.x - gd * gy.x; float gi = max(dot(gt, gt), dot(gb, gb));
-        if (gi > 1e-12) { float gk = inversesqrt(gi) * (gx.x * gy.y - gx.y * gy.x < 0. ? -1. : 1.); vec2 gn = (gA.rg - .50196) * mix(.22, .34, metalness) * (1. - smoothstep(6., 30., vViewPosition.z)); normal = normalize(normal - (gt * gn.x + gb * gn.y) * gk); } }`);
-  };
-  m.customProgramCacheKey = () => 'grain';
-}
+/* No real surface is perfectly even: wear.ts gives every surface its grain, drift, grime and eased edges (round 9).
+   Interior sets that read as something else (violet pine, stained concrete for plaster, travertine for marble) are redone in surfaces9. */
+const KEPT: Record<string, { repeat: number; rot: number; normal: number; mean: number }> = { brick: { repeat: 0.7, rot: 0, normal: 1, mean: 0.4 }, planks: { repeat: 0.67, rot: 0, normal: 0.7, mean: 0.4 }, plaster: { repeat: 0.8, rot: 0, normal: 0.7, mean: 0.4 }, marble: { repeat: 1, rot: 0, normal: 0.5, mean: 0.4 }, terrazzo: { repeat: 1, rot: 0, normal: 0.4, mean: 0.4 }, steel: { repeat: 1, rot: 0, normal: 0.4, mean: 0.4 } };
 let dotTex: T.CanvasTexture | null = null;
 const COURSES: Record<string, [number, number]> = { brick: [14, 0.095], ashlar: [5, 0.75] };   // courses in the photo, tallest course allowed in metres
 /* ---------- New York time (2026-10-09): the real sun over Manhattan, every room ---------- */
@@ -211,9 +180,6 @@ function loadHdr(name: string) {
 }
 /* ---------- MLow cabs (2026-10-09): every yellow cab becomes a real NYC taxi with the MLOW topper ---------- */
 const OLD_CABS = typeof location !== 'undefined' && /[?&]cabs=old/.test(location.search);
-/* private cars (2026-10-28): a box a room tags userData.car that is not cab yellow becomes a Camry or an Escape body,
-   no topper, its paint the box's colour; ?cars=old keeps the boxes */
-const OLD_CARS = typeof location !== 'undefined' && /[?&]cars=old/.test(location.search);
 /* the crowd's cast (2026-10-28): every k.crowd walker becomes one of MLow's ON LOCATION characters, the whole model
    with its own sculpted eye flower head (the museum's npc_ files, decimated to 3k triangles near and 500 far, front
    baked to +z). One InstancedMesh per character and distance per room; ?crowd=old keeps the capsules. */
@@ -221,7 +187,8 @@ const OLD_CROWD = typeof location !== 'undefined' && /[?&]crowd=old/.test(locati
 const CAST = ['actress', 'annieh', 'gown', 'cabbie', 'clerk', 'editor', 'felix', 'maitre', 'oscar', 'loretta', 'wiseguy', 'workgirl', 'tough', 'discoking'];
 const CROWD_N = 12;   // crowds draw from the first twelve; tough and discoking only where a room names them   // broker and sonny stop above the knee: replaced by gown and loretta (whole, from assets/movies)
 const SEATS = ['seat_robber', 'seat_folksinger'];   // whole seated cast (ON LOCATION), front to +z
-const castFile = (v: number) => (v < CAST.length ? 'cast_' + CAST[v] : SEATS[v - CAST.length]);
+/* round 9: the bodies rebuilt whole (blender/cast_weld_r9.py): the first set had been thinned while split along its texture seams and stood there cracked */
+const castFile = (v: number) => 'r9/' + (v < CAST.length ? 'cast_' + CAST[v] : SEATS[v - CAST.length]);
 /* Rooms tag their own primitive people so the kit can cast them (batch five, 2026-10-28): 'auto' decides standing or
    seated by height, 'seat' forces seated, 'part' is a head or hat to hide; `hs` turns the tagged geometry's height into
    the person's (a body capsule alone is about 0.8 of a person). */
@@ -270,93 +237,6 @@ export function boxCrowdTag<O extends { userData: Record<string, unknown> }>(o: 
 }
 const CAST_H = 1.62;      // metres to the top of the flower at a.h 1, scale 1: the old capsule and head stood 1.5
 const CAST_NEAR = 30;     // beyond this the 500 triangle body; on the low path (phones) 9
-const CARS: { name: string; len: number }[] = [{ name: 'h_car_camry_lo', len: 4.88 }, { name: 'h_car_escape_lo', len: 4.6 }]; // the cab bodies at 4k triangles, 512 textures
-/* The cab bodies carry MLow's cab yellow in their texture. A private car repaints only the yellow texels (in linear
-   space red well above blue and real green), scaled by their brightness, so glass, tyres, lamps and trim keep their
-   own colour. The paint is the instance colour on a fleet, a uniform on a single car. */
-function paintable(src: T.Material, instanced: boolean, paint?: T.Color) {
-  const m = src.clone() as T.MeshStandardMaterial;
-  if (!m.map) { if (paint && !instanced) m.color.multiply(new T.Color(0.6, 0.6, 0.6)); return m; }
-  const u = { value: paint ? paint.clone() : new T.Color(1, 1, 1) };
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uPaint = u;
-    sh.fragmentShader = 'uniform vec3 uPaint;\n' + sh.fragmentShader
-      .replace('#include <color_fragment>', '')
-      .replace('#include <map_fragment>', `
-#ifdef USE_MAP
-  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-  float yel = smoothstep( 0.08, 0.22, sampledDiffuseColor.r - sampledDiffuseColor.b ) * smoothstep( 0.06, 0.14, sampledDiffuseColor.g ) * step( sampledDiffuseColor.g, sampledDiffuseColor.r * 1.1 );
-  float lum = dot( sampledDiffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-  vec3 paintC = ${instanced ? 'vColor.rgb' : 'uPaint'} * clamp( lum / 0.55, 0.35, 1.3 );
-  diffuseColor.rgb *= mix( sampledDiffuseColor.rgb, paintC, yel );
-  diffuseColor.a *= sampledDiffuseColor.a;
-#endif`);
-  };
-  m.customProgramCacheKey = () => 'carpaint' + (instanced ? 'I' : 'U');
-  return m;
-}
-const TAXI_LEN = 4.6;
-/* the five cab types MLow photographed on the street, real lengths in metres (2026-10-09) */
-const TAXIS: { name: string; len: number }[] = [
-  { name: 'h_taxi', len: 4.6 },          // Toyota RAV4 hybrid
-  { name: 'h_taxi_escape', len: 4.6 },   // Ford Escape hybrid
-  { name: 'h_taxi_nv200', len: 4.4 },    // Nissan NV200
-  { name: 'h_taxi_sienna', len: 5.17 },  // Toyota Sienna hybrid
-  { name: 'h_taxi_camry', len: 4.88 },   // Toyota Camry hybrid
-];
-/* topper screens: 12 slots in a 2 x 6 atlas; slot 0 the MLOW mark, the rest MLow's paintings */
-const SCREEN_SLOTS = 12;
-function screenSlot(i: number): [number, number] { return [(i % 2) * 0.5, 1 - (Math.floor(i / 2) + 1) / 6]; }
-function pickScreen(seed: number) { return seed % 5 < 2 ? 0 : 1 + (seed % (SCREEN_SLOTS - 1)); }
-let screenMat: T.MeshBasicMaterial | null = null;
-function topperScreenMaterial() {
-  if (screenMat) return screenMat;
-  const tex = new T.TextureLoader().load('assets/museum/taxi/screens.jpg');
-  tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8; markShared(tex);
-  const m = new T.MeshBasicMaterial({ map: tex, toneMapped: false });
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = 'attribute vec2 aSlot;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vMapUv = vec2(uv.x * 0.5 + aSlot.x, uv.y / 6.0 + aSlot.y);');
-  };
-  m.customProgramCacheKey = () => 'topperscreen';
-  m.userData.screen = true;
-  screenMat = m;
-  return m;
-}
-/* a screen mesh with its slot as a plain vertex attribute (single cabs) */
-function slotGeometry(g: T.BufferGeometry, slot: number) {
-  const c = g.clone(), n = c.attributes.position.count, a = new Float32Array(n * 2), [u, v] = screenSlot(slot);
-  for (let i = 0; i < n; i++) { a[i * 2] = u; a[i * 2 + 1] = v; }
-  c.setAttribute('aSlot', new T.BufferAttribute(a, 2));
-  return c;
-}
-function isCabYellow(c: T.Color) {
-  const s = c.clone().convertLinearToSRGB(), hsl = { h: 0, s: 0, l: 0 };
-  s.getHSL(hsl);
-  return hsl.h > 0.1 && hsl.h < 0.17 && hsl.s > 0.55 && hsl.l > 0.3 && hsl.l < 0.7;
-}
-/* a cab sized box in the world: one long horizontal side of 3 to 6.5 m, a short one of 1.3 to 2.6, under 2.4 high */
-function carLike(size: T.Vector3) {
-  const L = Math.max(size.x, size.z), W = Math.min(size.x, size.z);
-  return L > 3 && L < 6.5 && W > 1.2 && W < 2.7 && size.y > 0.4 && size.y < 2.5;
-}
-/* the shader flag that hides one instance of a fleet wherever its room moves it */
-function hideable(im: T.InstancedMesh, hidden: Set<number>) {
-  const n = im.instanceMatrix.count, a = new Float32Array(n);
-  hidden.forEach((i) => (a[i] = 1));
-  im.geometry = im.geometry.clone();
-  im.geometry.setAttribute('aHide', new T.InstancedBufferAttribute(a, 1));
-  const one = (m: T.Material) => {
-    const c = m.clone();
-    c.onBeforeCompile = (sh) => {
-      sh.vertexShader = 'attribute float aHide;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  if (aHide > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);');
-    };
-    c.customProgramCacheKey = () => 'cabhide';
-    return c;
-  };
-  im.material = Array.isArray(im.material) ? im.material.map(one) : one(im.material);
-  /* the shadow pass draws without the flag, so a hidden box would still throw its shadow */
-  im.castShadow = false;
-}
 type SkyP = { top: number; horizon: number; ground: number; fog?: number; sun?: { az: number; el: number; color: number; size: number }; stars?: number; haze?: number; env?: number };
 /* the room checks build rooms in node with a stub document: they keep the painted canvases */
 const OLD_SURF = typeof document === 'undefined' || typeof document.createElementNS !== 'function' || (typeof location !== 'undefined' && /[?&]surfaces=old/.test(location.search));
@@ -376,11 +256,7 @@ function photoTexture(file: string, srgb: boolean, rep: number, rot: number, str
   }
   return t;
 }
-type TreeJob = { x: number; y: number; z: number; h: number; r: number; seed: number; leaf: number; bare: boolean; kind: string };
-const treeWind = { value: 0 };
-/* leaf colours in the rooms were picked for flat blobs; the photo leaves are tinted relative to this green */
-const LEAF_REF = new T.Color(0x3f6b3e);
-const leafRefU = { value: LEAF_REF };
+type TreeJob = Tree9;
 const thumbCache = new Map<string, Promise<T.Texture>>();
 const texLoader = new T.TextureLoader();
 
@@ -484,21 +360,15 @@ export class Kit {
     let m = this.mats.get(key) as T.MeshStandardMaterial;
     if (!m) {
       m = new T.MeshStandardMaterial({ color, metalness, roughness, ...extra });
-      if (this.o.quality === 'high' && !OLD_SURF) grain(m);
+      if (this.o.quality === 'high' && !OLD_SURF) wear(m);
       this.mats.set(key, m);
     }
     return m;
   }
   /* lit office windows: a few still show by day, all of them at night (round 7: they glowed amber at two in the afternoon) */
   private winMats: [T.MeshStandardMaterial, number][] = [];
-  private panes: [T.MeshBasicMaterial, T.Color][] = [];
   /* a lit window pane in a street front: warm at night, dark glass by day */
-  pane(color = 0xffd28a) {
-    const key = 'pane' + color; let m = this.mats.get(key) as T.MeshBasicMaterial;
-    if (!m) { m = new T.MeshBasicMaterial({ color }); this.mats.set(key, m); if (this.o.dynamic) { this.panes.push([m, new T.Color(color)]); this.paneHour(); } }
-    return m;
-  }
-  private paneHour() { const day = new T.Color(0x3a4a58), k = Math.min(1, this.night * 1.2 + this.dusk * 0.7); for (const [m, c] of this.panes) m.color.copy(day).lerp(c, k); }
+  pane(_color = 0xffd28a): T.Material { return windowCard(this, { lit: 0.85 }); }
   private winOn() { return Math.min(1, 0.05 + 0.6 * this.dusk + 0.95 * this.night); }
   /* A textured surface with world-space UVs: density is tiles per scene unit. */
   pbr(
@@ -509,6 +379,7 @@ export class Kit {
   ) {
     const key = ['p', name, density, JSON.stringify({ ...p })].join(':');
     let m = this.mats.get(key) as T.MeshStandardMaterial;
+    if (!m && s.facade) { m = facadeMaterial(this, { ...s.facade, glass: (p.metalness ?? 0) >= 0.35 }); this.mats.set(key, m); }
     if (!m) {
       const { normal = 1, stretch = 1, ...rest } = p;
       const params: T.MeshStandardMaterialParameters = {
@@ -520,24 +391,30 @@ export class Kit {
         metalness: 0,
         ...rest,
       };
+      for (const q of ['normalMap', 'roughnessMap'] as const) if (!params[q]) delete params[q];   // three warns about a map that is named but not there
       const lit = !!s.emissiveMap && s.map.userData.windows && this.o.dynamic;
       if (s.emissiveMap) params.emissiveMap = s.emissiveMap;
-      const ph = !OLD_SURF && s.kind && !s.emissiveMap ? PHOTO[s.kind] : undefined;
+      const kept = WEAR_ON && s.kind ? KEPT[s.kind] : undefined, ph = !OLD_SURF && s.kind && !s.emissiveMap ? kept ?? PHOTO[s.kind] : undefined, at = kept ? '../surfaces9/' : '';
       if (ph) {
         const q = this.o.quality === 'high' ? '' : '_s';
         /* round 7: a photo of brick is fourteen courses; many rooms drew them forty centimetres high. The repeat is held to
            a real course, so a wall reads at the size of a wall. */
         const N = COURSES[s.kind!], rep = N ? ph.repeat * Math.max(1, (1 / (density * ph.repeat * N[0])) / N[1]) : ph.repeat;
-        params.map = photoTexture(`${s.kind}_c${q}.jpg`, true, rep, ph.rot, stretch);
-        params.normalMap = photoTexture(`${s.kind}_n${q}.jpg`, false, rep, ph.rot, stretch);
-        params.roughnessMap = photoTexture(`${s.kind}_r${q}.jpg`, false, rep, ph.rot, stretch);
+        params.map = photoTexture(`${at}${s.kind}_c${q}.jpg`, true, rep, ph.rot, stretch);
+        params.normalMap = photoTexture(`${at}${s.kind}_n${q}.jpg`, false, rep, ph.rot, stretch);
+        params.roughnessMap = photoTexture(`${at}${s.kind}_r${q}.jpg`, false, rep, ph.rot, stretch);
         params.normalScale = new T.Vector2(normal * ph.normal, normal * ph.normal);
         /* the photo's mean is neutral grey at ph.mean (linear): the tint scaled back up gives the room's colour */
         const tint = new T.Color(s.tint ?? 0x888888).multiplyScalar(1 / ph.mean);
-        if (rest.color !== undefined) tint.multiply(new T.Color(rest.color as T.ColorRepresentation));
+        /* round 9: the second colour used to multiply the first, so red on red came out as a stain. It keeps its brightness and only a third of its dye */
+        if (rest.color !== undefined) { const c = new T.Color(rest.color as T.ColorRepresentation), y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; if (WEAR_ON) c.lerp(new T.Color(y, y, y), 0.65); tint.multiply(c); }
         params.color = tint;
       }
       m = new T.MeshStandardMaterial(params);
+      if (ROAD_NAME.test(name)) m.userData.road = 1;
+      /* which way the grain runs in the picture, for boards: up it (planks) or across it (most scans) */
+      if (kept && s.kind === 'planks') { m.userData.board = 'v'; m.userData.timber = 1 / (1.15 * density); }
+      else if (/wood|oak|walnut|mahog|teak|timber/.test(name) && !/floor|parquet|panel|deck/.test(name)) m.userData.board = /plank/.test(name) ? 'v' : 'u';
       if (stretch !== 1 && !ph) {
         for (const t of [s.map, s.normalMap, s.roughnessMap, s.emissiveMap])
           if (t) {
@@ -551,6 +428,7 @@ export class Kit {
           }
       }
       m.userData.density = density;
+      if (this.o.quality === 'high' && !OLD_SURF) wear(m);
       if (lit) { this.winMats.push([m, m.emissiveIntensity]); m.emissiveIntensity *= this.winOn(); }
       this.mats.set(key, m);
     }
@@ -753,6 +631,7 @@ export class Kit {
      walkable bounds, so a room with tight geometry cannot push them into a
      wall. */
   brand(b: { path?: T.Vector3[]; spawn: T.Vector3; look: T.Vector3; bounds: [number, number, number, number]; floorY?: (x: number, z: number) => number }, roomName: string) {
+    this.walk = { x: b.spawn.x, z: b.spawn.z, b: b.bounds };
     const B = 'assets/brand/';
     const at = (x: number, z: number) => (b.floorY ? b.floorY(x, z) : 0);
     const cl = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
@@ -881,6 +760,8 @@ export class Kit {
   }
 
   instances(g: T.BufferGeometry, m: T.Material, transforms: T.Matrix4[]) {
+    if (isPlainBox(g) && transforms.length) { const p = g.parameters, s = new T.Vector3().setFromMatrixScale(transforms[0]); m = asWindow(this, m, p.width * s.x, p.height * s.y, p.depth * s.z, transforms[0].elements[13]) ?? m; }
+    if (m.userData.facade) g = dressInstanced(g, m.userData.facade as FacadeSpec);
     const o = new T.InstancedMesh(g, m, transforms.length);
     transforms.forEach((t, i) => o.setMatrixAt(i, t));
     o.instanceMatrix.needsUpdate = true;
@@ -1099,7 +980,7 @@ export class Kit {
         s.l.position.set(Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r, Math.cos(az) * Math.cos(el) * r);
       } else s.l.position.copy(s.pos);
     }
-    this.paneHour();
+    
     for (const [m, i] of this.winMats) m.emissiveIntensity = i * this.winOn();
     const on = this.lampOn();
     for (const lp of this.lamps) lp.l.intensity = lp.i * (0.04 + 0.96 * on);
@@ -1163,86 +1044,9 @@ export class Kit {
      come from the same seeded draws in the same order as before, so no room's composition moves; the type
      and detail come from a second generator. `?skyline=old` brings the boxes back. */
   skyline(p: { z: number; count?: number; spacing?: number; scale?: number; base?: number; seed?: number; lit?: number; warm?: boolean; tint?: number; glow?: number; spires?: boolean; x?: number; rows?: number }) {
-    let { z, count = 28, spacing = 4.6, scale = 1, base = -4, seed = 1, lit = 0.35, warm = true, tint = 0x26313d, glow = 1.3, spires = true, x: x0 = 0, rows = 2 } = p;
-    glow = glow * (1 + 2.2 * this.night);
-    if (this.night > 0.3) lit = Math.min(0.6, lit + 0.2 * this.night);
-    const r = X.mulberry(seed * 31 + 7);
-    const facade = this.pbr('win' + seed + tint + lit, X.windows(seed, lit, tint, warm), 0.11, { emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.6, stretch: 0.42 });
-    const roof = this.flat(0x161b22, 0.2, 0.8);
-    if (OLD_SKY) {
-      for (let row = 0; row < rows; row++)
-        for (let i = 0; i < count; i++) {
-          const w = (2.6 + r() * 2.4) * scale, h = (8 + r() * 26 + (Math.abs(i - count / 2) < 4 ? 10 : 0)) * scale, x = x0 + (i - count / 2) * spacing * scale + (r() - 0.5) * 2, zz = z - row * 14 * scale - r() * 6, d = (2.5 + r() * 3) * scale;
-          this.box(w, h, d, x, base + h / 2, zz, facade);
-          this.box(w + 0.1, 0.25, d + 0.1, x, base + h, zz, roof);
-          if (spires && r() > 0.72) {
-            for (let k = 1; k <= 3; k++) this.box(w - k * w * 0.22, 1.6 * scale, d - k * d * 0.22, x, base + h + k * 1.6 * scale, zz, facade);
-            this.cyl(0.05 * scale, 6 * scale, x, base + h + 3 * 1.6 * scale + 3 * scale, zz, roof, 0.03, 6);
-          }
-        }
-      return;
-    }
-    const q = X.mulberry(seed * 97 + 3);
-    /* the room's tint still leads, so a dusk room stays dusk; each type pulls it toward its own material */
-    const mix = (a: number, b: number, t: number) => new T.Color(a).lerp(new T.Color(b), t).getHex();
-    const fac = (kind: string, t: number, l: number, wm: boolean, extra: Partial<T.MeshStandardMaterialParameters> = {}) =>
-      this.pbr('win' + kind + seed + t + l, X.windows(seed + kind.length * 7, l, t, wm), 0.11, { emissive: 0xffffff, emissiveIntensity: glow, roughness: 0.6, stretch: 0.42, ...extra });
-    const brick = fac('brick', mix(tint, 0x5e3b2c, 0.55), lit * 0.9, warm);
-    const stone = fac('stone', mix(tint, 0x8a8070, 0.5), lit, warm);
-    const deco = fac('deco', mix(tint, 0x7a705f, 0.45), lit * 1.1, warm);
-    const glass = fac('glass', mix(tint, 0x1b2a3a, 0.6), lit * 0.75, false, { metalness: 0.65, roughness: 0.35, envMapIntensity: 1.4 });
-    const trim = this.flat(mix(tint, 0x9a9182, 0.55), 0.05, 0.75);
-    const tank = this.flat(0x4a3a2c, 0, 0.9);
-    const steel = this.flat(0x8b8f94, 0.8, 0.35);
-    for (let row = 0; row < rows; row++)
-      for (let i = 0; i < count; i++) {
-        const w = (2.6 + r() * 2.4) * scale,
-          h = (8 + r() * 26 + (Math.abs(i - count / 2) < 4 ? 10 : 0)) * scale,
-          x = x0 + (i - count / 2) * spacing * scale + (r() - 0.5) * 2,
-          zz = z - row * 14 * scale - r() * 6,
-          d = (2.5 + r() * 3) * scale;
-        const spireRoll = spires ? r() : 0; // consumed exactly as the old code did, so later towers stay put
-        const hs = h / scale, y0 = base;
-        const pick = q();
-        if (hs < 15) {
-          /* brick walk up: cornice, a parapet, and a water tank on most roofs */
-          this.box(w, h, d, x, y0 + h / 2, zz, brick);
-          this.box(w + 0.35 * scale, 0.45 * scale, d + 0.35 * scale, x, y0 + h - 0.1 * scale, zz, trim);
-          this.box(w * 1.02, 0.12 * scale, d * 1.02, x, y0 + h * 0.08, zz, trim);
-          if (pick < 0.7) {
-            const tx = x + (q() - 0.5) * w * 0.5, tz = zz + (q() - 0.5) * d * 0.4, tr = 0.42 * scale, th = 1.1 * scale;
-            for (const [lx, lz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.box(0.06 * scale, 0.7 * scale, 0.06 * scale, tx + lx * tr * 0.6, y0 + h + 0.35 * scale, tz + lz * tr * 0.6, steel);
-            this.cyl(tr, th, tx, y0 + h + 0.7 * scale + th / 2, tz, tank, tr, 10);
-            this.cyl(0.02, 0.5 * scale, tx, y0 + h + 0.7 * scale + th + 0.22 * scale, tz, tank, tr * 1.05, 10);
-          }
-        } else if (hs < 28 && pick < 0.75) {
-          /* limestone prewar block: base course, two setbacks, cornices at each */
-          const h1 = h * 0.68, h2 = h * 0.2, h3 = h - h1 - h2;
-          this.box(w, h1, d, x, y0 + h1 / 2, zz, stone);
-          this.box(w + 0.3 * scale, 0.35 * scale, d + 0.3 * scale, x, y0 + h1, zz, trim);
-          this.box(w * 1.03, 1.2 * scale, d * 1.03, x, y0 + 0.6 * scale, zz, trim);
-          this.box(w * 0.82, h2, d * 0.82, x, y0 + h1 + h2 / 2, zz, stone);
-          this.box(w * 0.82 + 0.2 * scale, 0.25 * scale, d * 0.82 + 0.2 * scale, x, y0 + h1 + h2, zz, trim);
-          this.box(w * 0.6, h3, d * 0.6, x, y0 + h1 + h2 + h3 / 2, zz, stone);
-          this.box(w * 0.6 + 0.15 * scale, 0.2 * scale, d * 0.6 + 0.15 * scale, x, y0 + h, zz, roof);
-        } else if (pick < 0.55 || hs < 28) {
-          /* Art Deco: three setbacks and a stepped crown, a needle when the room allows spires */
-          const h1 = h * 0.55, h2 = h * 0.25, h3 = h * 0.2;
-          this.box(w, h1, d, x, y0 + h1 / 2, zz, deco);
-          this.box(w * 0.78, h2, d * 0.78, x, y0 + h1 + h2 / 2, zz, deco);
-          this.box(w * 0.56, h3, d * 0.56, x, y0 + h1 + h2 + h3 / 2, zz, deco);
-          for (const [f, yy] of [[1, h1], [0.78, h1 + h2]] as const) this.box(w * f + 0.18 * scale, 0.22 * scale, d * f + 0.18 * scale, x, y0 + yy, zz, trim);
-          for (let k = 1; k <= 3; k++) this.box(w * 0.56 * (1 - k * 0.24), 1.3 * scale, d * 0.56 * (1 - k * 0.24), x, y0 + h + (k - 0.5) * 1.3 * scale, zz, k === 3 ? steel : deco);
-          if (spires && spireRoll > 0.45) this.cyl(0.04 * scale, 7 * scale, x, y0 + h + 3.9 * scale + 3.5 * scale, zz, steel, 0.12 * scale, 6);
-        } else {
-          /* glass tower: a curtain wall that takes the sky, a mechanical crown, a thin parapet */
-          this.box(w, h, d, x, y0 + h / 2, zz, glass);
-          this.box(w * 0.86, 1.6 * scale, d * 0.86, x, y0 + h + 0.8 * scale, zz, roof);
-          this.box(w + 0.08 * scale, 0.18 * scale, d + 0.08 * scale, x, y0 + h, zz, steel);
-          if (spires && spireRoll > 0.8) this.cyl(0.05 * scale, 5 * scale, x, y0 + h + 1.6 * scale + 2.5 * scale, zz, steel, 0.05 * scale, 6);
-        }
-      }
-    void facade;
+    const { z, count = 28, spacing = 4.6, scale = 1, base = -4, seed = 1, lit = 0.35, warm = true, tint = 0x26313d, spires = true, x = 0, rows = 2 } = p;
+    /* round 9: a street wall of real blocks with towers behind it (facades.ts), over the same span at the same distance */
+    cityBehind(this, { z, x, span: count * spacing * scale, base, scale, seed, lit, tint, rows, spires, warm, count });
   }
   water(p: { y: number; color?: number; w?: number; d?: number; x?: number; z?: number; amp?: number }) {
     const { y, color = 0x2a4d63, w = 320, d = 260, x = 0, z = -70, amp = 1 } = p;
@@ -1285,6 +1089,8 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
     return o;
   }
   private treeJobs = new Map<TreeSpecies, TreeJob[]>();
+  /* every tree the room asked for, in order: the ground dressing and the tests read it */
+  treesAsked: TreeJob[] = []; treesDrawn = 0;
   tree(x: number, y: number, z: number, p: { h?: number; r?: number; kind?: 'round' | 'palm' | 'bare' | 'column'; seed?: number; leaf?: number; species?: TreeSpecies } = {}) {
     const { h = 4, r = 1.6, kind = 'round', seed = 1, leaf = 0x3f6b3e } = p;
     if (OLD_TREES) return this.treeLegacy(x, y, z, p);
@@ -1295,134 +1101,19 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
       this.treeJobs.set(sp, jobs);
       this.pending.push(this.plantSpecies(sp, jobs));
     }
-    jobs.push({ x, y, z, h, r, seed, leaf, bare: kind === 'bare', kind });
+    const job: TreeJob = { x, y, z, h, r, seed, leaf, bare: kind === 'bare', kind };
+    jobs.push(job); this.treesAsked.push(job);
   }
   /* Instance one species: every tree of it in the room in a handful of draws. Runs after the build has
      queued them all (the build is synchronous, the load is not). */
   private async plantSpecies(sp: TreeSpecies, jobs: TreeJob[]) {
-    let load = treeCache.get(sp);
-    if (!load) {
-      load = new Promise((res, rej) => gltf.load(`assets/museum/trees/tree_${sp}.glb`, (g) => res(g.scene), undefined, rej));
-      treeCache.set(sp, load);
-    }
-    let src: T.Group;
-    try { src = await load; } catch { if (this.live) for (const j of jobs) this.treeLegacy(j.x, j.y, j.z, { h: j.h, r: j.r, kind: j.kind as 'round', seed: j.seed, leaf: j.leaf }); return; }
-    if (!this.live) return;
-    const parts = new Map<string, T.Mesh>();
-    src.traverse((c) => { if (c instanceof T.Mesh) parts.set(c.name, c); });
-    const high = this.o.quality === 'high';
-    const lods = high ? ['hi', 'lo'] : ['lo'];
-    const mats = new Map<T.Material, T.Material>();
-    const matFor = (m: T.Material, leafy: boolean) => {
-      let out = mats.get(m);
-      if (out) return out;
-      const sm = (m as T.MeshStandardMaterial).clone();
-      for (const t of [sm.map, sm.normalMap]) if (t) markShared(t);
-      if (sm.map) sm.map.colorSpace = T.SRGBColorSpace;
-      sm.envMapIntensity = 0.8;
-      if (leafy) {
-        sm.alphaTest = 0.5; sm.transparent = false; sm.depthWrite = true;   /* the loader turns depth writing off for blended files, so leaves had no depth */
-        sm.side = T.DoubleSide; sm.roughness = 0.75; sm.metalness = 0;
-        sm.onBeforeCompile = (sh) => {
-          sh.uniforms.uWind = treeWind;
-          sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-            float hh = max(position.y, 0.0);
-            vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
-            float ph = ip.x * 0.37 + ip.z * 0.21;
-            transformed.x += sin(uWind * 1.3 + ph + hh * 0.3) * 0.008 * hh + sin(uWind * 4.1 + position.x * 2.3 + position.z) * 0.035;
-            transformed.z += cos(uWind * 1.1 + ph) * 0.006 * hh + cos(uWind * 3.7 + position.z * 2.1) * 0.03;`);
-        };
-        /* instance colour carries the room's leaf colour: greens nudge the photo, other colours (autumn,
-           red, yellow) recolour it by brightness so the leaf detail survives */
-        const prev = sm.onBeforeCompile;
-        sm.onBeforeCompile = (sh, r) => {
-          prev.call(sm, sh, r);
-          sh.uniforms.uLeafRef = leafRefU;
-          sh.fragmentShader = 'uniform vec3 uLeafRef;\n' + sh.fragmentShader.replace('#include <color_fragment>', `
-            #if defined( USE_INSTANCING_COLOR ) || defined( USE_COLOR )
-              vec3 vc = vColor.rgb;
-              float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-              float tl = max(dot(vc, vec3(0.299, 0.587, 0.114)), 0.02);
-              float rl = max(dot(uLeafRef, vec3(0.299, 0.587, 0.114)), 0.02);
-              vec3 recol = vc * (lum / tl) * 1.3;
-              vec3 nudged = diffuseColor.rgb * clamp(mix(vec3(1.0), (vc / tl) / (uLeafRef / rl), 0.5), 0.6, 1.5) * clamp(tl / rl, 0.7, 1.4);
-              float green = clamp((vc.g - max(vc.r, vc.b)) / max(vc.g, 0.02) * 4.0, 0.0, 1.0);
-              diffuseColor.rgb = mix(recol, nudged, green);
-            #endif`);
-        };
-        sm.customProgramCacheKey = () => 'treeleaf';
-      }
-      mats.set(m, sm);
-      return sm;
-    };
-    const rnd = X.mulberry(7 + sp.length);
-    const groups: { near: T.InstancedMesh[]; far: T.InstancedMesh[]; at: T.Matrix4[]; pos: T.Vector3[]; leafy: boolean[] }[] = [];
-    for (let v = 0; v < 2; v++) {
-      const mine = jobs.filter((j, i) => (Math.abs(j.seed * 31 + i * 7 + Math.round(j.x * 3 + j.z * 5)) % 2) === v);
-      if (!mine.length) continue;
-      const hb = parts.get(`v${v}_hi_bark`), hl = parts.get(`v${v}_hi_leaf`);
-      if (!hb) continue;
-      const bb = new T.Box3().setFromBufferAttribute(hb.geometry.attributes.position as T.BufferAttribute);
-      if (hl) bb.union(new T.Box3().setFromBufferAttribute(hl.geometry.attributes.position as T.BufferAttribute));
-      const size = bb.getSize(new T.Vector3()), cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
-      const W = Math.max(size.x, size.z);
-      const at: T.Matrix4[] = [], pos: T.Vector3[] = [], leafy: boolean[] = [];
-      for (const j of mine) {
-        const target = sp === 'palm' ? j.h + j.r * 0.4 : j.h + j.r * 1.3;
-        const sy = target / size.y;
-        const sxz = Math.min(1.3 * sy, Math.max(0.75 * sy, (2.6 * j.r) / W));
-        const m = new T.Matrix4().compose(new T.Vector3(j.x, j.y, j.z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), rnd() * Math.PI * 2), new T.Vector3(sxz, sy, sxz))
-          .multiply(new T.Matrix4().makeTranslation(-cx, -bb.min.y, -cz));
-        at.push(m); pos.push(new T.Vector3(j.x, j.y + target * 0.5, j.z)); leafy.push(!j.bare);
-      }
-      const g = { near: [] as T.InstancedMesh[], far: [] as T.InstancedMesh[], at, pos, leafy };
-      for (const lod of lods) {
-        for (const part of ['bark', 'leaf']) {
-          const src = parts.get(`v${v}_${lod}_${part}`);
-          if (!src) continue;
-          const im = new T.InstancedMesh(src.geometry, matFor(src.material as T.Material, part === 'leaf'), mine.length);
-          im.castShadow = high && lod === 'hi'; im.receiveShadow = high; im.frustumCulled = false;   // far trees cast no shadow: it doubled their triangles
-          im.userData.leaf = part === 'leaf'; im.userData.noVel = true;   // near and far trees trade places twice a second
-          if (part === 'leaf') {
-            const c = new T.Color();
-            /* cherry and palm keep their own colour; every other species takes the room's */
-            mine.forEach((j, i) => im.setColorAt(i, sp === 'cherry' || sp === 'palm' ? LEAF_REF : c.set(j.leaf)));
-          }
-          this.scene.add(im); this.dynamic.add(im);
-          (lod === 'hi' ? g.near : g.far).push(im);
-        }
-      }
-      groups.push(g);
-    }
-    /* near trees get the full version, the rest the far one; re-sorted twice a second as the visitor walks */
-    const NEAR = 26, eye = new T.Vector3();
-    let last = -1;
-    const sort = (t: number) => {
-      if (t - last < 0.5 && last >= 0) return;
-      last = t;
-      const cam = typeof window !== 'undefined' ? (window as unknown as { __museum?: { camera?: T.Camera } }).__museum?.camera : undefined;
-      if (cam) eye.copy(cam.position); else eye.set(0, 1.6, 0);
-      for (const g of groups) {
-        const fill = (ims: T.InstancedMesh[], pick: (i: number) => boolean) => {
-          for (const im of ims) {
-            let n = 0;
-            const cols = im.instanceColor ? im.userData.cols ?? (im.userData.cols = Float32Array.from(im.instanceColor.array)) : null;
-            for (let i = 0; i < g.at.length; i++) {
-              if (!pick(i) || (im.userData.leaf && !g.leafy[i])) continue;
-              im.setMatrixAt(n, g.at[i]);
-              if (cols && im.instanceColor) (im.instanceColor.array as Float32Array).set(cols.subarray(i * 3, i * 3 + 3), n * 3);
-              n++;
-            }
-            im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
-          }
-        };
-        const near = (i: number) => g.pos[i].distanceTo(eye) < NEAR;
-        if (g.near.length) { fill(g.near, near); fill(g.far, (i) => !near(i)); } else fill(g.far, () => true);
-      }
-    };
-    sort(0);
-    this.ticks.push((t) => { treeWind.value = t; if (high) sort(t); });
+    try {
+      const feet = await plantTrees({ scene: this.scene, dynamic: this.dynamic, high: this.o.quality === 'high', ticks: this.ticks, visitor: this.visitor, reduced: this.o.reduced }, sp, jobs, () => this.live);
+      if (feet) { this.treesDrawn += feet.length; dressFeet(this, sp, feet); }
+    } catch (e) { console.warn('[museum] trees', sp, e); if (this.live) for (const j of jobs) this.treeLegacy(j.x, j.y, j.z, { h: j.h, r: j.r, kind: j.kind as 'round', seed: j.seed, leaf: j.leaf }); }
   }
+  /* A hedge or a shrub: whatever is built from this grows a coat of leafy twigs (planting9.ts); the solid is the dark inside. */
+  leafy(color = 0x3a5a30) { const m = this.flat(new T.Color(color).lerp(new T.Color(0x3a3a2a), 0.5).multiplyScalar(0.22).getHex(), 0, 1, { envMapIntensity: 0.21 }); m.userData.hedge = color; return m; }
   treeLegacy(x: number, y: number, z: number, p: { h?: number; r?: number; kind?: 'round' | 'palm' | 'bare' | 'column'; seed?: number; leaf?: number } = {}) {
     const { h = 4, r = 1.6, kind = 'round', seed = 1, leaf = 0x3f6b3e } = p;
     const rnd = X.mulberry(seed + Math.round(x * 13 + z * 7));
@@ -1549,8 +1240,8 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
           if (m && 'envMapIntensity' in m) m.envMapIntensity = 1.2;
           /* round 7: the street kit was sculpted in one blue marble skin, so stoops, hydrants and fire escapes stood blue in every
              street. The pieces a New Yorker knows by heart wear what the city makes them of; the sculpture keeps its marble. */
-          const real = STREET_SKIN[name];
-          if (real && m && 'metalness' in m) { m.map = null; m.metalnessMap = null; m.roughnessMap = null; m.color.set(real[0]); m.metalness = real[1]; m.roughness = real[2]; m.needsUpdate = true; }
+          const real = STREET_SKIN[name] ?? STREET_SKIN[/\/(hydrant|mailbox|lamppost)$/.exec(name)?.[1] ?? ''];
+          if (real && m && 'metalness' in m) { streetSkin(m, real[0], real[1], real[2]); }
         }
       });
       o.userData.propRoot = true;
@@ -1752,164 +1443,14 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
      moved them into place, hide each, and run a real taxi on the same path. */
   private cabsLater() {
     if (OLD_CABS || typeof window === 'undefined') return;
+    readyVehicles(this);
     let done = false;
     /* with reduced motion the kit's ticks never run, so the swap waits on a timer instead (2026-10-28) */
     if (this.o.reduced) { setTimeout(() => { if (this.live) void this.swapCabs(); }, 500); return; }
     this.ticks.push((t) => { if (done || t < 0.5) return; done = true; void this.swapCabs(); });
   }
-  private async swapCabs() {
-    this.scene.updateMatrixWorld(true);
-    const m = new T.Matrix4(), c = new T.Color(), box = new T.Box3(), size = new T.Vector3();
-    const fleets: { im: T.InstancedMesh; idx: number[]; paint: (T.Color | null)[] }[] = [];
-    const singles: T.Object3D[] = [], singlePaint: (T.Color | null)[] = [];
-    const ims: T.InstancedMesh[] = [];
-    this.scene.traverse((o) => {
-      if (o instanceof T.InstancedMesh) { if (o.userData.leaf === undefined && !o.userData.cab) ims.push(o); return; }
-      if (!(o instanceof T.Mesh) || o.userData.cab) return;
-      const mat = o.material as T.MeshStandardMaterial;
-      if (!mat || !mat.color) return;
-      const yellow = isCabYellow(mat.color);
-      if (!yellow && (OLD_CARS || !o.userData.car)) return;
-      const target = o.parent && o.parent !== this.scene && o.parent.type === 'Group' ? o.parent : o;
-      box.setFromObject(target).getSize(size);
-      if (carLike(size) && !singles.includes(target)) { singles.push(target); singlePaint.push(yellow ? null : mat.color.clone()); }
-    });
-    for (const im of ims) {
-      const mat = im.material as T.MeshStandardMaterial;
-      if (!mat || Array.isArray(mat) || !mat.color) continue;
-      if (!im.geometry.boundingBox) im.geometry.computeBoundingBox();
-      const idx: number[] = [], paint: (T.Color | null)[] = [];
-      const cars = !OLD_CARS && !!im.userData.car;
-      for (let i = 0; i < im.count; i++) {
-        c.copy(mat.color);
-        if (im.instanceColor) { const ic = new T.Color(); im.getColorAt(i, ic); c.multiply(ic); }
-        const yellow = isCabYellow(c);
-        if (!yellow && !cars) continue;
-        im.getMatrixAt(i, m);
-        box.copy(im.geometry.boundingBox!).applyMatrix4(m).applyMatrix4(im.matrixWorld).getSize(size);
-        if (carLike(size)) { idx.push(i); paint.push(yellow ? null : c.clone()); }
-      }
-      if (idx.length) fleets.push({ im, idx, paint });
-    }
-    if (!fleets.length && !singles.length) return;
-    /* Hide the stand ins now, while the real models load, so the blocky box never sits in the street waiting for its
-       car (round 2 audit: the orange box at the Bowery, the blocky cars at Katz's). Each comes back if no model arrives. */
-    const preMat = new Map<T.Mesh, T.Material | T.Material[]>(), preVis = new Map<T.Object3D, boolean>();
-    const hideStandIn = (o: T.Object3D) => {
-      if (o instanceof T.Mesh) {
-        preMat.set(o, o.material);
-        const ghost = (o.material as T.Material).clone(); ghost.visible = false; o.material = ghost;
-        o.children.forEach((ch) => { preVis.set(ch, ch.visible); ch.visible = false; });
-      } else o.traverse((ch) => { if (ch instanceof T.Mesh) { preVis.set(ch, ch.visible); ch.visible = false; } });
-    };
-    const showStandIn = (o: T.Object3D) => {
-      const restore = (ch: T.Object3D) => { const v = preVis.get(ch); if (v !== undefined) ch.visible = v; };
-      if (o instanceof T.Mesh) { const pm = preMat.get(o); if (pm) o.material = pm; o.children.forEach(restore); }
-      else o.traverse(restore);
-    };
-    singles.forEach(hideStandIn);
-    fleets.forEach((f) => { f.im.visible = false; });
-    const kinds = (await Promise.all(TAXIS.map((k) => this.taxiTemplate(k)))).filter((g): g is T.Group => !!g);
-    if (!this.live) return;
-    if (!kinds.length) { singles.forEach(showStandIn); fleets.forEach((f) => { f.im.visible = true; }); return; }
-    const needCars = singlePaint.some((p) => p) || fleets.some((f) => f.paint.some((p) => p));
-    const carKinds = needCars ? (await Promise.all(CARS.map((n) => this.taxiTemplate(n)))).filter((g): g is T.Group => !!g).map((g) => this.carBody(g)) : [];
-    if (!this.live) return;
-    const tmpl = kinds[0];
-    let nth = 0;
-    /* single cabs: the taxi rides inside the cab's own group, the boxes go dark */
-    for (const o of singles) {
-      const lb = new T.Box3();
-      o.updateMatrixWorld(true);
-      const inv = new T.Matrix4().copy(o.matrixWorld).invert();
-      o.traverse((ch) => { if (ch instanceof T.Mesh) { lb.union(new T.Box3().setFromObject(ch).applyMatrix4(inv)); } });
-      const ls = lb.getSize(new T.Vector3()), along = ls.x > ls.z;
-      const pick = nth++;
-      const paintC = singlePaint[singles.indexOf(o)];
-      if (paintC && !carKinds.length) { showStandIn(o); continue; }
-      const t = paintC ? carKinds[pick % carKinds.length].clone() : kinds[(pick * 7 + 3) % kinds.length].clone();
-      if (paintC) t.traverse((ch) => { if (ch instanceof T.Mesh) ch.material = paintable(ch.material as T.Material, false, paintC); });
-      const slot = pickScreen(pick * 13 + 5);
-      t.traverse((ch) => { if (ch instanceof T.Mesh && ch.userData.screen) ch.geometry = slotGeometry(ch.geometry, slot); });
-      t.userData.cab = true;
-      t.traverse((ch) => { ch.userData.cab = true; });
-      t.scale.setScalar(Math.min(1.1, Math.max(0.85, Math.max(ls.x, ls.z) / TAXI_LEN)));
-      t.rotation.y = along ? Math.PI / 2 : 0;
-      t.position.set((lb.min.x + lb.max.x) / 2, lb.min.y, (lb.min.z + lb.max.z) / 2);
-      if (o instanceof T.Mesh) {
-        /* the box keeps moving, so the car rides inside it: the box's own material goes invisible, its children
-           (lamps) hide, and the car is its child (lb is in the box's frame) */
-        o.children.forEach((ch) => { ch.visible = false; });
-        const ghost = (o.material as T.Material).clone(); ghost.visible = false; o.material = ghost;
-        o.add(t);
-      } else { o.traverse((ch) => { if (ch instanceof T.Mesh) ch.visible = false; }); o.add(t); }
-    }
-    /* fleets: hide the yellow instances (and the cabins and wheels that ride with them), run instanced taxis */
-    for (const f of fleets) {
-      const hidden = new Set(f.idx);
-      const pos0 = new T.Vector3(), pos1 = new T.Vector3();
-      const ridersOf = (other: T.InstancedMesh) => {
-        if (other === f.im || other.count !== f.im.count || other.parent !== f.im.parent) return false;
-        f.im.getMatrixAt(f.idx[0], m); pos0.setFromMatrixPosition(m);
-        other.getMatrixAt(f.idx[0], m); pos1.setFromMatrixPosition(m);
-        return pos0.distanceTo(pos1) < 2.5;
-      };
-      /* the hidden boxes are collapsed every frame after their room places them (a shader flag alone
-         leaves them in the occlusion and shadow passes); parked ones keep their last real place */
-      const riders = [f.im, ...ims.filter(ridersOf)];
-      const zero = new T.Matrix4().makeScale(0, 0, 0), last = new Map<string, T.Matrix4>();
-      const real = (im: T.InstancedMesh, i: number, into: T.Matrix4) => {
-        im.getMatrixAt(i, into);
-        const key = im.uuid + ':' + i;
-        if (Math.abs(into.determinant()) < 1e-12) { const c = last.get(key); if (c) into.copy(c); }
-        else { const o = last.get(key); if (o) o.copy(into); else last.set(key, into.clone()); }
-        return into;
-      };
-      const collapse = () => { for (const im of riders) { for (const i of hidden) im.setMatrixAt(i, zero); im.instanceMatrix.needsUpdate = true; } };
-      void hideable;
-      /* every cab its own type and its own screen: the five types MLow photographed, the mark or a painting;
-         private cars a Camry or an Escape body in their box's own colour */
-      const all = [...kinds, ...carKinds], nT = kinds.length;
-      const kindOf = f.idx.map((i, j) => (f.paint[j] && carKinds.length ? nT + ((i * 5 + j) % carKinds.length) : (i * 7 + j * 3 + f.idx.length) % nT));
-      const runs = all.map((g, ki) => {
-        const mine = kindOf.map((k, j) => (k === ki ? j : -1)).filter((j) => j >= 0);
-        const r = heroLikeInstances(this, g, Math.max(1, mine.length), mine.map((j) => pickScreen(f.idx[j] * 13 + j * 5 + 1)), ki >= nT);
-        if (ki >= nT) mine.forEach((j, n) => r.setColor(n, f.paint[j]!));
-        if (!mine.length) r.setAt(0, new T.Matrix4().makeScale(0, 0, 0));
-        return { r, slotOf: new Map(mine.map((j, n) => [j, n])) };
-      });
-      const run = { setAt: (j: number, mm: T.Matrix4) => { const k = runs[kindOf[j]]; k.r.setAt(k.slotOf.get(j)!, mm); }, commit: () => runs.forEach((k) => k.r.commit()) };
-      const g = f.im.geometry.boundingBox!, lc = g.getCenter(new T.Vector3()), ls = g.getSize(new T.Vector3());
-      const axis = ls.x > ls.z ? new T.Vector3(1, 0, 0) : new T.Vector3(0, 0, 1);
-      const prev = f.idx.map(() => new T.Vector3()), sign = f.idx.map(() => 1), seen = f.idx.map(() => false);
-      const world = new T.Matrix4(), base = new T.Vector3(), dir = new T.Vector3(), out = new T.Matrix4(), q = new T.Quaternion(), sc = new T.Vector3(), up = new T.Vector3(0, 1, 0);
-      const step = () => {
-        f.idx.forEach((i, j) => {
-          real(f.im, i, m);
-          world.multiplyMatrices(f.im.matrixWorld, m);
-          base.set(lc.x, g.min.y, lc.z).applyMatrix4(world);
-          dir.copy(axis).transformDirection(world); dir.y = 0; dir.normalize();
-          const L = axis.x ? new T.Vector3().setFromMatrixColumn(world, 0).length() * ls.x : new T.Vector3().setFromMatrixColumn(world, 2).length() * ls.z;
-          if (seen[j]) { const v = base.clone().sub(prev[j]); if (v.lengthSq() > 1e-6) sign[j] = v.dot(dir) >= 0 ? 1 : -1; }
-          prev[j].copy(base); seen[j] = true;
-          q.setFromAxisAngle(up, Math.atan2(dir.x * sign[j], dir.z * sign[j]));
-          const s = Math.min(1.1, Math.max(0.85, L / TAXI_LEN)); sc.set(s, s, s);
-          out.compose(base, q, sc);
-          run.setAt(j, out);
-        });
-        run.commit();
-        for (const im of riders) if (im !== f.im) for (const i of hidden) real(im, i, m);
-        collapse();
-      };
-      step();
-      f.im.visible = true;   /* hidden while the models loaded; the cab instances are collapsed from here on */
-      this.ticks.push(step);
-    }
-    this.shadowSoon();
-  }
-  /* the taxi: an NYC hybrid cab (Tripo from MLow's own cab photo) with the MLOW topper on its rails;
-     the topper's two screens show the MLOW mark, then a painting, like the real digital toppers */
-  private taxiTemplates = new Map<string, Promise<T.Group | null>>();
+  /* round 9: finding the stand ins, the models, levels of detail, paint, toppers and shade all live in vehicles.ts */
+  private swapCabs() { return swapVehicles(this, (t) => { markShared(t); }); }
   private castFigs: CastFig[] = [];
   /* the nearest people as skinned clones: assigned by distance with hysteresis (in at rIn, out past 1.25 rIn), capped,
      clones pooled per figure. Walk clip time is scaled to the measured path speed over the clip's own speed at that
@@ -2073,7 +1614,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
       const mm = mesh as T.Mesh;
       const bb = new T.Box3().setFromObject(mm), sz = bb.getSize(new T.Vector3()), k = 1 / sz.y;
       const local = new T.Matrix4().makeScale(k, k, k).multiply(new T.Matrix4().makeTranslation(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -(bb.min.z + bb.max.z) / 2)).multiply(mm.matrixWorld);
-      const face = CAST_FACE[name.replace(/_far$/, '')]; if (face) local.premultiply(new T.Matrix4().makeRotationY(face));   // about the feet, after the fit
+      const face = CAST_FACE[name.replace(/^r9\/|_far$/g, '')]; if (face) local.premultiply(new T.Matrix4().makeRotationY(face));   // about the feet, after the fit
       return { geo: mm.geometry, mat: mm.material as T.Material, local };
     });
     const used = [...new Set(figs.map((f) => f.v))];
@@ -2136,83 +1677,40 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
       void runOf;
     });
   }
-  /* a cab template without its topper (frame, screens, legs), for a private car */
-  private carBody(g: T.Group) {
-    const c = g.clone();
-    const drop: T.Object3D[] = [];
-    c.children.forEach((ch) => { if (ch.userData.topper) drop.push(ch); });
-    drop.forEach((ch) => c.remove(ch));
-    c.userData.cab = true;
-    return c;
-  }
-  /* one cab type (Tripo from MLow's own cab photos, his real yellow and NYC markings baked in) with the
-     roof ad on its rails. The topper sits centred on the roof itself, found from the model's top
-     vertices (an SUV's middle is over the dashboard). Its two screens read their picture from the
-     screens atlas by slot, so each cab carries its own: the MLOW mark or one of his paintings. */
-  private taxiTemplate(kind: { name: string; len: number }): Promise<T.Group | null> {
-    let got = this.taxiTemplates.get(kind.name);
-    if (got) return got;
-    got = Promise.resolve(this.prop(kind.name, 0, -500, 0, { scale: 1 })).then((o) => {
-      if (!o) return null;
-      this.scene.remove(o); this.dynamic.delete(o);
-      o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrixWorld(true);
-      const bb = new T.Box3().setFromObject(o), sz = bb.getSize(new T.Vector3());
-      const s = kind.len / sz.z;
-      o.scale.setScalar(s);
-      o.position.set(-((bb.min.x + bb.max.x) / 2) * s, -bb.min.y * s, -((bb.min.z + bb.max.z) / 2) * s);
-      const g = new T.Group(); g.add(o); g.updateMatrixWorld(true);
-      let top = -1e9;
-      const v = new T.Vector3(), pts: T.Vector3[] = [];
-      g.traverse((c) => {
-        if (!(c instanceof T.Mesh)) return;
-        const pa = c.geometry.attributes.position as T.BufferAttribute;
-        for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(c.matrixWorld); pts.push(v.clone()); if (v.y > top) top = v.y; }
-      });
-      const roof = new T.Box3();
-      for (const p of pts) if (p.y > top - 0.14) roof.expandByPoint(p);
-      const rx = (roof.min.x + roof.max.x) / 2, rz = (roof.min.z + roof.max.z) / 2, len = roof.max.z - roof.min.z;
-      const frame = new T.MeshStandardMaterial({ color: 0x2a2d30, metalness: 0.6, roughness: 0.4 });
-      /* a real topper is about 1.2 m long; never longer than 70 percent of this roof */
-      const TL = Math.min(1.2, Math.max(0.8, len * 0.7)), TH = 0.38, TT = 0.18, ty = top + 0.07 + TH / 2;
-      const body = new T.Mesh(new T.BoxGeometry(TT, TH, TL), frame); body.position.set(rx, ty, rz); body.userData.topper = true; g.add(body);
-      for (const side of [-1, 1]) {
-        const p = new T.Mesh(new T.PlaneGeometry(TL * 0.95, TH * 0.86), topperScreenMaterial());
-        p.position.set(rx + side * (TT / 2 + 0.003), ty, rz); p.rotation.y = side * Math.PI / 2; p.userData.screen = true; p.userData.topper = true; g.add(p);
-      }
-      const legs = new T.Mesh(new T.BoxGeometry(0.07, 0.09, TL * 0.8), frame); legs.position.set(rx, top + 0.035, rz); legs.userData.topper = true; g.add(legs);
-      g.userData.cab = true;
-      g.userData.len = kind.len;
-      return g;
-    });
-    this.taxiTemplates.set(kind.name, got);
-    return got;
-  }
   batch() {
     this.applyTime();
     this.cabsLater();
     this.peopleCollect();
     this.castLater();
+    readGround(this);
     /* merged per material, and per shadow choice: pieces a room set castShadow = false on merge into their own mesh
        that does not cast (they used to vanish into one that did) */
     const groups = new Map<T.Material, T.Mesh[]>(), quiet = new Map<T.Material, T.Mesh[]>();
+    const high = this.o.quality === 'high', eased = this.joinery();
     for (const o of this.objects) {
       if (Array.isArray(o.material)) continue;
-      const into = shadowOptOut(o) ? quiet : groups;
-      const a = into.get(o.material) || [];
+      if (isPlainBox(o.geometry)) { const p = o.geometry.parameters, w = asWindow(this, o.material, p.width * o.scale.x, p.height * o.scale.y, p.depth * o.scale.z, o.position.y); if (w) o.material = w; }
+      const into = shadowOptOut(o) ? quiet : groups, mat = o.material.userData?.facade ? skin(this) : this.timberFor(o);
+      const a = into.get(mat) || [];
       a.push(o);
-      into.set(o.material, a);
+      into.set(mat, a);
     }
-    const high = this.o.quality === 'high';
+    let seed = 0;
     const all = [...[...groups].map(([m, ms]) => [m, ms, true] as const), ...[...quiet].map(([m, ms]) => [m, ms, false] as const)];
     for (const [m, ms, casts] of all) {
       const density = (m as T.MeshStandardMaterial).userData?.density as number | undefined;
       const gs = ms.map((o) => {
         o.updateMatrixWorld();
-        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        const fs = (o.material as T.Material).userData.facade as FacadeSpec | undefined;
+        if (fs) { const w = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); if (!w.attributes.normal) w.computeVertexNormals(); w.applyMatrix4(o.matrixWorld); dressFacade(w, o, fs); return w; }
+        const bp = isPlainBox(o.geometry) ? o.geometry.parameters : null, round = o.geometry as T.BufferGeometry & { parameters?: unknown };
+        const kerb = WEAR_ON && high && bp && kerbLike(bp, o.position.y), g = bp && (kerb || eased.has(o)) ? bevelBox(bp.width, bp.height, bp.depth, kerb ? KERB_EASE : easeOf(bp.width, bp.height, bp.depth)) : o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        if (WEAR_ON && m.userData.road) roadPlan(g, bp);
+        if (density && WEAR_ON) { if (round.parameters && g.type !== o.geometry.type && !bp) { (g as { type: string }).type = o.geometry.type; (g as typeof round).parameters = round.parameters; } projectMetre(g, o.matrixWorld, density, { along: bp && m.userData.board ? grainAxis(bp.width, bp.height, bp.depth) : -1, gv: m.userData.board !== 'u', seed: ++seed }); }
         if (!g.attributes.uv) g.setAttribute('uv', new T.Float32BufferAttribute(new Array(g.attributes.position.count * 2).fill(0), 2));
         if (!g.attributes.normal) g.computeVertexNormals();
         g.applyMatrix4(o.matrixWorld);
-        if (density) projectUV(g, density);
+        if (density && !WEAR_ON) projectUV(g, density);
         return g;
       });
       const merged = gs.length > 1 ? mergeGeometries(gs) : gs[0];
@@ -2231,6 +1729,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
       if (gs.length > 1) gs.forEach((g) => g.dispose());
     }
     this.objects = [];
+    if (WEAR_ON) { this.metres(high); tameLamps(this.scene); }
     /* everything the room placed itself: shadows on by default, except where the room (or the material) said no.
        This loop used to set castShadow = high on all of them, which is what undid the rooms' own castShadow = false. */
     for (const o of this.dynamic)
@@ -2242,6 +1741,63 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
       });
     this.shadowSweep();
     if (high && typeof window !== 'undefined') for (const ms of [2000, 6000, 15000, 32000]) setTimeout(() => this.shadowSweep(), ms);
+  }
+  /* ---------- round 9: joinery ---------- */
+  /* where the visitor can walk, kept by brand() */
+  walk: { x: number; z: number; b: [number, number, number, number] } | null = null;
+  /* furniture made of boards wears solid timber, not the floor's boards with their gaps */
+  private timbers = new Map<T.Material, T.Material>();
+  private timberFor(o: T.Mesh): T.Material {
+    const m = o.material as T.MeshStandardMaterial, rep = m.userData?.timber as number | undefined;
+    if (!rep || !WEAR_ON || !isPlainBox(o.geometry)) return m;
+    const p = o.geometry.parameters; if (grainAxis(p.width, p.height, p.depth) < 0) return m;
+    return this.timber(m, rep);
+  }
+  private timber(m: T.MeshStandardMaterial, rep: number) {
+    if (OLD_SURF) return m;   // the room checks run without a browser: no pictures there
+    let t = this.timbers.get(m) as T.MeshStandardMaterial | undefined;
+    if (!t) {
+      const q = this.o.quality === 'high' ? '' : '_s'; t = cloneWorn(m); t.userData.board = 'v'; delete t.userData.timber;
+      t.map = photoTexture(`../surfaces9/timber_c${q}.jpg`, true, rep, 0); t.normalMap = photoTexture(`../surfaces9/timber_n${q}.jpg`, false, rep, 0); t.roughnessMap = photoTexture(`../surfaces9/timber_r${q}.jpg`, false, rep, 0);
+      this.timbers.set(m, t);
+    }
+    return t;
+  }
+  /* the boxes near enough to the walk for their edges to be seen: the nearest 2,600 */
+  private joinery() {
+    const out = new Set<T.Mesh>(), w = this.walk; if (!WEAR_ON || this.o.quality !== 'high' || !w) return out;
+    const all: [number, T.Mesh][] = [], [x0, x1, z0, z1] = w.b;
+    for (const o of this.objects) {
+      const m = o.material as T.MeshStandardMaterial; if (!m.isMeshStandardMaterial || m.transparent || !isPlainBox(o.geometry)) continue;
+      const p = o.geometry.parameters; if (!easeable(p.width, p.height, p.depth)) continue;
+      const q = o.position, d = Math.hypot(Math.max(x0 - q.x, 0, q.x - x1), Math.max(z0 - q.z, 0, q.z - z1), Math.max(0, q.y - 5)); if (d > 9) continue;
+      all.push([d + Math.hypot(q.x - w.x, q.z - w.z) * 0.15, o]);
+    }
+    all.sort((a, b) => a[0] - b[0]); for (const [, o] of all.slice(0, 1300)) out.add(o);
+    return out;
+  }
+  /* what the room placed itself, and every instanced copy, gets the same metres as the merged walls beside it */
+  private metres(high: boolean) {
+    const s = new T.Vector3(), a = new T.Vector3(), mm = new T.Matrix4(), one = new T.Matrix4(), kinds = new Set(['BoxGeometry', 'CylinderGeometry', 'LatheGeometry', 'ExtrudeGeometry']);   // never a plane: plates wear plaster until their picture arrives, and the picture needs its own corners
+    this.scene.updateMatrixWorld();
+    this.scene.traverse((o) => {
+      const c = o as T.Mesh, m = c.material as T.MeshStandardMaterial; if (!c.isMesh || Array.isArray(m) || !m?.isMeshStandardMaterial || c.geometry.userData.metre || this.extras.includes(c)) return;
+      const im = (c as T.InstancedMesh).isInstancedMesh ? (c as T.InstancedMesh) : null, density = m.userData.density as number | undefined, g = c.geometry, uv = g.attributes.uv;
+      if (high && density && !OLD_SURF) wear(m);
+      const box = isPlainBox(g) ? g.parameters : null; if (!density && !(high && im && box)) return;
+      let own = !uv || /^(Plane|Shape|Circle|Ring)/.test(g.type); if (uv && g.type !== 'ExtrudeGeometry') for (let i = 0; i < uv.count && !own; i++) if (uv.getX(i) < -0.01 || uv.getX(i) > 1.01 || uv.getY(i) < -0.01 || uv.getY(i) > 1.01) own = true;
+      const flag = (geo: T.BufferGeometry, v: number) => { geo.setAttribute('aOwn', new T.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(v), 1)); geo.userData.metre = true; return geo; };
+      if (!im) { if (!own && density && kinds.has(g.type)) { c.getWorldScale(s); const h = g.index ? g.toNonIndexed() : g.clone(); (h as { type: string }).type = g.type; (h as unknown as { parameters: unknown }).parameters = (g as unknown as { parameters: unknown }).parameters; const b = box && m.userData.board ? grainAxis(box.width * s.x, box.height * s.y, box.depth * s.z) : -1; if (b >= 0 && m.userData.timber) c.material = this.timber(m, m.userData.timber as number); projectMetre(h, one.makeScale(s.x, s.y, s.z), density, { along: b, gv: m.userData.board !== 'u', seed: o.id }); h.userData.metre = true; c.geometry = h; } return; }
+      if (own) { if (density && uv) c.geometry = flag(g.clone(), 1); return; }
+      if (!box || !im.count) return;
+      /* one size throughout: it can be a board with its grain along it, and have its edges eased */
+      im.getMatrixAt(0, mm); s.setFromMatrixScale(mm); for (let i = 1; i < im.count; i += Math.max(1, im.count >> 5)) { im.getMatrixAt(i, mm); a.setFromMatrixScale(mm); if (a.distanceTo(s) > 0.03) return; }
+      const W = box.width * s.x, H = box.height * s.y, D = box.depth * s.z, b = m.userData.board ? grainAxis(W, H, D) : -1, ease = high && easeable(W, H, D) && im.count <= 500 && Math.abs(s.x - 1) + Math.abs(s.y - 1) + Math.abs(s.z - 1) < 0.02;
+      if (b < 0 && !ease) return;
+      const h = ease ? bevelBox(box.width, box.height, box.depth, easeOf(W, H, D)) : g.index ? g.toNonIndexed() : g.clone();
+      if (density) { if (b >= 0 && m.userData.timber) im.material = this.timber(m, m.userData.timber as number); projectMetre(h, one.makeScale(s.x, s.y, s.z), density, { along: b, gv: m.userData.board !== 'u' }); }
+      im.geometry = flag(h, 2);
+    });
   }
   /* ---------- the shadow sweep (see "who casts a shadow" at the top) ---------- */
   private sweepT: ReturnType<typeof setTimeout> | null = null;
@@ -2338,7 +1894,12 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
         }
       }
     });
-    const restore = () => { for (const [rec, key, v] of parked) rec[key] = v; };
+    /* An instanced mesh with nothing in it just now (a far or near step of the people or the cars) is written with no
+       placements at all, which is not legal glTF and stops the whole room opening. Leave the empty ones out. */
+    const empty: T.Object3D[] = [];
+    this.scene.traverse((o) => { if ((o as T.InstancedMesh).isInstancedMesh && !(o as T.InstancedMesh).count && o.visible) { o.visible = false; empty.push(o); } });
+    const notes = this.scene.userData; this.scene.userData = {};   // the running state of the cars lives here: 80 MB of text in the file otherwise
+    const restore = () => { for (const [rec, key, v] of parked) rec[key] = v; for (const o of empty) o.visible = true; this.scene.userData = notes; };
     const exporter = new GLTFExporter();
     return new Promise<Blob>((res, rej) => {
       exporter.parse(
@@ -2400,36 +1961,6 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
 }
 
 const sharedTextures = new WeakSet<T.Texture>();
-/* one template group as instanced parts (same idea as rooms/heroes.ts heroInstances, kept here so the kit owns it) */
-function heroLikeInstances(k: Kit, g: T.Group, n: number, slots?: number[], painted = false) {
-  g.updateMatrixWorld(true);
-  const parts: { im: T.InstancedMesh; local: T.Matrix4 }[] = [];
-  g.traverse((c) => {
-    if (c instanceof T.Mesh) {
-      let geo = c.geometry;
-      if (c.userData.screen) {
-        /* each instance reads its own topper screen from the atlas */
-        geo = c.geometry.clone();
-        const a = new Float32Array(n * 2);
-        for (let i = 0; i < n; i++) { const [u, v] = screenSlot(slots?.[i] ?? 0); a[i * 2] = u; a[i * 2 + 1] = v; }
-        geo.setAttribute('aSlot', new T.InstancedBufferAttribute(a, 2));
-      }
-      const im = new T.InstancedMesh(geo, painted ? paintable(c.material as T.Material, true) : c.material, n);
-      if (painted) for (let i = 0; i < n; i++) im.setColorAt(i, new T.Color(1, 1, 1));
-      /* no shadow: 4k to 14k triangles a car, frustumCulled off, so a fleet in the shadow pass cost more than the street */
-      kitCast(im, false); im.receiveShadow = true; im.frustumCulled = false;
-      im.userData.cab = true;
-      k.scene.add(im); k.dynamic.add(im);
-      parts.push({ im, local: c.matrixWorld.clone() });
-    }
-  });
-  const tmp = new T.Matrix4();
-  return {
-    setAt(i: number, m: T.Matrix4) { for (const p of parts) p.im.setMatrixAt(i, tmp.multiplyMatrices(m, p.local)); },
-    setColor(i: number, c: T.Color) { for (const p of parts) { p.im.setColorAt(i, c); if (p.im.instanceColor) p.im.instanceColor.needsUpdate = true; } },
-    commit() { for (const p of parts) p.im.instanceMatrix.needsUpdate = true; },
-  };
-}
 export function markShared(t: T.Texture) {
   sharedTextures.add(t);
   return t;

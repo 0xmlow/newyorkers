@@ -84,7 +84,7 @@ export const met: RoomDef = {
       pav = scan(k, 'met', 'granite_tile', 2.3, () => X.pavers(0xb9b1a0, 4), { color: new T.Color(1.9, 1.82, 1.66) }),
       iron = k.flat(0x22262a, 0.7, 0.45),
       teak = k.pbr('teak', X.planks(0x8a6640, 4, 7), 1.2, { roughness: 0.6 }),
-      hedge = k.flat(0x3f5f38, 0, 0.95),
+      hedge = k.leafy(0x3f5f38),
       soil = k.flat(0x3a2f26, 0, 1);
     const L = 76, ZC = 12 - L / 2;
     k.box(28, 0.6, L, 0, -0.3, ZC, pav);
@@ -377,6 +377,7 @@ export const times: RoomDef = {
     k.sun(0xb9c8ff, 0.5, 0, 60, 10, false);
     /* 2026-11-23: scanned asphalt kept wet (low roughness) and the plaza's concrete pavers, Poly Haven CC0 */
     const wet = scan(k, 'times', 'asphalt_04', 4, () => X.asphalt(0x1c2027), { roughness: 0.35, metalness: 0.3, color: 0x8a8f99 }),
+      wetT = (wet.userData.wet = 0.1 + 0.9 * k.night),   // round 9: the square shines at night and is dry by day
       facade = k.pbr('facadeT', X.windows(21, 0.3, 0x1c2433, false), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.8, roughness: 0.6, stretch: 0.42 }),
       steel = k.flat(0x2a3038, 0.8, 0.4),
       red = k.pbr('tkts', X.plaster(0xb02a45, 8), 0.5, { roughness: 0.35, metalness: 0.2 }),
@@ -384,7 +385,7 @@ export const times: RoomDef = {
       pale = scan(k, 'times', 'concrete_pavers', 1.92, () => X.concrete(0x5d6068, 9), { roughness: 0.8, color: 0x9a9ca4 }),
       neon = [k.glow(0x00e5ff), k.glow(0xff2e63), k.glow(0x7c6bff), k.glow(0xffc857)];
     const L = 80, ZC = 12 - L / 2;
-    k.box(30, 0.3, L + 20, 0, -0.15, ZC - 6, wet);
+    k.box(30, 0.3, L + 28, 0, -0.15, ZC - 2, wet);   // round 9: 8 m longer, the cabs turn at z 20 and the road used to stop at 16
     for (const s of [-1, 1]) k.box(6, 0.28, L, s * 9, 0, ZC, pale);
     for (const z of [7, -20, -46]) for (let x = -5; x <= 5; x += 1.3) k.box(0.7, 0.014, 3, x, 0.012, z, white);
     // the canyon: every facade a stack of screens showing the census

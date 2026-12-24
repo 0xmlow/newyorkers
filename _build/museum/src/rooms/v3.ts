@@ -3,6 +3,7 @@
    New York Aquarium, Astoria Pool in July, and the rink and the tree at Rockefeller Center.
    Every moving thing is either one instanced rig updated in place or a single group on k.ticks,
    so a room with six thousand spectators still costs a handful of draw calls. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag, boxCrowdTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -435,7 +436,7 @@ export const carousel: RoomDef = {
     { const bAt: number[][] = [], lAt: number[][] = [];
       for (let i = 0; i < 6; i++) { const a = (i / 6) * PI * 2 + 0.5; bAt.push([Math.cos(a) * 21.5, 0, Math.sin(a) * 21.5, -a - PI / 2]); k.keepOut.push({ x: Math.cos(a) * 21.5, z: Math.sin(a) * 21.5, r: 1.1 }); }
       for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2 + PI / 4; lAt.push([Math.cos(a) * 22.5, 0, Math.sin(a) * 22.5, 0]); k.point(Math.cos(a) * 22.5, 3.9, Math.sin(a) * 22.5, 0xffd7a0, k.night > 0.5 ? 70 : 20, 14); k.keepOut.push({ x: Math.cos(a) * 22.5, z: Math.sin(a) * 22.5, r: 0.4 }); }
-      w8Place(k, 'carousel/cp_bench', { width: 2.2 }, bAt); w8Place(k, 'carousel/cp_gaslamp', { height: 4.2 }, lAt); void wood; }
+      w8Place(k, 'r9/park_bench', { width: 2.2 }, bAt); w8Place(k, 'carousel/cp_gaslamp', { height: 4.2 }, lAt); void wood; }
     /* the pavilion: eight sides, two of them open, six carrying the works; a clerestory over each solid wall */
     const faces: { a: number; c: T.Vector3; tg: T.Vector3; open: boolean }[] = [];
     for (let i = 0; i < 8; i++) {
@@ -1070,7 +1071,7 @@ export const rockcenter: RoomDef = {
       lime = w8Scan(k, 'rockcenter', 'white_sandstone_blocks_02', 3.2, () => X.ashlar(0xb9b2a2, 73, 5), { color: 0xd6cfbf, roughness: 0.8 }, 0x9c968a),
       ice = k.flat(0xb8cfe0, 0.3, 0.16, { emissive: 0x9fd0ff, emissiveIntensity: 0.04 }), dark = k.flat(0x0e1117, 0.3, 0.7), gilt = k.pbr('rcGilt', X.gilt(), 2, { metalness: 0.9, roughness: 0.28 }),
       green = k.flat(0x0f3a1c, 0, 0.95), brass = k.flat(0xc9a25a, 0.9, 0.35), white = k.flat(0xe8ecf0, 0.1, 0.5), redGran = w8Scan(k, 'rockcenter', 'granite_wall', 2.0, () => X.ashlar(0x5a2a2a, 74, 8), { color: 0xb0645a, roughness: 0.45 }, 0x4a2a28),
-      wire = new T.MeshBasicMaterial({ color: 0xfff1cc, wireframe: true, transparent: true, opacity: 0.85 }), hedge = k.flat(0x1e3a22, 0, 0.95), iron = k.flat(0x1c1e22, 0.6, 0.45);
+      wire = new T.MeshBasicMaterial({ color: 0xfff1cc, wireframe: true, transparent: true, opacity: 0.85 }), hedge = k.leafy(0x34502e), iron = k.flat(0x1c1e22, 0.6, 0.45);
     /* the two levels: the esplanade at street level with a hole in it, the rink three and a half metres down */
     for (const [w, d, x, z] of [[30, 70, -35, 0], [50, 70, 45, 0], [40, 25, 0, -22.5], [40, 25, 0, 22.5]]) k.box(w, 0.4, d, x, -0.2, z, pave);
     k.box(40.5, 0.4, 20.5, 0, -3.7, 0, granite);
@@ -1204,8 +1205,8 @@ export const rockcenter: RoomDef = {
       const NCAB = 4;   // 2026-11-25 entrance pass: four (Fifth is behind you now)
       const cabs = k.instances(new T.BoxGeometry(1.6, 1.1, 3.6), k.flat(0xf0c22a, 0.2, 0.5), Array.from({ length: NCAB }, () => new T.Matrix4()));
       const tl = k.instances(new T.BoxGeometry(1.4, 0.2, 0.2), k.glow(0xff3322), Array.from({ length: NCAB }, () => new T.Matrix4()));
-      cabs.frustumCulled = tl.frustumCulled = false;
-      const rnd = X.mulberry(5), st = Array.from({ length: NCAB }, (_, i) => ({ s: rnd() * 140, x: 70 + (i % 3) * 4.2, v: 8 + rnd() * 6 })), m = new T.Matrix4();
+      cabs.frustumCulled = tl.frustumCulled = false; vehicle(cabs, { riders: [tl] });
+      const rnd = X.mulberry(5), st = Array.from({ length: NCAB }, (_, i) => ({ s: (Math.floor(i / 3) + rnd() * 0.45) * 70, x: 70 + (i % 3) * 4.2, v: (rnd(), 10 + (i % 3)) })), m = new T.Matrix4();
       const place = (_t: number, dt: number) => { st.forEach((a, i) => { a.s = (a.s + a.v * Math.min(dt, 0.1)) % 140; m.setPosition(a.x, 0.55, 70 - a.s); cabs.setMatrixAt(i, m); m.setPosition(a.x, 0.7, 70 - a.s + 1.85); tl.setMatrixAt(i, m); }); cabs.instanceMatrix.needsUpdate = tl.instanceMatrix.needsUpdate = true; };
       place(0, 0); if (!ctx.reduced) k.ticks.push(place);
     }

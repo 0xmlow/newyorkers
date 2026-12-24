@@ -387,8 +387,8 @@ export const grand: RoomDef = {
     const vaultY = (x: number) => VB + Math.sqrt(Math.max(0, 1 - (x / VW) ** 2)) * VR;
     const floorM = k.pbr('gcFloor', X.marble(0xcbb7a6, 0xa58d7c, 5), 0.3, { roughness: 0.24 }),
       marble = k.pbr('gcMarble', X.marble(0xc9b39c, 0x9d846e, 9), 0.4, { roughness: 0.35 }),
-      caen = scan(k, 'grand/caen', 5.4, { color: 0xf2dcb6, normal: 0.7 }),
-      plaster = k.flat(0xd8c49c, 0, 0.8),
+      caen = scan(k, 'grand/caen', 5.4, { color: 0xf4e8d2, normal: 0.7 }),
+      plaster = k.flat(0xd9cbb0, 0, 0.8),
       brass = k.pbr('brassGC', X.gilt(0xc8a45a), 2, { metalness: 0.85, roughness: 0.28 }),
       dark = k.flat(0x1a2024, 0.4, 0.6), bronze = k.flat(0x2c2820, 0.75, 0.45),
       bulb = k.glow(0xffe2ae), opal = k.glow(0xfff0cc),

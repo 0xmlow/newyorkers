@@ -15,6 +15,9 @@
    x = 6.4, in the middle of the reading tables, which are blocked from 2.6 to 7.8.
    Here the tables are pulled in, the side aisles are kept clear, and the works
    hang in bays cut into the lower tier of shelves. */
+import { vehicle, parkCars } from '../vehicles';
+import { shelve, type Row } from '../books';
+import { papers, coats, oakChair, mat } from '../dress';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -24,6 +27,7 @@ import { glbs, anamorph, carBox } from './a';
 import type { RoomDef } from './types';
 import { street, blockFront } from './f';
 import { hero, heroInstances } from './heroes';
+import { KIND, windowCard } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 const ONE = new T.Vector3(1, 1, 1);
@@ -231,8 +235,8 @@ export const arthuravenue2: RoomDef = {
       carBox(k, x, z, x > 0 ? PI : 0, c);
       k.block(x - 1.0, x + 1.0, z - len / 2 - 0.1, z + len / 2 + 0.1);
     };
-    for (let i = 0; i < 9; i++) { car(5.6, 58 - i * 11 - (i % 2) * 2, carCols[i % carCols.length]); if (i !== 5 && i !== 6) car(-5.6, 54 - i * 12, carCols[(i + 3) % carCols.length]); }
-    k.box(2.1, 2.3, 5.6, -2.8, 1.35, 36, k.flat(0xe6e2da, 0.3, 0.5)); k.box(2.0, 1.4, 1.6, -2.8, 1.0, 32.4, k.flat(0xe6e2da, 0.3, 0.5));
+    for (let i = 0; i < 9; i++) { if (i !== 4) /* the arrival board stands there */ car(5.6, 58 - i * 11 - (i % 2) * 2, carCols[i % carCols.length]); if (i !== 5 && i !== 6) car(-5.6, 54 - i * 12, carCols[(i + 3) % carCols.length]); }
+    parkCars(k, [[-2.8, 0, 35.4, PI, 0xe6e2da, 'truck']]);
     k.block(-3.9, -1.7, 31.6, 38.9);
     /* traffic both ways */
     {
@@ -243,10 +247,10 @@ export const arthuravenue2: RoomDef = {
         const cab = new T.Mesh(new T.BoxGeometry(1.6, 0.6, 2.2), new T.MeshStandardMaterial({ color: 0x22303a, metalness: 0.6, roughness: 0.2 })); cab.position.y = 1.3;
         g.add(body, cab);
         for (const dz of [-1.45, 1.45]) for (const dx of [-0.85, 0.85]) { const w = new T.Mesh(new T.CylinderGeometry(0.33, 0.33, 0.24, 10), dark); w.rotation.z = PI / 2; w.position.set(dx, 0.33, dz); g.add(w); }
-        k.add(g);
+        vehicle(k.add(g));
         const dir = i % 2 ? -1 : 1;
-        cars.push({ g, x: dir > 0 ? 2.2 : -1.6, dir, off: i * 47, sp: 6 + i });
-        g.position.set(dir > 0 ? 2.2 : -1.6, 0, -60 + i * 38); g.rotation.y = dir > 0 ? 0 : PI;
+        cars.push({ g, x: dir > 0 ? 2.2 : -0.35, dir, off: i * 47, sp: dir > 0 ? 7 : 7.6 });   // one speed to a lane, and clear of the van at the kerb
+        g.position.set(dir > 0 ? 2.2 : -0.35, 0, -60 + i * 38); g.rotation.y = dir > 0 ? 0 : PI;
       }
       if (!ctx.reduced) k.ticks.push((t) => { for (const c of cars) { const s = ((t * c.sp + c.off) % 170); c.g.position.z = c.dir > 0 ? -80 + s : 90 - s; } });
     }
@@ -258,6 +262,12 @@ export const arthuravenue2: RoomDef = {
     k.box(0.6, MH, DOOR - 2.5 - (HZ0 - 0.6), -12.3, MH / 2, (DOOR - 2.5 + HZ0 - 0.6) / 2, brick);
     k.box(0.6, MH, HZ1 + 0.6 - (DOOR + 2.5), -12.3, MH / 2, (HZ1 + 0.6 + DOOR + 2.5) / 2, brick);
     k.box(0.6, MH - 4.4, 5, -12.3, 4.4 + (MH - 4.4) / 2, DOOR, brick);
+    /* round 9: a market hall has piers, a stone foot and a band of steel windows over the stalls; this front was one blank sheet of brick */
+    { const footM = k.flat(0x8f897c, 0, 0.9), hallWin = windowCard(k, { kind: KIND.office, lit: 0.7, reveal: 0x7a5446 });
+      /* the piers keep clear of the four hung works */
+      for (const ps of [[-40.3, -37.2, -28.5, -19.5, -14.9], [-9.1, -4.5, 4.5, 13.4, 16.3]]) { const a = ps[0] - 0.3, b = ps[ps.length - 1] + 0.3; k.box(0.16, 0.7, b - a, -11.94, 0.35, (a + b) / 2, footM); k.box(0.14, 0.22, b - a, -11.95, 6.5, (a + b) / 2, footM);
+        for (const z of ps) k.box(0.22, MH, 0.6, -11.92, MH / 2, z, brick);
+        for (let i = 1; i < ps.length; i++) { const z = (ps[i] + ps[i - 1]) / 2, w = ps[i] - ps[i - 1] - 1.4; if (w < 1) continue; k.box(0.06, 1.2, w, -11.98, 5.4, z, hallWin); k.box(0.2, 0.12, w + 0.2, -11.92, 4.74, z, footM); k.box(0.12, 0.2, w + 0.2, -11.95, 6.1, z, footM); } } }
     k.box(0.9, 0.35, HZ1 - HZ0 + 1.4, -12.3, MH + 0.15, (HZ0 + HZ1) / 2, coping);
     for (const dz of [-2.75, 2.75]) k.box(0.9, 4.4, 0.5, -12.1, 2.2, DOOR + dz, coping);
     k.box(0.9, 0.5, 6, -12.1, 4.55, DOOR, coping);
@@ -503,7 +513,7 @@ export const library2: RoomDef = {
     k.sun(0xffdcae, 2.4, -60, 34, -20, true, 110);
     /* 2026-11-24 wave 3c: wave 1's staged scans (CC0) put to work: herringbone parquet on the floor, oak veneer on
        every table, shelf and panel, a warm plaster on the walls */
-    const oak = scan(k, 'library', 'herringbone_parquet', 1.8, () => X.planks(0x7a5334, 8, 12), { roughness: 1, color: 0x9a7a62 }, 0x5a3e2a, 'jpg'),
+    const oak = scan(k, 'library', 'herringbone_parquet', 1.8, () => X.planks(0x7a5334, 8, 12), { roughness: 1.7, color: 0x9a7a62 }, 0x5a3e2a, 'jpg'),
       oakDark = scan(k, 'library', 'oak_veneer_01', 1.4, () => X.planks(0x5c3d26, 4, 13), { roughness: 0.5, color: 0x8a6448 }, 0x5c3d26, 'jpg'),
       plaster = scan(k, 'library', 'beige_wall_001', 2.6, () => X.plaster(0xd9c9a8, 12), { roughness: 0.8, color: 0xf0e2c4 }, 0xc8b898, 'jpg'),
       ochre = k.pbr('lb2Ochre', X.plaster(0xa8804a, 14), 0.4, { roughness: 0.7 }),
@@ -519,6 +529,7 @@ export const library2: RoomDef = {
       opal = k.glow(0xfff1d2),
       stone = k.pbr('lb2Stone', X.pavers(0xb8b2a6, 21), 0.35);
 
+    const dimBack = k.flat(0x120d0a, 0, 1), Kit9 = true;   // round 9: real books (books.ts) in front of a dark back
     /* ---- the room to its plan: 78 by 297 feet, 52 high ---- */
     const W = 23.8, L = 90.5, H = 15.8, Z1 = 12, Z0 = Z1 - L, ZC = (Z0 + Z1) / 2, XW = W / 2;
     k.box(W + 2.4, 0.4, L + 2.4, 0, -0.2, ZC, oak);
@@ -554,11 +565,14 @@ export const library2: RoomDef = {
       for (const [a, b] of gaps) { if (top - b > 0.2) runs.push([b, top]); top = a; }
       if (top - Z0 > 0.2) runs.push([Z0, top]);
       const shelf = (z0: number, z1: number, y0: number, tiers: number) => {
-        const len = z1 - z0, zc = (z0 + z1) / 2;
+        const len = z1 - z0, zc = (z0 + z1) / 2, parts = Math.max(1, Math.round(len / 5)), sets: Row[][] = Array.from({ length: parts }, () => []);
         k.box(0.1, tiers * 1.0 + 0.3, len, s * (XW - 0.05), y0 + (tiers * 1.0 + 0.3) / 2, zc, oakDark);
         for (let j = 0; j <= tiers; j++) k.box(0.6, 0.07, len, s * (XW - 0.3), y0 + 0.1 + j * 1.0, zc, oakDark);
         for (let j = 0; j < tiers; j++) {
-          k.box(0.46, 0.8, len - 0.1, s * (XW - 0.3), y0 + 0.55 + j * 1.0, zc, [books, books2, books3][mod(j + Math.round(z0), 3)]);
+          k.box(0.3, 0.8, len - 0.1, s * (XW - 0.2), y0 + 0.55 + j * 1.0, zc, dimBack);
+          k.box(0.56, 0.03, len, s * (XW - 0.3), y0 + 0.62 + j * 1.0, zc, oakDark);
+          for (const [dy, hh] of [[0.135, 0.44], [0.635, 0.4]]) for (let q = 0; q < parts; q++) sets[q].push({ x: s * (XW - 0.53), y: y0 + dy + j * 1.0, z: z0 + (len * (q + 0.5)) / parts, rot: s > 0 ? -PI / 2 : PI / 2, len: len / parts - 0.04, h: hh });
+          if (Kit9) continue;
           // the spines, on the face of each row of books (u runs one tile per 1.6 m of shelf)
           const pg = new T.PlaneGeometry(len - 0.1, 0.8), uv = pg.attributes.uv;
           for (let q = 0; q < uv.count; q++) uv.setX(q, uv.getX(q) * ((len - 0.1) / 1.6) + mod(j * 0.37 + z0 * 0.13, 1));
@@ -566,6 +580,7 @@ export const library2: RoomDef = {
           pl.rotation.y = s > 0 ? -PI / 2 : PI / 2;
         }
         for (let zz = z1 - 0.04; zz > z0; zz -= 1.3) k.box(0.62, tiers * 1.0 + 0.2, 0.08, s * (XW - 0.31), y0 + (tiers * 1.0 + 0.2) / 2, Math.max(z0 + 0.04, zz), oakDark);
+        sets.forEach((r, q) => shelve(k, r, 'cloth', Math.round(z0 * 3 + y0 * 7 + q + s), 6));
       };
       for (const [a, b] of runs) shelf(a, b, 0, 5);
       // the upper tier runs the whole length, over the gallery
@@ -614,7 +629,7 @@ export const library2: RoomDef = {
       k.pending.push(new T.TextureLoader().loadAsync(`assets/museum/tex/library/ceiling_sky_${i + 1}.jpg`).then((t) => {
         if (!k.live) return;
         t.colorSpace = T.SRGBColorSpace; t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; t.anisotropy = 8;
-        m.map = t; m.emissiveMap = t; m.needsUpdate = true;
+        m.map = t; m.emissiveMap = t; m.needsUpdate = true; clouds.visible = false;   // round 9: the painted sky has its own clouds; the drifting ones burned white holes in it
       }).catch(() => undefined));
       k.box(8.2, 0.1, zb - za, 0, H - 0.06, (za + zb) / 2, m);
     });
@@ -651,25 +666,25 @@ export const library2: RoomDef = {
     const tableAt: [number, number, number, number][] = [], lampAt: [number, number, number, number][] = [], lampGlow: T.Matrix4[] = [];
     const seatM: T.Matrix4[] = [], seatC: number[] = [], seatSide: number[] = [], rnd = X.mulberry(152);
     const readerCols = [0x24262c, 0x8a3a3a, 0x33477f, 0xd8d0c0, 0x4a6a3a, 0x151517, 0xc9a25a, 0x6a4a8a, 0xe6e2da, 0x2b5f6e];
-    const TX = 4.2;
+    const TX = 4.2, chairAt: T.Matrix4[] = [];
     for (const s of [-1, 1]) for (const z of bayZ) {
       const x = s * TX;
       /* 2026-11-24: each long table is three real oak tables butted end to end (Poly Haven dining_table, CC0) under one
          raised lamp spine, with a real brass lamp at each end of it (Poly Haven vintage_oil_lamp, CC0) */
-      for (const dz of [-2.2, 0, 2.2]) tableAt.push([x, 0, z + dz, PI / 2]);
+      /* round 9: the model's table is modelled under a tablecloth, so in oak it looked melted. A plain long oak table with turned legs */
+      k.box(1.62, 0.06, 6.9, x, 0.83, z, oakDark); k.box(1.4, 0.13, 6.6, x, 0.735, z, oakDark); for (const lx of [-0.6, 0.6]) for (const lz of [-3.15, -1.05, 1.05, 3.15]) { k.lathe([[0.045, 0], [0.05, 0.04], [0.035, 0.1], [0.04, 0.16], [0.062, 0.42], [0.04, 0.52], [0.055, 0.56], [0.055, 0.67]], x + lx, 0, z + lz, oakDark, 12); } for (const lx of [-0.6, 0.6]) k.box(0.05, 0.07, 6.3, x + lx, 0.14, z, oakDark);
       k.box(0.3, 0.16, 6.5, x, 0.94, z, oakDark);
       for (const dz of [-1.6, 1.6]) { lampAt.push([x, 1.02, z + dz, 0]); lampGlow.push(at(x, 1.42, z + dz)); }
       for (const dx of [-1.35, 1.35]) for (const dz of [-2.4, -0.8, 0.8, 2.4]) {
         const cx = x + dx, back = dx > 0 ? 0.24 : -0.24;
-        k.box(0.48, 0.06, 0.48, cx, 0.58, z + dz, oakDark);
-        k.box(0.06, 0.62, 0.46, cx + back, 0.9, z + dz, oakDark);
-        for (const lz of [-0.19, 0.19]) k.box(0.42, 0.56, 0.05, cx, 0.28, z + dz + lz, oakDark);
+        { const o = rnd(); chairAt.push(mat(cx + Math.sign(dx) * (o < 0.25 ? 0.22 * rnd() : 0), 0, z + dz + (rnd() - 0.5) * 0.12, (dx > 0 ? -PI / 2 : PI / 2) + (o < 0.4 ? (rnd() - 0.5) * 0.7 : (rnd() - 0.5) * 0.12))); }
         if (rnd() < 0.5) { seatM.push(at(cx - back * 0.2, 0.45, z + dz)); seatC.push(readerCols[Math.floor(rnd() * readerCols.length)]); seatSide.push(dx > 0 ? 1 : -1); }
       }
       k.block(x - 1.9, x + 1.9, z - 3.5, z + 3.5);
     }
     /* the Poly Haven table wears a gingham cloth: its material is swapped for the room's scanned oak before instancing */
-    void hero(k, 'library/ph_dining_table', { box: [2.2, 0.86, 1.6] }).then((h) => {
+    k.instances(oakChair(), oakDark, chairAt);
+    if (tableAt.length) void hero(k, 'library/ph_dining_table', { box: [2.2, 0.86, 1.6] }).then((h) => {
       if (!h || !k.live) return;
       h.traverse((c) => { if (c instanceof T.Mesh) c.material = oakDark; });
       const ins = heroInstances(k, h, tableAt.length), mm = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
@@ -682,6 +697,8 @@ export const library2: RoomDef = {
     readers.frustumCulled = false;
     { const c = new T.Color(); seatC.forEach((col, i) => readers.setColorAt(i, c.set(col))); if (readers.instanceColor) readers.instanceColor.needsUpdate = true; }
     const readerPos = seatM.map((m) => new T.Vector3().setFromMatrixPosition(m));
+    /* round 9: what readers leave about: papers and stacked books between the lamps, a coat on some chairs */
+    { const r = X.mulberry(991), pp: [number, number, number, number][] = [], cc: [number, number, number, number][] = []; for (const s of [-1, 1]) for (const z of bayZ) for (const dx of [-1, 1]) for (const dz of [-2.75, -1.2, 0.3, 1.9]) { if (r() < 0.5) pp.push([s * TX + dx * 0.55, 0.868, z + dz + r() * 0.3, (dx > 0 ? PI / 2 : -PI / 2) + (r() - 0.5) * 0.5]); if (r() < 0.2) cc.push([s * TX + dx * 1.6, 0.85, z + [-2.4, -0.8, 0.8, 2.4][Math.floor(r() * 4)], dx > 0 ? PI / 2 : -PI / 2]); } papers(k, pp); coats(k, cc); }
     // open books on the table in front of each reader, toward the table's middle
     k.instances(new T.BoxGeometry(0.3, 0.03, 0.22), k.flat(0xf0e8d4, 0, 0.9), readerPos.map((p, i) => at(p.x - seatSide[i] * 0.72, 0.875, p.z)));
 
@@ -753,7 +770,7 @@ export const library2: RoomDef = {
     for (const f of [-1, 1]) k.box(1.6, FH, FW / 2 - 2, FX + 0.8, FH / 2, ZC + f * (FW / 4 + 1), facadeM);
     k.box(1.6, FH - 7, 4, FX + 0.8, 7 + (FH - 7) / 2, ZC, facadeM);
     k.block(FX, FX + 1.6, ZC - FW / 2, ZC - 2); k.block(FX, FX + 1.6, ZC + 2, ZC + FW / 2);
-    for (const dz of [-7, 7]) { k.box(0.1, 6, 4, FX + 1.65, 3, ZC + dz, k.flat(0x1e2226, 0.4, 0.3)); k.mesh(new T.CircleGeometry(2, 16, 0, PI), k.flat(0x1e2226, 0.4, 0.3), FX + 1.66, 6, ZC + dz).rotation.y = PI / 2; }
+    for (const dz of [-7, 7]) { k.plane(4, 8, FX + 1.66, 4, ZC + dz, windowCard(k, { kind: KIND.arch, lit: 0.6, reveal: 0xd8d2c4 }), PI / 2); }
     k.mesh(new T.CircleGeometry(2, 16, 0, PI), plaster, FX + 1.62, 7, ZC).rotation.y = PI / 2;
     for (const dz of [-10.4, -3.6, 3.6, 10.4]) for (const e of [-0.7, 0.7]) { k.column(FX + 2.6, 0, ZC + dz + e, 12, 0.5, facadeM, true); k.keepOut.push({ x: FX + 2.6, z: ZC + dz + e, r: 0.75 }); }
     k.box(2.4, 1.6, 26, FX + 2.4, 12.8, ZC, facadeM);
@@ -798,7 +815,7 @@ export const library2: RoomDef = {
       const g = new T.Group(), c = [0xe6b422, 0x1a1c20, 0xd8d4cc, 0x8a2a2a, 0x2a3f6a][i];
       const body = new T.Mesh(new T.BoxGeometry(1.8, 0.75, 4.4), new T.MeshStandardMaterial({ color: c, metalness: 0.5, roughness: 0.35 })); body.position.y = 0.62;
       const cab = new T.Mesh(new T.BoxGeometry(1.6, 0.6, 2.2), new T.MeshStandardMaterial({ color: 0x22303a, metalness: 0.6, roughness: 0.2 })); cab.position.y = 1.3;
-      g.add(body, cab); g.position.set(FX + 22 + (i % 3) * 3.2, SY, ZC - 80 + i * 33); k.add(g); cars.push(g);
+      g.add(body, cab); g.position.set(FX + 22 + (i % 3) * 3.2, SY, ZC - 80 + i * 33); vehicle(k.add(g)); cars.push(g);
     }
     k.crowd([v(FX + 3.5, 0, ZC - 18), v(FX + 7, 0, ZC - 5), v(FX + 9, 0, ZC + 2), v(FX + 4, 0, ZC + 18)], 10, { seed: 158, speed: 0.7, spread: 1.4, animate: !ctx.reduced });
     k.crowd([v(FX + 17, SY, ZC - 90), v(FX + 17, SY, ZC + 90)], 16, { seed: 159, speed: 1.0, spread: 1.4, animate: !ctx.reduced });
@@ -807,13 +824,15 @@ export const library2: RoomDef = {
     k.crowd([v(XW - 1.5, 0, ZC), v(FX + 1, 0, ZC)], 4, { seed: 162, speed: 0.6, spread: 0.8, animate: !ctx.reduced });
 
     /* the afternoon through the west windows: shafts of light laid across the room */
-    const shaftMat = new T.MeshBasicMaterial({ color: 0xffe6b8, transparent: true, opacity: 0.07, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+    const shaftMat = new T.MeshBasicMaterial({ color: 0xffe6c4, vertexColors: true, transparent: true, opacity: 0.05, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+    /* round 9: a shaft has no edge. It is brightest down its middle and gone at its sides and before it lands */
+    const soft = (g: T.PlaneGeometry) => { const { width: w, height: h } = g.parameters, p = g.attributes.position, c: number[] = []; for (let q = 0; q < p.count; q++) { const a = Math.cos((p.getX(q) / w) * PI) ** 2 * Math.cos((p.getY(q) / h) * PI) ** 0.8; const l = Number.isFinite(a) ? a : 0; c.push(l, l, l); } g.setAttribute('color', new T.Float32BufferAttribute(c, 3)); return g; };
     const shafts: T.Mesh[] = [];
     for (let i = 0; i < 10; i++) {
       const zc = Z1 - 4.2 - i * 8.4 - (i > 4 ? 0 : 0);
       if (zc < Z0 + 2) break;
       const a = v(-XW, 12, zc), b = v(-1.5, 0.3, zc - 3), len = a.distanceTo(b);
-      const sh = new T.Mesh(new T.PlaneGeometry(4.6, len), shaftMat);
+      const sh = new T.Mesh(soft(new T.PlaneGeometry(6.4, len, 12, 8)), shaftMat);
       sh.position.copy(a.clone().add(b).multiplyScalar(0.5));
       sh.lookAt(b.clone().add(v(0, 0, 0)));
       sh.rotateX(PI / 2);
@@ -823,7 +842,7 @@ export const library2: RoomDef = {
     /* motion */
     if (!ctx.reduced) k.ticks.push((t) => {
       placeClouds(t);
-      shaftMat.opacity = 0.06 + 0.025 * Math.sin(t * 0.07);
+      shaftMat.opacity = 0.05 + 0.02 * Math.sin(t * 0.07);
       // readers lean over their books, and every so often one sits back to turn a page
       const m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler();
       for (let i = 0; i < readerPos.length; i++) {
@@ -834,7 +853,7 @@ export const library2: RoomDef = {
       readers.instanceMatrix.needsUpdate = true;
       const cz = Math.sin(t * 0.035);
       cart.position.z = ZC + 42 * cz; cart.rotation.y = Math.cos(t * 0.035) >= 0 ? PI : 0;
-      for (let i = 0; i < cars.length; i++) cars[i].position.z = ZC - 95 + (((t * (7 + i)) + i * 38) % 190);
+      for (let i = 0; i < cars.length; i++) cars[i].position.z = ZC - 95 + (((t * (7 + (i % 3))) + i * 38) % 190);
     });
 
     /* eggs */

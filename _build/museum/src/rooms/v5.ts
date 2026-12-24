@@ -3,12 +3,15 @@
    the Empire State Building caught in its legs, and Bow Bridge over the Lake in Central Park, with
    the rowboats underneath and the San Remo over the trees. Moving things are instanced rigs or single
    groups on k.ticks, and nothing moves when ctx.reduced is set. */
+import { parkCars, CAB } from '../vehicles';
 import * as T from 'three';
+import { leafGeometry } from '../planting9';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
 import { v, type Mount } from '../kit';
 import type { RoomDef } from './types';
+import { KIND, windowCard } from '../facades';
 import { hero, heroInstances, standIn, hide } from './heroes';
 import { scan, fireflyPlate } from './a';
 import { paintTex, hsign, anamorphTex, fit } from './f';
@@ -36,35 +39,10 @@ const part = (w: number, h: number, d: number, x: number, y: number, z: number, 
    painted frames and six over six sash, stone sills. One tile is four bays by four floors, sixteen
    metres square, so the kit's world projection (density 1/16) lays it on any box at true scale. */
 const loftCache = new Map<string, X.Surface>();
-function loftSurface(key: string, p: { brick: number; frame: string; seed: number; lit?: number; tall?: boolean }) {
+function loftSurface(key: string, p: { brick: number; frame: string; seed: number; lit?: number; tall?: boolean }): X.Surface {
   const hit = loftCache.get(key); if (hit) return hit;
-  const S = 512, B = 128, rnd = X.mulberry(p.seed), lit = p.lit ?? 0.3;
-  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
-  const c = mk(), e = mk(), g = c.getContext('2d')!, ge = e.getContext('2d')!;
-  const base = new T.Color(p.brick);
-  const tone = (s: number) => base.clone().multiplyScalar(s).getStyle();
-  g.fillStyle = tone(1.35); g.fillRect(0, 0, S, S);
-  for (let y = 0; y < S; y += 4) { const off = (y / 4) % 2 ? 6 : 0; for (let x = -6; x < S; x += 12) { g.fillStyle = tone(0.78 + rnd() * 0.38); g.fillRect(x + off, y, 11, 3); } }
-  ge.fillStyle = '#000'; ge.fillRect(0, 0, S, S);
-  for (let r = 0; r < 4; r++) for (let q = 0; q < 4; q++) {
-    const x0 = q * B + (p.tall ? 34 : 28), w = p.tall ? 60 : 72, bot = S - r * B - 20, top = bot - (p.tall ? 86 : 78), cx = x0 + w / 2;
-    /* the brick arch over the window, then the glass under it */
-    g.fillStyle = tone(0.62); g.beginPath(); g.ellipse(cx, top, w / 2 + 7, 15, 0, PI, 2 * PI); g.fill(); g.fillRect(x0 - 7, top - 1, w + 14, 3);
-    const glass = g.createLinearGradient(0, top - 10, 0, bot); glass.addColorStop(0, '#5d6b78'); glass.addColorStop(0.45, '#26303a'); glass.addColorStop(1, '#161c22');
-    g.fillStyle = glass; g.beginPath(); g.moveTo(x0, bot); g.lineTo(x0, top); g.ellipse(cx, top, w / 2, 9, 0, PI, 2 * PI); g.lineTo(x0 + w, bot); g.closePath(); g.fill();
-    g.strokeStyle = p.frame; g.lineWidth = 5; g.stroke();
-    g.lineWidth = 2; g.beginPath();
-    for (const f of [1 / 3, 2 / 3]) { g.moveTo(x0 + w * f, top - 6); g.lineTo(x0 + w * f, bot); }
-    for (const f of [0.25, 0.5, 0.75]) { const y = top + (bot - top) * f; g.moveTo(x0, y); g.lineTo(x0 + w, y); }
-    g.stroke();
-    g.fillStyle = '#cdc3ae'; g.fillRect(x0 - 8, bot, w + 16, 6);
-    if (rnd() < lit) { ge.fillStyle = rnd() > 0.3 ? '#ffc98a' : '#fff0d0'; ge.beginPath(); ge.moveTo(x0, bot); ge.lineTo(x0, top); ge.ellipse(cx, top, w / 2, 9, 0, PI, 2 * PI); ge.lineTo(x0 + w, bot); ge.closePath(); ge.fill(); }
-  }
-  /* a stone band at every floor line, and weathering running down from the sills */
-  g.fillStyle = tone(0.7); for (let r = 0; r < 4; r++) g.fillRect(0, S - r * B - 3, S, 3);
-  g.globalAlpha = 0.08; for (let i = 0; i < 40; i++) { g.fillStyle = rnd() > 0.5 ? '#000' : '#fff'; g.fillRect(rnd() * S, rnd() * S, 2 + rnd() * 6, 20 + rnd() * 60); } g.globalAlpha = 1;
-  const tex = (cv: HTMLCanvasElement, srgb: boolean) => { const t = new T.CanvasTexture(cv); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
-  const s: X.Surface = { map: tex(c, true), emissiveMap: tex(e, true) };
+  /* round 9: the arched loft windows were painted on; they are cut by the shared window shader now (facades.ts), one to a four metre bay */
+  const s = { facade: { seed: p.seed, lit: p.lit ?? 0.3, tint: p.brick, warm: true, fix: { bay: 4, fh: 4, ww: p.tall ? 2 : 2.35, wh: p.tall ? 2.85 : 2.55, kind: KIND.loft, g0: 4.6, tb: 1.2 } } } as X.Surface;
   loftCache.set(key, s);
   return s;
 }
@@ -136,10 +114,10 @@ export const dumbo: RoomDef = {
     /* w8b: Belgian block, bluestone flags and granite kerbs are Poly Haven scans (CC0) at true size */
     const cobble = scan(k, 'dumbo', 'square_cobblestone', 1.5, () => X.cobble(0x6c655e, 149), { color: 0xb8b0a6, roughness: 0.9 }), walk = scan(k, 'dumbo', 'stone_pavers', 2.2, () => X.concrete(0xa8a298, 150), { color: 0xc4beb4, roughness: 0.85 }),
       granite = scan(k, 'dumbo', 'granite_tile', 1.4, () => X.ashlar(0x9a958c, 151, 3), { color: 0xc0bcb4, roughness: 0.7 }), pave = k.pbr('dPave', X.pavers(0x9c968a, 152), 0.5), grass = k.pbr('dGrass', X.grass(0x4d6c3c, 153), 0.3, { roughness: 1 }),
-      loftA = k.pbr('dLoftA', loftSurface('a', { brick: 0x8a3e2c, frame: '#1f2a24', seed: 11 }), 1 / 16, { emissive: 0xffffff, emissiveIntensity: 0.02 + 0.3 * k.night, roughness: 0.9 }),
-      loftB = k.pbr('dLoftB', loftSurface('b', { brick: 0x9a5a3e, frame: '#e8e2d2', seed: 12, tall: true }), 1 / 16, { emissive: 0xffffff, emissiveIntensity: 0.02 + 0.3 * k.night, roughness: 0.9 }),
-      loftC = k.pbr('dLoftC', loftSurface('c', { brick: 0x6e3226, frame: '#3a4a3a', seed: 13 }), 1 / 16, { emissive: 0xffffff, emissiveIntensity: 0.02 + 0.3 * k.night, roughness: 0.9 }),
-      loftD = k.pbr('dLoftD', loftSurface('d', { brick: 0xa8704e, frame: '#20242a', seed: 14, tall: true }), 1 / 16, { emissive: 0xffffff, emissiveIntensity: 0.02 + 0.3 * k.night, roughness: 0.9 }),
+      loftA = k.pbr('dLoftA', loftSurface('a', { brick: 0x74493c, frame: '#1f2a24', seed: 11 }), 1 / 16, { emissive: 0xffffff, emissiveIntensity: 0.02 + 0.3 * k.night, roughness: 0.9 }),
+      loftB = k.pbr('dLoftB', loftSurface('b', { brick: 0x82604f, frame: '#e8e2d2', seed: 12, tall: true }), 1 / 16, { emissive: 0xffffff, emissiveIntensity: 0.02 + 0.3 * k.night, roughness: 0.9 }),
+      loftC = k.pbr('dLoftC', loftSurface('c', { brick: 0x624339, frame: '#3a4a3a', seed: 13 }), 1 / 16, { emissive: 0xffffff, emissiveIntensity: 0.02 + 0.3 * k.night, roughness: 0.9 }),
+      loftD = k.pbr('dLoftD', loftSurface('d', { brick: 0x9a7058, frame: '#20242a', seed: 14, tall: true }), 1 / 16, { emissive: 0xffffff, emissiveIntensity: 0.02 + 0.3 * k.night, roughness: 0.9 }),
       cornice = k.flat(0x3a332e, 0.2, 0.8), canopy = k.flat(0x1c1f22, 0.6, 0.5), iron = k.flat(0x22262a, 0.6, 0.45), rail = k.flat(0x6a625a, 0.85, 0.4),
       blue = k.flat(0x7fa6c4, 0.45, 0.5), blueDark = k.flat(0x5f86a6, 0.45, 0.55), stone = k.pbr('dPier', X.ashlar(0x8f877a, 154, 5), 0.2), cable = k.flat(0x55626e, 0.6, 0.5),
       glass = k.glass(0xdcecf4, 0.16, 0.05), white = k.flat(0xf0ece2, 0, 0.6), dark = k.flat(0x14171b, 0.3, 0.6), gilt = k.pbr('dGilt', X.gilt(), 2, { metalness: 0.85, roughness: 0.32 }),
@@ -182,7 +160,7 @@ export const dumbo: RoomDef = {
     loft(30, 80, -100, -66, 18, loftA);
     /* the ground floors, painted dark the way the galleries and shops on this street paint them, with a shop window here and there */
     {
-      const band = k.pbr('dBand', X.brick(0x2a2c2e, 157), 0.9, { roughness: 0.7 }), shop = k.glass(0x3a4a55, 0.85, 0.06);
+      const band = k.pbr('dBand', X.brick(0x2a2c2e, 157), 0.9, { roughness: 0.7 }), shop = windowCard(k, { kind: KIND.shop, lit: 0.2, reveal: 0x2a2c2e });
       for (const sx of [-1, 1]) {
         for (const [z0, z1] of [[-55, -8], [8, 60]]) k.box(0.1, 4.5, z1 - z0, sx * 8.96, 2.25, (z0 + z1) / 2, band);
         for (const zf of [-7.94, 7.94, -55.06]) k.box(71, 4.5, 0.1, sx * 44.5, 2.25, zf, band);
@@ -433,7 +411,7 @@ export const dumbo: RoomDef = {
       place(k, 'dumbo/gaslamp', { height: 4.4 }, [[-7.0, 0.14, -25.5, PI / 2], [7.0, 0.14, -33.5, -PI / 2], [-7.0, 0.14, -48, PI / 2], [7.0, 0.14, -16, -PI / 2], [-7.0, 0.14, 14, PI / 2], [7.0, 0.14, 26, -PI / 2]]);
       for (const [x, z] of [[-7, -25.5], [7, -33.5], [-7, -48], [7, -16], [-7, 14], [7, 26]]) k.keepOut.push({ x, z, r: 0.35 });
       /* cars parked at the kerb between the hung works, a cab among them */
-      for (const [name, x, z, r] of [['h_car_camry_lo', -5.0, -29.8, 0], ['h_taxi', 5.0, -29.8, PI], ['h_car_escape_lo', 5.0, 30, PI], ['h_car_camry_lo', -5.0, 44, 0]] as [string, number, number, number][]) { place(k, name, { length: 4.6 }, [[x, 0.02, z, r]], (o) => o.traverse((c) => { c.userData.cab = true; })); k.block(x - 1.0, x + 1.0, z - 2.4, z + 2.4); }
+      for (const [name, x, z, r] of [[0x1a1c20, -5.0, -29.8, 0], [CAB, 5.0, -29.8, PI], [0x2a3a5a, 5.0, 30, PI], [0xe8e8e8, -5.0, 44, 0]] as [number, number, number, number][]) { parkCars(k, [[x, 0.02, z, r, name]]); k.block(x - 1.0, x + 1.0, z - 2.4, z + 2.4); }
       /* crates and barrels on the loading docks, trash cans on the corners (Poly Haven, CC0) */
       place(k, 'dumbo/crate', { width: 1.0 }, [[-8.2, 0.14, -17.4, 0.2], [-8.25, 0.56, -17.6, 1.4], [8.2, 0.14, -42.3, -0.3], [8.3, 0.14, -41.1, 0.9]]);
       place(k, 'dumbo/barrel', { height: 0.95 }, [[-8.2, 0.14, -18.6, 0], [8.3, 0.14, -43.4, 1]]);
@@ -485,7 +463,7 @@ export const bowbridge: RoomDef = {
       schist = k.pbr('bbRock', X.concrete(0x6c6862, 162), 0.5, { roughness: 0.95 }), granite = scan(k, 'bowbridge', 'stone_brick_wall_001', 2.2, () => X.ashlar(0x7a7266, 163, 4), { color: 0xb8b0a4 }),
       planks = scan(k, 'bowbridge', 'wood_planks_grey', 1.6, () => X.planks(0x7a6450, 6, 164), { color: 0xb8a890, roughness: 0.7 }), iron = k.flat(0xe6dfcc, 0.3, 0.5),
       post = k.flat(0x2c3a30, 0.5, 0.5), wood = k.flat(0x6a4a32, 0, 0.8), buff = k.pbr('bbHouse', X.brick(0xc8b08a, 165), 0.9), copper = k.flat(0x5d7f6e, 0.3, 0.6),
-      glass = k.glass(0xcfe6f2, 0.3, 0.1), easelWood = k.flat(0x8a6a44, 0, 0.7), canvasBack = k.flat(0xe8e2d4, 0, 0.9), plant = k.flat(0x4a6a2e, 0, 0.9), bloom = k.flat(0xc8402a, 0, 0.8);
+      glass = k.glass(0xcfe6f2, 0.3, 0.1), easelWood = k.flat(0x8a6a44, 0, 0.7), canvasBack = k.flat(0xe8e2d4, 0, 0.9), plant = k.leafy(0x4a6a2e), bloom = k.flat(0xc8402a, 0, 0.8);
     /* ---- the Lake and its banks: water everywhere, land laid on top in pieces so none of it sits under the water ---- */
     /* 2026-11-25 entrance pass: the water lets a little through (no depth write), so the bridge's mirror image under it reads
        as the reflection the bridge is famous for */
@@ -709,7 +687,7 @@ export const bowbridge: RoomDef = {
     /* ---- leaves coming down ---- */
     if (!ctx.reduced) {
       const NL = 160, rnd = X.mulberry(10);
-      const leaves = k.instances(new T.PlaneGeometry(0.16, 0.11), new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide }), Array.from({ length: NL }, () => new T.Matrix4()));
+      const leaves = k.instances(leafGeometry(0.1, 0.07), new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide }), Array.from({ length: NL }, () => new T.Matrix4()));
       leaves.frustumCulled = false;
       const c = new T.Color(), pal = [0xd8741e, 0xe0a82a, 0xa8321e, 0xc8a22a, 0x9aac44];
       const ls = Array.from({ length: NL }, (_, i) => { leaves.setColorAt(i, c.set(pal[i % pal.length])); return { x: -34 + rnd() * 68, z: -38 + rnd() * 42, h: 7 + rnd() * 5, sp: 0.5 + rnd() * 0.5, o: rnd(), ph: rnd() * 6.3 }; });
@@ -749,7 +727,7 @@ export const bowbridge: RoomDef = {
     /* ---- w8b: benches, swans, the park's sign, and the painter's canvas ---- */
     {
       /* Central Park benches along the shore path, facing the water (our cp_bench model) */
-      place(k, 'cp_bench', { width: 1.9 }, [[-15, 0, 5.7, PI], [-10, 0, 5.7, PI], [20.5, 0, 5.7, PI], [25.5, 0, 5.7, PI]]);
+      place(k, 'r9/park_bench', { width: 1.9 }, [[-15, 0, 5.7, PI], [-10, 0, 5.7, PI], [20.5, 0, 5.7, PI], [25.5, 0, 5.7, PI]]);
       for (const x of [-15, -10, 20.5, 25.5]) k.block(x - 1, x + 1, 5.3, 6.1);
       /* 2026-11-25 entrance pass: Central Park lampposts (our cp_gaslamp model) where the paths reach the bridge, in the entrance view */
       place(k, 'cp_gaslamp', { height: 4.0 }, [[-17.2, 0, -33.4, 0.6], [17.2, 0, -33.4, -0.6], [-21.6, 0, -24.6, 0]]);

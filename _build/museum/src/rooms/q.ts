@@ -1,4 +1,5 @@
 /* Rooms 77 to 81: Ellis Island, the marathon start, the Halloween parade, Eastern Parkway, Manhattanhenge. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import * as X from '../textures';
@@ -324,7 +325,7 @@ export const halloween: RoomDef = {
   daylit: false,
   build(k, ctx) {
     k.sky({ top: 0x0e0a1c, horizon: 0x3a1a34, ground: 0x0a0a0e, fog: 0.003, stars: 220, env: 0.55 });
-    k.hemi(0xffb070, 0x1a1418, 0.5);
+    k.hemi(0xffb070, 0x2a2024, 1.55); /* round 9: the road is dry now and no longer hands the light back like a mirror */
     const dark = k.flat(0x1a1c20, 0.5, 0.6),
       black = k.flat(0x0a0a0c, 0.3, 0.8),
       orange = k.glow(0xff8a2a), purple = k.glow(0x8a3ad8), green = k.glow(0x4ad86a),
@@ -339,7 +340,7 @@ export const halloween: RoomDef = {
     blockFront(k, { x: 13, z0: 100, count: 24, face: -1, seed: 242, h: [12, 22] });
     k.box(10, 40, 10, -22, 20, -60, brick); k.mesh(new T.ConeGeometry(7, 10, 6), k.pbr('hwSlate', X.steel(0x3a3a40, false, 243), 0.4), -22, 45, -60); k.mesh(new T.CircleGeometry(2, 24), k.glow(0xffe8b0), -16.95, 32, -60).rotation.y = PI / 2;
     /* wave 4d: the lathed lamp stubs are real street lamps (Poly Haven, CC0); the lights stay where the heads are */
-    { const at: number[][] = []; for (let z = 90; z >= -90; z -= 20) for (const s of [-1, 1]) { at.push([s * 12.45, 0.15, z, s < 0 ? -PI / 2 : PI / 2]); k.point(s * 11.9, 6.6, z, 0xff9a50, 30, 16); k.keepOut.push({ x: s * 12.45, z, r: 0.4 }); } many(k, 'halloween/ph_street_lamp_01', { height: 7 }, at); }
+    { const at: number[][] = []; for (let z = 90; z >= -90; z -= 20) for (const s of [-1, 1]) { at.push([s * 12.45, 0.15, z, s < 0 ? -PI / 2 : PI / 2]); k.point(s * 11.9, 6.6, z, 0xff9a50, 78, 26); k.keepOut.push({ x: s * 12.45, z, r: 0.4 }); } many(k, 'halloween/ph_street_lamp_01', { height: 7 }, at); }
     for (let z = 90; z >= -90; z -= 20) for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) k.sphere(0.12, s * 13.4, 4 + i * 0.5, z + 1 + (i % 2) * 0.4, i % 2 ? orange : purple, 5); }
     for (let z = 96; z >= -96; z -= 2.4) for (const s of [-1, 1]) { k.box(2.2, 1.0, 0.06, s * 11.5, 0.55, z, steel); for (const dx of [-1.05, 1.05]) k.box(0.06, 1.05, 0.06, s * 11.5 + dx, 0.52, z, steel); }
     // the puppets: rod puppets on poles carried up the avenue, swaying; skeleton banners; a float with a skull
@@ -494,7 +495,20 @@ export const easternparkway: RoomDef = {
     const mas = (x: number, z: number, i: number) => { const g = new T.Group(); const body = new T.Mesh(new T.CapsuleGeometry(0.22, 0.9, 3, 8), k.flat(0x4a2a1a, 0, 0.8)); body.position.y = 0.9; g.add(personTag(body, 'auto', 1.25)); const head = new T.Mesh(new T.SphereGeometry(0.14, 8, 6), k.flat(0x5a3a26, 0, 0.7)); head.position.y = 1.7; g.add(personTag(head, 'part')); const n = 14 + (i % 3) * 6; for (let f = 0; f < n; f++) { const a = -PI * 0.15 + (f / (n - 1)) * PI * 1.3; const plume = new T.Mesh(new T.ConeGeometry(0.16, 2.4 + (f % 3) * 0.6, 5), feathers[(i + f) % 8]); plume.position.set(Math.cos(a) * 1.8, 1.6 + Math.sin(a) * 1.8, -0.4); plume.rotation.z = -a + PI / 2; g.add(plume); } for (let f = 0; f < 8; f++) { const a = (f / 8) * PI * 2; const p2 = new T.Mesh(new T.ConeGeometry(0.1, 1.2, 5), feathers[(i + f + 3) % 8]); p2.position.set(Math.cos(a) * 0.4, 2.0, Math.sin(a) * 0.4); p2.rotation.z = -Math.cos(a) * 0.5; p2.rotation.x = Math.sin(a) * 0.5; g.add(p2); } g.position.set(x, 0, z); k.add(g); return g; };
     const dancers: T.Group[] = []; for (let i = 0; i < 12; i++) dancers.push(mas(-14 + (i % 4) * 9.3, 60 + Math.floor(i / 4) * 16, i));
     if (!ctx.reduced) k.ticks.push((t, dt) => dancers.forEach((g, i) => { g.position.z -= 0.9 * Math.min(dt, 0.1); if (g.position.z < -14) g.position.z = 210; g.rotation.y = Math.sin(t * 2 + i) * 0.6; g.position.y = 0.15 * Math.abs(Math.sin(t * 4 + i)); }));
-    const truck = new T.Group(); const cabT = new T.Mesh(new T.BoxGeometry(2.6, 2.6, 3), k.flat(0xe83a3a, 0.2, 0.6)); cabT.position.set(0, 1.6, 6); truck.add(cabT); const bedT = new T.Mesh(new T.BoxGeometry(2.6, 1.2, 10), dark); bedT.position.set(0, 0.8, -1); truck.add(bedT); for (let i = 0; i < 8; i++) { const sp = new T.Mesh(new T.BoxGeometry(1.1, 1.1, 1.1), k.flat(0x0a0a0c, 0.3, 0.8)); sp.position.set(-0.75 + (i % 2) * 1.5, 2 + Math.floor(i / 2) * 1.15, -3 + (i % 2) * 0); truck.add(sp); const cone = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.05, 14), k.flat(0x2a2a2e, 0.4, 0.5)); cone.position.set(-0.75 + (i % 2) * 1.5, 2 + Math.floor(i / 2) * 1.15, -2.42); cone.rotation.x = PI / 2; truck.add(cone); } for (let i = 0; i < 4; i++) { const fl = new T.Mesh(new T.PlaneGeometry(0.8, 0.5), feathers[i], ); fl.position.set(-1.2 + i * 0.8, 6.4, -1); truck.add(fl); const pole = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 3, 4), dark); pole.position.set(-1.6 + i * 0.8, 5.2, -1); truck.add(pole); } truck.position.set(0, 0, 120); k.add(truck);
+    const truck = new T.Group(); /* the shared tractor pulls a flat deck of speakers */ const cabT = new T.Mesh(new T.BoxGeometry(2.4, 2.4, 4.2), k.flat(0x7a1c1c, 0.2, 0.6)); cabT.position.set(0, 1.25, 6.3); truck.add(cabT); vehicle(cabT, { as: 'tractor', nose: true }); const bedT = new T.Mesh(new T.BoxGeometry(2.5, 0.22, 10), dark); bedT.position.set(0, 1.29, -1); truck.add(bedT); for (let i = 0; i < 8; i++) { const sp = new T.Mesh(new T.BoxGeometry(1.1, 1.1, 1.1), k.flat(0x0a0a0c, 0.3, 0.8)); sp.position.set(-0.75 + (i % 2) * 1.5, 2 + Math.floor(i / 2) * 1.15, -3 + (i % 2) * 0); truck.add(sp); const cone = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.05, 14), k.flat(0x2a2a2e, 0.4, 0.5)); cone.position.set(-0.75 + (i % 2) * 1.5, 2 + Math.floor(i / 2) * 1.15, -2.42); cone.rotation.x = PI / 2; truck.add(cone); } for (let i = 0; i < 4; i++) { const fl = new T.Mesh(new T.PlaneGeometry(0.8, 0.5), feathers[i], ); fl.position.set(-1.2 + i * 0.8, 6.4, -1); truck.add(fl); const pole = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 3, 4), dark); pole.position.set(-1.6 + i * 0.8, 5.2, -1); truck.add(pole); } {
+      const rail = k.flat(0xb4b8bc, 0.8, 0.35), tyre = k.flat(0x17171a, 0, 0.9), skirt = [0xe83a3a, 0xf1c531, 0x3aa06a, 0x151517].map((c) => k.flat(c, 0, 0.9));
+      const put = (g: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); truck.add(o); return o; };
+      for (const s of [-1, 1]) {
+        put(new T.BoxGeometry(0.06, 0.12, 10.04), rail, s * 1.26, 1.36, -1);
+        put(new T.BoxGeometry(0.16, 0.34, 9.4), dark, s * 0.5, 1.02, -1);
+        for (const z of [-3.6, -4.8]) { put(new T.CylinderGeometry(0.5, 0.5, 0.56, 22).rotateZ(PI / 2), tyre, s * 0.93, 0.5, z); put(new T.CylinderGeometry(0.29, 0.29, 0.03, 18).rotateZ(PI / 2), rail, s * 1.215, 0.5, z); }
+        for (let i = 0; i < 12; i++) if (Math.abs(-5.6 + i * 0.8 + 4.2) > 1.3) put(new T.BoxGeometry(0.03, 0.42, 0.78), skirt[i % 4], s * 1.24, 1.0, -5.6 + i * 0.8);
+        put(new T.BoxGeometry(0.1, 0.7, 0.1), rail, s * 0.8, 0.55, 1.4);
+        put(new T.BoxGeometry(0.34, 0.12, 0.04), k.glow(0xc02018), s * 0.95, 1.12, -6.02);
+      }
+      put(new T.BoxGeometry(1.6, 1.0, 1.1), k.flat(0x6a6e72, 0.4, 0.5), 0, 1.9, 2.6);
+    }
+    truck.rotation.y = PI; truck.position.set(0, 0.2, 120); k.add(truck);
     if (!ctx.reduced) k.ticks.push((_t, dt) => { truck.position.z -= 0.9 * Math.min(dt, 0.1); if (truck.position.z < -14) truck.position.z = 210; truck.children.forEach((c, j) => { if (j >= 2 && j < 18 && j % 2 === 1) { const s = 1 + 0.06 * Math.max(0, Math.sin(_t * 7 + j)); c.scale.set(s, s, 1); } }); });
     k.crowd([v(-8, 0, 210), v(-8, 0, -12)], 40, { seed: 102, speed: 0.9, spread: 5, animate: !ctx.reduced, colors: [0xf1c531, 0xe83a3a, 0x3a8ad8, 0x3aa06a, 0xf05aa0, 0xf08a2a, 0xf4f0e8, 0x151517] });
     k.crowd([v(8, 0, 210), v(8, 0, -12)], 40, { seed: 103, speed: 0.9, spread: 5, animate: !ctx.reduced, colors: [0xf1c531, 0xe83a3a, 0x3a8ad8, 0x3aa06a, 0xf05aa0, 0xf08a2a, 0xf4f0e8, 0x151517] });
@@ -546,7 +560,7 @@ export const manhattanhenge: RoomDef = {
   mood: 'Two minutes before it drops',
   color: '#ff9a40',
   description: 'Forty second Street looking west from Tudor City: the sun setting exactly down the axis of the grid, the canyon lit gold, the crowd on the overpass and in the crosswalks, the works catching the last light.',
-  signatures: 'The Tudor City overpass packed with people, the Chrysler crown catching the sun to the north, the Grand Central viaduct, the canyon of 42nd running to the Hudson with the sun sitting in it, taxis stopped, every phone up.',
+  signatures: 'The Tudor City overpass packed with people, the Chrysler crown catching the sun to the north, the Grand Central viaduct, the canyon of 42nd running to the Hudson with the sun sitting in it, taxis stopped.',
   daylit: false,
   build(k, ctx) {
     k.sky({ top: 0x2a4a8a, horizon: 0xffb060, ground: 0x2a2226, fog: 0.0022, sun: { az: 4.712, el: 0.02, color: 0xffb040, size: 34 }, haze: 0.6, env: 0.9 });
@@ -582,7 +596,7 @@ export const manhattanhenge: RoomDef = {
     many(k, 'manhattanhenge/ph_metal_trash_can', { height: 0.95 }, [[-48, 0.14, -12.7, 0], [-76, 0.14, 12.7, 0], [-120, 0.14, -12.7, 0]]);
     for (let x = -14; x >= -330; x -= 12) k.box(4, 0.012, 0.6, x - 150 + 150, 0.01, 0, yellow);
     const cars: T.Mesh[] = [];
-    for (let i = 0; i < 24; i++) { const c = k.mesh(new T.BoxGeometry(4.2, 1.4, 1.8), i % 3 ? yellow : k.flat(0x1a1a1a, 0.4, 0.4), -20 - i * 13, 0.7, (i % 4 - 1.5) * 5, true); c.userData.car = true; cars.push(c); const l = new T.Mesh(new T.BoxGeometry(0.1, 0.2, 1.4), glow); l.position.set(2.1, 0, 0); c.add(l); }
+    for (let i = 0; i < 24; i++) { const c = k.mesh(new T.BoxGeometry(4.2, 1.4, 1.8), i % 3 ? yellow : k.flat(0x1a1a1a, 0.4, 0.4), -20 - i * 13, 0.7, (i % 4 - 1.5) * 5, true); vehicle(c); cars.push(c); const l = new T.Mesh(new T.BoxGeometry(0.1, 0.2, 1.4), glow); l.position.set(2.1, 0, 0); c.add(l); }
     if (!ctx.reduced) k.ticks.push((t) => cars.forEach((c, i) => { c.position.x = -20 - i * 13 + Math.max(0, Math.sin(t * 0.2 + i)) * 0.6; }));
     // the sun itself: a disc down the axis, low, with a glow, and the crowd on the overpass in front
     k.mesh(new T.CircleGeometry(16, 48), k.glow(0xffc040), -380, 12, 0).rotation.y = PI / 2;
@@ -600,11 +614,9 @@ export const manhattanhenge: RoomDef = {
     k.block(12, 36, 12, 36); k.block(12, 36, -36, -12);
     for (let i = 0; i < 14; i++) k.box(3, 0.5, 1.2, 22 + 0, 0.25 + i * 0.5, 6.6 + i * 1.2, granite);
     k.sign('TUDOR CITY  ·  MANHATTANHENGE  ·  8:12 PM', 8, 0.6, 8, OY + 3, -5.9, 'transparent', '#ffe0a0', 70, 0);
-    const ph: T.Mesh[] = [];
-    const crowd = k.crowd([v(-4, OY + 0.2, -4), v(20, OY + 0.2, -4), v(20, OY + 0.2, 4), v(-4, OY + 0.2, 4)], 40, { seed: 106, speed: 0.08, spread: 1.6, animate: !ctx.reduced, closed: true });
+    const crowd = k.crowd([v(-4, OY + 0.2, -3.7), v(20, OY + 0.2, -3.7), v(20, OY + 0.2, 3.7), v(-4, OY + 0.2, 3.7)], 40, { seed: 106, speed: 0.08, spread: 1.0, animate: !ctx.reduced, closed: true });
     void crowd;
-    for (let i = 0; i < 24; i++) { const p = k.mesh(new T.BoxGeometry(0.16, 0.3, 0.02), glow, -2 + i, OY + 2.0, (i % 2 ? -1 : 1) * (1 + (i % 3)), true); p.rotation.y = PI / 2; ph.push(p); }
-    if (!ctx.reduced) k.ticks.push((t) => ph.forEach((p, i) => { p.position.y = OY + 2.0 + 0.1 * Math.sin(t * 2 + i); }));
+    // round 9: the glowing phones are gone, they hung in the air with no hand on them
     k.crowd([v(-30, 0, 12.5), v(-300, 0, 12.5)], 40, { seed: 107, speed: 0.6, spread: 2, animate: !ctx.reduced });
     k.crowd([v(-30, 0, -12.5), v(-300, 0, -12.5)], 40, { seed: 108, speed: 0.6, spread: 2, animate: !ctx.reduced });
     k.crowd([v(-40, 0.3, -10), v(-40, 0.3, 10)], 30, { seed: 109, speed: 0.15, spread: 2, animate: !ctx.reduced });

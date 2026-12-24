@@ -285,7 +285,7 @@ export const bethesda: RoomDef = {
     for (const s of [-1, 1]) lamps.push({ x: s * 5.5, y: 0, z: tz - 27.4 });
     void heroes(k, 'cp_gaslamp', { height: 4.1 }, lamps);
     for (const p of lamps) { k.sphere(0.15, p.x, 3.62, p.z, lampGlow, 10); k.keepOut.push({ x: p.x, z: p.z, r: 0.4 }); }
-    void heroes(k, 'cp_bench', { width: 2.0 }, [-10, -2.6, 2.6, 10].map((x) => ({ x, y: 0, z: tz - 27.2 })));
+    void heroes(k, 'r9/park_bench', { width: 2.0 }, [-10, -2.6, 2.6, 10].map((x) => ({ x, y: 0, z: tz - 27.2 })));
     for (const x of [-10, -2.6, 2.6, 10]) k.block(x - 1.05, x + 1.05, tz - 27.6, tz - 26.8);
     /* the park's own wayfinding post at the lake steps, green with white letters */
     k.cyl(0.06, 3.0, 15.5, 1.5, tz - 25, k.flat(0x1f3a2a, 0.4, 0.5), 0.06, 8);

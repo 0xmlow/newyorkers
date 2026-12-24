@@ -381,7 +381,7 @@ export const sealions: RoomDef = {
     for (const x of [-12, 12]) { hang(mounts, x, 2.0, -PZ + 0.41, 0, 1.2, 0.9, st, 3.2); }
     /* benches and plane trees between the pergola and the buildings */
     /* 2026-11-24 wave 9: the benches and the lamps are the park's own cast iron (our Central Park models) */
-    for (const [x, z, r] of [[-4.5, 17.5, 0], [4.5, 17.5, 0], [-12, -17.5, PI], [12, -17.5, PI]] as number[][]) { k.prop('cp_bench', x, 0, z, { height: 1.0, rotY: r + PI }); k.keepOut.push({ x, z, r: 1.3 }); }
+    for (const [x, z, r] of [[-4.5, 17.5, 0], [4.5, 17.5, 0], [-12, -17.5, PI], [12, -17.5, PI]] as number[][]) { k.prop('r9/park_bench', x, 0, z, { height: 1.0, rotY: r + PI }); k.keepOut.push({ x, z, r: 1.3 }); }
     for (const [x, z] of [[-19.5, 17.5], [19.5, 17.5], [-19.5, -17.5], [19.5, -17.5], [-30, 22], [30, 24], [-34, -26], [34, -28], [-38, 0], [-8, 32], [10, 34], [26, 34], [-30, 34]]) { k.tree(x, 0, z, { h: 9 + (x % 3), r: 4.2, seed: 171 + Math.abs(x) }); k.keepOut.push({ x, z, r: 0.9 }); }
     for (const [x, z] of [[-18, 6], [-18, -6], [18, 6], [18, -6], [-5, 15.4], [5, 15.4]]) { k.prop('cp_gaslamp', x, 0, z, { height: 3.8, keepOut: 0.4 }); k.point(x, 3.5, z, 0xffd7a0, 10 + 14 * k.night, 12); }
 

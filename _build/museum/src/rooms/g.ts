@@ -196,7 +196,7 @@ export const boathouse: RoomDef = {
     for (const x of [-18.5, 18.5]) { bLamps.push([x, 1.0, BZ - BD / 2 - 9.2, 0]); k.point(x, 5.0, BZ - BD / 2 - 9.2, 0xffe2b8, 16, 12); k.keepOut.push({ x, z: BZ - BD / 2 - 9.2, r: 0.4 }); }
     bLamps.push([-9.4, 0.5, BZ - BD / 2 - 23.4, 0]);
     models(k, 'boathouse/cp_gaslamp', { height: 4.4 }, bLamps);
-    glbs(k, 'boathouse/cp_bench', { width: 2.2 }, [[-24, 0, BZ - 2, PI / 2], [24, 0, BZ - 2, -PI / 2]]);
+    glbs(k, 'r9/park_bench', { width: 2.2 }, [[-24, 0, BZ - 2, PI / 2], [24, 0, BZ - 2, -PI / 2]]);
     glbs(k, 'boathouse/crowd_folksinger', { height: 1.78 }, [[-9.2, 1.2, BZ - BD / 2 + 2.2, PI]]);
     glbs(k, 'boathouse/crowd_annieh_lite', { height: 1.7 }, [[13.4, 1.0, BZ - BD / 2 - 8.6, PI]]);
     glbs(k, 'boathouse/crowd_susan_lite', { height: 1.66 }, [[-12, 0.35, BZ - BD / 2 - 21.6, PI]]);
@@ -721,7 +721,7 @@ export const snug: RoomDef = {
     const sLamps: number[][] = [];
     for (const z of [36, 24, 6]) for (const sx of [-4.2, 4.2]) { sLamps.push([sx, 0, z, 0]); k.point(sx, 4.3, z, 0xffe0b0, 16, 12); k.keepOut.push({ x: sx, z, r: 0.4 }); }
     models(k, 'cp_gaslamp', { height: 4.6 }, sLamps);
-    glbs(k, 'snug/cp_bench', { width: 2.2 }, [[-9, 0, 30, PI / 2], [9, 0, 30, -PI / 2], [-9, 0, 18, PI / 2], [9, 0, 18, -PI / 2]]);
+    glbs(k, 'r9/park_bench', { width: 2.2 }, [[-9, 0, 30, PI / 2], [9, 0, 30, -PI / 2], [-9, 0, 18, PI / 2], [9, 0, 18, -PI / 2]]);
     const iron2 = k.flat(0x161a1e, 0.6, 0.45);
     for (let x = -57; x <= 57; x += 1.5) { if (Math.abs(x) < 4) continue; k.box(0.08, 2.0, 0.08, x, 1.0, 43, iron2); k.mesh(new T.ConeGeometry(0.09, 0.25, 6), iron2, x, 2.1, 43); }
     for (const y of [0.4, 1.7]) for (const sx of [-1, 1]) k.box(53, 0.08, 0.08, sx * 30.5, y, 43, iron2);
@@ -851,11 +851,11 @@ export const wollman: RoomDef = {
     const lamps: [number, number, number, number][] = [];
     for (let i = 0; i < 10; i++) { const a = (i / 10) * PI * 2, x = Math.cos(a) * (RX + 5), z = -30 + Math.sin(a) * (RZ + 5); lamps.push([x, 0, z, -a]); k.point(x, 4.1, z, 0xffe0b0, 26, 16); k.keepOut.push({ x, z, r: 0.4 }); }
     glbs(k, 'wollman/cp_gaslamp', { height: 4.4 }, lamps, undefined, 12);
-    glbs(k, 'wollman/cp_bench', { width: 2.2 }, [[-24, 0, 4.6, PI], [-28.5, 0, 4.6, PI], [31, 0, 1.6, PI], [35, 0, 1.6, PI]]);
+    glbs(k, 'r9/park_bench', { width: 2.2 }, [[-24, 0, 4.6, PI], [-28.5, 0, 4.6, PI], [31, 0, 1.6, PI], [35, 0, 1.6, PI]]);
     /* round 7: every photograph of this rink looks south at the wall of Central Park South and the pencil towers behind it. The
        skyline stood behind the visitor; it now rises over the far boards, with the four supertalls where they stand. */
     /* round 8: the park comes between the ice and the towers */
-    { const pr = X.mulberry(59); for (let i = 0; i < 90; i++) k.tree((pr() - 0.5) * 170, -0.5, -66 - pr() * 22, { kind: i % 3 ? 'round' : 'bare', h: 10 + pr() * 6, r: 4.5 + pr() * 2, seed: i + 3, leaf: i % 2 ? 0x46584a : 0x5c6a5e }); }
+    { const pr = X.mulberry(59); for (let i = 0; i < 90; i++) k.tree((pr() - 0.5) * 170, -0.5, -66 - pr() * 22, { kind: i % 5 ? 'bare' : 'round', species: i % 5 ? undefined : 'pine', h: 10 + pr() * 6, r: 4.5 + pr() * 2, seed: i + 3, leaf: i % 2 ? 0x46584a : 0x5c6a5e }); }
     k.skyline({ z: -96, count: 34, spacing: 6.2, scale: 2.1, base: -2, seed: 93, lit: 0.5, glow: 1.3, tint: 0x3a3f4a });
     k.skyline({ z: -128, count: 26, spacing: 9, scale: 3.0, base: -2, seed: 94, lit: 0.45, glow: 1.1, tint: 0x39424e, rows: 1 });
     { const tall = (name: string, tint: number, seed: number) => k.pbr(name, X.windows(seed, 0.4, tint, true), 0.11, { emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.35 });

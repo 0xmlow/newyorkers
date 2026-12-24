@@ -1,5 +1,6 @@
 /* Procedural PBR surfaces for the museum. Every map is drawn on a canvas at load
    time, so the site ships no texture files and every surface tiles cleanly. */
+import type { FacadeSpec } from './facades';
 import * as T from 'three';
 
 export type Surface = {
@@ -10,6 +11,8 @@ export type Surface = {
   normalMap?: T.CanvasTexture;
   roughnessMap?: T.CanvasTexture;
   emissiveMap?: T.CanvasTexture;
+  /* a building's wall: drawn by facades.ts instead of from pictures */
+  facade?: FacadeSpec;
 };
 
 const cache = new Map<string, Surface>();
@@ -577,7 +580,12 @@ export function stars(density = 0.0016, seed = 12) {
 
 /* Building facades for the skylines. The emissive channel carries the lit
    windows so towers glow at night without extra lights. */
-export function windows(seed = 13, lit = 0.35, tint = 0x2a3542, warm = true) {
+/* round 9: the wall itself is drawn in metres by facades.ts; the painted sheet is only made for a caller that asks for the picture */
+export function windows(seed = 13, lit = 0.35, tint = 0x2a3542, warm = true, unit = 1): Surface {
+  let sheet: Surface | null = null; const s = () => (sheet ??= windowSheet(seed, lit, tint, warm));
+  return { facade: { seed, lit, tint, warm, unit }, get map() { return s().map; }, get normalMap() { return s().normalMap; }, get roughnessMap() { return s().roughnessMap; }, get emissiveMap() { return s().emissiveMap; } } as Surface;
+}
+function windowSheet(seed: number, lit: number, tint: number, warm: boolean) {
   lastKind = '';
   const base = hex(tint);
   /* round 7: a real opening (lintel, sill, two sashes, a blind in some, sky in the upper glass) instead of a flat amber

@@ -13,6 +13,8 @@
    stage; four more aimed into the blocked parquet. The facade was one solid brick
    box 60 metres on a side with the whole hall inside it, and 57th Street ran
    straight into the building instead of across its front. */
+import { vehicle } from '../vehicles';
+import { seatedGuest, theatreSeat } from '../dress';
 import { rowX } from './neighbours';
 import * as T from 'three';
 import { personTag, boxCrowdTag } from '../kit';
@@ -24,6 +26,7 @@ import { scn, many } from './n';
 import { hsign } from './f';
 import { fireflyPlate } from './a';
 import { hero } from './heroes';
+import { KIND, windowCard } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 const ONE = new T.Vector3(1, 1, 1);
@@ -50,7 +53,7 @@ function seatedGeo() {
   const head = new T.SphereGeometry(0.12, 8, 6); head.translate(0, 0.92, 0);
   return personTag(mergeGeometries([body, head])!, 'seat');
 }
-const COATS = [0x24262c, 0x8a3a3a, 0x33477f, 0xd8d0c0, 0x4a6a3a, 0x151517, 0xc9a25a, 0x6a4a8a, 0xe6e2da, 0x2b5f6e, 0x7a2a4a, 0x1f1f24];
+const COATS = [0x2c2d32, 0x574544, 0x3f4552, 0x837d74, 0x4a5046, 0x2a2a2e, 0x625a50, 0x4d4856, 0x8f8b84, 0x434f54, 0x56444b, 0x303036];
 
 /* A crosstown street along x in front of a facade that faces +z: the near
    sidewalk from zNear, the road, the far sidewalk, and a row of buildings
@@ -93,8 +96,8 @@ function traffic(k: K, zRoad: number, len: number, reduced: boolean, n = 6) {
     for (const dx of [-1.45, 1.45]) for (const dz of [-0.85, 0.85]) { const w = new T.Mesh(new T.CylinderGeometry(0.33, 0.33, 0.24, 10), dark); w.rotation.x = PI / 2; w.position.set(dx, 0.33, dz); g.add(w); }
     g.rotation.y = dir > 0 ? 0 : PI;
     g.position.set(-len / 2 + i * (len / n), 0, zRoad + (dir > 0 ? 3.5 : -3.5));
-    k.add(g);
-    cars.push({ g, dir, off: i * (len / n), sp: 7 + (i % 3) * 2 });
+    vehicle(k.add(g));
+    cars.push({ g, dir, off: i * (len / n), sp: dir > 0 ? 8 : 9 });   // one speed to a lane, so no car drives through the next
   }
   if (!reduced) k.ticks.push((t) => { for (const c of cars) { const s = (t * c.sp + c.off) % len; c.g.position.x = c.dir > 0 ? -len / 2 + s : len / 2 - s; } });
 }
@@ -102,13 +105,15 @@ function traffic(k: K, zRoad: number, len: number, reduced: boolean, n = 6) {
    mesh and its base matrices so a room can make it sway. */
 function house(k: K, seatsAt: T.Vector3[], fill: number, seatMat: T.Material, seed: number, facing = 0) {
   const rnd = X.mulberry(seed);
+  const fine = k.o.quality === 'high';   // round 9: padded seats, and guests with shoulders and flower heads, where there were cubes
   const sg = new T.BoxGeometry(0.56, 0.5, 0.52); sg.translate(0, 0.25, 0);
   const back = new T.BoxGeometry(0.56, 0.5, 0.1); back.translate(0, 0.75, 0.24);
-  const seatGeo = mergeGeometries([sg, back])!;
+  const seatGeo = fine ? theatreSeat() : mergeGeometries([sg, back])!;
   k.instances(seatGeo, seatMat, seatsAt.map((p) => at(p.x, p.y, p.z, facing)));
   const who = seatsAt.filter(() => rnd() < fill);
   const base = who.map((p) => at(p.x, p.y + 0.42, p.z - 0.02 * Math.cos(facing), facing));
-  const aud = k.instances(seatedBoxGeo(), new T.MeshStandardMaterial({ roughness: 0.9 }), base);
+  const aud = k.instances(fine ? seatedGuest(who.length < 260) : seatedBoxGeo(), new T.MeshStandardMaterial({ roughness: 0.9, vertexColors: fine, side: fine ? T.DoubleSide : T.FrontSide }), base);
+  aud.castShadow = false;
   aud.frustumCulled = false; boxCrowdTag(aud, Math.PI);   // 2026-10-28: the nearest are seated cast (the seat backs are at +z, so the cast turns round)
   const c = new T.Color();
   for (let i = 0; i < who.length; i++) aud.setColorAt(i, c.set(COATS[Math.floor(rnd() * COATS.length)]));
@@ -157,7 +162,7 @@ export const apollo2: RoomDef = {
     // the front: four storeys of brick, the doors, the poster cases, the marquee, the blade
     k.box(10, 16, 0.6, -9, 8, FZ + 0.3, brick); k.box(10, 16, 0.6, 9, 8, FZ + 0.3, brick);
     k.box(8, 12.4, 0.6, 0, 9.8, FZ + 0.3, brick);
-    for (let fl = 0; fl < 3; fl++) for (let i = 0; i < 6; i++) { const x = -11.25 + i * 4.5; k.box(1.8, 2.2, 0.1, x, 7.4 + fl * 2.9, FZ + 0.62, k.flat(0x1a2230, 0.5, 0.25)); k.box(2.1, 0.18, 0.2, x, 6.2 + fl * 2.9, FZ + 0.66, k.flat(0xcfc2a8, 0, 0.7)); }
+    for (let fl = 0; fl < 3; fl++) for (let i = 0; i < 6; i++) { const x = -11.25 + i * 4.5; k.box(1.8, 2.2, 0.1, x, 7.4 + fl * 2.9, FZ + 0.62, windowCard(k, { kind: KIND.sash6, lit: 0.3, reveal: 0xcfc2a8 })); k.box(2.1, 0.18, 0.2, x, 6.2 + fl * 2.9, FZ + 0.66, k.flat(0xcfc2a8, 0, 0.7)); }
     k.box(28.4, 0.6, 1, 0, 16.2, FZ + 0.5, k.flat(0xcfc2a8, 0, 0.7));
     for (const x of [-13.5, -9, -4.5, 0, 4.5, 9, 13.5]) { k.box(0.7, 8.9, 0.28, x, 11.2, FZ + 0.68, brick); k.box(1, 0.4, 0.42, x, 15.6, FZ + 0.72, k.flat(0xcfc2a8, 0, 0.7)); }
     for (const x of [-2.7, 0, 2.7]) k.box(2.4, 3.4, 0.08, x, 1.9, FZ + 0.1, k.glass(0xffd9a0, 0.35, 0.1));
@@ -349,7 +354,7 @@ export const carnegie2: RoomDef = {
     k.box(FW / 2 - x0, 6, 0.8, (x0 + FW / 2) / 2, 3, FZ - 0.4, terra);
     for (const dx of doorX) { k.arch(4, 5.2, 0.9, dx, 0, FZ - 0.4, terra, false, 0.62); k.box(3.8, 2.2, 0.1, dx, 4.6, FZ - 0.5, glass); }
     k.box(FW, FH - 6, 0.8, 0, 6 + (FH - 6) / 2, FZ - 0.4, brick);
-    for (let t = 0; t < 3; t++) for (let i = 0; i < 7; i++) { const x = -24 + i * 8, y = 9 + t * 6.6; k.arch(3, 4.6, 0.3, x, y - 2.3, FZ + 0.05, terra, false, 0.75); k.box(2.6, 4.0, 0.1, x, y - 0.1, FZ + 0.02, glass); }
+    for (let t = 0; t < 3; t++) for (let i = 0; i < 7; i++) { const x = -24 + i * 8, y = 9 + t * 6.6; k.arch(3, 4.6, 0.3, x, y - 2.3, FZ + 0.05, terra, false, 0.75); k.box(2.6, 4.0, 0.1, x, y - 0.1, FZ + 0.02, windowCard(k, { kind: KIND.casement, lit: 0.35 })); }
     for (const y of [6.3, 13.2, 19.8, 26.4]) k.box(FW + 0.4, 0.4, 0.5, 0, y, FZ + 0.1, terra);
     k.moulding([[0, 0], [0.9, 0], [1.0, 0.3], [0.6, 0.5], [0.8, 0.8], [0, 1.0]], FW + 0.4, 0, FH - 1, FZ + 0.05, terra, -PI / 2);   // 2026-11-24: kit.moulding runs along z unless turned; this cornice stood out over 57th Street as a pole
     for (const s of [-1, 1]) k.box(0.8, FH, 44, s * (FW / 2 - 0.4), FH / 2, FZ - 22, brick);
@@ -426,14 +431,17 @@ export const carnegie2: RoomDef = {
     k.torus(8, 0.2, 0, HH - 0.3, CZ - 6, gold, 48).rotation.x = PI / 2;
     for (let i = 0; i < 24; i++) { const a = (i / 24) * PI * 2; k.sphere(0.22, Math.cos(a) * 12, HH - 0.7, CZ - 6 + Math.sin(a) * 12, warm, 8); }
     // four tiers above the parquet, each a horseshoe with a gilt front
-    const tierAud: T.Vector3[] = [], tierYs = [4.4, 8.4, 12.4, 16.4];
+    const tierAud: T.Vector3[] = [], tierYs = [4.4, 8.4, 12.4, 16.4], boss: T.Matrix4[] = [];
     tierYs.forEach((y, tier) => {
-      const ri = R0 + tier * 0.7, m = tier % 2 ? cream : gold;
-      const ring = k.mesh(new T.RingGeometry(ri, RW + 0.2, 48, 1, PI, PI), tier % 2 ? creamIn : goldIn, 0, y, CZ); ring.rotation.x = -PI / 2;
-      k.mesh(new T.CylinderGeometry(ri, ri, 1.0, 48, 1, true, -PI / 2, PI), goldIn, 0, y + 0.5, CZ);
+      const ri = R0 + tier * 0.7, m = cream;   // round 9: the fronts are cream plaster with gilt mouldings and roundels; sheets of gilt glowed orange
+      const ring = k.mesh(new T.RingGeometry(ri, RW + 0.2, 48, 1, PI, PI), creamIn, 0, y, CZ); ring.rotation.x = -PI / 2;
+      k.mesh(new T.CylinderGeometry(ri, ri, 1.0, 48, 1, true, -PI / 2, PI), creamIn, 0, y + 0.5, CZ);
+      for (const [dy, h, o] of [[0.03, 0.07, 0.05], [0.2, 0.025, 0.03], [0.82, 0.025, 0.03], [1.0, 0.06, 0.07]]) { k.mesh(new T.CylinderGeometry(ri - o, ri - o, h, 48, 1, true, -PI / 2, PI), goldIn, 0, y + dy, CZ); for (const s of [-1, 1]) k.box(0.02, h, CZ - STF - 1, s * (ri - 0.1 - o), y + dy, (CZ + STF + 1) / 2, gold); }
+      for (let a = 0.06; a < PI; a += 0.115) boss.push(new T.Matrix4().makeRotationY(-a - PI / 2).setPosition(Math.cos(a) * (ri - 0.02), y + 0.51, CZ + Math.sin(a) * (ri - 0.02)));
+      for (const s of [-1, 1]) for (let z = CZ - 0.9; z > STF + 1; z -= 1.84) boss.push(new T.Matrix4().makeRotationY(PI / 2).setPosition(s * (ri - 0.11), y + 0.51, z));
       for (const s of [-1, 1]) {
         k.box(RW + 0.2 - ri, 0.3, CZ - STF - 1, s * (ri + RW + 0.2) / 2, y - 0.15, (CZ + STF + 1) / 2, m);
-        k.box(0.2, 1.0, CZ - STF - 1, s * ri, y + 0.5, (CZ + STF + 1) / 2, gold);
+        k.box(0.2, 1.0, CZ - STF - 1, s * ri, y + 0.5, (CZ + STF + 1) / 2, cream);
         for (let z = CZ - 1; z > STF + 1.5; z -= 1.0) for (let d = 0.8; d < RW - ri - 0.3; d += 0.9) tierAud.push(v(s * (ri + d), y, z));
       }
       // the box partitions on the first two tiers, eight a box on the first
@@ -441,12 +449,13 @@ export const carnegie2: RoomDef = {
       for (let a = 0.08; a < PI - 0.05; a += 0.9 / ((ri + RW) / 2)) for (let d = 0.8; d < RW - ri - 0.3; d += 0.9) tierAud.push(v(Math.cos(a) * (ri + d), y, CZ + Math.sin(a) * (ri + d)));
       for (let i = 0; i < 9; i++) { const a = ((i + 0.5) / 9) * PI; k.sphere(0.12, Math.cos(a) * (ri - 0.1), y + 1.2, CZ + Math.sin(a) * (ri - 0.1), warm, 6); }
     });
+    { const w = new T.TorusGeometry(0.17, 0.022, 5, 16), e = new T.SphereGeometry(0.06, 8, 5); e.scale(1, 1, 0.45); k.instances(mergeGeometries([w, e])!, gold, boss).castShadow = false; }
     // the tier audiences face the stage
     {
       const rnd = X.mulberry(193);
       const who = tierAud.filter(() => rnd() < 0.8);
       const mats = who.map((p) => { const yaw = Math.atan2(-p.x, (STF - 4) - p.z); return at(p.x, p.y + 0.02, p.z, yaw + PI); });
-      const aud = boxCrowdTag(k.instances(seatedBoxGeo(), new T.MeshStandardMaterial({ roughness: 0.9 }), mats), Math.PI);
+      const aud = boxCrowdTag(k.instances(k.o.quality === 'high' ? seatedGuest(false) : seatedBoxGeo(), new T.MeshStandardMaterial({ roughness: 0.9, vertexColors: k.o.quality === 'high', side: T.DoubleSide }), mats), Math.PI);
       const c = new T.Color(); for (let i = 0; i < who.length; i++) aud.setColorAt(i, c.set(COATS[Math.floor(rnd() * COATS.length)])); if (aud.instanceColor) aud.instanceColor.needsUpdate = true;
     }
     // the parquet: straight rows to the stage, a centre aisle, the ring aisle clear under the first tier

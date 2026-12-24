@@ -6,6 +6,7 @@
    no house named after its real owners, no brand on any bus, truck, trailer or crate, no lettered text
    beyond door numbers and a clock. Every moving thing is one InstancedMesh rewritten in place or one
    Group on k.ticks, and every tick is guarded by ctx.reduced. */
+import { parkCars, vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -15,6 +16,7 @@ import type { RoomDef } from './types';
 import { hero, heroInstances, standIn, hide as hideAll } from './heroes';
 import { paintTex, hsign, anamorphTex } from './f';
 import { fireflyPlate } from './a';
+import { terrace } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 type C = Parameters<RoomDef['build']>[1];
@@ -143,7 +145,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const cars: { x: number; z: number; dir: number; v: number; len: number }[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
     const len = 4.2 + rnd() * 0.8;
-    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (0.8 + rnd() * 0.35), len });
+    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len });
   }
   const n = cars.length;
   const prof = (pts: number[][], depth: number) => { const sh = new T.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) sh.lineTo(p[0], p[1]); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
@@ -152,7 +154,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), Array.from({ length: n }, () => new T.Matrix4()));
   const cab = k.instances(cabG, new T.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.15, metalness: 0.7 }), Array.from({ length: n }, () => new T.Matrix4()));
   const wheel = k.instances(new T.CylinderGeometry(0.34, 0.34, 1.9, 10).rotateX(PI / 2), new T.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }), Array.from({ length: n * 2 }, () => new T.Matrix4()));
-  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false;
+  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false; vehicle(body, { riders: [cab, wheel] });
   const pal = [0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a, 0x3a3a44];
   const c = new T.Color();
   cars.forEach((a, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
@@ -173,23 +175,8 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
 }
 /* a row of New York house fronts: brick and stone, stoops and cornices; facing +z or -z */
 function houses(k: K, x0: number, x1: number, z: number, facing: number, seed: number, p: { hMin?: number; hMax?: number; depth?: number; lit?: number } = {}) {
-  const { hMin = 14, hMax = 20, depth = 12, lit = 0.35 } = p, rnd = X.mulberry(seed);
-  const mats = [k.pbr('hsBrown' + seed, X.ashlar(0x6e4c3c, seed + 1, 6), 0.4, { normal: 0.4 }), k.pbr('hsBrick' + seed, X.brick(0x7a4032, seed + 2), 0.9), k.pbr('hsLime' + seed, X.ashlar(0xcdbfa4, seed + 3, 5), 0.35, { normal: 0.4 }), k.pbr('hsBrick2' + seed, X.brick(0x9a6a4e, seed + 4), 0.9)];
-  const win = k.flat(0x1a2128, 0.6, 0.18), warm = k.flat(0xffd9a0, 0, 0.6, { emissive: 0xffc070, emissiveIntensity: 0.9 }), trim = k.flat(0xd8d2c4, 0, 0.6), corn = k.flat(0x4a4038, 0.2, 0.6), door = k.flat(0x2a1c14, 0, 0.5);
-  let x = x0;
-  while (x < x1 - 3) {
-    const w = Math.min(x1 - x, 6 + Math.floor(rnd() * 3)), h = hMin + rnd() * (hMax - hMin), m = mats[Math.floor(rnd() * mats.length)], cx = x + w / 2;
-    k.box(w, h, depth, cx, h / 2, z - facing * depth / 2, m);
-    const floors = Math.floor((h - 1.5) / 3.3), cols = w > 7 ? 3 : 2;
-    for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
-      const wx = x + ((c + 0.5) / cols) * w, wy = 2.4 + f * 3.3 + (f > 0 ? 0.6 : 0);
-      if (f === 0 && c === 0) { k.box(1.3, 2.6, 0.1, wx, 1.3 + 0.9, z + facing * 0.02, door); for (let s = 0; s < 5; s++) k.box(1.8, 0.18, 0.36, wx, 0.09 + s * 0.18, z + facing * (0.18 + (4 - s) * 0.36), m); continue; }
-      k.box(1.15, 1.9, 0.08, wx, wy, z + facing * 0.03, rnd() < lit ? warm : win);
-      k.box(1.35, 0.14, 0.2, wx, wy + 1.02, z + facing * 0.08, trim);
-    }
-    k.box(w, 0.5, 0.7, cx, h - 0.25, z + facing * 0.3, corn);
-    x += w;
-  }
+  const { hMin = 14, hMax = 20, depth = 12, lit = 0.3 } = p;
+  terrace(k, { u0: x0, u1: x1, line: z, face: facing > 0 ? 1 : -1, h: [hMin, hMax], depth, seed, lit: Number(lit) || 0.3 });
 }
 /* people sitting or standing still: one instanced figure each */
 function still(k: K, pts: { x: number; y: number; z: number; ry: number; sit?: boolean }[], seed: number, colours = [0x1c1e24, 0x2a2e38, 0x3a3230, 0x1a1a1c, 0x4a4a52, 0x2c3a4a, 0x5a4a3a, 0xe0dcd0]) {
@@ -545,7 +532,7 @@ export const dykerheights: RoomDef = {
     traffic(k, ctx, { lanes: [{ z: -1.6, dir: -1, n: 4, speed: 3.2 }, { z: -3.5, dir: 0, n: 7 }], x0: -60, x1: 60, seed: 1774 });
     const busSpill: T.InstancedMesh | null = null; void busSpill;
     {
-      const bus = new T.Group();
+      const bus = vehicle(new T.Group(), { as: 'bus' });
       const body = new T.Mesh(new T.BoxGeometry(11, 2.4, 2.5), k.flat(0xb0b6be, 0.5, 0.4)); body.position.y = 1.9; bus.add(body);
       const skirt = new T.Mesh(new T.BoxGeometry(11.02, 0.7, 2.54), k.flat(0x1e2a5a, 0.3, 0.45)); skirt.position.y = 1.05; bus.add(skirt);
       const roof = new T.Mesh(new T.BoxGeometry(11.2, 0.35, 2.6), k.flat(0x3a4048, 0.3, 0.6)); roof.position.y = 3.25; bus.add(roof);
@@ -574,7 +561,8 @@ export const dykerheights: RoomDef = {
         else if (state === 3) { since += d; if (since > 7) { state = 4; vel = 0.5; } }
         else { vel = Math.min(6, vel + 1.6 * d); x += vel * d; if (x > STOP + 12) state = 0; }
         doorL.position.z = state === 2 || state === 3 ? 0.9 : 1.27; doorL.position.x = state === 2 || state === 3 ? 4.7 : 3.6;
-        bus.position.x = x;
+        const wv = (u: number) => 1.9 - 0.9 * clamp01((u - 8) / 10) ** 2 * (3 - 2 * clamp01((u - 8) / 10)) * clamp01((44 - u) / 10) ** 2 * (3 - 2 * clamp01((44 - u) / 10));   // it swings out round the parked car
+        bus.position.x = x; bus.position.z = wv(x); bus.rotation.y = -Math.atan(wv(x + 0.5) - wv(x - 0.5));
         for (let i = 0; i < NP; i++) {
           const a = dest[i]; let u = 0;
           if (state === 2) u = clamp01((since - a.delay) / 4);
@@ -586,9 +574,9 @@ export const dykerheights: RoomDef = {
         }
         ppl.instanceMatrix.needsUpdate = true;
       });
-      /* a second coach already parked further up the block, dark, engine off */
-      const parked = bus.clone(true); parked.position.set(26, 0, 1.9); parked.remove(...parked.children.filter((ch) => !(ch instanceof T.Mesh))); bake(k, parked);
-      blk(20.4, 31.6, 0.5, 3.3);
+      /* a car at the kerb further up the block. It was a second coach standing in the lane the tour bus uses, and the bus drove through it */
+      parkCars(k, [[26, 0, 3.42, PI / 2, 0xe4e8ec]]);
+      blk(23.5, 28.5, 2.4, 4.45);
     }
     /* the sidewalk crowd: walkers both ways, and knots of people standing at the fences with their cups */
     if (!ctx.reduced) {
@@ -784,24 +772,21 @@ export const huntspoint: RoomDef = {
       for (const s of spots) { blk(s.x - 1.45, s.x + 1.45, s.z + 0.2, s.z + 15.8); }
       /* tractors: a cab with a sleeper, a stack, marker lights */
       const tract = spots.filter((s) => s.tractor);
-      const cabG = mergeGeometries([part(2.4, 1.9, 2.0, 0, 1.45, 17.6), part(2.4, 2.3, 1.6, 0, 1.75, 16.2), part(2.5, 0.5, 4.2, 0, 0.55, 17.4), part(0.3, 1.3, 0.3, 1.3, 2.9, 16.2), part(0.3, 1.3, 0.3, -1.3, 2.9, 16.2), part(2.2, 0.9, 0.1, 0, 2.1, 18.62), part(0.9, 0.4, 0.5, 0, 0.6, 15.6)])!;
-      const cabW = mergeGeometries([wheels(-1.05, 14.6), wheels(1.05, 14.6), wheels(-1.05, 18.0), wheels(1.05, 18.0)])!;
+      /* a stand in: the shared tractor (vehicles.ts) takes its place, its drive axles under the trailer's nose */
+      const cabG = part(2.4, 2.4, 4.2, 0, 1.25, 18.15);
       const cabs = k.instances(cabG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.4 }), tract.map((s) => new T.Matrix4().compose(v(s.x, 0, s.z), new T.Quaternion(), one)));
-      const cpal = [0xa82a2a, 0x2a4a9a, 0xe0e0e0, 0x1e6a3a, 0x3a3a40];
+      const cpal = [0x6f1f22, 0x1f3158, 0xdedede, 0x22402f, 0x3a3a40];
+      vehicle(cabs, { as: 'tractor', nose: true });
       tract.forEach((_, i) => cabs.setColorAt(i, c.set(cpal[i % cpal.length]))); if (cabs.instanceColor) cabs.instanceColor.needsUpdate = true;
-      k.instances(cabW, black, tract.map((s) => new T.Matrix4().compose(v(s.x, 0, s.z), new T.Quaternion(), one)));
-      const markers: T.Matrix4[] = [];
-      for (const s of tract) for (const dx of [-1.0, -0.5, 0, 0.5, 1.0]) markers.push(new T.Matrix4().makeTranslation(s.x + dx, 3.6, s.z + 16.9));
-      k.instances(new T.BoxGeometry(0.12, 0.08, 0.1), amber, markers);
-      for (const s of tract) blk(s.x - 1.3, s.x + 1.3, s.z + 15.8, s.z + 19.0);
+      for (const s of tract) blk(s.x - 1.35, s.x + 1.35, s.z + 15.8, s.z + 20.4);
       /* the one backing in: door 218, a trailer and tractor as one group on a slow cycle through the yard */
       const bx = doors[backing].x, truck = new T.Group();
-      truck.add(new T.Mesh(trailerG, new T.MeshStandardMaterial({ color: 0xc0c4c8, roughness: 0.45, metalness: 0.5 })), new T.Mesh(gearG, black), new T.Mesh(reeferG, reefer), new T.Mesh(cabG, k.flat(0x2a4a9a, 0.4, 0.35)), new T.Mesh(cabW, black));
-      for (const dx of [-1.0, -0.5, 0, 0.5, 1.0]) { const mk2 = new T.Mesh(new T.BoxGeometry(0.12, 0.08, 0.1), amber); mk2.position.set(dx, 3.6, 16.9); truck.add(mk2); }
-      for (const dx of [-0.9, 0.9]) { const tl = new T.Mesh(new T.BoxGeometry(0.3, 0.14, 0.06), red); tl.position.set(dx, DY + 0.35, 0.26); truck.add(tl); const hl = new T.Mesh(new T.SphereGeometry(0.14, 8, 6), k.glow(0xfff0d0)); hl.position.set(dx * 1.1, 1.1, 18.66); truck.add(hl); }
+      truck.add(new T.Mesh(trailerG, new T.MeshStandardMaterial({ color: 0xc0c4c8, roughness: 0.45, metalness: 0.5 })), new T.Mesh(gearG, black), new T.Mesh(reeferG, reefer));
+      const pull = new T.Mesh(cabG, k.flat(0x1f3158, 0.4, 0.35)); truck.add(pull); vehicle(pull, { as: 'tractor', nose: true });
+      for (const dx of [-0.9, 0.9]) { const tl = new T.Mesh(new T.BoxGeometry(0.3, 0.14, 0.06), red); tl.position.set(dx, DY + 0.35, 0.26); truck.add(tl); }
       const revL = new T.Mesh(new T.BoxGeometry(0.2, 0.12, 0.06), k.glow(0xffffff)); revL.position.set(0, DY + 0.35, 0.26); truck.add(revL);
       truck.position.set(-95, 0, 30); truck.rotation.y = -PI / 2; k.add(truck);
-      const exhaust = vapour(k, [v(1.3, 3.6, 16.2)], 14, { rise: 3, spread: 0.4, size: 0.08, opacity: 0.22, colour: 0xb8c0c8, seed: 188, speed: 0.5, animate: !ctx.reduced });
+      const exhaust = vapour(k, [v(1.02, 3.95, 16.16)], 14, { rise: 3, spread: 0.4, size: 0.08, opacity: 0.22, colour: 0xb8c0c8, seed: 188, speed: 0.5, animate: !ctx.reduced });
       exhaust.position.set(0, 0, 0); truck.add(exhaust);
       const beep = k.point(bx, 1.5, 6, 0xffb040, 0, 10, 1.8);
       let phase = 0, u = 0;   /* 0 along the yard lane, 1 swinging round, 2 backing, 3 at the door, 4 pulling out, 5 swinging back, 6 away */
@@ -816,7 +801,7 @@ export const huntspoint: RoomDef = {
         else { truck.position.x += 5.5 * d; if (truck.position.x > 100) { truck.position.x = -95; phase = 0; } }
         exhaust.visible = phase !== 3 || Math.sin(t * 0.7) > -0.4;
       });
-      blk(bx - 1.5, bx + 1.5, 0.2, 19.2);
+      blk(bx - 1.5, bx + 1.5, 0.2, 20.4);
     }
 
     /* ---- pallets, cases and open bins along the dock, hand trucks, the coffee cart ---- */

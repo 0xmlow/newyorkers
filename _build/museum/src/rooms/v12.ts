@@ -4,6 +4,7 @@
    vestibule, the corridors, the social hall, the school next door, and freestanding boards on the
    street front. Never on the ark wall, never in a sanctuary facing the congregation. No likeness of
    any real person, no lettered scripture: the tablets are blank, the ark curtains plain. */
+import { vehicle, parkCars } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -12,6 +13,7 @@ import { v, type Mount, type FrameStyle } from '../kit';
 import type { RoomDef } from './types';
 import { followInstances, hero, heroInstances, standIn, hide } from './heroes';
 import { hsign, anamorphTex } from './f';
+import { KIND, terrace, windowCard } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 type C = Parameters<RoomDef['build']>[1];
@@ -128,7 +130,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const cars: { x: number; z: number; dir: number; v: number; len: number }[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
     const len = 4.2 + rnd() * 0.8;
-    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (0.8 + rnd() * 0.35), len });
+    cars.push({ x: x0 + ((i + rnd() * 0.5) / l.n) * span, z: l.z, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len });
   }
   const n = cars.length;
   /* side profiles extruded across the width: a body with hood and boot, a glass house with raked screens */
@@ -138,7 +140,7 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), Array.from({ length: n }, () => new T.Matrix4()));
   const cab = k.instances(cabG, new T.MeshStandardMaterial({ color: 0x1a2026, roughness: 0.15, metalness: 0.7 }), Array.from({ length: n }, () => new T.Matrix4()));
   const wheel = k.instances(new T.CylinderGeometry(0.34, 0.34, 1.9, 10).rotateX(PI / 2), new T.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }), Array.from({ length: n * 2 }, () => new T.Matrix4()));
-  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false;
+  body.frustumCulled = cab.frustumCulled = wheel.frustumCulled = false; vehicle(body, { riders: [cab, wheel] });
   const pal = [0xf2c318, 0xf2c318, 0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a, 0xf2c318];
   const c = new T.Color();
   cars.forEach((a, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
@@ -159,23 +161,8 @@ function traffic(k: K, ctx: C, p: { lanes: { z: number; dir: number; n: number; 
 }
 /* a row of New York house fronts: brownstone, brick and limestone, stoops and cornices; facing +z or -z */
 function houses(k: K, x0: number, x1: number, z: number, facing: number, seed: number, p: { hMin?: number; hMax?: number; depth?: number } = {}) {
-  const { hMin = 14, hMax = 20, depth = 12 } = p, rnd = X.mulberry(seed);
-  const mats = [k.pbr('hsBrown' + seed, X.ashlar(0x6e4c3c, seed + 1, 6), 0.4, { normal: 0.4 }), k.pbr('hsBrick' + seed, X.brick(0x7a4032, seed + 2), 0.9), k.pbr('hsLime' + seed, X.ashlar(0xcdbfa4, seed + 3, 5), 0.35, { normal: 0.4 }), k.pbr('hsBrick2' + seed, X.brick(0x9a6a4e, seed + 4), 0.9)];
-  const win = k.flat(0x1a2128, 0.6, 0.18), trim = k.flat(0xe8e2d4, 0, 0.6), corn = k.flat(0x4a4038, 0.2, 0.6), door = k.flat(0x2a1c14, 0, 0.5);
-  let x = x0;
-  while (x < x1 - 3) {
-    const w = Math.min(x1 - x, 6 + Math.floor(rnd() * 3)), h = hMin + rnd() * (hMax - hMin), m = mats[Math.floor(rnd() * mats.length)], cx = x + w / 2;
-    k.box(w, h, depth, cx, h / 2, z - facing * depth / 2, m);
-    const floors = Math.floor((h - 1.5) / 3.3), cols = w > 7 ? 3 : 2;
-    for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
-      const wx = x + ((c + 0.5) / cols) * w, wy = 2.4 + f * 3.3 + (f > 0 ? 0.6 : 0);
-      if (f === 0 && c === 0) { k.box(1.3, 2.6, 0.1, wx, 1.3 + 0.9, z + facing * 0.02, door); for (let s = 0; s < 5; s++) k.box(1.8, 0.18, 0.36, wx, 0.09 + s * 0.18, z + facing * (0.18 + (4 - s) * 0.36), m); continue; }
-      k.box(1.15, 1.9, 0.08, wx, wy, z + facing * 0.03, win);
-      k.box(1.35, 0.14, 0.2, wx, wy + 1.02, z + facing * 0.08, trim);
-    }
-    k.box(w, 0.5, 0.7, cx, h - 0.25, z + facing * 0.3, corn);
-    x += w;
-  }
+  const { hMin = 14, hMax = 20, depth = 12 } = p;
+  terrace(k, { u0: x0, u1: x1, line: z, face: facing > 0 ? 1 : -1, h: [hMin, hMax], depth, seed });
 }
 /* the eternal light: a bronze lamp on chains before the ark, a red flame, a light that breathes */
 function nerTamid(k: K, ctx: C, x: number, y: number, z: number, top: number, bronze: T.Material) {
@@ -384,7 +371,7 @@ export const safra: RoomDef = {
       wood = k.pbr('sfWood', X.planks(0x6a4428, 6, 165), 0.8, { roughness: 0.55 }), woodDark = k.flat(0x3e2616, 0, 0.5),
       bronze = k.flat(0x8a6434, 0.9, 0.36), brass = k.flat(0xc8a050, 1, 0.3),
       asph = k.pbr('sfAsph', X.asphalt(), 0.3), walk = k.pbr('sfWalk', X.pavers(0x9a968c, 166), 0.5), curb = k.flat(0x8a8680, 0, 0.8),
-      darkGlass = k.flat(0x2c3640, 0.35, 0.22), iron = k.flat(0x1c1c1c, 0.6, 0.5), cloth = k.flat(0xe8e2d4, 0, 0.9), line = k.flat(0xe8e4d8, 0, 0.8);
+      darkGlass = windowCard(k, { kind: KIND.casement, lit: 0.4, reveal: 0xb8a888 }), iron = k.flat(0x1c1c1c, 0.6, 0.5), cloth = k.flat(0xe8e2d4, 0, 0.9), line = k.flat(0xe8e4d8, 0, 0.8);
     const bulbs: { x: number; y: number; z: number }[] = [];
     /* ---- East 63rd Street: pavement, road, the far pavement, brownstones opposite ---- */
     k.box(60, 0.2, 4.5, 0, -0.1, 2.25, walk); k.box(60, 0.2, 8, 0, -0.14, 8.5, asph); k.box(60, 0.2, 4.5, 0, -0.1, 14.75, walk);
@@ -596,7 +583,7 @@ export const shearith: RoomDef = {
       brass = k.flat(0xc89a48, 1, 0.3), white = k.flat(0xe8e2d2, 0, 0.6), cream = k.flat(0xd8ceb4, 0, 0.7),
       asph = w9Scan(k, SR, 'asph', 3.2, () => X.asphalt(), { color: 0x9a9a9a, roughness: 0.9 }, 0x34363a), walk = w9Scan(k, SR, 'walk', 2.4, () => X.pavers(0x9c988e, 180), { color: 0xd8d2c6 }, 0x9c988e), curb = w9Scan(k, SR, 'granite', 1.2, () => X.ashlar(0x8a8680, 186, 2), { color: 0xc8c4bc }, 0x8a8680, '-k'),
       parkWall = w9Scan(k, SR, 'granite', 1.8, () => X.ashlar(0x8a8274, 181, 3), { color: 0xc4b8a8, normal: 0.8 }, 0x8a8274), iron = k.flat(0x1e2420, 0.5, 0.5), line = k.flat(0xe8e4d8, 0, 0.8), yellow = k.flat(0xd8b830, 0, 0.8),
-      darkGlass = k.flat(0x2c3640, 0.35, 0.22), soil = k.flat(0x4a3e30, 0, 1);
+      darkGlass = windowCard(k, { kind: KIND.casement, lit: 0.4, reveal: 0xb8a888 }), soil = k.flat(0x4a3e30, 0, 1);
     const bulbs: { x: number; y: number; z: number }[] = [];
     /* ---- Central Park West: the pavement, eight lanes of avenue, the park pavement, wall and trees ---- */
     k.box(70, 0.2, 6, 0, -0.1, 3, walk); k.box(70, 0.2, 13, 0, -0.14, 12.5, asph); k.box(70, 0.2, 4.5, 0, -0.1, 21.25, walk);
@@ -610,7 +597,7 @@ export const shearith: RoomDef = {
     /* wave 9a: the park benches are the museum's Central Park bench model, the lamps Poly Haven's cast iron street lamp */
     const benchX = [-28, -16, -8, 8, 16, 28];
     for (const x of benchX) k.keepOut.push({ x, z: 22.3, r: 1.1 });
-    w9Place(k, 'shearith/cp_bench', { width: 2.2 }, benchX.map((x) => [x, 0, 22.4, PI]));
+    w9Place(k, 'r9/park_bench', { width: 2.2 }, benchX.map((x) => [x, 0, 22.4, PI]));
     const lampAt = [[-22, 20.2], [22, 20.2], [-34, 20.2], [34, 20.2], [-16, 5.5], [16, 5.5], [-30, 5.5], [30, 5.5]];
     for (const [x, z] of lampAt) k.keepOut.push({ x, z, r: 0.4 });
     w9Place(k, 'shearith/street_lamp_lo', { height: 4.4 }, lampAt.map(([x, z]) => [x, 0, z, z > 10 ? PI : 0]));
@@ -853,7 +840,7 @@ export const parkeast: RoomDef = {
       stone = w9Scan(k, PE, 'stone', 4.0, () => X.ashlar(0xe0d0ac, 1632, 3), { color: 0xfff6e4, normal: 0.45, roughness: 0.8 }, 0xe0d0ac), stoneF = w9Scan(k, PE, 'stone', 3.0, () => X.ashlar(0xe0d0ac, 1639, 3), { color: 0xfff2dc, normal: 0.4, roughness: 0.8 }, 0xe0d0ac, '-b'),
       terra = k.flat(0xb0603a, 0, 0.8), redV = k.flat(0x6e2418, 0, 0.8), slate = k.flat(0x3a3a40, 0.2, 0.7),
       asph = w9Scan(k, PE, 'asph', 3.2, () => X.asphalt(), { color: 0x9a9a9a, roughness: 0.9 }, 0x34363a), walk = w9Scan(k, PE, 'walk', 2.4, () => X.pavers(0x9a968c, 1633), { color: 0xd8d2c6 }, 0x9a968c), curb = k.flat(0x8a8680, 0, 0.8), line = k.flat(0xe8e4d8, 0, 0.8),
-      darkGlass = k.flat(0x2c3640, 0.35, 0.22), iron = k.flat(0x1c1c1c, 0.6, 0.5),
+      arched = windowCard(k, { kind: KIND.arch, lit: 0.3, reveal: 0x7a3a2a }), iron = k.flat(0x1c1c1c, 0.6, 0.5),
       wood = w9Scan(k, PE, 'wood', 1.4, () => X.planks(0x5a3420, 6, 1634), { color: 0xa87858, roughness: 0.5 }, 0x5a3420), woodDark = k.flat(0x3a2012, 0, 0.5),
       brass = k.flat(0xc89a48, 1, 0.3), gilt = k.pbr('peGilt', X.gilt(0xd0a852), 2, { metalness: 0.9, roughness: 0.3 }),
       carpet = w9Scan(k, PE, 'carpet', 1.2, () => X.carpet(0x5a1a22, 0xb8903a), { color: 0xb04a52, roughness: 1 }, 0x5a1a22),
@@ -875,11 +862,9 @@ export const parkeast: RoomDef = {
     traffic(k, ctx, { lanes: [{ z: 8, dir: 1, n: 4, speed: 7 }, { z: 10.4, dir: 1, n: 3, speed: 8 }], x0: -38, x1: 38, seed: 1639 });
     /* wave 9a: the parked cars both kerbs are the museum's sedan and SUV models; lamps, a hydrant, planters, the corner sign */
     { const parked: number[][] = []; for (const x of [-31, -25.4, -14.2, -8.4, 7.6, 24.6, 30.4]) parked.push([x, 5.7]); for (const x of [-32, -26.2, -20.6, -9.8, -4.2, 6.4, 12, 22.8, 28.6]) parked.push([x, 12.3]);
-      /* the kit's swapCabs must leave real models alone (lead note, wave 9) */
-      const markCab = (h: T.Object3D) => h.traverse((c) => { c.userData.cab = true; });
       for (const [x, z] of parked) k.block(x - 2.3, x + 2.3, z - 0.95, z + 0.95);
-      w9Place(k, 'parkeast/h_car_camry_lo', { length: 4.6 }, parked.filter((_, i) => i % 2 === 0).map(([x, z]) => [x, 0, z, z < 10 ? -PI / 2 : PI / 2]), markCab);
-      w9Place(k, 'parkeast/h_car_escape_lo', { length: 4.6 }, parked.filter((_, i) => i % 2 === 1).map(([x, z]) => [x, 0, z, z < 10 ? -PI / 2 : PI / 2]), markCab); }
+const paints = [0x1a1c20, 0xe8e8e8, 0x5a6068, 0x2a3a5a, 0xb4b8bc, 0x1a1c20, 0x3a3e44, 0xe8e8e8, 0x6a1a1e];
+      parkCars(k, parked.map(([x, z], i) => [x, 0, z, z < 10 ? -PI / 2 : PI / 2, paints[(i * 4) % 9]])); }
     { const lampAt = [[-20, 3.9], [3.6, 3.9], [26, 3.9], [-28, 14.1], [-13, 14.1], [20, 14.1]];
       for (const [x, z] of lampAt) k.keepOut.push({ x, z, r: 0.4 });
       w9Place(k, 'parkeast/street_lamp_lo', { height: 4.6 }, lampAt.map(([x, z]) => [x, 0, z, z < 10 ? PI : 0])); }
@@ -905,8 +890,8 @@ export const parkeast: RoomDef = {
       const holes: Hole[] = [{ kind: 'arch', cx: 0, y0: 1.4, w: 1.1, h: 2.8, shoe: 1.15 }];
       for (let y = 6.5; y < h - 3; y += 4.6) holes.push({ kind: 'arch', cx: -0.8, y0: y, w: 0.9, h: 2.4, shoe: 1.15 }, { kind: 'arch', cx: 0.8, y0: y, w: 0.9, h: 2.4, shoe: 1.15 });
       k.mesh(holedWall(TW, h, 0.9, holes), brick, x0, 0, -0.25);
-      k.plane(1.1, 2.8, x0, 2.8, -0.28, darkGlass);
-      for (let y = 6.5; y < h - 3; y += 4.6) for (const dx of [-0.8, 0.8]) k.plane(0.9, 2.4, x0 + dx, y + 1.2, -0.28, darkGlass);
+      k.plane(1.1 * 1.15, 2.8, x0, 2.8, -0.28, arched);
+      for (let y = 6.5; y < h - 3; y += 4.6) for (const dx of [-0.8, 0.8]) k.plane(0.9 * 1.15, 2.4, x0 + dx, y + 1.2, -0.28, arched);
       /* the tower body behind, bands of pale stone, corner shafts, the flat top where the dome was */
       k.box(TW, h, TW, x0, h / 2, -TW / 2 - 0.6, brick);
       const wins = holes.map((o) => o.kind === 'arch' ? [o.y0 - 0.2, o.y0 + o.h + 0.2] : [0, 0]);
@@ -935,7 +920,7 @@ export const parkeast: RoomDef = {
     const rose = glassMat(archGlass(1640, [0x2a4ab8, 0x8a1a22, 0xc8a030, 0x2a7a4a, 0x5a2a7a, 0xd8c890], { rose: true, cell: 16 }), 0xffffff);
     k.plane(5, 5, 0, 10.6, -0.34, rose);
     if (W9_DOM) w9Swap(k, rose, 'assets/museum/tex/parkeast/ff_rose_window.webp', w9Mask('round'));
-    for (const x of [-4.4, 4.4]) k.plane(1.2, 3.2, x, 10, -0.34, darkGlass);
+    for (const x of [-4.4, 4.4]) k.plane(1.2, 3.2, x, 10, -0.34, arched);
     k.box(7.9, 0.95, 0.1, 0, 6.42, 0.06, k.flat(0x5a2a1a, 0.1, 0.7));
     w9Sign(k, 'PARK EAST SYNAGOGUE', 7.4, 0.56, 0, 6.56, 0.12, 0, '#f0e2bc', '', 'W2 Archivo Expanded', false, 0.68);
     w9Sign(k, 'CONGREGATION ZICHRON EPHRAIM', 5.2, 0.3, 0, 6.1, 0.12, 0, '#d8c08a', '', 'W2 Archivo Narrow', false, 0.62);
@@ -951,7 +936,7 @@ export const parkeast: RoomDef = {
     k.mesh(holedWall(SX1 - SX0, 19, 0.5, [{ kind: 'rect', cx: 19.7 - (SX0 + SX1) / 2, y0: 0, w: 2.4, h: 3 },
       ...[1, 2, 3, 4, 5].flatMap((f) => [-6, -2, 2, 6].map((dx) => ({ kind: 'rect' as const, cx: dx, y0: 0.6 + f * 3.4, w: 2.8, h: 1.8 }))),
       ...[-4.6, 4.6].map((dx) => ({ kind: 'rect' as const, cx: dx, y0: 1.2, w: 2.8, h: 1.8 }))]), schoolB, (SX0 + SX1) / 2, 0, -0.25);
-    for (const f of [1, 2, 3, 4, 5]) for (const dx of [-6, -2, 2, 6]) k.plane(2.8, 1.8, (SX0 + SX1) / 2 + dx, 0.6 + f * 3.4 + 0.9, -0.3, darkGlass);
+    for (const f of [1, 2, 3, 4, 5]) for (const dx of [-6, -2, 2, 6]) k.plane(2.8, 1.8, (SX0 + SX1) / 2 + dx, 0.6 + f * 3.4 + 0.9, -0.3, windowCard(k, { kind: KIND.office, lit: 0.3, reveal: 0xb89a78 }));
     for (const dx of [-4.6, 4.6]) k.plane(2.8, 1.8, (SX0 + SX1) / 2 + dx, 2.1, -0.3, k.flat(0xa8bcc8, 0.3, 0.2, { emissive: 0x8aa0b0, emissiveIntensity: 0.25 }));
     for (let f = 1; f <= 5; f++) k.box(SX1 - SX0, 0.35, 0.3, (SX0 + SX1) / 2, 0.45 + f * 3.4, 0.1, stoneF);
     k.box(SX1 - SX0 + 0.4, 0.6, 0.6, (SX0 + SX1) / 2, 19.2, 0, stoneF);

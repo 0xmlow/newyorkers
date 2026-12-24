@@ -21,6 +21,7 @@ import * as T from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { LOOK } from './look';
 import { ART } from './art';
+import { ROAD_GLSL } from './wear';
 
 const Q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 const VERT = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
@@ -31,7 +32,10 @@ const target = (w: number, h: number, o: T.RenderTargetOptions = {}) =>
   new T.WebGLRenderTarget(Math.max(1, w), Math.max(1, h), { type: T.HalfFloatType, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, ...o });
 
 /* view space position from depth, and interleaved noise that moves with the frame so TAA can average it away */
-const COMMON = `
+/* one pixel that is not a number is enough to turn a whole picture black: the bloom spreads it and the eye remembers it. Every way in is shut. Tested on the bits,
+   because a compiler may assume that such numbers do not exist. */
+const BAD = `bool bad(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)));}`;
+const COMMON = `${BAD}
 uniform sampler2D tDepth;uniform mat4 uProj,uInvProj;uniform vec2 uRes;uniform float uFrame;varying vec2 vUv;
 vec3 viewPos(vec2 uv,float d){vec4 p=uInvProj*vec4(vec3(uv,d)*2.-1.,1.);return p.xyz/p.w;}
 /* the surface buffer keeps x and y of the normal, and the sign of z in alpha: at the edge of a wide lens a visible face can lean away */
@@ -45,19 +49,20 @@ vec3 geoNormal(vec3 P,vec2 uv){vec2 e=1./uRes;vec3 r=viewAt(uv+vec2(e.x,0.))-P,l
 `;
 
 const LIGHT = `${COMMON}
-uniform sampler2D tSurf;uniform vec3 uSunV;uniform float uContact,uRadius;
+uniform sampler2D tSurf;uniform vec3 uSunV;uniform vec3 uUpV;uniform float uContact,uRadius;
 #define PI 3.14159265
 void main(){
   vec2 c0=(floor(gl_FragCoord.xy)*2.+.5)/uRes;float d=texture2D(tDepth,c0).r;if(d>=1.){gl_FragColor=vec4(1.);return;}
   vec3 P=viewPos(c0,d);vec4 g=texture2D(tSurf,vUv);vec3 N=abs(g.a)>.5?sn(g):geoNormal(P,c0);
   vec3 V=normalize(-P);vec2 px=gl_FragCoord.xy+5.588238*uFrame;float n1=ign(px),n2=ign(px.yx+17.);
-  float vis=0.;vec2 rad=vec2(uProj[0][0],uProj[1][1])*.5*uRadius/max(.5,-P.z);rad=min(rad,vec2(.22,.3));
+  /* a sign hung a metre under a ceiling does not smudge the ceiling: overhead, only what touches it counts */
+  float vis=0.,over=mix(1.,.4,smoothstep(.6,.9,-dot(N,uUpV))),reach=uRadius*over;vec2 rad=vec2(uProj[0][0],uProj[1][1])*.5*reach/max(.5,-P.z);rad=min(rad,vec2(.22,.3));
   for(int s=0;s<SLICES;s++){
     float phi=(float(s)+n1)*PI/float(SLICES);vec2 om=vec2(cos(phi),sin(phi));vec3 D=vec3(om,0.),oD=D-dot(D,V)*V,ax=normalize(cross(D,V)),pN=N-ax*dot(N,ax);
     float pl=max(length(pN),1e-4),cN=clamp(dot(pN,V)/pl,0.,1.),n=sign(dot(oD,pN))*acos(cN);
     for(int k=0;k<2;k++){float sd=k==0?-1.:1.,low=cos(n+sd*PI*.5),hc=low;
       for(int i=0;i<STEPS;i++){float t=(float(i)+n2)/float(STEPS);t=t*t+.004;vec2 q=c0+sd*om*t*rad;if(q.x<0.||q.x>1.||q.y<0.||q.y>1.)break;
-        vec3 S=viewAt(q)-P;float len=length(S)+1e-4;hc=max(hc,mix(low,dot(S/len,V),clamp(1.6-1.6*len/uRadius,0.,1.)));}
+        vec3 S=viewAt(q)-P;float len=length(S)+1e-4;hc=max(hc,mix(low,dot(S/len,V),clamp(1.6-1.6*len/reach,0.,1.)));}
       float h=n+clamp(sd*acos(clamp(hc,-1.,1.))-n,-PI*.5,PI*.5);vis+=pl*(cN+2.*h*sin(n)-cos(2.*h-n))*.25;}
   }
   vis=clamp(vis/float(SLICES),0.,1.);
@@ -97,7 +102,7 @@ void main(){
 const COMPOSE = `${COMMON}
 uniform sampler2D tColor,tLight,tSsr,tSurf;uniform vec2 uHalf;uniform mat4 uCamWorld;uniform vec3 uFog,uSunC,uSunW;uniform float uAir,uSsrOn,uAo;uniform int uDebug;
 void main(){
-  vec4 src=texture2D(tColor,vUv);vec3 c=min(src.rgb,vec3(40.));float d=texture2D(tDepth,vUv).r;
+  vec4 src=texture2D(tColor,vUv);if(bad(src.rgb)){src=vec4(0.);float sw=0.;for(int i=0;i<4;i++){vec2 o=(vec2(i&1,i>>1)*2.-1.)*2./uRes;vec3 s=texture2D(tColor,vUv+o).rgb;if(!bad(s)){src.rgb+=s;sw+=1.;}}src.rgb/=max(sw,1.);}vec3 c=min(src.rgb,vec3(40.));float d=texture2D(tDepth,vUv).r;
   if(d>=1.){gl_FragColor=vec4(c,1.);if(uDebug>0)gl_FragColor=vec4(0.,0.,0.,1.);return;}
   vec3 P=viewPos(vUv,d);
   /* bring the half size light up to full size along edges, not across them */
@@ -116,6 +121,7 @@ void main(){
   /* air: thicker low down and far off, warm toward the sun */
   if(uAir>0.){vec3 W=(uCamWorld*vec4(P,1.)).xyz,C=uCamWorld[3].xyz,rd=normalize(W-C);float dist=length(W-C);float am=1.-exp(-max(0.,dist-18.)*uAir*exp(-max(0.,W.y*.5+C.y*.5)*.012));
     float sd=max(dot(rd,uSunW),0.);c=mix(c,uFog+uSunC*(pow(sd,8.)*.22+pow(sd,64.)*.3),am*.62);}
+  if(bad(c))c=min(src.rgb,vec3(40.));
   gl_FragColor=vec4(max(c,0.),1.);
   if(uDebug==1)gl_FragColor=vec4(vec3(ao),1.);if(uDebug==2)gl_FragColor=vec4(r.rgb,1.);if(uDebug==3)gl_FragColor=vec4(g.xyz*.5+.5,1.);if(uDebug==4)gl_FragColor=vec4(vec3(ct),1.);
 }`;
@@ -124,7 +130,7 @@ void main(){
 const MOTION = `uniform sampler2D tVel;uniform mat4 uReproj;
 vec2 motionAt(vec2 uv,float d){vec4 v=texture2D(tVel,uv);if(v.z>.5)return v.xy;vec4 p=uReproj*vec4(vec3(uv,d)*2.-1.,1.);if(p.w<1e-6)return vec2(2.);/* it was behind the last camera: no history, no blur */return uv-(p.xy/p.w*.5+.5);}
 `;
-const TAA = `uniform sampler2D tColor,tHist,tDepth;uniform vec2 uRes,uNF;uniform float uReset;varying vec2 vUv;${MOTION}
+const TAA = `uniform sampler2D tColor,tHist,tDepth;uniform vec2 uRes,uNF;uniform float uReset;varying vec2 vUv;${BAD}${MOTION}
 float lin(float d){return uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x));}
 vec3 toY(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}
 vec3 toR(vec3 c){float t=c.x-c.z;return vec3(t+c.y,c.x+c.z,t-c.y);}
@@ -132,12 +138,12 @@ vec3 tm(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 un(vec3 c){return c/ma
 vec3 hist(vec2 uv){vec2 p=uv*uRes,c=floor(p-.5)+.5,f=p-c,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,a=(c-1.)/uRes,b=(c+2.)/uRes,m=(c+w2/w12)/uRes;
   vec4 r=vec4(texture2D(tHist,vec2(m.x,a.y)).rgb,1.)*w12.x*w0.y+vec4(texture2D(tHist,vec2(a.x,m.y)).rgb,1.)*w0.x*w12.y+vec4(texture2D(tHist,m).rgb,1.)*w12.x*w12.y+vec4(texture2D(tHist,vec2(b.x,m.y)).rgb,1.)*w3.x*w12.y+vec4(texture2D(tHist,vec2(m.x,b.y)).rgb,1.)*w12.x*w3.y;return max(r.rgb/r.a,0.);}
 void main(){
-  vec2 e=1./uRes;vec3 c=tm(texture2D(tColor,vUv).rgb);float z=lin(texture2D(tDepth,vUv).r);if(uReset>.5||!(c.r+c.g+c.b<3.1)){gl_FragColor=vec4(uReset>.5?un(c):vec3(0.),z);return;}
+  vec2 e=1./uRes;vec3 c=texture2D(tColor,vUv).rgb;if(bad(c))c=vec3(0.);c=tm(c);float z=lin(texture2D(tDepth,vUv).r);if(uReset>.5||!(c.r+c.g+c.b<3.1)){gl_FragColor=vec4(uReset>.5?un(c):vec3(0.),z);return;}
   vec3 m1=vec3(0.),m2=vec3(0.);float best=2.;vec2 bo=vec2(0.);
   for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec2 o=vec2(x,y)*e;vec3 s=toY(tm(texture2D(tColor,vUv+o).rgb));m1+=s;m2+=s*s;float d=texture2D(tDepth,vUv+o).r;if(d<best){best=d;bo=o;}}
   m1/=9.;vec3 sg=sqrt(max(m2/9.-m1*m1,0.));vec2 v=motionAt(vUv+bo,best),q=vUv-v;
   if(q.x<0.||q.x>1.||q.y<0.||q.y>1.){gl_FragColor=vec4(un(c),z);return;}
-  float sp=length(v*uRes);vec3 h=toY(tm(hist(q))),ex=sg*mix(1.6,1.,clamp(sp*.25,0.,1.))+.0015,dl=(h-m1)/ex;float k=max(abs(dl.x),max(abs(dl.y),abs(dl.z)));if(k>1.)h=m1+(h-m1)/k;
+  float sp=length(v*uRes);vec3 hh=hist(q);if(bad(hh))hh=un(c);vec3 h=toY(tm(hh)),ex=sg*mix(1.6,1.,clamp(sp*.25,0.,1.))+.0015,dl=(h-m1)/ex;float k=max(abs(dl.x),max(abs(dl.y),abs(dl.z)));if(k>1.)h=m1+(h-m1)/k;
   float w=mix(.07,.16,clamp(sp*.12,0.,1.));
   /* what stood here last frame was something nearer that has moved off: start again instead of dragging its colour along */
   vec4 pc=uReproj*vec4(vec3(vUv+bo,best)*2.-1.,1.);float was=pc.w*lin(best),old=texture2D(tHist,q).a;if(old<was*.92-.12)w=max(w,.65);
@@ -154,15 +160,15 @@ void main(){
   for(int i=0;i<9;i++)a+=min(texture2D(tColor,clamp(vUv+v*((float(i)+n)/8.-.5),vec2(.001),vec2(.999))).rgb,vec3(12.));gl_FragColor=vec4(a/9.,1.);
 }`;
 
-const DOWN = `uniform sampler2D tIn;uniform vec2 uRes;uniform float uFirst;varying vec2 vUv;
-vec3 s(vec2 o){vec3 c=min(texture2D(tIn,vUv+o/uRes).rgb,vec3(24.));return c;}float k(vec3 c){return uFirst>.5?1./(1.+max(c.r,max(c.g,c.b))):1.;}
+const DOWN = `uniform sampler2D tIn;uniform vec2 uRes;uniform float uFirst;varying vec2 vUv;${BAD}
+vec3 s(vec2 o){vec3 c=texture2D(tIn,vUv+o/uRes).rgb;if(bad(c))return vec3(0.);return min(c,vec3(24.));}float k(vec3 c){return uFirst>.5?1./(1.+max(c.r,max(c.g,c.b))):1.;}
 void main(){vec3 a=s(vec2(-1.,-1.)),b=s(vec2(1.,-1.)),c=s(vec2(-1.,1.)),d=s(vec2(1.,1.)),e=s(vec2(0.));float wa=k(a),wb=k(b),wc=k(c),wd=k(d),we=k(e)*2.;vec3 r=(a*wa+b*wb+c*wc+d*wd+e*we)/(wa+wb+wc+wd+we);
 if(uFirst>.5){float m=max(r.r,max(r.g,r.b));r*=smoothstep(.55,1.9,m);}gl_FragColor=vec4(r,1.);}`;
 const UP = `uniform sampler2D tIn,tAdd;uniform vec2 uRes;varying vec2 vUv;void main(){vec2 e=1./uRes;vec3 c=texture2D(tIn,vUv).rgb*4.;
 for(int i=0;i<4;i++){vec2 o=vec2(i&1,i>>1)*2.-1.;c+=texture2D(tIn,vUv+o*e).rgb+texture2D(tIn,vUv+(i<2?vec2(o.x,0.):vec2(0.,o.x))*e).rgb*2.;}gl_FragColor=vec4(texture2D(tAdd,vUv).rgb+c/16.*.85,1.);}`;
 /* what the eye is used to: the log average of the picture, followed slowly */
-const ADAPT = `uniform sampler2D tIn,tPrev;uniform float uRate,uReset;varying vec2 vUv;void main(){float s=0.,w=0.;for(int x=0;x<8;x++)for(int y=0;y<6;y++){vec2 q=(vec2(x,y)+.5)/vec2(8.,6.);vec3 c=texture2D(tIn,q).rgb;float k=1.-.6*length(q-.5);s+=log2(clamp(dot(c,vec3(.2126,.7152,.0722)),.004,8.))*k;w+=k;}
-float n=s/w,p=texture2D(tPrev,vec2(.5)).r;gl_FragColor=vec4(uReset>.5?n:mix(p,n,uRate));}`;
+const ADAPT = `uniform sampler2D tIn,tPrev;uniform float uRate,uReset;varying vec2 vUv;${BAD}void main(){float s=0.,w=0.;for(int x=0;x<8;x++)for(int y=0;y<6;y++){vec2 q=(vec2(x,y)+.5)/vec2(8.,6.);vec3 c=texture2D(tIn,q).rgb;if(bad(c))continue;float k=1.-.6*length(q-.5);s+=log2(clamp(dot(c,vec3(.2126,.7152,.0722)),.004,8.))*k;w+=k;}
+float n=w>0.?s/w:-2.35,p=texture2D(tPrev,vec2(.5)).r;if(bad(vec3(p)))p=n;gl_FragColor=vec4(uReset>.5?n:mix(p,n,uRate));}`;
 
 const LENS = `uniform sampler2D tColor,tBloom,tAdapt;uniform vec2 uRes;uniform float uTime,uNight,uExp,uBloom,uGrade,uSharp,uAdapt,uRaw;varying vec2 vUv;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -198,7 +204,7 @@ uniform mat4 uVP,uPrevVP,uPrevModel;varying vec4 vC,vP;
 attribute vec4 iPrev0,iPrev1,iPrev2,iPrev3;
 #endif
 #endif
-varying vec3 vN;
+varying vec3 vN;varying vec3 vPv;
 void main() {
 #include <uv_vertex>
 #include <color_vertex>
@@ -213,6 +219,7 @@ vN=normalize(transformedNormal);
 #include <morphtarget_vertex>
 #include <skinning_vertex>
 #include <project_vertex>
+vPv=mvPosition.xyz;
 #ifdef G_MOVE
 vec4 a=vec4(transformed,1.),b=a;
 #ifdef USE_INSTANCING
@@ -227,7 +234,16 @@ vC=uVP*modelMatrix*a;vP=uPrevVP*uPrevModel*b;
 #endif
 }`;
 const S_FRAG = `layout(location=0) out highp vec4 o0;layout(location=1) out highp vec4 o1;
-varying vec3 vN;uniform float uRough,uMetal,uCut,uArt;
+varying vec3 vN,vPv;uniform float uRough,uMetal,uCut,uArt;
+#ifdef G_NORMAL
+varying vec2 vNormalMapUv;uniform sampler2D normalMap;uniform vec2 uNs;
+#endif
+#ifdef G_WEAR
+varying vec3 vWq,vWn,vWw;uniform sampler2D tGrain;
+#ifdef G_ROAD
+${ROAD_GLSL.replace(/texture2D/g, 'texture')}
+#endif
+#endif
 #ifdef USE_MAP
 varying vec2 vMapUv;uniform sampler2D map;
 #endif
@@ -244,6 +260,17 @@ if(uCut>0.&&texture(map,vMapUv).a<uCut)discard;
 vec3 n=normalize(vN);if(!gl_FrontFacing)n=-n;float r=uRough;
 #ifdef G_ROUGH
 r*=texture(roughnessMap,vRoughnessMapUv).g;
+#endif
+/* round 9: the relief and the uneven polish of a floor belong in its reflections too, or a tiled hall mirrors like glass */
+#ifdef G_WEAR
+vec3 gN=abs(normalize(vWn+1e-5));vec2 gUv=gN.y>gN.x&&gN.y>gN.z?vWq.xz:gN.x>gN.z?vWq.zy:vWq.xy;r+=(texture(tGrain,gUv*.083+.4).b-.5)*.16;
+#ifdef G_ROAD
+if(gN.y>.7)r=roadAt(vWw.xz).x;
+#endif
+#endif
+#ifdef G_NORMAL
+{vec3 q0=dFdx(vPv),q1=dFdy(vPv),q1p=cross(q1,n),q0p=cross(n,q0);vec2 s0=dFdx(vNormalMapUv),s1=dFdy(vNormalMapUv);vec3 t=q1p*s0.x+q0p*s1.x,b=q1p*s0.y+q0p*s1.y;float d=max(dot(t,t),dot(b,b));
+if(d>0.){d=inversesqrt(d);vec3 mn=texture(normalMap,vNormalMapUv).xyz*2.-1.;n=normalize(t*d*mn.x*uNs.x*.6+b*d*mn.y*uNs.y*.6+n*max(mn.z,.2));}}
 #endif
 o0=vec4(n.xy,floor(clamp(uMetal,0.,1.)*10.+.5)+clamp(r,.02,.98)+uArt,n.z<0.?-1.:1.);o1=vec4(0.);
 #ifdef G_MOVE
@@ -263,17 +290,17 @@ class Surfaces {
   private hidden: T.Object3D[] = [];
   private make(src: T.Material, move: boolean, inst: boolean) {
     let by = this.mats.get(src); if (!by) this.mats.set(src, (by = new Map()));
-    const key = (move ? 'm' : '') + (inst ? 'i' : ''); let g = by.get(key);
-    const s = src as Std;
+    const s = src as Std, key = (move ? 'm' : '') + (inst ? 'i' : '') + (s.roughnessMap ? 'r' : '') + (s.normalMap ? 'n' : ''); let g = by.get(key);
     if (!g) {
-      const hooked = src.onBeforeCompile !== plain, cut = s.map && (s.alphaTest > 0 || hooked) ? s.map : null, rm = s.isMeshStandardMaterial ? s.roughnessMap : null;
+      const hooked = src.onBeforeCompile !== plain, cut = s.map && (s.alphaTest > 0 || (hooked && !src.userData.wear)) ? s.map : null, rm = s.isMeshStandardMaterial ? s.roughnessMap : null, gloss = s.isMeshStandardMaterial && (s.roughness < 0.62 || !!src.userData.road), /* relief and uneven polish are for reflections, and a matt wall has none */ nm = gloss && !s.alphaTest ? s.normalMap : null;
       const u: U = { uRough: { value: 1 }, uMetal: { value: 0 }, uArt: { value: src.userData.art ? 20 : 0 }, uCut: { value: cut ? s.alphaTest || 0 : 0 }, uVP: this.vp, uPrevVP: this.prevVp, uPrevModel: { value: new T.Matrix4() } };
       const defines: Record<string, number> = {};
-      if (move) defines.G_MOVE = 1; if (inst) defines.G_INST = 1; if (rm) defines.G_ROUGH = 1;
+      if (move) defines.G_MOVE = 1; if (inst) defines.G_INST = 1; if (rm) defines.G_ROUGH = 1; if (nm) defines.G_NORMAL = 1; if (gloss && hooked && src.userData.wear) defines.G_WEAR = 1; if (defines.G_WEAR && src.userData.road) defines.G_ROAD = 1;
       if (cut) { cut.updateMatrix(); u.map = { value: cut }; u.mapTransform = { value: cut.matrix }; }
       if (rm) { rm.updateMatrix(); u.roughnessMap = { value: rm }; u.roughnessMapTransform = { value: rm.matrix }; }
+      if (nm) { nm.updateMatrix(); u.normalMap = { value: nm }; u.normalMapTransform = { value: nm.matrix }; u.uNs = { value: s.normalScale }; }
       g = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: S_VERT, fragmentShader: S_FRAG, uniforms: u, defines, side: s.side, depthTest: s.depthTest, depthWrite: true, vertexColors: false, toneMapped: false });
-      const h = g as unknown as Record<string, unknown>; if (cut) h.map = cut; if (rm) h.roughnessMap = rm;
+      const h = g as unknown as Record<string, unknown>; if (cut) h.map = cut; if (rm) h.roughnessMap = rm; if (nm) h.normalMap = nm;
       if (s.polygonOffset) { g.polygonOffset = true; g.polygonOffsetFactor = s.polygonOffsetFactor; g.polygonOffsetUnits = s.polygonOffsetUnits; }
       /* whatever a room does to the vertices (wind in the leaves, a cab that hides itself) happens here too */
       if (hooked) { g.onBeforeCompile = (sh, r) => { const f = sh.fragmentShader; src.onBeforeCompile.call(src, sh as never, r); sh.fragmentShader = f; }; g.customProgramCacheKey = () => 'g' + src.customProgramCacheKey(); }
@@ -286,8 +313,11 @@ class Surfaces {
   render(r: T.WebGLRenderer, scene: T.Scene, cam: T.Camera, rt: T.WebGLRenderTarget) {
     const sw = this.swapped, hid = this.hidden; sw.length = hid.length = 0;
     const hide = (o: T.Object3D) => { o.visible = false; hid.push(o); };
+    const flats: [T.LOD, boolean, boolean][] = [];
     const walk = (o: T.Object3D) => {
       if (!o.visible) return;
+      /* round 9: thousands of book spines are one flat face as far as soft shadow and reflection go */
+      const lod = o.userData.flatSurface ? (o as T.LOD) : null; if (lod) { const [a, b] = lod.levels; lod.autoUpdate = false; flats.push([lod, a.object.visible, b.object.visible]); a.object.visible = false; b.object.visible = true; }
       const m = o as T.Mesh, any = o as unknown as { isPoints?: boolean; isLine?: boolean; isSprite?: boolean; isInstancedMesh?: boolean; isSkinnedMesh?: boolean };
       if (any.isPoints || any.isLine || any.isSprite || o.userData.noAO) { hide(o); return; }
       if (m.isMesh) {
@@ -316,7 +346,7 @@ class Surfaces {
     try { r.setRenderTarget(rt); r.setClearColor(0, 0); r.clear(); r.render(scene, cam); }
     finally {
       scene.background = bg; scene.matrixWorldAutoUpdate = auto; r.shadowMap.autoUpdate = au; void sh;
-      for (const [m, q] of sw) m.material = q; for (const o of hid) o.visible = true;
+      for (const [m, q] of sw) m.material = q; for (const o of hid) o.visible = true; for (const [l, a, b] of flats) { l.levels[0].object.visible = a; l.levels[1].object.visible = b; l.autoUpdate = true; }
       for (const [m] of sw) { const p = this.prev.get(m); if (!p) continue; if (p.still < 2) p.m.copy(m.matrixWorld); if (p.inst && p.still < 2) this.keep(m as T.InstancedMesh, p.inst); }
     }
   }
@@ -364,7 +394,7 @@ export class Fx {
     this.m.adapt = pass(ADAPT, { tIn: t(), tPrev: t(), uRate: f(), uReset: f(1) });
     this.m.lens = pass(LENS, { tColor: t(), tBloom: t(), tAdapt: t(), uRes: v2(), uTime: f(), uNight: f(), uExp: f(1), uBloom: f(), uGrade: f(LOOK.grade ? 1 : 0), uSharp: f(lite ? 0 : 0.11), uAdapt: f(1), uRaw: f(this.debug ? 1 : 0) });
     if (!lite) {
-      this.m.light = pass(LIGHT, { ...common(), tSurf: t(), uSunV: v3(), uContact: f(), uRadius: f(2.4) }, { SLICES: 2, STEPS: 5 });
+      this.m.light = pass(LIGHT, { ...common(), tSurf: t(), uSunV: v3(), uUpV: v3(), uContact: f(), uRadius: f(2.4) }, { SLICES: 2, STEPS: 5 });
       this.m.blur4 = pass(BLUR, { tIn: t(), uRes: v2() });
       this.m.ssr = pass(SSR, { ...common(), tSurf: t(), tColor: t() }, { RAYS: 26 });
       this.m.comp = pass(COMPOSE, { ...common(), tColor: t(), tLight: t(), tSsr: t(), tSurf: t(), uHalf: v2(), uCamWorld: m4(), uFog: { value: new T.Color() }, uSunC: { value: new T.Color() }, uSunW: v3(), uAir: f(), uSsrOn: f(), uAo: f(1.5), uDebug: f(this.debug) });
@@ -431,7 +461,7 @@ export class Fx {
       const depth = rt.scene.depthTexture!, surf = rt.surf!.textures[0], vel = rt.surf!.textures[1], F = this.frame % 64;
       const set = (m: T.ShaderMaterial) => { const u = m.uniforms; u.tDepth.value = depth; u.uProj.value = this.jit; u.uInvProj.value = this.inv; u.uFrame.value = taa ? F : 0; return u; };
       const sunK = this.findSun();
-      let u = set(this.m.light); u.tSurf.value = surf; u.uRes.value.set(W, H); u.uSunV.value.copy(this.sun).transformDirection(cam.matrixWorldInverse); u.uContact.value = sunK * (1 - this.night * 0.7); this.draw(this.m.light, rt.light!);
+      let u = set(this.m.light); u.tSurf.value = surf; u.uRes.value.set(W, H); u.uUpV.value.set(0, 1, 0).transformDirection(cam.matrixWorldInverse); u.uSunV.value.copy(this.sun).transformDirection(cam.matrixWorldInverse); u.uContact.value = sunK * (1 - this.night * 0.7); this.draw(this.m.light, rt.light!);
       u = this.m.blur4.uniforms; u.tIn.value = rt.light!.texture; u.uRes.value.set(hw, hh); this.draw(this.m.blur4, rt.light2!);
       if (ssr) { u = set(this.m.ssr); u.uRes.value.set(W, H); u.tSurf.value = surf; u.tColor.value = rt.scene.texture; this.draw(this.m.ssr, rt.ssr!); }
       u = set(this.m.comp); u.uRes.value.set(W, H); u.uHalf.value.set(hw, hh); u.tColor.value = rt.scene.texture; u.tLight.value = rt.light2!.texture; u.tSsr.value = rt.ssr!.texture; u.tSurf.value = surf; u.uSsrOn.value = ssr ? 1 : 0; u.uCamWorld.value = cam.matrixWorld;

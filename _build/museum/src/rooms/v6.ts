@@ -8,6 +8,7 @@ import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
 import { v, type Mount } from '../kit';
+import { KIND, windowCard } from '../facades';
 import type { RoomDef } from './types';
 import { hero, heroInstances } from './heroes';
 import { anamorphTex, paintTex, hsign } from './f';
@@ -791,7 +792,7 @@ export const weitsmanyard: RoomDef = {
     }
     /* the blue offices by the gate and the main office to the south west */
     k.box(20, 7, 8, -40, 3.5, 37, blueClad); k.box(20.4, 0.5, 8.4, -40, 7.2, 37, k.flat(0xe8e8e2, 0.2, 0.6));
-    for (let x = -48; x <= -32; x += 4) k.box(2.2, 1.4, 0.1, x, 5.2, 41.02, glassD);
+    for (let x = -48; x <= -32; x += 4) k.box(2.2, 1.4, 0.1, x, 5.2, 41.02, windowCard(k, { kind: KIND.office, lit: 0.5, reveal: 0xd8dce0 }));
     k.box(12, 4, 7, 60, 2, 34, blueClad); k.box(12.3, 0.4, 7.3, 60, 4.2, 34, white);
     k.block(-50.5, -29.5, 32.8, 44); k.block(53.5, 66.5, 30, 38);
 

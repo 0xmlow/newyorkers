@@ -3,6 +3,7 @@
    diamond exchange, the Con Edison district steam system (since 1882) and a Newspaper Row press
    floor around 1890. Every one has its street and its door, a floor you believe, a ceiling with
    light in it, the machines of its trade, at least two ticks of life and 18 to 24 N3W YORKERS. */
+import { parkCars, vehicle } from '../vehicles';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
@@ -12,6 +13,7 @@ import type { RoomDef, RoomCtx } from './types';
 import { standIn, hide, hero, heroInstances } from './heroes';
 import { paintTex, anamorphTex, hsign } from './f';
 import { fireflyPlate } from './a';
+import { building } from '../facades';
 
 const PI = Math.PI;
 
@@ -125,31 +127,11 @@ function avenue(k: Kit, z: number, len = 130, w = 16, walk = 5) {
 
 /* A row of brick neighbours along x whose fronts face -z, lit windows, shop fronts, fascia signs. */
 function frontage(k: Kit, p: { z: number; count: number; seed: number; h?: [number, number]; x0?: number; signs?: string[]; night?: boolean }) {
-  const { z, count, seed, h = [14, 24], x0 = 0, signs = [], night = false } = p;
-  const rnd = X.mulberry(seed);
-  const bricks = [k.pbr('xwBrickA', X.brick(0x6b4437, 21), 0.28), k.pbr('xwBrickB', X.brick(0x4f3b36, 22), 0.28), k.pbr('xwStone', X.ashlar(0xb9ad97, 23, 3), 0.22)];
-  const cornice = k.pbr('xwCornice', X.plaster(0xb8ad9a, 3), 0.6),
-    glassDark = k.glass(0x9fc4d8, 0.35, 0.08),
-    warm = k.pane(),
-    iron = k.flat(0x1f262b, 0.75, 0.45),
-    shop = k.glow(0xfff0cc),
-    dark = k.flat(0x15171b, 0.3, 0.7);
+  const { z, count, seed, h = [14, 24], x0 = 0, signs = [] } = p, rnd = X.mulberry(seed);
   for (let b = 0; b < count; b++) {
-    const x = x0 + (b - (count - 1) / 2) * 10,
-      hh = h[0] + Math.floor(rnd() * (h[1] - h[0])),
-      m = bricks[Math.floor(rnd() * 3)];
-    k.box(9.9, hh, 12, x, hh / 2, z + 6, m);
-    k.moulding([[0, 0], [0.7, 0], [0.8, 0.2], [0.5, 0.35], [0.6, 0.55], [0.25, 0.75], [0, 0.85]], 10, x, hh - 0.5, z - 0.05, cornice, PI / 2);
-    for (let y = 6.4; y < hh - 1.5; y += 2.7) for (const dx of [-3, 0, 3]) {
-      k.box(1.35, 1.9, 0.2, x + dx, y, z + 0.06, cornice);
-      k.box(1.1, 1.65, 0.05, x + dx, y, z - 0.06, rnd() > (night ? 0.4 : 0.72) ? warm : glassDark);
-      k.box(0.05, 1.7, 0.05, x + dx, y, z - 0.1, iron);
-    }
-    k.box(7.6, 2.8, 0.1, x, 2.0, z - 0.06, shop);
-    k.box(8.2, 0.9, 0.3, x, 4.1, z - 0.1, dark);
-    if (signs[b]) k.sign(signs[b], 7.8, 0.7, x, 4.1, z - 0.27, '#15171b', '#f2e6c8', 84, PI, { border: true });
-    if (rnd() > 0.5) k.prop('fire_escape', x, 6.6 + rnd() * 3, z - 1.05, { height: 3.2, rotY: 0 });
-    if (rnd() > 0.6) k.prop('water_tower', x + 2, hh, z + 6, { height: 5 });
+    const x = x0 + (b - (count - 1) / 2) * 10;
+    building(k, { u0: x - 5, u1: x + 5, line: z, face: -1, h: h[0] + rnd() * (h[1] - h[0]), depth: 12, seed: seed * 17 + b * 5, ground: 'shop', awning: signs[b] ? false : undefined });
+    if (signs[b]) k.sign(signs[b], 7.8, 0.6, x, 3.62, z - 0.18, '#15171b', '#f2e6c8', 84, PI, { border: true });
   }
 }
 
@@ -168,7 +150,8 @@ function frontWall(k: Kit, p: { z: number; w: number; h: number; door: number; d
 function glazedFront(k: Kit, p: { z: number; w: number; h: number; door: number; doorH: number; win: [number, number]; winY: [number, number]; m: T.Material; glass: T.Material; iron: T.Material; thick?: number }) {
   const { z, w, h, door, doorH, win, winY, m, glass, iron, thick = 0.5 } = p;
   const [w0, w1] = win, [y0, y1] = winY, ww = w1 - w0, wh = y1 - y0, wc = (w0 + w1) / 2, yc = (y0 + y1) / 2;
-  k.box(w, y0, thick, 0, y0 / 2, z, m);
+  /* the wall under the glass stops at the door (it used to run across it) */
+  for (const s of [-1, 1]) k.box((w - door) / 2, y0, thick, s * (door / 2 + (w - door) / 4), y0 / 2, z, m);
   k.box(w, h - y1, thick, 0, y1 + (h - y1) / 2, z, m);
   k.box(door + 0.4, y1 - doorH, thick, 0, doorH + (y1 - doorH) / 2, z, m);
   for (const s of [-1, 1]) {
@@ -294,6 +277,7 @@ function traffic(k: Kit, ctx: RoomCtx, p: { z: number; w?: number; len?: number;
   };
   const pace = (t: number, l: number) => { const u = Math.sin(t * 0.21 + l * 2.1) * 0.5 + 0.5; return speed * (0.25 + 0.75 * u * u * (3 - 2 * u)); };
   place();
+  if (!tr) vehicle(body, { riders: parts.slice(1) });
   if (!ctx.reduced) k.ticks.push((t, dt) => { const d = Math.min(dt, 0.1); off[0] += pace(t, 0) * d; off[1] += pace(t, 1) * d; place(); });
   return parts;
 }
@@ -377,6 +361,7 @@ export const pneumatic: RoomDef = {
   description: 'A brick sorting rotunda under a copper dome and a skylight, the cast iron tubes converging overhead with brass collars, capsules sliding through, sorting desks and mail sacks below. Portraits become letters to the city.',
   signatures: 'The circular brick rotunda and copper dome with an oculus, ten glass and iron tubes converging on a brass hub, brass capsule collars, radial oak sorting desks with canvas sacks, the departures board, the four faced station clock, a porch on the avenue.',
   build(k, ctx) {
+    k.scene.userData.era = '1950';   // the last tubes closed in 1953: the avenue carries the cars of those years
     k.sky({ top: 0x6f9fd4, horizon: 0xe4e6e2, ground: 0x5a5a56, fog: 0.0028, sun: { az: 0.6, el: 0.9, color: 0xfff1d8, size: 14 }, env: 0.85 });
     k.hemi(0xfff0dc, 0x4a4238, 0.85);
     k.sun(0xfff0d4, 2.2, 8, 60, 6, true, 40);
@@ -572,14 +557,7 @@ export const pneumatic: RoomDef = {
     k.egg(v(TX, 0.9, TZ), { id: 'carrier-rack', title: 'Thirty miles an hour', text: 'Each carrier was a steel cylinder 24 inches long that weighed 21 pounds and held about 500 letters, with a felt strap at each end to seal the air. They spun through cast iron tubes buried four to six feet under the street at about 30 miles an hour.', clue: 'A trolley of spare shells is parked on the dispatch floor, not far from the clock.', source: { name: 'USPS Postal History, The Pneumatic Mail Tubes', url: 'https://about.usps.com/who-we-are/postal-history/pneumatic-tubes.pdf' } }, { r: 1.0 });
     // 5. what replaced the tubes: a mail truck parked at the curb
     const MX = -6, MZ = 23.4;
-    k.box(5.4, 2.0, 2.1, MX - 0.2, 1.55, MZ, truckG);
-    k.box(5.42, 0.18, 2.12, MX - 0.2, 1.2, MZ, cream);
-    k.box(0.06, 0.8, 1.8, MX + 2.55, 2.0, MZ, glassD);
-    for (const s of [-1, 1]) k.box(1.1, 0.6, 0.04, MX + 1.8, 2.05, MZ + s * 1.06, glassD);
-    for (const x of [MX + 2.65, MX - 2.95]) k.box(0.15, 0.2, 2.2, x, 0.6, MZ, chromeP);
-    for (const dx of [-1.8, 1.7]) for (const s of [-1, 1]) k.mesh(new T.CylinderGeometry(0.42, 0.42, 0.3, 14).rotateX(PI / 2), rubber, MX + dx, 0.42, MZ + s * 0.98);
-    for (const s of [-1, 1]) k.sphere(0.1, MX + 2.6, 1.0, MZ + s * 0.7, k.glow(0xfff2c8), 8);
-    k.sign('U.S. MAIL', 2.4, 0.5, MX - 0.4, 1.85, MZ - 1.07, '#2f4d3a', '#f2e6c8', 150, PI);
+    parkCars(k, [[MX - 0.1, 0, MZ, PI / 2, 0x2f4d3a, 'truck']]);
     k.block(MX - 3.1, MX + 2.9, MZ - 1.2, MZ + 1.2);
     k.egg(v(MX, 1.5, MZ), { id: 'last-truck', title: 'Replaced by trucks', year: '1953', text: 'In 1953 Postmaster General Arthur Summerfield cancelled the tube contract and moved the mail onto trucks. Service was suspended in every city on December 12, 1953, and about 130 tube workers were reassigned.', clue: 'What finally beat the tubes is parked at the curb outside.', source: { name: 'USPS Postal History, The Pneumatic Mail Tubes', url: 'https://about.usps.com/who-we-are/postal-history/pneumatic-tubes.pdf' } }, { r: 2.4 });
     // the flag over the porch, the avenue's traffic, pigeons on the cornice and over the street
@@ -603,6 +581,7 @@ export const garment: RoomDef = {
   description: 'A sawtooth roofed loft off Seventh Avenue: north light through industrial glazing on long cutting tables, bolt racks, dress forms, a Singer row, a freight elevator, a rack rolling the aisle. The N3W YORKERS hang on the brick piers and over the tables.',
   signatures: 'Six sawtooth bays of north facing glazing, cast iron columns on a maple floor, two rows of long cutting tables under hanging work panels, bolt racks by colour, the Singer row with bobbing needles, rolling garment racks, dress forms, the freight elevator gate, garment racks on the sidewalk outside.',
   build(k, ctx) {
+    k.scene.userData.era = '1950';   // a loft of the 1920s to the 1950s
     k.sky({ top: 0x7ea6d6, horizon: 0xe6e6e2, ground: 0x5e5a54, fog: 0.0028, sun: { az: 3.2, el: 0.75, color: 0xfff1d8, size: 14 }, env: 0.9 });
     k.hemi(0xfff2e0, 0x4a4238, 0.9);
     k.sun(0xfff4e6, 1.9, 6, 42, -70, true, 70);

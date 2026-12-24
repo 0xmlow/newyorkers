@@ -2,6 +2,7 @@
    laundromat at 3 a.m., a Long Island City taxi garage at shift change, the 28th Street flower cold
    room before dawn, a Lower East Side handball court at golden hour, the Spring Street Salt Shed.
    Each carries its street, its envelope, its machines and its life, then hangs N3W YORKERS. */
+import { CAB, parkCars, vehicle } from '../vehicles';
 import * as T from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -16,16 +17,6 @@ const PI = Math.PI;
 /* a wall mount facing a viewing point on the floor */
 function M(x: number, y: number, z: number, tx: number, tz: number, w: number, h: number, style: Mount['style'], wash = true): Mount {
   return { position: v(x, y, z), target: v(tx, 2.4, tz), rotation: Math.atan2(tx - x, tz - z), width: w, height: h, style, wash };
-}
-/* the same cab as static boxes merged into the room, for the ones that are parked; returns the roof light */
-function cabStatic(k: Kit, x: number, y: number, z: number, ry: number, yellow: T.Material, glass: T.Material, dark: T.Material, light: T.Material) {
-  const up = new T.Vector3(0, 1, 0);
-  const at = (lx: number, ly: number, lz: number) => new T.Vector3(lx, ly, lz).applyAxisAngle(up, ry).add(new T.Vector3(x, y, z));
-  const part = (w: number, h: number, d: number, lx: number, ly: number, lz: number, m: T.Material) => { const p = at(lx, ly, lz); const o = k.box(w, h, d, p.x, p.y, p.z, m); o.rotation.y = ry; return o; };
-  part(1.9, 0.6, 4.7, 0, 0.65, 0, yellow); part(1.75, 0.62, 2.6, 0, 1.24, -0.2, yellow); part(1.78, 0.5, 2.5, 0, 1.22, -0.2, glass);
-  part(1.95, 0.2, 0.2, 0, 0.45, 2.4, dark); part(1.95, 0.2, 0.2, 0, 0.45, -2.4, dark); part(1.7, 0.08, 4.5, 0, 0.32, 0, dark);
-  const lp = at(0, 1.63, 0.2); const lamp = k.mesh(new T.BoxGeometry(0.7, 0.16, 0.22), light, lp.x, lp.y, lp.z, true); lamp.rotation.y = ry;
-  return lamp;
 }
 /* a matrix for an instance */
 function mat(x: number, y: number, z: number, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) {
@@ -107,7 +98,7 @@ function cab(k: Kit, yellow: T.Material, glass: T.Material, dark: T.Material, li
   add(new T.BoxGeometry(1.7, 0.08, 4.5), dark, 0, 0.32, 0);
   const lamp = add(new T.BoxGeometry(0.7, 0.16, 0.22), light, 0, 1.63, 0.2);
   g.userData.lamp = lamp;
-  return g;
+  return vehicle(g, { as: 'cab' });
 }
 
 /* ---------- THE BIG UPGRADE, wave 6d (2026-11-24): helpers for rooms 117 to 121 ----------
@@ -389,7 +380,7 @@ export const laundry: RoomDef = {
     if (!ctx.reduced) k.ticks.push((t) => runTrains(t));
     // the route bullet on the girder, a garden apartment gate across the avenue, the plaza sign at the curb
     const seven = bullet(k, '7', '#b933ad', 0.55, 5.96, 9.6, 3.2, -PI / 2);
-    const gx = -11.6, gz = -18, hedge = k.flat(0x2f5a32, 0, 0.9);
+    const gx = -11.6, gz = -18, hedge = k.leafy(0x3a5a32);
     for (const dz of [-1.6, 1.6]) { k.box(0.7, 2.8, 0.7, gx, 1.4, gz + dz, brick); k.box(0.85, 0.2, 0.85, gx, 2.9, gz + dz, cornice); k.keepOut.push({ x: gx, z: gz + dz, r: 0.55 }); }
     k.curve([v(gx, 2.7, gz - 1.25), v(gx, 3.5, gz), v(gx, 2.7, gz + 1.25)], 0.05, iron, 16);
     for (const s of [-1, 1]) { const zc = gz + s * 4.4; k.box(0.05, 0.08, 5.0, gx, 1.15, zc, iron); for (let i = 0; i < 13; i++) k.box(0.04, 1.2, 0.04, gx, 0.6, gz + s * (2.0 + i * 0.4), iron); k.box(1.1, 0.8, 5.0, gx - 0.75, 0.4, zc, hedge); k.block(gx - 0.1, gx + 0.1, zc - 2.5, zc + 2.5); }
@@ -596,39 +587,23 @@ export const taxi: RoomDef = {
     for (let i = 0; i < 9; i++) { const r = X.mulberry(431 + i); const o = k.mesh(new T.CircleGeometry(0.9 + r() * 1.2, 14), stain, GX + 6 + r() * 26, 0.02, -16 + r() * 32); o.rotation.x = -PI / 2; o.scale.x = 1.6; }
     // the machines: the lift with a cab up on it, tire stacks, the tool chest, drums of oil
     const cabYellow = yellow;
-    const wheels: T.Matrix4[] = [];
-    /* 2026-10-28: the parked cabs were boxes even with the kit's cab swap on (merged into the static batch they are no
-       longer cab sized); each is now one of the five real cab types, the boxes and their four wheels the stand in */
-    const parkedCabs: { old: T.Object3D[]; w0: number; x: number; y: number; z: number; ry: number; lamp: T.Mesh }[] = [];
-    const park = (x: number, z: number, ry: number, y = 0) => { const mark = k.objects.length, w0 = wheels.length; const lamp = cabStatic(k, x, y, z, ry, cabYellow, glassDark, dark, new T.MeshBasicMaterial({ color: 0xfff0c0 })); const old = standIn(k, mark); old.forEach((o) => { o.userData.cab = true; }); /* not the kit's cab swap's to take */ parkedCabs.push({ old, w0, x, y, z, ry, lamp }); for (const [dx, dz] of [[-0.8, 1.5], [0.8, 1.5], [-0.8, -1.5], [0.8, -1.5]]) { const p = v(dx, 0.32 + y, dz).applyAxisAngle(v(0, 1, 0), ry).add(v(x, 0, z)); wheels.push(mat(p.x, p.y, p.z, ry, 1, 1, 1, 0, PI / 2)); } k.keepOut.push({ x, z, r: 2.6 }); return lamp; };
-    const parked = [park(bays[1].x - Math.cos(bays[1].th) * 3.4, bays[1].z - Math.sin(bays[1].th) * 3.4, PI / 2 - bays[1].th), park(bays[3].x - 3.4, bays[3].z, PI / 2), park(bays[5].x - Math.cos(bays[5].th) * 3.4, bays[5].z - Math.sin(bays[5].th) * 3.4, PI / 2 - bays[5].th), park(20, 26, 0.1), park(24, 26, -0.1)];
+    /* round 9: the parked cabs go straight to the kit's one list of real cars (vehicles.ts) */
+    const park = (x: number, z: number, ry: number, y = 0) => { parkCars(k, [[x, y, z, ry, CAB]]); k.keepOut.push({ x, z, r: 2.6 }); };
+    [park(bays[1].x - Math.cos(bays[1].th) * 3.4, bays[1].z - Math.sin(bays[1].th) * 3.4, PI / 2 - bays[1].th), park(bays[3].x - 3.4, bays[3].z, PI / 2), park(bays[5].x - Math.cos(bays[5].th) * 3.4, bays[5].z - Math.sin(bays[5].th) * 3.4, PI / 2 - bays[5].th), park(20, 26, 0.1), park(24, 26, -0.1)];
     /* 2026-11-28 entrance pass: a cab nosed into every bay of the fan, so the first look from the door is seven yellow cabs under seven numbers */
-    for (const i of [0, 2, 4, 6]) parked.push(park(bays[i].x - Math.cos(bays[i].th) * 3.4, bays[i].z - Math.sin(bays[i].th) * 3.4, PI / 2 - bays[i].th));
+    for (const i of [0, 2, 4, 6]) park(bays[i].x - Math.cos(bays[i].th) * 3.4, bays[i].z - Math.sin(bays[i].th) * 3.4, PI / 2 - bays[i].th);
     const LX = 24, LZ = -15;
     for (const s of [-1, 1]) { k.box(0.5, 4.6, 0.6, LX, 2.3, LZ + s * 1.55, red); k.box(0.8, 0.08, 0.9, LX, 0.04, LZ + s * 1.55, dark); }
     k.box(0.5, 0.3, 3.7, LX, 4.5, LZ, red);
     // the lift: a cab and its arms going up for the night mechanic, and coming down again
     const liftLamp = new T.MeshBasicMaterial({ color: 0xfff0c0 });
-    const lift = k.add(merged([...cabParts(cabYellow, glassDark, dark, rubber), [new T.BoxGeometry(0.7, 0.16, 0.22), liftLamp, 0, 1.63, 0.2], ...[-1, 1].flatMap((s): Part[] => [[new T.BoxGeometry(1.05, 0.1, 0.16), steelL, s * 1.02, 0.2, 1.3], [new T.BoxGeometry(1.05, 0.1, 0.16), steelL, s * 1.02, 0.2, -1.3], [new T.BoxGeometry(0.34, 0.6, 0.3), steel, s * 1.55, 0.35, 0]])]));
-    lift.rotation.y = PI / 2;
+    const liftCab = vehicle(merged([...cabParts(cabYellow, glassDark, dark, rubber), [new T.BoxGeometry(0.7, 0.16, 0.22), liftLamp, 0, 1.63, 0.2]]), { as: 'cab', ground: false });
+    const lift = k.add(merged([...[-1, 1].flatMap((s): Part[] => [[new T.BoxGeometry(1.05, 0.1, 0.16), steelL, s * 1.02, 0.2, 1.3], [new T.BoxGeometry(1.05, 0.1, 0.16), steelL, s * 1.02, 0.2, -1.3], [new T.BoxGeometry(0.34, 0.6, 0.3), steel, s * 1.55, 0.35, 0]])]));
+    lift.add(liftCab); lift.rotation.y = PI / 2;
     const liftH = (t: number) => { const c = (t % 24) / 24, s = c < 0.18 ? c / 0.18 : c < 0.6 ? 1 : c < 0.78 ? 1 - (c - 0.6) / 0.18 : 0; return 0.1 + 1.8 * s * s * (3 - 2 * s); };
     lift.position.set(LX, liftH(8), LZ);
     if (!ctx.reduced) k.ticks.push((t) => { lift.position.y = liftH(t); });
     k.keepOut.push({ x: LX, z: LZ, r: 2.6 });
-    parked.push(lift.children.find((c) => (c as T.Mesh).material === liftLamp) as T.Mesh<T.BufferGeometry, T.Material>);
-    const wheelIm = k.instances(new T.CylinderGeometry(0.32, 0.32, 0.22, 12), rubber, wheels);
-    const cabKinds: [string, number][] = [['h_taxi', 4.6], ['h_taxi_camry', 4.88], ['h_taxi_sienna', 5.17], ['h_taxi_escape', 4.6], ['h_taxi_nv200', 4.4]];
-    parkedCabs.forEach((pc, i) => {
-      const [name, len] = cabKinds[i % cabKinds.length];
-      void hero(k, name, { length: len }).then((h) => {
-        if (!h) return;
-        hide(pc.old);
-        for (let j = 0; j < 4; j++) wheelIm.setMatrixAt(pc.w0 + j, new T.Matrix4().makeScale(0, 0, 0));
-        wheelIm.instanceMatrix.needsUpdate = true;
-        h.position.set(pc.x, pc.y, pc.z); h.rotation.y = pc.ry; k.add(h);
-        pc.lamp.position.y = pc.y + (h.userData.size as T.Vector3).y + 0.1;
-      });
-    });
     /* 2026-11-24 (wave 6d): the tire stacks are real worn tyres (Poly Haven, CC0), laid flat and stacked a little out of true */
     const tyres: At[] = [];
     for (const [tx, tz, n] of [[30, -19.5, 5], [32, -19.5, 4], [34, -19.5, 6]]) for (let i = 0; i < n; i++) { const r = i * 0.9 + tx; tyres.push([tx + Math.sin(r) * 0.04, 0.11 + i * 0.22, tz - 0.41 + Math.cos(r) * 0.04, 0, 1, PI / 2]); }
@@ -690,8 +665,6 @@ export const taxi: RoomDef = {
     { const wm = mover.children[mover.children.length - 1] as T.InstancedMesh; [[-0.8, 1.5], [0.8, 1.5], [-0.8, -1.5], [0.8, -1.5]].forEach(([dx, dz], i) => wm.setMatrixAt(i, mat(dx, 0.32, dz, 0, 1, 1, 1, 0, PI / 2))); wm.instanceMatrix.needsUpdate = true; }
     k.add(mover);
     k.rider(mover, k.spline([v(-2, 0, 78), v(-2, 0, 30), v(3, 0, 19), v(9, 0, 14.5), v(16, 0, 13), v(28, 0, 12), v(39.5, 0, 7.5), v(41.5, 0, -2), v(37, 0, -9), v(26, 0, -5), v(19, 0, 5), v(15, 0, 10.4), v(9, 0, 11.5), v(2, 0, 24), v(-5, 0, 44), v(-5, 0, 96), v(-1, 0, 104), v(-2, 0, 96)], true), 6.5);
-    const lamps = [mover.userData.lamp as T.Mesh, ...parked];
-    if (!ctx.reduced) k.ticks.push((t) => lamps.forEach((l, i) => { (l.material as T.MeshBasicMaterial).color.set(Math.sin(t * 2.4 + i * 1.9) > 0.2 ? 0xfff0c0 : 0x6a5a30); }));
     // the medallion on the hood of the cab in bay four
     const medal = k.box(0.3, 0.02, 0.2, bays[3].x - 1.6, 0.965, bays[3].z, k.flat(0xd8dde2, 0.9, 0.25));
     // the time clock and card rack on the booth, where every shift starts and ends
@@ -734,7 +707,7 @@ export const taxi: RoomDef = {
     if (!ctx.reduced) k.ticks.push((t) => runFerry(t));
     // the history this garage runs on
     k.egg(medal, { id: 'medallion', title: 'The medallion', year: '1937', text: "In 1937 Mayor LaGuardia introduced the medallion system and hack licenses. In 1971 the Taxi and Limousine Commission was created out of the NYPD's Hack Bureau, and it still licenses every yellow cab.", clue: 'The license is not in the glovebox: look on the hood of the cab in bay four.', source: { name: 'Brownstoner', url: 'https://www.brownstoner.com/history/where-to-mister/' } });
-    k.egg(parked[3], { id: 'rooflight', title: 'Lit means free', year: '2012', text: 'On November 29, 2012 the TLC simplified the roof light: an illuminated medallion number means the cab is available for a hail, a dark one means it is taken or off duty. The separate off duty light was eliminated.', clue: 'Watch the roofs of the cabs waiting in the side lot.', source: { name: 'NYC TLC, Industry Notice 12-56', url: 'https://www.nyc.gov/assets/tlc/downloads/pdf/archived_industry_notices/industry_notice_12_56.pdf' } });
+    k.egg(v(20, 1.7, 26), { id: 'rooflight', title: 'Lit means free', year: '2012', text: 'On November 29, 2012 the TLC simplified the roof light: an illuminated medallion number means the cab is available for a hail, a dark one means it is taken or off duty. The separate off duty light was eliminated.', clue: 'Watch the roofs of the cabs waiting in the side lot.', source: { name: 'NYC TLC, Industry Notice 12-56', url: 'https://www.nyc.gov/assets/tlc/downloads/pdf/archived_industry_notices/industry_notice_12_56.pdf' } });
     k.egg(v(LX, 2.8, LZ), { id: 'yellow', title: 'Why every cab is yellow', year: '1967', text: 'The first metered taxicabs appeared in New York City in 1907, and by 1913 the city set the fare at 50 cents a mile. All medallion cabs were painted yellow in 1967.', clue: 'The cab going up and down on the lift wears the colour of a rule.', source: { name: 'NYC Department of Records', url: 'https://www.nyc.gov/html/records/html/newsletter/june2012.html' } }, { r: 2.4 });
     k.egg(pepsi, { id: 'pepsi', title: 'The Pepsi-Cola sign', year: '1940', room: 'gantry', text: 'Built in 1940 on the roof of the Pepsi bottling plant, it was then the longest electric sign in New York State, its letters edged in red neon. It now stands a few feet from its first spot, in Gantry Plaza State Park, a city landmark since 2016.', clue: 'Walk to where the boulevard runs out of land; red script is waiting over the water.', source: { name: 'NYC Landmarks Preservation Commission', url: 'https://s-media.nyc.gov/agencies/lpc/lp/1653.pdf' } });
     k.egg(v(QX - 6, deckY + 14, -148), { id: 'queensboro', title: 'The Queensboro Bridge', year: '1901 to 1908', room: 'queensboro', text: 'Begun in 1901 and completed in 1908, with Henry Hornbostel as architect, the bridge crosses the East River by way of Roosevelt Island to 59th and 60th Streets in Manhattan. The city designated it a landmark on April 16, 1974.', clue: 'Upriver, steel lace strides over the water on stone legs.', source: { name: 'NYC Landmarks Preservation Commission', url: 'https://s-media.nyc.gov/agencies/lpc/lp/0828.pdf' } }, { r: 7 });
@@ -844,9 +817,8 @@ export const flowercold: RoomDef = {
     for (const z of [36, -44]) for (const s of [-1, 1]) k.lamp(s * 10.5, z, 6.5, dark, 0xffd9a8, 24);
     k.prop('hydrant', -10.6, 0, 4, { height: 1.1, keepOut: 0.5 });
     k.prop('mailbox', -10.7, 0, -14, { height: 1.5, rotY: -PI / 2, keepOut: 0.6 });
-    k.box(2.3, 2.3, 4.8, 5.2, 1.55, 17.6, white); k.box(2.2, 1.5, 1.9, 5.2, 1.05, 21.0, white); k.box(2.1, 0.8, 0.1, 5.2, 1.4, 21.96, glassDark);
-    for (const [dx, dz] of [[-0.95, 19.2], [0.95, 19.2], [-0.95, 15.6], [0.95, 15.6]]) { const w = k.cyl(0.36, 0.26, 5.2 + dx, 0.36, dz, rubber, 0.36, 12); w.rotation.z = PI / 2; }
-    k.sign('28TH STREET WHOLESALE FLOWERS', 3.6, 0.5, 6.37, 2.0, 17.6, 'transparent', '#1f5a3a', 80, PI / 2);
+    parkCars(k, [[5.2, 0, 18.5, 0, 0xf0f0ec, 'truck']]);
+    k.sign('28TH STREET WHOLESALE FLOWERS', 3.6, 0.5, 6.37, 2.3, 17.5, 'transparent', '#1f5a3a', 80, PI / 2);
     k.keepOut.push({ x: 5.2, z: 18.5, r: 2.6 });
     // the building: brick above, the shop, the loading dock beside it
     const SX = 13, W = 30, D = 16, H = 5.8;
@@ -1081,7 +1053,7 @@ export const handball: RoomDef = {
     for (const z of [26, -26]) for (const s of [-1, 1]) k.lamp(s > 0 ? 12.5 : 29.5, z, 6.5, dark, 0xffd9a8, 20);
     k.prop('mailbox', 12.7, 0, 30, { height: 1.5, rotY: PI / 2, keepOut: 0.6 });
     for (const [x, z, sd] of [[6, -13, 1], [6, 13, 2], [6, -30, 3], [6, 30, 4]]) { k.tree(x, 0, z, { h: 5.5, r: 2.8, seed: sd, leaf: 0x4a7a3a }); k.keepOut.push({ x, z, r: 0.7 }); }
-    for (const z of [-8, 8]) k.prop('cp_bench', 4.6, 0, z, { height: 0.9, rotY: PI / 2, keepOut: 1.0 });
+    for (const z of [-8, 8]) k.prop('r9/park_bench', 4.6, 0, z, { height: 0.9, rotY: PI / 2, keepOut: 1.0 });
     k.prop('quiet_bench', 5.5, 0, -20, { height: 0.9, rotY: PI / 2, keepOut: 1.2 });
     k.prop('storm_drain', 12.2, 0.02, -2, { height: 0.08 });
     k.prop('utility_pole', 30.5, 0, -18, { height: 9, keepOut: 0.5 });
@@ -1167,7 +1139,7 @@ export const handball: RoomDef = {
     // Allen Street traffic both ways around the malls, and a bike on the path down the middle
     const carGlass = k.glass(0x9fc4d8, 0.35, 0.08), carDark = k.flat(0x1c1f24, 0.4, 0.6), tire = k.flat(0x1a1a1c, 0.1, 0.9);
     const loop = k.spline([v(16.2, 0, 78), v(16.2, 0, -78), v(21, 0, -86), v(25.8, 0, -78), v(25.8, 0, 78), v(21, 0, 86)], true);
-    const cars = [k.add(merged([...cabParts(k.flat(0xf2c230, 0.2, 0.45), carGlass, carDark, tire), [new T.BoxGeometry(0.7, 0.16, 0.22), k.glow(0xfff0c0), 0, 1.63, 0.2]])), k.add(merged(cabParts(k.flat(0x2a3a5a, 0.5, 0.35), carGlass, carDark, tire)))];
+    const cars = [vehicle(k.add(merged([...cabParts(k.flat(0xf2c230, 0.2, 0.45), carGlass, carDark, tire), [new T.BoxGeometry(0.7, 0.16, 0.22), k.glow(0xfff0c0), 0, 1.63, 0.2]])), { as: 'cab' }), vehicle(k.add(merged(cabParts(k.flat(0x2a3a5a, 0.5, 0.35), carGlass, carDark, tire))), { as: 'car' })];
     cars.forEach((c, i) => { if (!ctx.reduced) k.rider(c, loop, 7 + i * 1.5, i * 160); else c.position.set(i ? 25.8 : 16.2, 0, i ? 30 : -24); });
     const bikeBody = k.flat(0xc83a2a, 0, 0.8), bikeHead = k.flat(0x8d5a3b, 0, 0.7);
     const bike = k.add(merged([[new T.TorusGeometry(0.33, 0.035, 6, 18), carDark, 0, 0.36, 0.52, 0, PI / 2, 0], [new T.TorusGeometry(0.33, 0.035, 6, 18), carDark, 0, 0.36, -0.52, 0, PI / 2, 0], [new T.BoxGeometry(0.05, 0.05, 1.0), k.flat(0x2a8ad8, 0.4, 0.4), 0, 0.62, 0], [new T.BoxGeometry(0.05, 0.4, 0.05), carDark, 0, 0.85, -0.25], [new T.CapsuleGeometry(0.19, 0.55, 3, 8), bikeBody, 0, 1.05, -0.1, 0.35, 0, 0], [new T.SphereGeometry(0.12, 10, 8), bikeHead, 0, 1.86, 0.1]]));
@@ -1319,16 +1291,29 @@ export const salt: RoomDef = {
     const LX = 27, LZ = -13;
     // the loader: rolls up to the pile, lifts a bucket of salt, backs off, lowers again; its beacon turning
     const loaderBeacon = new T.MeshBasicMaterial({ color: 0xffa020 });
-    const loader = k.add(merged([[new T.BoxGeometry(2.6, 1.6, 4.6), yellow, 0, 1.6, 0], [new T.BoxGeometry(2.2, 1.6, 1.8), glassDark, 0, 3.2, -0.4], [new T.BoxGeometry(2.3, 0.15, 1.9), yellow, 0, 4.05, -0.4], [new T.BoxGeometry(0.5, 0.12, 0.2), orange, 0, 4.2, 0.6], [new T.SphereGeometry(0.14, 8, 6), loaderBeacon, 0, 4.32, 0.6], ...[[-1.3, 1.4], [1.3, 1.4], [-1.3, -1.4], [1.3, -1.4]].map(([dx, dz]): Part => [new T.CylinderGeometry(0.8, 0.8, 0.6, 14), rubber, dx, 0.8, dz, 0, 0, PI / 2])]));
-    const beaconMesh = loader.children.find((c) => (c as T.Mesh).material === loaderBeacon);
+    const loader = k.add(new T.Group()), standIn = merged([[new T.BoxGeometry(2.6, 2.6, 4.6), yellow, 0, 1.3, 0]]);
+    loader.add(standIn); vehicle(standIn, { as: 'loader', nose: true });   // the shared wheel loader (vehicles.ts); the room keeps its arms and its beacon
+    const beaconMesh = new T.Mesh(new T.CylinderGeometry(0.09, 0.11, 0.16, 12), loaderBeacon); beaconMesh.position.set(0, 3.55, -0.1); loader.add(beaconMesh);
     const arm = new T.Group(); arm.position.set(0, 1.9, 1.8); loader.add(arm);
-    arm.add(merged([[new T.BoxGeometry(0.4, 0.4, 3.0), yellow, 0, 0, 1.5], [new T.BoxGeometry(3.2, 1.3, 1.2), steel, 0, -0.5, 3.4]]));
+    {
+      /* outlines in z and y, pushed across x */
+      const slab = (pts: number[][], w: number) => { const sh = new T.Shape(); pts.forEach(([z, y], i) => (i ? sh.lineTo(z, y) : sh.moveTo(z, y))); sh.closePath(); return new T.ExtrudeGeometry(sh, { depth: w, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 }).translate(0, 0, -w / 2).rotateY(-PI / 2); };
+      const beam = [[-0.75, 0.05], [-0.55, 0.2], [0.9, 0.24], [2.2, -0.12], [2.85, -0.62], [2.85, -0.86], [2.55, -0.86], [1.9, -0.42], [0.8, -0.1], [-0.55, -0.1]];
+      const shell: number[][] = [[4.02, -1.16], [2.98, -1.2], [2.74, -1.02], [2.7, -0.4], [2.92, 0.08], [3.3, 0.22], [3.3, 0.16], [2.98, 0.02], [2.77, -0.41], [2.81, -0.98], [3.02, -1.12], [4.02, -1.12]];
+      const cheek = [[3.98, -1.14], [3.0, -1.18], [2.76, -1.0], [2.72, -0.4], [2.94, 0.06], [3.3, 0.18]], ram = new T.CylinderGeometry(0.07, 0.07, 1.5, 12).rotateX(PI / 2), rod = new T.CylinderGeometry(0.04, 0.04, 1.1, 12).rotateX(PI / 2);
+      arm.add(merged([
+        ...[-0.62, 0.62].map((x): Part => [slab(beam, 0.1), yellow, x, 0, 0]), [new T.CylinderGeometry(0.12, 0.12, 1.3, 14).rotateZ(PI / 2), yellow, 0, 0.02, 1.35],
+        [slab(shell, 3.1), steel, 0, 0, 0], ...[-1.55, 1.55].map((x): Part => [slab(cheek, 0.05), steel, x, 0, 0]),
+        ...Array.from({ length: 9 }, (_, i): Part => [new T.BoxGeometry(0.11, 0.06, 0.24), steel, -1.44 + i * 0.36, -1.15, 4.1]),
+        [ram, yellow, 0, 0.42, 0.55, 0.05], [rod, steel, 0, 0.34, 1.75, 0.05], [slab([[1.3, 0.05], [2.1, 0.42], [2.24, 0.34], [2.2, 0.2], [1.5, -0.1]], 0.12), yellow, 0, 0, 0], [new T.BoxGeometry(0.1, 0.1, 0.75), yellow, 0, -0.02, 2.5, 0.75],
+      ]));
+    }
     const loaderAt = (t: number) => { const c = (t % 14) / 14, f = c < 0.25 ? c / 0.25 : c < 0.45 ? 1 : c < 0.7 ? 1 - (c - 0.45) / 0.25 : 0; loader.position.set(LX, 0, LZ + 2.2 * f * f * (3 - 2 * f)); arm.rotation.x = c < 0.3 ? 0.15 + 0.5 * c : c < 0.5 ? 0.3 - 4 * (c - 0.3) : c < 0.9 ? -0.5 : -0.5 + 6.5 * (c - 0.9); };
     loaderAt(0);
-    if (!ctx.reduced) k.ticks.push((t) => { loaderAt(t); if (beaconMesh) beaconMesh.visible = Math.sin(t * 6) > 0; });
+    if (!ctx.reduced) k.ticks.push((t) => { loaderAt(t); beaconMesh.visible = Math.sin(t * 6) > 0; });
     k.keepOut.push({ x: LX, z: LZ + 2.3, r: 3.4 });
     let blade: T.Mesh | null = null;
-    for (let i = 0; i < 4; i++) { const x = 30 + i * 4.2; const bl = k.mesh(new T.CylinderGeometry(1.3, 1.3, 3.4, 12, 1, true, 0, PI * 0.5), k.flat(0xf2b230, 0.2, 0.5, { side: T.DoubleSide }), x, 1.7, -BZ + 1.1); bl.rotation.set(0.2, -PI * 0.6, PI / 2); if (i === 0) blade = bl; k.keepOut.push({ x, z: -BZ + 1.1, r: 1.5 }); }
+    for (let i = 0; i < 4; i++) { const x = 30 + i * 4.2; const bl = k.mesh(new T.CylinderGeometry(1.3, 1.3, 3.4, 18, 1, true, PI, PI * 0.5), k.flat(0xf2b230, 0.2, 0.5, { side: T.DoubleSide }), x, 1.32, -BZ + 1.75); bl.rotation.set(0, 0, PI / 2);   /* standing on its edge on the floor, hollow side out */ bl.userData.cab = true; if (i === 0) blade = bl; k.keepOut.push({ x, z: -BZ + 1.1, r: 1.5 }); }
     k.box(1.2, 1.0, 2.6, 19.2, 0.5, 15.0, orange); k.box(1.2, 1.0, 2.6, 20.6, 0.5, 15.0, orange); k.keepOut.push({ x: 19.9, z: 15.2, r: 1.4 });
     for (let i = 0; i < 8; i++) { const a = (i / 8) * PI * 2; k.point(CX + Math.cos(a) * 15.5, 4.6, CZ + Math.sin(a) * 14.5, 0xffc890, 16, 12); }
     for (const [x, z] of [[26, -8], [46, 8], [36, 12]]) k.point(x, 16, z, 0xdfe8ff, 30, 30);
@@ -1344,11 +1329,11 @@ export const salt: RoomDef = {
     const flyGulls = (t: number) => gulls.forEach((b, i) => { const a = t * 0.22 + i * 0.7, r = 26 + 10 * Math.sin(t * 0.1 + i); b.position.set(-40 + Math.cos(a) * r, 10 + 4 * Math.sin(t * 0.6 + i), Math.sin(a) * r * 1.4); b.rotation.y = -a; const o = gullOs[i]; if (o) { o.position.copy(b.position); o.rotation.set(0, -a, -0.35 + 0.12 * Math.sin(t * 2 + i), 'YXZ'); } });
     flyGulls(4);
     if (!ctx.reduced) k.ticks.push((t) => flyGulls(t));
-    const truck = new T.Group();
-    const tadd = (geo: T.BufferGeometry, m: T.Material, x: number, y: number, z: number) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); truck.add(o); return o; };
+    const truck = new T.Group(), rig = vehicle(new T.Group(), { as: 'truck' }); truck.add(rig);
+    const tadd = (geo: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, into: T.Group = rig) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); into.add(o); return o; };
     tadd(new T.BoxGeometry(2.5, 2.4, 5.6), whiteM, 0, 2.0, -1.2); tadd(new T.BoxGeometry(2.5, 2.2, 2.2), whiteM, 0, 1.9, 2.8); tadd(new T.BoxGeometry(2.4, 0.9, 0.1), glassDark, 0, 2.3, 3.92);
-    tadd(new T.BoxGeometry(2.6, 0.3, 5.8), orange, 0, 1.4, -1.2); tadd(new T.BoxGeometry(3.4, 1.1, 0.5), yellow, 0, 0.6, 4.4);
-    { const wm = new T.InstancedMesh(new T.CylinderGeometry(0.5, 0.5, 0.35, 12), rubber, 6); [[-1.1, 2.3], [1.1, 2.3], [-1.1, -1.6], [1.1, -1.6], [-1.1, -3.2], [1.1, -3.2]].forEach(([dx, dz], i) => wm.setMatrixAt(i, mat(dx, 0.5, dz, 0, 1, 1, 1, 0, PI / 2))); wm.instanceMatrix.needsUpdate = true; truck.add(wm); }
+    tadd(new T.BoxGeometry(2.6, 0.3, 5.8), orange, 0, 1.4, -1.2); tadd(new T.BoxGeometry(3.4, 1.1, 0.5), yellow, 0, 0.6, 4.4, truck).userData.cab = true;
+    { const wm = new T.InstancedMesh(new T.CylinderGeometry(0.5, 0.5, 0.35, 12), rubber, 6); [[-1.1, 2.3], [1.1, 2.3], [-1.1, -1.6], [1.1, -1.6], [-1.1, -3.2], [1.1, -3.2]].forEach(([dx, dz], i) => wm.setMatrixAt(i, mat(dx, 0.5, dz, 0, 1, 1, 1, 0, PI / 2))); wm.instanceMatrix.needsUpdate = true; rig.add(wm); }
     const tl = new T.Mesh(new T.BoxGeometry(0.3, 0.2, 0.3), k.glow(0xffa020)); tl.position.set(0, 3.1, 2.8); truck.add(tl);
     k.add(truck);
     k.rider(truck, k.spline([v(-6, 0, 100), v(-6, 0, -100), v(-2, 0, -108), v(6, 0, -100), v(6, 0, 100), v(2, 0, 108)], true), 7);
@@ -1377,8 +1362,7 @@ export const salt: RoomDef = {
     for (const z of [-7, 7]) for (let i = 0; i < 3; i++) k.cyl(0.02, 0.7, BX0 - 2.2 - i * 0.2, 0.35, z + i * 0.9 * Math.sign(z), orange, 0.2, 10);
     // a sanitation truck with its plow on, parked on Spring Street between the shed and the garage
     const TX = 27, TZ = 20.8;
-    k.box(6.2, 2.6, 2.5, TX + 1.2, 1.9, TZ, whiteM); k.box(2.2, 2.2, 2.5, TX - 2.9, 1.8, TZ, whiteM); k.box(0.1, 0.9, 2.3, TX - 4.02, 2.3, TZ, glassDark); k.box(8.6, 0.3, 2.6, TX - 0.2, 0.75, TZ, dark);
-    for (const dx of [-3, 1.2, 3.1]) for (const s of [-1, 1]) { const w = k.cyl(0.5, 0.35, TX + dx, 0.5, TZ + s * 1.1, rubber, 0.5, 12); w.rotation.x = PI / 2; }
+    parkCars(k, [[TX - 0.7, 0, TZ, -PI / 2, 0xf0f0ec, 'truck']]);
     const plow = k.box(0.2, 1.1, 3.4, TX - 4.9, 0.7, TZ, orange); plow.rotation.y = 0.35;
     k.block(TX - 5.4, TX + 4.4, TZ - 1.5, TZ + 1.5);
     // downriver, the Holland Tunnel's ventilation building standing in the Hudson

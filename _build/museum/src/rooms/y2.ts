@@ -1,6 +1,8 @@
 /* Rooms 129 to 133: Greenacre Park, Paley Park, St. Mark's in-the-Bowery, the Kings Theatre foyer, Loew's Valencia.
    Real places first: the street, the block, the facade, the door, then the room and the hang. */
+import { parkCars, vehicle } from '../vehicles';
 import * as T from 'three';
+import { leafGeometry } from '../planting9';
 import { personTag } from '../kit';
 import * as X from '../textures';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -76,7 +78,7 @@ function many(k: Kit, name: string, fit: Parameters<typeof hero>[2], at: number[
 /* A vertical lawn of ivy with depth: instanced leaves standing a hand off a wall. The wall's face is at x (face = +1
    when the leaves stand on the +x side) between z0 and z1, y0 to y1. One draw for the whole wall. */
 function ivyLeaves(k: Kit, x: number, face: 1 | -1, z0: number, z1: number, y0: number, y1: number, n: number, seed: number, skip?: (y: number, z: number) => boolean) {
-  const g = new T.PlaneGeometry(0.2, 0.17); g.translate(0, 0.07, 0);
+  const g = leafGeometry(0.17, 0.15); g.rotateZ(Math.PI / 2); g.translate(0, 0.07, 0);
   const rnd = X.mulberry(seed), mats: T.Matrix4[] = [], e = new T.Euler(), q = new T.Quaternion(), c = new T.Color();
   for (let i = 0; i < n; i++) {
     const y = y0 + Math.pow(rnd(), 0.8) * (y1 - y0), s = 0.6 + rnd() * 0.9, zz = z0 + rnd() * (z1 - z0);
@@ -120,14 +122,10 @@ function avenue(k: Kit, p: { w: number; len: number; z: number; x?: number; walk
 function cars(k: Kit, p: { z: number; x0: number; x1: number; seed?: number; face?: 1 | -1 }) {
   const rnd = X.mulberry(p.seed ?? 3), face = p.face ?? 1;
   const colors = [0x1a1c22, 0xd8d6cf, 0x8a1a22, 0x2a3a5a, 0x5a5e66, 0xe8c030, 0x1f3a2a];
-  const tyre = k.flat(0x141416, 0.1, 0.9), glass = k.glass(0x9fb4c4, 0.5, 0.1);
   for (let x = p.x0; x < p.x1; x += 6.2) {
     if (rnd() < 0.25) continue;
-    const c = k.flat(colors[Math.floor(rnd() * colors.length)], 0.6, 0.35), z = p.z + face * (rnd() - 0.5) * 0.2;
-    k.rounded(4.4, 0.7, 1.8, x, 0.62, z, c, 0.12);
-    k.rounded(2.4, 0.6, 1.6, x - 0.2, 1.24, z, c, 0.16);
-    k.box(2.0, 0.5, 1.64, x - 0.2, 1.26, z, glass);
-    for (const dx of [-1.4, 1.4]) for (const dz of [-0.85, 0.85]) { const w = k.cyl(0.34, 0.24, x + dx, 0.34, z + dz, tyre, 0.34, 12); w.rotation.x = PI / 2; }
+    const c = colors[Math.floor(rnd() * colors.length)], z = p.z + face * (rnd() - 0.5) * 0.2;
+    parkCars(k, [[x, 0, z, face * PI / 2, c]]);
     k.keepOut.push({ x, z, r: 2.4 });
   }
 }
@@ -254,7 +252,7 @@ function leaves(k: Kit, ctx: RoomCtx, n: number, b: { x0: number; x1: number; z0
   const spot = (p: T.Vector3) => { if (b.around) { const t = b.around[Math.floor(rnd() * b.around.length)]; p.x = t.x + (rnd() - 0.5) * 2 * t.r; p.z = t.z + (rnd() - 0.5) * 2 * t.r; } else { p.x = b.x0 + rnd() * (b.x1 - b.x0); p.z = b.z0 + rnd() * (b.z1 - b.z0); } return p; };
   const mats: T.Matrix4[] = [], sp = new T.Vector3();
   for (let i = 0; i < n; i++) { spot(sp); mats.push(new T.Matrix4().makeTranslation(sp.x, floor + rnd() * b.top, sp.z)); }
-  const inst = k.instances(new T.PlaneGeometry(0.16, 0.11), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: T.DoubleSide }), mats);
+  const inst = k.instances(leafGeometry(0.1, 0.07), new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, side: T.DoubleSide }), mats);
   const c = new T.Color();
   for (let i = 0; i < n; i++) inst.setColorAt(i, c.set([0xc9a03a, 0xa8b048, 0xd88a2a, 0x8f9a3a][i % 4]));
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
@@ -1440,9 +1438,9 @@ function valenciaFront(k: Kit, ctx: RoomCtx, FZ: number) {
   k.plane(9, 2.6, 0, 0.146, f + 1.8, k.pbr('lvMinton', X.minton(), 0.6), 0, -PI / 2);
   k.spot(0, 0.4, FZ + 11, 0, 13, FZ, 0xffd9a0, 60, 0.55, 0.7, 34);
   // Jamaica Avenue traffic: one instanced set of bodies, one of cabins
-  const cn = 7, rnd = X.mulberry(144), cst = Array.from({ length: cn }, (_, i) => ({ x: -80 + i * 23 + rnd() * 8, lane: i % 2, v: 5 + rnd() * 4 }));
+  const cn = 7, rnd = X.mulberry(144), cst = Array.from({ length: cn }, (_, i) => ({ x: -80 + i * 23 + rnd() * 8, lane: i % 2, v: (rnd(), 6.5 + (i % 2)) }));
   const bodyT = cst.map(() => new T.Matrix4()), cabT = cst.map(() => new T.Matrix4());
-  const cb = k.instances(new T.BoxGeometry(4.4, 0.75, 1.8), new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.6 }), bodyT), cc = k.instances(new T.BoxGeometry(2.3, 0.6, 1.62), k.flat(0x1a2026, 0.6, 0.2), cabT);
+  const cb = k.instances(new T.BoxGeometry(4.4, 0.75, 1.8), new T.MeshStandardMaterial({ roughness: 0.35, metalness: 0.6 }), bodyT), cc = k.instances(new T.BoxGeometry(2.3, 0.6, 1.62), k.flat(0x1a2026, 0.6, 0.2), cabT); vehicle(cb, { riders: [cc] });
   const ccol = new T.Color(); cst.forEach((_c, i) => cb.setColorAt(i, ccol.set([0x1a1c22, 0xd8d6cf, 0x8a1a22, 0x2a3a5a, 0xe8c030, 0x5a5e66, 0x1f3a2a][i]))); if (cb.instanceColor) cb.instanceColor.needsUpdate = true;
   const drive = (_t: number, dt: number) => { for (let i = 0; i < cn; i++) { const c = cst[i], dir = c.lane ? -1 : 1; c.x += dir * c.v * Math.min(dt, 0.1); if (c.x > 85) c.x = -85; if (c.x < -85) c.x = 85; const z = FZ + (c.lane ? 15.2 : 12.2); bodyT[i].makeTranslation(c.x, 0.6, z); cabT[i].makeTranslation(c.x - dir * 0.2, 1.22, z); cb.setMatrixAt(i, bodyT[i]); cc.setMatrixAt(i, cabT[i]); } cb.instanceMatrix.needsUpdate = cc.instanceMatrix.needsUpdate = true; };
   drive(0, 0); if (!ctx.reduced) k.ticks.push(drive);
@@ -1461,6 +1459,7 @@ export const valencia: RoomDef = {
   description: 'John Eberson\'s atmospheric theatre: the auditorium is a Spanish courtyard at night, tiled roofs and balconies along the walls, a proscenium arch and a red curtain at the end, and over it all a deep blue sky with stars and drifting clouds. The works hang on the courtyard walls.',
   signatures: 'The 1929 atmospheric auditorium: Spanish and Moorish courtyard facades with balconies, tiled roofs and corner towers, the proscenium arch, the blue plaster sky with its star bulbs and drifting clouds, the Wonder organ, and outside on Jamaica Avenue the Churrigueresque front of yellow brick and glazed terra cotta with its ticket booth and marquee. A 1929 inspired exhibition, not the present congregation\'s interior.',
   build(k, ctx) {
+    k.scene.userData.era = '1929';   // 1929, on Jamaica Avenue too
     k.sky({ top: 0x050c26, horizon: 0x1c2a5c, ground: 0x07080c, fog: 0.0018, stars: 1400, haze: 0.2, env: 0.45 });
     k.hemi(0x6f86c8, 0x2a1c16, 0.95);
     /* 2026-11-24 (wave 7c): scanned CC0 surfaces (Poly Haven): lime stucco for the courtyard houses, clay plaster for the

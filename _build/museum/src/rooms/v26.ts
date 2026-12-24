@@ -485,7 +485,7 @@ export const honoraries: RoomDef = {
     k.point(0, 1.8, 6.2, 0xffe0a8, 10 + 30 * k.night, 7, 1.6);
     /* benches facing the walls, between columns */
     /* 2026-10-28: the kit bench of box slats is the stand in for museum_bench.glb */
-    for (const b of [3, 5, 11, 13]) { const a = bayAng(b), p = dir(a).multiplyScalar(12.2), bm = k.objects.length; k.bench(p.x, p.z, Math.atan2(p.x, p.z) + PI / 2, walnut, bronze, 2.4); const old = standIn(k, bm); void Promise.resolve(k.prop('museum_bench', p.x, 0, p.z, { height: 0.58, rotY: Math.atan2(p.x, p.z) + PI / 2 })).then((o) => { if (o) hide(old); }); }
+    for (const b of [3, 5, 11, 13]) { const a = bayAng(b), p = dir(a).multiplyScalar(12.2), old = [k.bench(p.x, p.z, Math.atan2(p.x, p.z) + PI / 2, walnut, bronze, 2.4)]; void Promise.resolve(k.prop('museum_bench', p.x, 0, p.z, { height: 0.58, rotY: Math.atan2(p.x, p.z) + PI / 2 })).then((o) => { if (o) hide(old); }); }
 
     /* ================= THE PASSAGE ================= */
     const pX0 = -R - 0.2, pX1 = -rIn - 0.1, pL = pX0 - pX1, pMid = (pX0 + pX1) / 2;

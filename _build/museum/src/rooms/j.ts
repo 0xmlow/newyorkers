@@ -1,5 +1,6 @@
 /* Rooms 42 to 46: the Cyclone, the Brooklyn Bridge walkway, the Panorama, inside the Statue, the Oyster Bar.
    Third set. New moves: rides along splines, crowds, walkable balconies, a city inside a room, a climb inside a figure. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
@@ -29,7 +30,7 @@ function sk(k: Kit, room: string, name: string, tile: number, p: { tint?: number
   const { tint = 0xffffff, colour = true, mean = 0.42, roughness = 0.85, metalness = 0, normal = 1, side = T.FrontSide, rough = true, gain = 1 } = p;
   /* gain lifts a dark photograph above its own albedo (a colour may run past 1), for buff tile from a grey scan */
   const m = new T.MeshStandardMaterial({ color: new T.Color(tint).multiplyScalar(gain), roughness, metalness, side, normalScale: new T.Vector2(normal, normal) });
-  m.userData.density = 1 / tile;
+  m.userData.density = 1 / tile; if (name === 'road') m.userData.road = 1;
   cache.set(key, m);
   if (!texL) return m;
   if (colour) m.color.set(tint).multiplyScalar(mean * gain);
@@ -291,7 +292,7 @@ export const brooklynbridge: RoomDef = {
   description: 'The plank promenade above the traffic, the gothic towers, the web of cables, Manhattan ahead and the harbor below, the works hung on the tower piers and the lamp banners.',
   signatures: 'The two granite towers with pointed double arches, four main cables and the diagonal stay web, the raised timber walkway between the roadways, the iron lamps, the river far below.',
   build(k, ctx) {
-    k.sky({ top: 0x4d78b8, horizon: 0xf2c896, ground: 0x2c3a44, fog: 0.0016, sun: { az: 4.75, el: 0.12, color: 0xffc078, size: 22 }, haze: 0.45, env: 0.9 });
+    k.sky({ top: 0x4d78b8, horizon: 0xf2c896, ground: 0x2c3a44, fog: 0.0009, sun: { az: 4.75, el: 0.12, color: 0xffc078, size: 22 }, haze: 0.45, env: 0.9 });
     k.hemi(0xffe0c0, 0x2a323a, 0.8);
     k.sun(0xffc890, 2.4, -80, 22, -60, true, 90);
     /* THE BIG UPGRADE wave 3a (2026-11-24): the towers in scanned limestone and granite blocks with their pilasters,
@@ -311,8 +312,9 @@ export const brooklynbridge: RoomDef = {
     const TZ = [-70, 210];    // the two towers along z; the visitor works the Manhattan half
     const DECK = 0, ROAD = -5.5, RIVER = -38;   // the promenade runs 18 ft (5.5 m) above the roadways; 127 ft clearance over the river
     // river, both shores, the skylines, the other bridges far
-    k.water({ y: RIVER, color: 0x30506a, w: 600, d: 700, z: 70, amp: 1.2 });
-    k.skyline({ z: -190, count: 40, spacing: 8, scale: 4.8, base: RIVER, seed: 109, lit: 0.45, glow: 1.2, tint: 0x3a4250, spires: true });
+    k.water({ y: RIVER, color: 0x30506a, w: 1600, d: 1100, z: -20, amp: 1.2 });
+    /* round 9: the shore stood 120 m past the tower and its low blocks filled the river; the East River is open now and the city is on its far side */
+    k.skyline({ z: -400, count: 46, spacing: 9, scale: 5.4, base: RIVER, seed: 109, lit: 0.45, glow: 1.2, tint: 0x3a4250, spires: true });
     k.skyline({ z: 330, count: 30, spacing: 10, scale: 2.2, base: RIVER, seed: 110, lit: 0.3, glow: 0.8, tint: 0x4a4a52, rows: 1 });
     for (const z of [-100, 300]) { k.box(180, 6, 60, 0, RIVER + 3, z, k.pbr('bbQuay', X.ashlar(0x6a6a64, 85, 2), 0.1)); }
     for (let x = -100; x <= -60; x += 8) k.box(3, 30, 1.2, x, RIVER + 15, 130, iron);
@@ -390,10 +392,9 @@ export const brooklynbridge: RoomDef = {
         lampAt.forEach(([x, z], i) => ins.setAt(i, m.makeTranslation(x, 0, z)));
         ins.commit();
       });
-      const benchAt: number[] = [], bm = k.objects.length;
-      for (let z = -120; z <= 40; z += 40) { k.bench(-2.2, z, PI / 2, plank, iron, 2.0); benchAt.push(z); }
-      const benches = standIn(k, bm);
-      void hero(k, 'brooklynbridge/cp_bench', { width: 2.0 }).then((h) => {
+      const benchAt: number[] = [], benches: T.Object3D[] = [];   // k.bench goes straight into the scene, where standIn does not look
+      for (let z = -120; z <= 40; z += 40) { benches.push(k.bench(-2.2, z, PI / 2, plank, iron, 2.0)); benchAt.push(z); }
+      void hero(k, 'r9/park_bench', { width: 2.0 }).then((h) => {
         if (!h || !k.live) return;
         hide(benches);
         const ins = heroInstances(k, h, benchAt.length), m = new T.Matrix4(), q = new T.Quaternion().setFromAxisAngle(Y1, PI / 2), one = new T.Vector3(1, 1, 1);
@@ -404,7 +405,7 @@ export const brooklynbridge: RoomDef = {
     k.crowd([v(0.6, DECK, -150), v(0.8, DECK, -60), v(0.6, DECK, 40), v(0.8, DECK, 150)], 36, { seed: 44, speed: 1.2, spread: 2.6, animate: !ctx.reduced });
     const carG = new T.BoxGeometry(1.8, 1.4, 4.2), cars: T.Object3D[] = [];
     const carCols = [0xd8d0c0, 0x1a1a1a, 0xc62828, 0x2b4a8a, 0xf1c531, 0x6a6a6e];
-    for (let i = 0; i < 28; i++) { const s = i % 2 ? 1 : -1; const c = new T.Mesh(carG, k.flat(carCols[i % carCols.length], 0.4, 0.4)); c.position.set(s * (9.5 + (i % 4 < 2 ? -2.4 : 2.4)), ROAD + 0.7, -150 + (i * 31) % 420); c.userData.s = s; c.userData.v = 9 + (i % 5) * 1.5; k.add(c); cars.push(c); const lamp = new T.Mesh(new T.BoxGeometry(1.4, 0.2, 0.1), warm); lamp.position.set(0, 0, s * 2.1); c.add(lamp); }
+    for (let i = 0; i < 28; i++) { const s = i % 2 ? 1 : -1; const c = new T.Mesh(carG, k.flat(carCols[i % carCols.length], 0.4, 0.4)); c.position.set(s * (9.5 + (i % 4 < 2 ? -2.4 : 2.4)), ROAD + 0.7, -150 + (i * 31) % 420); c.userData.s = s; c.userData.v = 10 + (i % 4) * 1.2; vehicle(c); k.add(c); cars.push(c); const lamp = new T.Mesh(new T.BoxGeometry(1.4, 0.2, 0.1), warm); lamp.position.set(0, 0, s * 2.1); c.add(lamp); }
     if (!ctx.reduced) k.ticks.push((_t, dt) => { for (const c of cars) { c.position.z += c.userData.s * c.userData.v * Math.min(dt, 0.1); if (c.position.z > 290) c.position.z = -150; if (c.position.z < -150) c.position.z = 290; } });
     const boats: T.Group[] = [];
     for (const z of [-40, 60, 160]) { const boat = new T.Group(); const hull = new T.Mesh(new T.BoxGeometry(6, 2.2, 22), k.flat(0xe6e2da, 0.2, 0.6)); hull.position.y = 1; boat.add(hull); const cab = new T.Mesh(new T.BoxGeometry(4, 2.4, 8), k.flat(0xd84a2a, 0.2, 0.6)); cab.position.set(0, 3.2, 0); boat.add(cab); k.add(boat); boats.push(boat); const route = k.spline([v(-120, RIVER + 0.3, z), v(0, RIVER + 0.3, z + 40), v(120, RIVER + 0.3, z), v(0, RIVER + 0.3, z - 40)], true); if (!ctx.reduced) k.rider(boat, route, 3.2, z); else boat.position.copy(route.getPointAt(0.1)); }
@@ -421,7 +422,7 @@ export const brooklynbridge: RoomDef = {
     k.sign('PEDESTRIANS  KEEP RIGHT', 2.4, 0.5, -2.95, DECK + 2.6, 24, '#1f5a3a', '#f2f2ea', 60, PI / 2, { border: true });
     k.sign('MANHATTAN', 2.4, 0.5, 2.95, DECK + 2.6, 24, '#1f5a3a', '#f2f2ea', 80, -PI / 2, { border: true });
     /* a Firefly matte of Lower Manhattan for far behind the code skyline; invisible until the file lands */
-    fireflyPlate(k, 'assets/museum/tex/brooklynbridge/ff_lower_manhattan.webp', 700, 175, 0, RIVER + 70, -330, 0, new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), true);
+    fireflyPlate(k, 'assets/museum/tex/brooklynbridge/ff_lower_manhattan.webp', 1200, 300, 0, RIVER + 120, -640, 0, new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }), true);
     // eggs
     k.egg(v(8.5, 4.2, 70), { id: 'brooklynbridge-wire', title: 'The crooked wire', year: '1877', text: 'The contractor J. Lloyd Haigh supplied inferior wire for the cables: of 80 rings tested, only five met the standard. Because the bad wire was already spun in, 150 extra wires were added to each cable, leaving the bridge about four times as strong as needed instead of six to eight.', clue: 'Look at the main cable where it dips lowest beside the walk, midway between the towers.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.8 });
     k.egg(v(0, 2.4, TZ[0] + 7.6), { id: 'brooklynbridge-caisson', title: 'The bends, named here', year: '1872', text: 'The towers stand on caissons sunk into the riverbed, and the men who dug in them came up sick. The project physician Andrew Smith named it caisson disease and treated 110 cases between January and May 1872. The chief engineer, Washington Roebling, was paralysed by it.', clue: 'Stand at the foot of the Manhattan tower, between the two arches.', source: { name: 'Brooklyn Bridge, Wikipedia', url: 'https://en.wikipedia.org/wiki/Brooklyn_Bridge' } }, { r: 1.6 });
@@ -699,11 +700,11 @@ export const oysterbar: RoomDef = {
        both faces; the trick is floor type at the crossing. The old domes were hemispheres with brick stretched over
        them. */
     k.sky({ top: 0x2a2a30, horizon: 0x3a3630, ground: 0x1a1a1c, fog: 0.004, env: 0.5 });
-    k.hemi(0xffe4c0, 0x3a2c20, 0.8);
+    k.hemi(0xffe9cf, 0x5a4636, 1.35);
     const R = 'oysterbar';
-    const vaultM = sk(k, R, 'hpave', 2.2, { tint: 0xf6e4c0, side: T.DoubleSide, roughness: 0.5, mean: 0.5, gain: 2.3 }),
-      ribM = sk(k, R, 'hpave', 1.1, { tint: 0xc9a66c, roughness: 0.55, mean: 0.5, gain: 1.6 }),
-      wallT = sk(k, R, 'hpave', 2.2, { tint: 0xe8cf9c, roughness: 0.55, mean: 0.5, gain: 1.7 }),
+    const vaultM = sk(k, R, 'hpave', 2.1, { tint: 0xf4ecdc, side: T.DoubleSide, roughness: 0.55, mean: 0.5, gain: 3.4, normal: 2.2 }),
+      ribM = sk(k, R, 'hpave', 0.8, { tint: 0xcdb48c, roughness: 0.55, mean: 0.5, gain: 1.6 }),
+      wallT = sk(k, R, 'hpave', 1.15, { tint: 0xe6e4e0, roughness: 0.6, mean: 0.5, gain: 2.5 }),
       floorT = sk(k, R, 'floor', 1.8, { tint: 0xe0c0a8, roughness: 0.5 }),
       marble = k.pbr('obCounter', X.marble(0xe8e4dc, 0x9a948a, 10), 0.6, { roughness: 0.25 }),
       wood = sk(k, R, 'wood', 1.6, { tint: 0x9a6a48, roughness: 0.45 }),
@@ -752,8 +753,8 @@ export const oysterbar: RoomDef = {
     bay(0, 6, 5.5, 5.5, 4.4, 1.6, 2.6, ['n', 's', 'e', 'w']);
     bay(0, 17.25, 5.5, 5.75, 6.0, 1.2, 2.2, ['s', 'e', 'w']);
     { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(vaultPos, 3)); g.setIndex(vaultIdx); g.computeVertexNormals(); k.mesh(g, vaultM); }
-    k.instances(new T.SphereGeometry(0.05, 8, 6), bulbM, bulbs);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) k.point(-16.5 + i * 11, 3.9, -AZ - j * 2 * AZ, 0xffdcb0, 30, 14);
+    k.instances(new T.SphereGeometry(0.065, 10, 8), bulbM, bulbs);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) k.point(-16.5 + i * 11, 3.9, -AZ - j * 2 * AZ, 0xffe0b8, 46, 15);
     /* the piers: square, tile clad, oak at the foot, a flared capital where the arches spring */
     const capG = new T.CylinderGeometry(0.78, 0.5, 0.7, 4, 1); capG.rotateY(PI / 4);
     for (let i = 0; i <= 4; i++) for (let j = 0; j <= 3; j++) {
@@ -767,9 +768,9 @@ export const oysterbar: RoomDef = {
     // the ramp down from the concourse and the whispering gallery crossing
     for (let i = 0; i < 14; i++) k.box(10, 0.22, 1.4, 0, 0.22 * i + 0.11, 4 + i * 1.4, floorT);
     for (const s of [-1, 1]) { k.box(0.6, 9, 22, s * 5.5, 4.5, 12, wallT); k.box(0.14, 1.2, 22, s * 5.14, 0.6, 12, wood); k.block(s * 5.5 - 0.5, s * 5.5 + 0.5, 0, 24); }
-    k.box(12, 0.5, 22, 0, 9.4, 12, dark);
+    k.box(12, 0.5, 22, 0, 9.4, 12, wallT);   // round 9: tiled like the vault under it; it was a black band over the opening picture
     k.box(11.6, 9.8, 0.4, 0, 4.9, 24.3, wallT);
-    k.point(0, 5.0, 6, 0xffe0b8, 16, 12); k.point(0, 6.2, 17, 0xffe0b8, 12, 12);
+    k.point(0, 4.6, 6, 0xffe2c0, 44, 14); k.point(0, 5.4, 16, 0xffe2c0, 48, 15); for (const s of [-1, 1]) k.point(s * 4.4, 3.6, 11.5, 0xffe2c0, 14, 8);
     /* the neon over the entrance, on both faces: the dining room's and the ramp's */
     k.box(6.4, 1.2, 0.08, 0, 5.2, 0, dark);
     for (const s of [-1, 1]) {

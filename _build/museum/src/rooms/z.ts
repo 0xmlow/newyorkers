@@ -1,9 +1,11 @@
 /* 122 and 123: Katz's and Barney Greengrass, rebuilt by hand after the first pass read as boxes. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import * as X from '../textures';
 import { v, type Mount, type FrameStyle } from '../kit';
 import type { RoomDef } from './types';
+import { KIND, WALL, glaze } from '../facades';
 import { street, blockFront, hsign, paintTex, anamorphTex } from './f';
 import { fireflyPlate } from './a';
 import { hero, heroInstances } from './heroes';
@@ -147,12 +149,12 @@ function w7SalamiMat(k: K7) {
 function traffic(k: Parameters<RoomDef['build']>[0], lanes: { at: number; dir: number }[], axis: 'x' | 'z', len: number, perLane: number, animate: boolean, seed: number) {
   const rnd = X.mulberry(seed), n = lanes.length * perLane, blank = () => Array.from({ length: n }, () => new T.Matrix4());
   const body = k.instances(new T.BoxGeometry(1.9, 0.8, 4.4), k.flat(0xffffff, 0.5, 0.35), blank());
-  body.userData.car = true; // 2026-10-28: the kit swaps every body, cab yellow or not, for a real car (kit.ts swapCabs, ?cars=old)
   const cab = k.instances(new T.BoxGeometry(1.7, 0.62, 2.2), k.flat(0x1a2530, 0.6, 0.15), blank());
   const wg = new T.CylinderGeometry(0.34, 0.34, 2.02, 12); wg.rotateZ(PI / 2);
   const wheels = k.instances(wg, k.flat(0x111111, 0.1, 0.8), Array.from({ length: n * 2 }, () => new T.Matrix4()));
+  vehicle(body, { riders: [cab, wheels] });
   const cols = [0xf2c21b, 0xf2c21b, 0x1f2a36, 0xd8d8d4, 0x8a1c1c, 0x3a4a5a, 0x5a6a7a, 0xf2c21b];
-  const c = new T.Color(), st = Array.from({ length: n }, (_, i) => ({ lane: lanes[i % lanes.length], s: rnd() * len, v: 5 + rnd() * 4 }));
+  const c = new T.Color(), st = Array.from({ length: n }, (_, i) => ({ lane: lanes[i % lanes.length], s: ((Math.floor(i / lanes.length) + rnd() * 0.45) / Math.ceil(n / lanes.length)) * len, v: (rnd(), 6.2 + (i % lanes.length) * 0.7) }));   // spaced out, one speed to a lane
   st.forEach((_, i) => body.setColorAt(i, c.set(cols[Math.floor(rnd() * cols.length)])));
   if (body.instanceColor) body.instanceColor.needsUpdate = true;
   const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), one = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0);
@@ -594,7 +596,10 @@ export const barney: RoomDef = {
     // the store itself: front on z = 0, the street at +z. The kit stands a prop on its bounding box, and this
     // model reaches 0.12 m below its own floor (the sidewalk slab), so the floor is placed by hand at world zero.
     // Before the 2026-10-12 mirror the figure was 1.34: a rotated lox slice's bounding box, not real geometry.
-    k.prop('barney_greengrass', 0, -0.12 * S, 0, { scale: S }).then((o) => { if (o) retex(o); });
+    k.prop('barney_greengrass', 0, -0.12 * S, 0, { scale: S }).then((o) => { if (!o) return; retex(o);
+      /* round 9: the ten flat navy panes over the sign and the stretched brick behind them take the shared window and true size buff brick */
+      const own: T.Mesh[] = []; o.traverse((c) => { if (c instanceof T.Mesh) own.push(c); });
+      for (const c of own) { const n = (c.material as T.Material).name; if (n === 'win_glass') glaze(k, c, { kind: KIND.sash1, lit: 0.4, color: 0xa08c74, out: 0.01 }); else if (n === 'brick') glaze(k, c, { kind: KIND.blank, color: 0xb09a80, wall: WALL.brick }); else if (n === 'win_frame') (c.material as T.MeshStandardMaterial).color.set(0x1d3a2c); } });
     // Amsterdam Avenue runs along x in front of the store: the far sidewalk, the road, the near sidewalk are in the model up to z = 17
     for (const s of [-1, 1]) { const x0 = s * 41; k.box(58, 0.28, 6.1, x0, 0.0, 3.4, pav); k.box(58, 0.3, 10.5, x0, -0.15, 11.75, asphalt); k.box(58, 0.3, 0.3, x0, 0.02, 6.55, granite); }
     k.box(150, 0.28, 6, 0, 0.0, 20.2, pav);

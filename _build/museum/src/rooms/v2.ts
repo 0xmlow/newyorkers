@@ -114,7 +114,7 @@ export const eastriverfourth: RoomDef = {
       benchAt.push([2.55, 0, z, PI / 2]); k.keepOut.push({ x: 2.55, z, r: 0.9 });
       lampAt.push([-3.6, 0, z - 4.5, 0]); k.point(-3.6, 4.5, z - 4.5, 0xffcf96, 120, 16); k.keepOut.push({ x: -3.6, z: z - 4.5, r: 0.4 });
     }
-    w7vPlace(k, 'cp_bench', { width: 2.4 }, benchAt);
+    w7vPlace(k, 'r9/park_bench', { width: 2.4 }, benchAt);
     w7vPlace(k, 'cp_gaslamp', { height: 4.9 }, lampAt);
     { const gl: T.Matrix4[] = lampAt.map(([x, , z]) => new T.Matrix4().setPosition(x, 4.55, z)); k.instances(new T.SphereGeometry(0.2, 10, 8), k.glow(0xffe2b0), gl); }
     void wood;

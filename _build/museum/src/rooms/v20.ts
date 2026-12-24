@@ -5,6 +5,7 @@
    string lights, grills smoking, a band on the stage, the Hall of Science's wall of cobalt glass behind
    and the Unisphere lit far off. Helpers are copied from v14 and v3, nothing there is exported.
    Rules kept: no lettered text beyond public signage, no business names, no likeness of anyone. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -14,6 +15,7 @@ import type { RoomDef } from './types';
 import { hero, heroInstances, standIn, hide } from './heroes';
 import { paintTex, hsign, anamorphTex } from './f';
 import { fireflyPlate } from './a';
+import { terrace } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 type C = Parameters<RoomDef['build']>[1];
@@ -153,11 +155,11 @@ function benchB(k: K, x: number, z: number, rotY: number, slats: T.Material, fra
 /* cars and buses on a street along x or along z: instanced bodies, cabins and wheels; dir 0 is parked */
 type Lane = { at: number; dir: number; n: number; speed?: number; bus?: boolean };
 type Car = { s: number; at: number; dir: number; v: number; len: number };
-function traffic(k: K, ctx: C, p: { along: 'x' | 'z'; lanes: Lane[]; s0: number; s1: number; seed: number; y?: number }) {
+function traffic(k: K, ctx: C, p: { along: 'x' | 'z'; lanes: Lane[]; s0: number; s1: number; seed: number; y?: number; cross?: [number, number][]; turn?: 0 | 1 }) {
   const { along, lanes, s0, s1, seed, y = 0 } = p, rnd = X.mulberry(seed), span = s1 - s0;
   const cars: Car[] = [], buses: Car[] = [];
   for (const l of lanes) for (let i = 0; i < l.n; i++) {
-    const a: Car = { s: s0 + ((i + rnd() * 0.5) / l.n) * span, at: l.at, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (0.8 + rnd() * 0.35), len: l.bus ? 12 : 4.2 + rnd() * 0.8 };
+    const a: Car = { s: s0 + ((i + rnd() * 0.5) / l.n) * span, at: l.at, dir: l.dir, v: l.dir === 0 ? 0 : (l.speed ?? 8) * (rnd(), 0.97) /* one speed to a lane, so no car drives through the next */, len: l.bus ? 12 : 4.2 + rnd() * 0.8 };
     (l.bus ? buses : cars).push(a);
   }
   const prof = (pts: number[][], depth: number) => { const sh = new T.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) sh.lineTo(q[0], q[1]); sh.closePath(); const g = new T.ExtrudeGeometry(sh, { depth, bevelEnabled: false }); g.translate(0, 0, -depth / 2); return g; };
@@ -173,7 +175,7 @@ function traffic(k: K, ctx: C, p: { along: 'x' | 'z'; lanes: Lane[]; s0: number;
     const pal = [0xf2c318, 0xf2c318, 0x1c1e22, 0xe8e8ea, 0x6a7078, 0x2a3a5a, 0x7a1e22, 0xb8bcc2, 0x1a3a2a, 0xf2c318];
     cars.forEach((_, i) => body.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)])));
     if (body.instanceColor) body.instanceColor.needsUpdate = true;
-    sets.push({ list: cars, parts: [{ o: body, dy: 0, per: 1 }, { o: cab, dy: 0, per: 1 }], wheel: mk(wheelG, wheelM, cars.length * 2), wy: 0.34 });
+    sets.push({ list: cars, parts: [{ o: body, dy: 0, per: 1 }, { o: cab, dy: 0, per: 1 }], wheel: mk(wheelG, wheelM, cars.length * 2), wy: 0.34 }); vehicle(body, { riders: [cab, sets[sets.length - 1].wheel] });
   }
   if (buses.length) {
     const bodyG = new T.BoxGeometry(1, 2.7, 2.55); bodyG.translate(0, 0.5 + 1.35, 0);
@@ -182,12 +184,24 @@ function traffic(k: K, ctx: C, p: { along: 'x' | 'z'; lanes: Lane[]; s0: number;
     const body = mk(bodyG, new T.MeshStandardMaterial({ color: 0xe4e8ec, roughness: 0.4, metalness: 0.3 }), buses.length);
     const band = mk(bandG, new T.MeshStandardMaterial({ color: 0x141a20, roughness: 0.15, metalness: 0.6 }), buses.length);
     const stripe = mk(stripeG, new T.MeshStandardMaterial({ color: 0x1f4fa0, roughness: 0.4 }), buses.length);
-    sets.push({ list: buses, parts: [{ o: body, dy: 0, per: 1 }, { o: band, dy: 0, per: 1 }, { o: stripe, dy: 0, per: 1 }], wheel: mk(wheelG, wheelM, buses.length * 2), wy: 0.34 });
+    sets.push({ list: buses, parts: [{ o: body, dy: 0, per: 1 }, { o: band, dy: 0, per: 1 }, { o: stripe, dy: 0, per: 1 }], wheel: mk(wheelG, wheelM, buses.length * 2), wy: 0.34 }); vehicle(body, { as: 'bus', riders: [band, stripe, sets[sets.length - 1].wheel] });
   }
+  let clock = 0;
   const place = (dt: number) => {
+    clock += Math.min(dt, 0.1);
     for (const set of sets) {
       set.list.forEach((a, i) => {
-        a.s += a.v * a.dir * Math.min(dt, 0.1);
+        /* round 9: signals. Each street has 12 seconds of green and 5 for the crossing to clear; a car queues behind the one ahead,
+           stops at the line on red, and does not enter a crossing it could not leave */
+        let go = 1;
+        if (p.cross && a.v) {
+          let gap = 1e9; for (const s2 of sets) for (const o of s2.list) if (o !== a && o.at === a.at) { const d = (((o.s - a.s) * a.dir) % span + span) % span - (a.len + o.len) / 2; if (d < gap) gap = d; }
+          const green = ((clock / 17) | 0) % 2 === (p.turn ?? 0) && clock % 17 < 12;
+          let room = gap - 1.6;
+          for (const [c0, c1] of p.cross) { const d = (a.dir > 0 ? c0 - a.s : a.s - c1) - a.len / 2 - 0.8; if (d > -0.4 && (!green || gap < d + (c1 - c0) + a.len + 3)) room = Math.min(room, d); }
+          go = Math.max(0, Math.min(1, room / 5)); if (go < 0.02) go = 0;
+        }
+        a.s += a.v * go * a.dir * Math.min(dt, 0.1);
         if (a.s > s1) a.s -= span; if (a.s < s0) a.s += span;
         q.setFromAxisAngle(up, heading(a.dir));
         at(pos, a.s, a.at, y); sc.set(a.len, 1, 1); m.compose(pos, q, sc);
@@ -203,24 +217,8 @@ function traffic(k: K, ctx: C, p: { along: 'x' | 'z'; lanes: Lane[]; s0: number;
 }
 /* a row of New York house fronts along x (line is z) or along z (line is x); facing is the front normal's sign */
 function houses(k: K, u0: number, u1: number, line: number, facing: number, seed: number, p: { hMin?: number; hMax?: number; depth?: number; along?: 'x' | 'z' } = {}) {
-  const { hMin = 14, hMax = 20, depth = 12, along = 'x' } = p, rnd = X.mulberry(seed);
-  const mats = [k.pbr('hsBrown' + seed, X.ashlar(0x6e4c3c, seed + 1, 6), 0.4, { normal: 0.4 }), k.pbr('hsBrick' + seed, X.brick(0x7a4032, seed + 2), 0.9), k.pbr('hsLime' + seed, X.ashlar(0xcdbfa4, seed + 3, 5), 0.35, { normal: 0.4 }), k.pbr('hsBrick2' + seed, X.brick(0x9a6a4e, seed + 4), 0.9)];
-  const win = k.flat(0x1a2128, 0.6, 0.18), trim = k.flat(0xe8e2d4, 0, 0.6), corn = k.flat(0x4a4038, 0.2, 0.6), door = k.flat(0x2a1c14, 0, 0.5);
-  const put = (wu: number, h: number, wn: number, u: number, y: number, n: number, m: T.Material) => (along === 'x' ? k.box(wu, h, wn, u, y, n, m) : k.box(wn, h, wu, n, y, u, m));
-  let u = u0;
-  while (u < u1 - 3) {
-    const w = Math.min(u1 - u, 6 + Math.floor(rnd() * 3)), h = hMin + rnd() * (hMax - hMin), m = mats[Math.floor(rnd() * mats.length)], cu = u + w / 2;
-    put(w, h, depth, cu, h / 2, line - facing * depth / 2, m);
-    const floors = Math.floor((h - 1.5) / 3.3), cols = w > 7 ? 3 : 2;
-    for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
-      const wu = u + ((c + 0.5) / cols) * w, wy = 2.4 + f * 3.3 + (f > 0 ? 0.6 : 0);
-      if (f === 0 && c === 0) { put(1.3, 2.6, 0.1, wu, 1.3 + 0.9, line + facing * 0.02, door); for (let s = 0; s < 5; s++) put(1.8, 0.18, 0.36, wu, 0.09 + s * 0.18, line + facing * (0.18 + (4 - s) * 0.36), m); continue; }
-      put(1.15, 1.9, 0.08, wu, wy, line + facing * 0.03, win);
-      put(1.35, 0.14, 0.2, wu, wy + 1.02, line + facing * 0.08, trim);
-    }
-    put(w, 0.5, 0.7, cu, h - 0.25, line + facing * 0.3, corn);
-    u += w;
-  }
+  const { hMin = 14, hMax = 20, depth = 12, along = 'x' } = p;
+  terrace(k, { u0, u1, line, face: facing > 0 ? 1 : -1, along, h: [hMin, hMax], depth, seed });
 }
 /* people standing still: one instanced figure each; low = fewer segments for a crowd of hundreds */
 function still(k: K, pts: { x: number; y: number; z: number; ry: number; sit?: boolean }[], seed: number, colours = [0x1c1e24, 0x2a2e38, 0x3a3230, 0x1a1a1c, 0x4a4a52, 0x2c3a4a, 0x5a4a3a, 0xe0dcd0], low = false) {
@@ -483,9 +481,9 @@ export const astorplace: RoomDef = {
     }
 
     /* ---- what moves: traffic on three streets, skaters round the cube, students everywhere ---- */
-    traffic(k, ctx, { along: 'z', lanes: [{ at: -12.6, dir: -1, n: 4, speed: 7 }, { at: -9.6, dir: -1, n: 3, speed: 8 }], s0: -60, s1: 75, seed: 1756 });
-    traffic(k, ctx, { along: 'z', lanes: [{ at: 10.9, dir: -1, n: 2, speed: 5, bus: true }, { at: 13.8, dir: -1, n: 3, speed: 7 }], s0: -60, s1: 75, seed: 1757 });
-    traffic(k, ctx, { along: 'x', lanes: [{ at: -12.6, dir: -1, n: 4, speed: 7 }, { at: -9.5, dir: 1, n: 3, speed: 7 }], s0: -50, s1: 52, seed: 1758 });
+    traffic(k, ctx, { along: 'z', lanes: [{ at: -12.6, dir: -1, n: 4, speed: 7 }, { at: -9.6, dir: -1, n: 3, speed: 8 }], s0: -60, s1: 75, seed: 1756, cross: [[-14.2, -7.9]], turn: 0 });
+    traffic(k, ctx, { along: 'z', lanes: [{ at: 10.9, dir: -1, n: 2, speed: 5, bus: true }, { at: 13.8, dir: -1, n: 3, speed: 7 }], s0: -60, s1: 75, seed: 1757, cross: [[-14.2, -7.9]], turn: 0 });
+    traffic(k, ctx, { along: 'x', lanes: [{ at: -12.6, dir: -1, n: 4, speed: 7 }, { at: -9.5, dir: 1, n: 3, speed: 7 }], s0: -50, s1: 52, seed: 1758, cross: [[-14.2, -8], [9.2, 15.4]], turn: 1 });
     {
       const loop = k.spline([v(-6, 0, -2), v(-3, 0, -6), v(2, 0, -6.5), v(3.8, 0, 3), v(2.5, 0, 8), v(-3, 0, 10), v(-7, 0, 6)], true);
       const NS = 5, len = loop.getLength(), rnd = X.mulberry(1759), c = new T.Color();

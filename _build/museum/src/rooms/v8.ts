@@ -5,6 +5,8 @@
    waterfall from the old pipe, the ducts overhead, the stalls, the clock and the High Line at the
    Tenth Avenue end. Moving things are instanced rigs or single groups on k.ticks, and nothing
    moves when ctx.reduced is set. */
+import { vehicle } from '../vehicles';
+import { clothTable, placeSettings, coats, mat } from '../dress';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -219,20 +221,20 @@ export const palmcourt: RoomDef = {
     k.sun(0xfff0d8, 2.0, -30, 70, 60, true, 70);
     const rnd = X.mulberry(1530);
     const W = 10, Z0 = -14, Z1 = 14, ZL = 17.6, H = 8.4;
-    const plaster = sc(k, 'palmcourt', 'plaster', 2.5, () => X.plaster(0xe9dfc9, 153), { color: 0xf2e8d2 }, 0xd8cdb6);
-    const caen = sc(k, 'palmcourt', 'caen', 1.6, () => X.marble(0xe8dcc0, 0xbfae8c, 153), { color: 0xf6e8c8, roughness: 0.45 }, 0xd8caa8);
+    const plaster = sc(k, 'palmcourt', 'plaster', 2.5, () => X.plaster(0xe9dfc9, 153), { color: new T.Color(1.95, 1.9, 1.8) as unknown as number }, 0xd8cdb6);
+    const caen = sc(k, 'palmcourt', 'caen', 1.6, () => X.marble(0xe8dcc0, 0xbfae8c, 153), { color: new T.Color(1.3, 1.25, 1.16) as unknown as number, roughness: 0.5 }, 0xd8caa8);
     const breche = k.pbr('pc-breche', X.marble(0x7c5a68, 0x3c2632, 154), 0.6, { roughness: 0.3 });
     const floorM = sc(k, 'palmcourt', 'floor', 2.4, () => X.marble(0xd8cdb6, 0x8f846f, 155), { color: 0xfff8ec, roughness: 0.32 }, 0xd8ccb4);
     const mosaic = sc(k, 'palmcourt', 'mosaic', 1.0, () => X.minton(), { color: 0xe8dcc4, roughness: 0.35 }, 0xb8a888);
-    const gilt = k.flat(0xc9a55a, 0.85, 0.35);
+    const gilt = k.flat(0xb99a64, 0.85, 0.42);
     const mirror = k.flat(0xd8d3c6, 1, 0.08);
     const sage = k.flat(0x93a386, 0, 0.85);
     const trellis = k.flat(0xf1ead6, 0, 0.6);
     const linen = k.flat(0xe9e5da, 0, 0.9);
-    const cane = k.flat(0xc59c62, 0, 0.8, { side: T.DoubleSide });
+    const cane = k.flat(0xcfc3ac, 0, 0.8, { side: T.DoubleSide });
     const silver = k.flat(0xd6d6d2, 1, 0.22);
     const lacquer = k.flat(0x0b0b0c, 0.3, 0.18);
-    const pot = k.flat(0xb89a5c, 0.7, 0.4);
+    const pot = k.flat(0x5f6f66, 0, 0.3);
     const glass = k.glass(0xcfe3ea, 0.16, 0.05);
     const mounts: Mount[] = [];
 
@@ -357,23 +359,30 @@ export const palmcourt: RoomDef = {
     const tables: [number, number][] = [];
     for (const s of [-1, 1]) for (const z of [-10.5, -6, -1.5, 3, 7.5]) tables.push([s * 3.95, z]);
     tables.push([-4.2, 11.3]);
-    const seats: number[] = [];
+    /* round 9: two straight rows of identical drums read as a diagram. Each table stands a little off its line under a cloth that falls in
+       folds, laid for the people at it, with a low bowl of flowers, and the chairs are where people left them */
+    { const r = X.mulberry(1531); for (const t of tables) { t[0] += (r() - 0.5) * 0.9; t[1] += (r() - 0.5) * 0.7; } }
+    const seats: number[] = [], laid: [number, number, number, number, number][] = [], coatAt: [number, number, number, number][] = [], posy: T.Matrix4[] = [];
     for (const [tx, tz] of tables) {
-      k.cyl(0.62, 0.05, tx, 0.76, tz, linen, 0.62, 28);
-      k.cyl(0.62, 0.72, tx, 0.39, tz, linen, 0.7, 28);
+      clothTable(k, tx, tz, 0.62, 0.785, linen, Math.round(tx * 31 + tz * 17));
       if (!HAS_DOM) k.lathe([[0, 0], [0.09, 0], [0.11, 0.14], [0.08, 0.26], [0.02, 0.3], [0, 0.3]], tx + 0.12, 0.78, tz - 0.08, silver, 12);
       k.cyl(0.012, 0.42, tx - 0.15, 0.99, tz + 0.1, gilt, 0.012, 6);
       for (const [y, r] of [[0.84, 0.15], [0.98, 0.12], [1.12, 0.09]]) k.cyl(r, 0.012, tx - 0.15, y, tz + 0.1, k.flat(0xf4f1ea, 0, 0.5), r, 16);
-      for (let i = 0; i < 3; i++) {
-        const a = (i / 3) * PI * 2 + (tx > 0 ? 0.5 : -0.5) + tz * 0.3, cx = tx + Math.cos(a) * 0.95, cz = tz + Math.sin(a) * 0.95;
+      const nc = 2 + Math.floor(rnd() * 2.99); for (let i = 0; i < nc; i++) {
+        const a = (i / nc) * PI * 2 + (tx > 0 ? 0.5 : -0.5) + tz * 0.3 + (rnd() - 0.5) * 0.35, out = 0.88 + rnd() * 0.22, cx = tx + Math.cos(a) * out, cz = tz + Math.sin(a) * out;
+        laid.push([tx + Math.cos(a) * 0.43, 0.787, tz + Math.sin(a) * 0.43, Math.atan2(tx - cx, tz - cz), rnd()]);
+        if (rnd() < 0.2) coatAt.push([tx + Math.cos(a) * (out + 0.27), 1.03, tz + Math.sin(a) * (out + 0.27), Math.atan2(tx - cx, tz - cz)]);
         k.cyl(0.25, 0.08, cx, 0.46, cz, cane, 0.25, 14);
         const back = k.mesh(new T.CylinderGeometry(0.27, 0.27, 0.5, 14, 1, true, 0, PI), cane, cx, 0.78, cz);
         back.rotation.y = Math.atan2(tx - cx, tz - cz) + PI / 2;
         for (const d of [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]]) k.cyl(0.018, 0.44, cx + d[0], 0.22, cz + d[1], cane, 0.018, 5);
         if (rnd() < 0.72) seats.push(cx, cz, Math.atan2(tx - cx, tz - cz));
       }
+      for (let i = 0; i < 16; i++) posy.push(mat(tx + 0.12 + (rnd() - 0.5) * 0.15, 0.86 + rnd() * 0.05, tz - 0.16 + (rnd() - 0.5) * 0.15, rnd() * 6, 0.8 + rnd() * 0.6)); k.cyl(0.05, 0.07, tx + 0.12, 0.82, tz - 0.16, silver, 0.065, 18);
       k.keepOut.push({ x: tx, z: tz, r: 1.35 });
     }
+    placeSettings(k, laid, { band: 0x7a8f84 }); coats(k, coatAt);
+    { const im = k.instances(new T.IcosahedronGeometry(0.02, 1), k.flat(0xffffff, 0, 0.8), posy), c = new T.Color(), pal = [0xf1e6df, 0xe2b6bd, 0xc98494, 0x5d7a4a, 0xefe9da]; posy.forEach((_, i) => im.setColorAt(i, c.set(pal[i % 5]))); if (im.instanceColor) im.instanceColor.needsUpdate = true; }
     const NS = seats.length / 3;
     const guests = k.instances(figureGeo(0.19, 0.42, 0.98), new T.MeshStandardMaterial({ roughness: 0.85 }), Array.from({ length: NS }, () => new T.Matrix4()));
     guests.frustumCulled = false;
@@ -513,8 +522,8 @@ export const palmcourt: RoomDef = {
       /* wave 8c: eight cars, not fourteen; each becomes a 14k triangle taxi with a shadow */
       const NC = 8, carG = mergeGeometries([new T.BoxGeometry(4.6, 0.8, 1.9).translate(0, 0.6, 0), new T.BoxGeometry(2.6, 0.6, 1.7).translate(-0.2, 1.3, 0)])!;
       const cars = k.instances(carG, new T.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), Array.from({ length: NC }, () => new T.Matrix4()));
-      cars.frustumCulled = false;
-      const cc = new T.Color(), cst = Array.from({ length: NC }, (_, i) => { cars.setColorAt(i, cc.set(i % 3 === 0 ? 0x1b1d22 : i % 5 === 0 ? 0xd8d8d8 : 0xf2b705)); return { lane: 53 + (i % 4) * 2.6, o: rnd() * 160, sp: 7 + rnd() * 4 }; });
+      cars.frustumCulled = false; vehicle(cars);
+      const cc = new T.Color(), cst = Array.from({ length: NC }, (_, i) => { cars.setColorAt(i, cc.set(i % 3 === 0 ? 0x1b1d22 : i % 5 === 0 ? 0xd8d8d8 : 0xf2b705)); return { lane: 53 + (i % 4) * 2.6, o: (Math.floor(i / 4) + rnd() * 0.45) * 80, sp: (rnd(), 8 + (i % 4) * 0.7) }; });
       if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
       const cm = new T.Matrix4(), cp = new T.Vector3(), cq = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
       const drive = (t: number) => { cst.forEach((c, i) => { const x = 80 - ((((c.o + t * c.sp) % 160) + 160) % 160); cp.set(x, 0, c.lane); cm.compose(cp, cq, one); cars.setMatrixAt(i, cm); }); cars.instanceMatrix.needsUpdate = true; };
@@ -796,8 +805,8 @@ export const chelseamarket: RoomDef = {
       /* Tenth Avenue traffic, heading uptown */
       const NC = 12, carG = mergeGeometries([new T.BoxGeometry(4.6, 0.8, 1.9).translate(0, 0.6, 0), new T.BoxGeometry(2.6, 0.6, 1.7).translate(-0.2, 1.3, 0)])!;
       const cars = k.instances(carG, new T.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), Array.from({ length: NC }, () => new T.Matrix4()));
-      cars.frustumCulled = false;
-      const cc = new T.Color(), cst = Array.from({ length: NC }, (_, i) => { cars.setColorAt(i, cc.set(i % 3 === 0 ? 0x1b1d22 : i % 4 === 0 ? 0xd8d8d8 : i % 2 ? 0xf2b705 : 0x5a1a1a)); return { lane: Z10 - 9.5 - (i % 4) * 3, o: rnd() * 160, sp: 6 + rnd() * 5 }; });
+      cars.frustumCulled = false; vehicle(cars);
+      const cc = new T.Color(), cst = Array.from({ length: NC }, (_, i) => { cars.setColorAt(i, cc.set(i % 3 === 0 ? 0x1b1d22 : i % 4 === 0 ? 0xd8d8d8 : i % 2 ? 0xf2b705 : 0x5a1a1a)); return { lane: Z10 - 9.5 - (i % 4) * 3, o: (Math.floor(i / 4) + rnd() * 0.45) * (160 / 3), sp: (rnd(), 7.4 + (i % 4) * 0.8) }; });
       if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
       const cm = new T.Matrix4(), cp = new T.Vector3(), cq = new T.Quaternion(), one = new T.Vector3(1, 1, 1);
       const drive = (t: number) => { cst.forEach((c, i) => { cp.set(((((c.o + t * c.sp) % 160) + 160) % 160) - 80, 0, c.lane); cm.compose(cp, cq, one); cars.setMatrixAt(i, cm); }); cars.instanceMatrix.needsUpdate = true; };

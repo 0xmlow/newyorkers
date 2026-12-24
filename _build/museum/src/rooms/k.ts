@@ -1,4 +1,6 @@
 /* Rooms 47 to 51: the Morgan's East Room, Radio City, the Woolworth lobby, Wall Street, Lincoln Center. */
+import { shelve, type Row } from '../books';
+import { papers } from '../dress';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
@@ -114,7 +116,7 @@ export const morgan: RoomDef = {
       dark = k.flat(0x1a1a1c, 0.5, 0.6);
     const SPINES = ['#5a1a16', '#6e2a1c', '#2a3a24', '#1e2a3e', '#3a2416', '#7a5a2a', '#4a1a2a', '#1a1a1a', '#6a4a30', '#2e4a3a', '#8a6a3a', '#5a3018'];
     /* four shelves of bindings to a tile 1.86 m square: spines 3 to 6 cm, gilt bands and labels, a gap now and then */
-    const books = painted(k, 'morgan-spines', 1024, 1.86, (g, W, H) => {
+    const books = () => painted(k, 'morgan-spines', 1024, 1.86, (g, W, H) => {
       const r = rnd(4711), rows = 4, rh = H / rows;
       g.fillStyle = '#140b06'; g.fillRect(0, 0, W, H);
       for (let row = 0; row < rows; row++) {
@@ -189,7 +191,18 @@ export const morgan: RoomDef = {
     for (let i = 0; i < 4; i++) k.box(RW + 4, 0.16, 1.0, 0, 0.08 + i * 0.16, FZ + 1.4 + i * 1.0, fine);
     // the East Room shell: carpet, plaster ceiling, walls behind the cases, the door wall with the way in
     const Z0 = FZ - 2, Z1 = FZ - RD;
-    k.box(RW, 0.3, RD, 0, 0.15, (Z0 + Z1) / 2, carpet);
+    /* round 9: the red scan ran wall to wall. The East Room has a wooden floor with one great carpet on it */
+    k.box(RW, 0.3, RD, 0, 0.15, (Z0 + Z1) / 2, parquet);
+    { const g = canvasTex('morgan-rug', 1024, 1536, (c, W, H) => { const r = rnd(311), F = ['#5b2622', '#27304a', '#c9b593', '#7c4a35', '#4e5a45', '#a98d63'];
+        c.fillStyle = F[1]; c.fillRect(0, 0, W, H); const bd = (m: number, col: string) => { c.fillStyle = col; c.fillRect(m, m, W - m * 2, H - m * 2); }; bd(14, F[2]); bd(20, F[0]); bd(48, F[2]); bd(54, F[1]); bd(150, F[2]); bd(156, F[3]); bd(182, F[2]); bd(188, F[0]);
+        const bloom = (x: number, y: number, s: number, a: string, b: string) => { for (let q = 0; q < 8; q++) { const t = (q / 8) * PI * 2; c.fillStyle = a; c.beginPath(); c.ellipse(x + Math.cos(t) * s * 0.6, y + Math.sin(t) * s * 0.6, s * 0.42, s * 0.2, t, 0, PI * 2); c.fill(); } c.fillStyle = b; c.beginPath(); c.arc(x, y, s * 0.3, 0, PI * 2); c.fill(); };
+        for (let x = 102; x < W - 90; x += 58) for (const y of [102, H - 102]) bloom(x, y, 24, (x / 58) % 2 > 1 ? F[5] : F[3], F[2]); for (let y = 160; y < H - 150; y += 58) for (const x of [102, W - 102]) bloom(x, y, 24, (y / 58) % 2 > 1 ? F[5] : F[3], F[2]);
+        for (let y = 236, q = 0; y < H - 210; y += 74, q++) for (let x = 236 + (q % 2) * 37; x < W - 210; x += 74) { c.strokeStyle = F[4]; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 37, y); c.quadraticCurveTo(x, y - 30, x + 37, y); c.stroke(); bloom(x, y, 15, q % 3 ? F[3] : F[5], F[1]); }
+        c.save(); c.translate(W / 2, H / 2); for (const [s, col] of [[270, F[2]], [262, F[1]], [190, F[2]], [184, F[3]], [96, F[0]]] as const) { c.fillStyle = col; c.beginPath(); for (let q = 0; q <= 64; q++) { const t = (q / 64) * PI * 2, R = s * (1 + 0.09 * Math.cos(t * 16)); c.lineTo(Math.cos(t) * R * 0.86, Math.sin(t) * R * 1.3); } c.fill(); } for (let q = 0; q < 16; q++) { const t = (q / 16) * PI * 2; bloom(Math.cos(t) * 193, Math.sin(t) * 292, 21, F[5], F[2]); } c.restore();
+        /* knots, wear down the middle where people walk, and the bands a dye lot leaves */
+        for (let y = 0; y < H; y += 2) { c.fillStyle = `rgba(${r() < 0.5 ? '20,12,8' : '214,196,168'},${0.03 + r() * 0.07})`; c.fillRect(0, y, W, 1); } for (let i = 0; i < 420; i++) { c.fillStyle = `rgba(200,180,150,${r() * 0.05})`; const w = 30 + r() * 120; c.fillRect(W * (0.25 + r() * 0.5) - w / 2, r() * H, w, 10 + r() * 60); } }, false);
+      const RL = 17.4, m = new T.MeshStandardMaterial({ map: g, color: g ? 0xffffff : 0x5b2622, roughness: 0.96 }), o = k.mesh(new T.PlaneGeometry(11.6, RL), m, 0, 0.318, Z1 + 3.6 + RL / 2); o.rotation.x = -PI / 2; k.box(11.66, 0.012, RL + 0.06, 0, 0.305, Z1 + 3.6 + RL / 2, k.flat(0x3a2a22, 0, 1)); }
+    papers(k, [[-3.0, 0.952, -5.8, 0.2], [-4.6, 0.952, -5.6, -0.3], [3.0, 0.952, -6.3, 2.9], [4.3, 0.952, -6.4, 3.4]]);
     k.box(RW + 2, 0.4, RD + 2, 0, RH + 0.2, (Z0 + Z1) / 2, plaster);
     for (const s of [-1, 1]) k.box(0.3, RH, RD, s * (RW / 2 + 0.15), RH / 2, (Z0 + Z1) / 2, plaster);
     k.box(RW, RH, 0.3, 0, RH / 2, Z1 - 0.15, walnut);
@@ -199,16 +212,19 @@ export const morgan: RoomDef = {
     for (const s of [-1, 1]) k.block(s * (RW / 2 + 0.2), s * (RW / 2 + 1.4), Z1, Z0);
     k.block(-RW / 2, RW / 2, Z1 - 1.4, Z1 - 0.2);
     k.block(-RW / 2, -2.2, Z0 - 0.1, Z0 + 0.3); k.block(2.2, RW / 2, Z0 - 0.1, Z0 + 0.3);
+    void books; void carpet;
     const tiers = [0, 4, 8];
     /* one run of cases: back, spines, a board at every shelf, pilasters between the bays, plinth and frieze, the lattice */
     const caseRun = (axis: 'x' | 'z', wall: number, inward: number, len: number, center: number, skip: (ty: number, u: number) => boolean) => {
       const B = (du: number, h: number, dd: number, u: number, y: number, d: number, m: T.Material) => (axis === 'z' ? k.box(dd, h, du, wall + inward * d, y, center + u, m) : k.box(du, h, dd, center + u, y, wall + inward * d, m));
       const bays = Math.floor(len / 2.2), u0 = -(bays * 2.2) / 2;
-      for (const ty of tiers) for (let i = 0; i < bays; i++) {
+      for (const ty of tiers) { const shelfRows: Row[][] = []; for (let i = 0; i < bays; i++) {
         const u = u0 + 1.1 + i * 2.2;
         if (skip(ty, u)) continue;
         B(2.2, 3.6, 0.2, u, ty + 1.8, 0.1, walnut);
-        B(2.04, 3.0, 0.16, u, ty + 1.85, 0.28, books);
+        B(2.04, 3.0, 0.1, u, ty + 1.85, 0.2, dark);
+        /* round 9: real books on every shelf, a group for every three bays */
+        { const rw = shelfRows[Math.floor(i / 3)] ??= []; for (let j = Math.ceil((ty + 0.35) / 0.465); j * 0.465 <= ty + 3.0; j++) { const d = 0.6, y = j * 0.465 + 0.024; rw.push(axis === 'z' ? { x: wall + inward * d, y, z: center + u, rot: inward > 0 ? PI / 2 : -PI / 2, len: 2.0, h: 0.41 } : { x: center + u, y, z: wall + inward * d, rot: inward > 0 ? 0 : PI, len: 2.0, h: 0.41 }); } }
         for (let j = Math.ceil((ty + 0.35) / 0.465); j * 0.465 <= ty + 3.36; j++) B(2.04, 0.035, 0.55, u, j * 0.465 + 0.005, 0.475, walnutL);
         B(0.16, 3.6, 0.9, u - 1.1, ty + 1.8, 0.45, walnutL);
         if (i === bays - 1 || skip(ty, u + 2.2)) B(0.16, 3.6, 0.9, u + 1.1, ty + 1.8, 0.45, walnutL);
@@ -220,6 +236,7 @@ export const morgan: RoomDef = {
           p.rotation.y = axis === 'z' ? (inward > 0 ? PI / 2 : -PI / 2) : inward > 0 ? 0 : PI;
         }
       }
+      shelfRows.forEach((r, q) => { if (r) shelve(k, r, 'leather', Math.round(wall * 5 + ty * 3 + q), 9); }); }
     };
     caseRun('z', -RW / 2, 1, RD - 2, (Z0 + Z1) / 2, () => false);
     caseRun('z', RW / 2, -1, RD - 2, (Z0 + Z1) / 2, () => false);
@@ -244,7 +261,7 @@ export const morgan: RoomDef = {
     k.moulding([[0, 0], [0.12, 0], [0.16, 0.08], [0.06, 0.16], [0, 0.18]], 4.6, 0, 3.0, Z1 + 1.02, gilt, -PI / 2);
     k.box(2.8, 2.5, 0.5, 0, 1.25, Z1 + 0.25, dark);
     k.box(4.0, 1.2, 0.5, 0, 3.88, Z1 + 0.25, walnutL);
-    k.point(0, 1.0, Z1 + 1.4, 0xff9a40, 16, 6);
+    k.point(0, 1.0, Z1 + 1.4, 0xffa860, 9, 6);
     const embers = k.mesh(new T.PlaneGeometry(2.0, 0.5), k.glow(0xff7a2a, 0.85), 0, 0.5, Z1 + 0.52, true);
     if (!ctx.reduced) k.ticks.push((t) => { embers.scale.y = 0.85 + 0.25 * Math.sin(t * 5.3) * Math.sin(t * 2.1); });
     glbs(k, 'morgan/ph_mantel_clock_01', { width: 0.55 }, [[0, 3.28, Z1 + 0.62, 0]]);
@@ -260,7 +277,7 @@ export const morgan: RoomDef = {
     }, false);
     fireflyPlate(k, 'assets/museum/tex/morgan/ff_tapestry.webp', 6.0, 4.2, 0, 6.8, Z1 + 0.32, 0, tap ? new T.MeshStandardMaterial({ map: tap, roughness: 0.95 }) : k.flat(0x3a2a1e, 0, 0.95));
     /* the reading tables with real banker's lamps, and two vitrines down the middle with a Bible open in each */
-    for (const x of [-3.4, 3.4]) { k.box(3.6, 0.1, 1.6, x, 0.9, -6, walnutL); for (const dx of [-1.6, 1.6]) k.box(0.12, 0.85, 1.4, x + dx, 0.45, -6, walnut); k.keepOut.push({ x, z: -6, r: 2.0 }); for (const dx of [-1, 1]) k.point(x + dx, 1.4, -6, 0xc8ffc0, 6, 4); }
+    for (const x of [-3.4, 3.4]) { k.box(3.6, 0.1, 1.6, x, 0.9, -6, walnutL); for (const dx of [-1.6, 1.6]) k.box(0.12, 0.85, 1.4, x + dx, 0.45, -6, walnut); k.keepOut.push({ x, z: -6, r: 2.0 }); for (const dx of [-1, 1]) k.point(x + dx, 1.4, -6, 0xf4f6dc, 7, 5); }
     glbs(k, 'morgan/banker_lamp', { height: 0.5 }, [[-4.4, 0.95, -6, 0], [-2.4, 0.95, -6, 0], [2.4, 0.95, -6, PI], [4.4, 0.95, -6, PI]]);
     glbs(k, 'morgan/ph_book_encyclopedia_set_01', { width: 0.8 }, [[-3.4, 0.95, -6.45, 0], [3.4, 0.95, -5.55, PI]]);
     const page = (g: CanvasRenderingContext2D, W: number, H: number) => {

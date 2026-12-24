@@ -1,4 +1,6 @@
 /* Rooms 67 to 71: balloon inflation night, Christopher Street, the San Gennaro feast, the Chelsea Hotel, the Strand. */
+import { parkCars, vehicle } from '../vehicles';
+import { shelve } from '../books';
 import { rowX } from './neighbours';
 import * as T from 'three';
 import { personTag } from '../kit';
@@ -10,6 +12,7 @@ import { street, blockFront, hsign, paintTex, anamorphTex } from './f';
 import { hero, heroInstances } from './heroes';
 import { billboard, fireflyPlate } from './a';
 import type { Kit } from '../kit';
+import { KIND, windowCard } from '../facades';
 
 const PI = Math.PI;
 
@@ -121,7 +124,7 @@ export const balloons: RoomDef = {
   daylit: false,
   build(k, ctx) {
     k.sky({ top: 0x101a34, horizon: 0x4a4a68, ground: 0x0e1018, fog: 0.0024, stars: 220, env: 0.6 });
-    k.hemi(0xd8e0ff, 0x1a1418, 0.55);
+    k.hemi(0xd8e0ff, 0x1a1418, 0.55 + 0.8 * k.night); /* round 9: the road is dry now and no longer hands the light back like a mirror */
     k.sun(0xc8d0ff, 0.4, -60, 60, 40, false, 90);
     /* 2026-11-24 (wave 4b): every big surface is a scan (Poly Haven, CC0): the side streets' asphalt and pavement, the
        park lawn, and the museum's pink Milford granite as a granite wall scan warmed toward rose. */
@@ -207,7 +210,7 @@ export const balloons: RoomDef = {
     for (const [lx, lz, tx, tz] of lights) k.spot(lx, 3.4, lz, tx, 4, tz, 0xf4f0ff, 340, 0.55, 0.7, 40);
     many(k, `${R}/ph_portable_searchlight`, { height: 2.4 }, lights.map(([lx, lz, tx, tz]) => [lx, 0.14, lz + (lz < 0 ? -0.8 : 0.8), Math.atan2(tx - lx, tz - lz)]));
     // the helium: a white rig truck at each end, racks of cylinders, hand trucks
-    for (const [x, z] of [[-86, -40], [-8, 40]]) { k.box(2.6, 3.2, 8, x, 1.6, z, white); k.box(2.6, 2.4, 2.4, x, 1.2, z + 5, dark); for (const dx of [-1.1, 1.1]) for (const dz of [-2.6, 3.4]) k.cyl(0.5, 0.4, x + dx, 0.5, z + dz, dark, 0.5, 12).rotation.z = PI / 2; k.keepOut.push({ x, z, r: 4.5 }); k.beam(v(x + 1.3, 1.4, z), v(x + 6, 0.4, z - 4), 0.05, dark, 4); for (const s of [-1, 1]) hsign(k, 'HELIUM  ·  COMPRESSED', 6, 0.7, x + s * 1.31, 2.2, z, s * PI / 2, { fg: '#1a3a6a', font: 'W2 Archivo Expanded', size: 0.6, lit: false }); }
+    for (const [x, z] of [[-86, -40], [-8, 40]]) { parkCars(k, [[x, 0.02, z + 1, 0, 0xe8e8e4, 'truck']]); k.keepOut.push({ x, z, r: 4.5 }); k.beam(v(x + 1.3, 1.4, z), v(x + 6, 0.4, z - 4), 0.05, dark, 4); for (const s of [-1, 1]) hsign(k, 'HELIUM  ·  COMPRESSED', 4.4, 0.52, x + s * 1.24, 2.3, z - 0.05, s * PI / 2, { fg: '#1a3a6a', font: 'W2 Archivo Expanded', size: 0.6, lit: false }); }
     { const tanks: number[][] = []; for (const [x, z] of [[-86, -40], [-8, 40]]) for (let i = 0; i < 6; i++) tanks.push([x + 2.2 + (i % 3) * 0.55, 0.14, z - 2.4 + Math.floor(i / 3) * 0.55, i]); many(k, `${R}/ph_propane_tank`, { height: 1.45 }, tanks, (o) => recolour(o, 0x6a7a6a, 0.5, 0.6, true)); }
     many(k, `${R}/ph_hand_truck`, { height: 1.3 }, [[-83, 0.02, -37, 0.4], [-5, 0.02, 43, -0.6]]);
     /* the police lines: blue wooden sawhorses lettered POLICE LINE DO NOT CROSS, as NYPD puts out on parade night,
@@ -295,7 +298,7 @@ export const stonewall: RoomDef = {
     /* the bar seen through its window (FIREFLY_QUEUE.md, stonewall): a warm dim room until the plate lands */
     fireflyPlate(k, 'assets/museum/tex/stonewall/ff_bar_interior.webp', 3.6, 2.0, BX + 0.2, 2.0, BZ, PI / 2, k.flat(0x2a1812, 0, 0.9, { emissive: 0x6a3018, emissiveIntensity: 0.5 }));
     k.box(0.03, 2.0, 3.6, BX + 0.27, 2.0, BZ, swGlass);
-    for (const dz of [-3.4, 0, 3.4]) { k.box(0.12, 1.9, 1.3, BX + 0.1, 7.0, BZ + dz, dark); k.box(0.1, 1.6, 1.0, BX + 0.14, 7.0, BZ + dz, swGlass); }
+    for (const dz of [-3.4, 0, 3.4]) { k.box(0.12, 1.9, 1.3, BX + 0.1, 7.0, BZ + dz, dark); k.box(0.1, 1.6, 1.0, BX + 0.14, 7.0, BZ + dz, windowCard(k, { kind: KIND.sash1, lit: 0.6 })); }
     hsign(k, 'Stonewall', 1.9, 0.62, BX + 0.24, 2.45, BZ + 0.5, PI / 2, { fg: '#ff4a8a', font: 'W2 Permanent Marker', size: 0.8 });
     hsign(k, 'NATIONAL HISTORIC LANDMARK', 0.9, 0.5, BX + 0.17, 1.7, BZ - 4.7, PI / 2, { fg: '#e8d8a8', bg: '#4a3a22', border: '#c8a85a', font: 'W2 Archivo Expanded', size: 0.16, lit: false });
     hsign(k, 'STONEWALL INN', 3.6, 0.7, BX + 0.16, 5.2, BZ, PI / 2, { fg: '#f4f0e8', bg: '#1a1c20', border: '#f4f0e8', font: 'W2 Archivo Expanded', size: 0.5 });
@@ -341,7 +344,7 @@ export const stonewall: RoomDef = {
     for (let i = 0; i < 6; i++) k.tree(6 + i * 3.4, 0, -14 - i * 4.4, { kind: 'round', h: 5 + (i % 3), r: 2.6, leaf: 0x4a7a3c, seed: i });
     // the march: floats on the street with dancers, marchers on both sides, confetti drifting down
     const floats: T.Group[] = [];
-    for (let i = 0; i < 3; i++) { const g = new T.Group(); const bed = new T.Mesh(new T.BoxGeometry(4.6, 1.4, 10), k.flat([0xe83a8a, 0x3a8ad8, 0xf1c531][i], 0.1, 0.6)); bed.position.y = 0.9; g.add(bed); const cab = new T.Mesh(new T.BoxGeometry(2.4, 2.2, 2.4), white); cab.position.set(0, 2.3, 5.8); g.add(cab); for (let c = 0; c < 6; c++) { const band = new T.Mesh(new T.BoxGeometry(4.7, 0.2, 10.1), rainbow[c]); band.position.y = 0.3 + c * 0.22; g.add(band); } for (let d = 0; d < 6; d++) { const dancer = new T.Mesh(new T.CapsuleGeometry(0.2, 0.8, 3, 8), [white, k.flat(0x151517, 0, 0.8), rainbow[d]][d % 3]); dancer.position.set(-1.6 + (d % 3) * 1.6, 2.2, -3 + Math.floor(d / 3) * 4); g.add(personTag(dancer, 'auto', 1.4, ['discoking', 'actress', 'gown', 'workgirl', 'discoking', 'tough'][(d + i) % 6])); } const arch = new T.Mesh(new T.TorusGeometry(2.4, 0.25, 8, 24, PI), rainbow[i]); arch.position.set(0, 1.6, -2); g.add(arch); g.position.set(0, 0, -60 + i * 50); k.add(g); floats.push(g); }
+    for (let i = 0; i < 3; i++) { const g = new T.Group(); const bed = new T.Mesh(new T.BoxGeometry(4.6, 1.4, 10), k.flat([0xe83a8a, 0x3a8ad8, 0xf1c531][i], 0.1, 0.6)); bed.position.y = 0.9; g.add(bed); /* the float was towed by a bare white cube; it is a real car on a tow bar now */ const cab = new T.Mesh(new T.BoxGeometry(1.9, 1.5, 4.6), k.flat([0x101114, 0xe9eaea, 0x16233f][i], 0.3, 0.4)); cab.position.set(0, 0.8, 9.1); g.add(vehicle(cab, { as: 'car' })); for (let c = 0; c < 6; c++) { const band = new T.Mesh(new T.BoxGeometry(4.7, 0.2, 10.1), rainbow[c]); band.position.y = 0.3 + c * 0.22; g.add(band); } for (let d = 0; d < 6; d++) { const dancer = new T.Mesh(new T.CapsuleGeometry(0.2, 0.8, 3, 8), [white, k.flat(0x151517, 0, 0.8), rainbow[d]][d % 3]); dancer.position.set(-1.6 + (d % 3) * 1.6, 2.2, -3 + Math.floor(d / 3) * 4); g.add(personTag(dancer, 'auto', 1.4, ['discoking', 'actress', 'gown', 'workgirl', 'discoking', 'tough'][(d + i) % 6])); } const arch = new T.Mesh(new T.TorusGeometry(2.4, 0.25, 8, 24, PI), rainbow[i]); arch.position.set(0, 1.6, -2); g.add(arch); const bar = new T.Mesh(new T.BoxGeometry(0.12, 0.12, 2.2), k.flat(0x1b1e20, 0.5, 0.6)); bar.position.set(0, 0.5, 5.9); g.add(bar); g.position.set(0, 0, -60 + i * 50); k.add(g); floats.push(g); }
     if (!ctx.reduced) k.ticks.push((t, dt) => floats.forEach((g, i) => { g.position.z += 1.4 * Math.min(dt, 0.1); if (g.position.z > 80) g.position.z = -70; g.children.forEach((c, j) => { if (j >= 8 && j < 14) c.position.y = 2.2 + 0.25 * Math.abs(Math.sin(t * 4 + j + i)); }); }));
     k.crowd([v(-4.5, 0, -70), v(-4.5, 0, 70)], 40, { seed: 72, speed: 1.3, spread: 1.6, animate: !ctx.reduced, colors: [0xe40303, 0xff8c00, 0xffed00, 0x008026, 0x24408e, 0x732982, 0xf4f0e8, 0x151517] });
     k.crowd([v(4.5, 0, -70), v(4.5, 0, 70)], 40, { seed: 73, speed: 1.3, spread: 1.6, animate: !ctx.reduced, colors: [0xe40303, 0xff8c00, 0xffed00, 0x008026, 0x24408e, 0x732982, 0xf4f0e8, 0x151517] });
@@ -517,7 +520,7 @@ export const chelseahotel: RoomDef = {
   signatures: 'The red brick front with white stone bands and flowered iron balconies on floors two to eight, eleven storeys high, the neon vertical sign, the lobby with its fireplace and salon hang, the famous open stair with iron balusters climbing through the building, the corridors of numbered doors.',
   build(k, ctx) {
     k.sky({ top: 0x6f9ad0, horizon: 0xe8e6e0, ground: 0x5a5a55, fog: 0.0022, sun: { az: 3.7, el: 0.7, color: 0xfff4e6, size: 12 }, env: 0.85 });
-    k.hemi(0xfff0dc, 0x3a3020, 0.6);
+    k.hemi(0xfff0dc, 0x3a3020, 0.6 + 0.95 * k.night);
     k.sun(0xfff0d8, 1.6, 30, 60, 40, true, 70);
     /* 2026-11-24 (wave 4b): scans (Poly Haven, CC0) for the red brick, the white stone bands, the lobby's marble floor
        and plaster, the dark wood of the desk and the stair, the velvet; real CC0 furniture (Poly Haven) in the lobby */
@@ -537,6 +540,8 @@ export const chelseahotel: RoomDef = {
     blockFront(k, { x: -50, z0: 90, count: 10, face: 1, seed: 198, h: [14, 26] });
     const FZ = 8, W = 40, H = 46;
     k.box(W, H, 40, 0, H / 2, FZ - 20, brick);
+    /* round 9: the city's ground, where the road lay on a white plain */
+    k.box(170, 0.2, 130, 0, -0.3, 60, k.flat(0x77736b, 0, 0.95));
     /* round 8: the houses that stand against it on 23rd Street */
     rowX(k, { x0: -78, x1: -20.2, z: FZ - 0.4, face: 1, depth: 14, h: [17, 30], seed: 51 }); rowX(k, { x0: 20.2, x1: 78, z: FZ - 0.4, face: 1, depth: 14, h: [16, 28], seed: 52 });
     /* eleven storeys on the front; the flowered iron balconies run on floors two to eight only; white stone bands */
@@ -544,7 +549,7 @@ export const chelseahotel: RoomDef = {
        their flowered cast iron: one painted panel per balcony, instanced, where eleven little bars stood
        (FIREFLY_QUEUE.md, chelseahotel: the real ironwork plate replaces the painted one by file name) */
     const panelAt: T.Matrix4[] = [];
-    for (let f = 1; f < 11; f++) { const y = 2 + f * 3.8; k.box(W, 0.3, 0.2, 0, y - 0.2, FZ + 0.1, cream); for (let i = 0; i < 7; i++) { const x = -16 + i * 5.3; if (f <= 7) { k.box(3.2, 0.12, 1.2, x, y, FZ + 0.6, iron); panelAt.push(new T.Matrix4().makeTranslation(x, y + 0.5, FZ + 1.17)); k.box(3.24, 0.06, 0.08, x, y + 0.97, FZ + 1.17, iron); for (const b of [-1.58, 1.58]) k.box(0.06, 0.94, 0.06, x + b, y + 0.5, FZ + 1.17, iron); } k.box(2.0, 2.6, 0.1, x, y + 1.5, FZ + 0.06, glass); k.box(2.2, 2.8, 0.12, x, y + 1.5, FZ + 0.01, k.flat(0x16110e, 0, 0.8)); k.box(2.7, 0.32, 0.3, x, y + 3.0, FZ + 0.12, cream); k.box(2.5, 0.14, 0.34, x, y + 0.16, FZ + 0.14, cream); } }
+    for (let f = 1; f < 11; f++) { const y = 2 + f * 3.8; k.box(W, 0.3, 0.2, 0, y - 0.2, FZ + 0.1, cream); for (let i = 0; i < 7; i++) { const x = -16 + i * 5.3; if (f <= 7) { k.box(3.2, 0.12, 1.2, x, y, FZ + 0.6, iron); panelAt.push(new T.Matrix4().makeTranslation(x, y + 0.5, FZ + 1.17)); k.box(3.24, 0.06, 0.08, x, y + 0.97, FZ + 1.17, iron); for (const b of [-1.58, 1.58]) k.box(0.06, 0.94, 0.06, x + b, y + 0.5, FZ + 1.17, iron); } k.box(2.0, 2.6, 0.1, x, y + 1.5, FZ + 0.06, windowCard(k, { kind: KIND.sash2, lit: 0.3 })); k.box(2.2, 2.8, 0.12, x, y + 1.5, FZ + 0.01, k.flat(0x16110e, 0, 0.8)); k.box(2.7, 0.32, 0.3, x, y + 3.0, FZ + 0.12, cream); k.box(2.5, 0.14, 0.34, x, y + 0.16, FZ + 0.14, cream); } }
     { const ironTex = canvas('chlIron', 512, 160, (g, Wd, Hd) => { g.clearRect(0, 0, Wd, Hd); g.strokeStyle = '#15171a'; g.fillStyle = '#15171a'; g.lineWidth = 6; g.strokeRect(4, 4, Wd - 8, Hd - 8); for (let i = 0; i < 8; i++) { const cx = 32 + i * 64, cy = Hd / 2; g.lineWidth = 4; g.beginPath(); g.moveTo(cx, 8); g.lineTo(cx, Hd - 8); g.stroke(); for (let p = 0; p < 6; p++) { const a = (p / 6) * PI * 2; g.beginPath(); g.ellipse(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14, 12, 6, a, 0, PI * 2); g.stroke(); } g.beginPath(); g.arc(cx, cy, 6, 0, PI * 2); g.fill(); for (const d of [-1, 1]) { g.beginPath(); g.moveTo(cx, cy + d * 24); g.bezierCurveTo(cx + 22, cy + d * 30, cx + 30, cy + d * 56, cx + 32, cy + d * 62); g.stroke(); g.beginPath(); g.moveTo(cx, cy + d * 24); g.bezierCurveTo(cx - 22, cy + d * 30, cx - 30, cy + d * 56, cx - 32, cy + d * 62); g.stroke(); } } }, [], false);
       const panel = ironTex ? new T.MeshStandardMaterial({ map: ironTex, transparent: true, alphaTest: 0.4, side: T.DoubleSide, metalness: 0.6, roughness: 0.5 }) : iron;
       const im = k.instances(new T.PlaneGeometry(3.1, 0.88), panel, panelAt); im.castShadow = false;
@@ -555,7 +560,7 @@ export const chelseahotel: RoomDef = {
     k.moulding([[0, 0], [0.9, 0], [1.0, 0.3], [0.6, 0.5], [0.8, 0.8], [0, 1.0]], W + 0.4, 0, H - 0.5, FZ + 0.05, cream, -PI / 2);
     /* round 7, from photographs: the roof is what makes it the Chelsea. A steep slate mansard, three brick gables striped in white
        stone, a pair of turrets and the tall chimneys, over balconies that run the width of the house */
-    { const slate = k.pbr('chlSlate', X.ashlar(0x3d3f4a, 199, 7), 0.5, { roughness: 0.75 }), voidW = k.flat(0x14171c, 0.4, 0.25);
+    { const slate = k.pbr('chlSlate', X.ashlar(0x3d3f4a, 199, 7), 0.5, { roughness: 0.75 }), voidW = windowCard(k, { kind: KIND.sash2, lit: 0.25 });
       const mans = k.mesh(new T.CylinderGeometry(0.62, 0.72, 7.5, 4, 1), slate, 0, H + 3.7, FZ - 19.5); mans.rotation.y = PI / 4; mans.scale.set(39.5, 1, 39.5);
       for (const [gx, gw, gh] of [[-14, 8.5, 10], [0, 10.5, 13], [14, 8.5, 10]]) {
         const t = new T.Shape(); t.moveTo(-gw / 2, -0.5); t.lineTo(-gw / 2, gh * 0.45); t.lineTo(0, gh); t.lineTo(gw / 2, gh * 0.45); t.lineTo(gw / 2, -0.5); t.closePath();
@@ -698,7 +703,7 @@ export const strand: RoomDef = {
   signatures: 'The red awning and the sidewalk carts of one dollar books, the ground floor of long tables and tall wooden stacks under fluorescent light, the tote bags, the staff picks wall, the rolling ladders, the rare book room with its leather and glass.',
   build(k, ctx) {
     k.sky({ top: 0x7a8494, horizon: 0xb8bcc0, ground: 0x4a4a48, fog: 0.004, sun: { az: 3.2, el: 0.6, color: 0xe8e8e8, size: 10 }, haze: 0.7, env: 0.6 });
-    k.hemi(0xd8dce0, 0x3a3a38, 0.8);
+    k.hemi(0xdcdee0, 0x4a4844, 1.15);
     k.sun(0xe8e8e8, 0.8, 20, 60, 30, false, 60);
     /* 2026-11-24 (wave 4b): scans (Poly Haven, CC0) for the brick, the worn wood floor, the dark wood of the stacks, the
        wet street, the plaster and the leather; real CC0 models (Poly Haven) for the wall cases, the ladders, the strip
@@ -709,9 +714,10 @@ export const strand: RoomDef = {
       wood = sc(k, R, 'dark_wood', 1.6, () => X.planks(0x5a3a26, 4, 200), { color: 0xd0a888, roughness: 0.6 }, 0x2e1e14),
       floorW = sc(k, R, 'old_wood_floor', 2.2, () => X.planks(0x8a7a5a, 6, 203, 0.3), { color: 0xe0c8a8 }, 0x4a3a2a),
       wet = sc(k, R, 'asphalt_02', 4, () => X.asphalt(0x1e2226), { color: 0x6a6e74, roughness: 0.28, metalness: 0.2 }, 0x1e2226),
+      wetB = (wet.userData.wet = 0.75),
       plaster = sc(k, R, 'white_plaster_02', 2.5, () => X.plaster(0xe8e4dc, 94), { color: 0xf2ece2 }, 0x8a867e),
       dark = k.flat(0x1a1c20, 0.5, 0.6),
-      white = k.flat(0xf4f0e8, 0, 0.6),
+      white = k.flat(0xf1ece2, 0, 0.94),
       glass = k.glass(0xdcecf6, 0.14, 0.04),
       leather = sc(k, R, 'fabric_leather_02', 1.2, () => X.velvet(0x4a2a1a), { color: 0x8a4a2a, roughness: 0.7 }, 0x3a1e12);
     /* book spines, painted once: cloth in oxblood, navy, forest, cream, rust, slate and black, title bands and gilt rules,
@@ -735,7 +741,7 @@ export const strand: RoomDef = {
     const FX = -12, FZ = 8, BW = 34, BD = 40;
     /* 826 Broadway is an eleven storey steel framed store and loft building (Birkmire, 1902), not six */
     k.box(BW, 44, BD, FX - BW / 2 + 0.3, 22, FZ - BD / 2, brick);
-    for (let t = 0; t < 9; t++) for (let i = 0; i < 6; i++) { const y = 6 + t * 4.4; k.box(2.4, 3.0, 0.1, FX + 0.06 - 1 + 0, y, FZ - 4 - i * 6, glass).rotation.y = PI / 2; k.box(2.8, 3.4, 0.16, FX - 0.02, y, FZ - 4 - i * 6, k.pbr('stLime', X.ashlar(0xb8ad97, 205, 3), 0.22)).rotation.y = PI / 2; }
+    for (let t = 0; t < 9; t++) for (let i = 0; i < 6; i++) { const y = 6 + t * 4.4; k.box(2.4, 3.0, 0.1, FX + 0.06 - 1 + 0, y, FZ - 4 - i * 6, windowCard(k, { kind: KIND.casement, lit: 0.3 })).rotation.y = PI / 2; k.box(2.8, 3.4, 0.16, FX - 0.02, y, FZ - 4 - i * 6, k.pbr('stLime', X.ashlar(0xb8ad97, 205, 3), 0.22)).rotation.y = PI / 2; }
     const aw = k.box(3.4, 0.12, 30, FX + 1.7, 3.8, FZ - 16, redA); aw.rotation.z = 0.14;
     for (let dz = -14; dz <= 14; dz += 2) k.box(0.05, 0.5, 0.06, FX + 3.4, 3.3, FZ - 16 + dz, redA);
     hsign(k, 'STRAND   18 MILES OF BOOKS', 9, 0.62, FX + 3.44, 3.32, FZ - 16, PI / 2, { fg: '#f4f0e8', bg: '#c62828', font: 'W2 Archivo Expanded', size: 0.62, lit: false });
@@ -757,14 +763,22 @@ export const strand: RoomDef = {
     k.box(0.1, 4.4, 10.4, xW + 3.2, 8.4, MZ + 11.2, plaster); k.box(3.2, 4.4, 0.1, xW + 1.6, 8.4, MZ + 16.4, plaster); k.box(3.2, 0.3, 10.4, xW + 1.6, 10.6, MZ + 11.2, white);
     k.box(0.1, 4.0, 12, MX + 6, MY + 2, MZ, plaster); k.box(8.8, 4.0, 0.1, MX + 1.6, MY + 2, MZ + 6, plaster);
     /* the strip lights are real fixtures now (Poly Haven, CC0), one in two with a light */
-    { const at: number[][] = []; let n = 0; for (let x = IX - IW / 2 + 3; x < IX + IW / 2; x += 6) for (let z = IZ - ID / 2 + 4; z < IZ + ID / 2; z += 8) { if (x < MX + 6 && z < MZ + 6) continue; at.push([x, 5.85, z, 0]); if (n++ % 2 === 0) k.point(x, 5.4, z, 0xf0f4ff, 16, 11); } many(k, `${R}/ph_mounted_fluorescent_lights`, { length: 1.5 }, at); }
-    const stacks = (x: number, z: number, len: number, rot: number) => { const s = k.box(0.6, 3.2, len, x, 1.6, z, wood); s.rotation.y = rot; for (const sgn of [-1, 1]) for (let sh = 0; sh < 5; sh++) { const b = k.box(0.28, 0.5, len - 0.2, x + (rot ? 0 : sgn * 0.42), 0.5 + sh * 0.62, z + (rot ? sgn * 0.42 : 0), spines(len - 0.2)); b.rotation.y = rot; } for (let t = -len / 2; t <= len / 2; t += 1) k.keepOut.push({ x: x + (rot ? t : 0), z: z + (rot ? 0 : t), r: 0.8 }); };
+    { const at: number[][] = [], tube = k.glow(0xfff6ea, 0.9); let n = 0; for (let x = IX - IW / 2 + 3; x < IX + IW / 2; x += 6) for (let z = IZ - ID / 2 + 4; z < IZ + ID / 2; z += 8) { if (x < MX + 6 && z < MZ + 6) continue; at.push([x, 5.85, z, 0]); if (n++ % 2 === 0) k.point(x, 4.9, z, 0xfff3e2, 22, 12); k.box(1.42, 0.05, 0.2, x, 5.8, z, tube); } many(k, `${R}/ph_mounted_fluorescent_lights`, { length: 1.5 }, at); }
+    /* round 9: real shelves, open to both sides, with real books on them */
+    const caseB = (x: number, z: number, len: number, rot: number, both: boolean, h = 3.36) => { const c = Math.cos(rot), s = Math.sin(rot), B = (a: number, y: number, b: number, w: number, hh: number, d: number) => { k.box(w, hh, d, x + a * c + b * s, y, z - a * s + b * c, wood).rotation.y = rot; }, dp = both ? 0.62 : 0.34, zc = both ? 0 : -0.17;
+      B(0, h / 2 + 0.3, both ? 0 : -0.33, len, h, 0.03); for (const e of [-1, 1]) B(e * (len / 2 + 0.02), h / 2 + 0.3, zc, 0.045, h + 0.04, dp + 0.05); B(0, h + 0.31, zc, len + 0.12, 0.05, dp + 0.09); B(0, 0.38, zc, len, 0.16, dp - 0.03);
+      const n = Math.floor((h - 0.3) / 0.36), gap = (h - 0.2) / n, parts = Math.max(1, Math.round(len / 5));
+      for (let i = 0; i < n; i++) B(0, 0.47 + i * gap, zc, len, 0.024, dp); for (let a = -len / 2 + 1.4; a < len / 2 - 0.7; a += 1.4) B(a, h / 2 + 0.3, zc, 0.026, h - 0.1, dp - 0.02);
+      for (const f of both ? [1, -1] : [1]) for (let q = 0; q < parts; q++) { const rows = [], pl = len / parts, a = -len / 2 + pl * (q + 0.5); for (let i = 0; i < n; i++) rows.push({ x: x + a * c + f * (both ? 0.285 : -0.02) * s, y: 0.483 + i * gap, z: z - a * s + f * (both ? 0.285 : -0.02) * c, rot: rot + (f < 0 ? PI : 0), len: pl - 0.05, h: gap - 0.055 }); shelve(k, rows, 'shop', Math.round(x * 7 + z * 13 + q * 5 + f), 3.6); } };
+    const stacks = (x: number, z: number, len: number, rot: number) => { caseB(x, z, len, rot ? 0 : PI / 2, true); for (let t = -len / 2; t <= len / 2; t += 1) k.keepOut.push({ x: x + (rot ? t : 0), z: z + (rot ? 0 : t), r: 0.8 }); };
+    const stacksOld = (x: number, z: number, len: number, rot: number) => { const s = k.box(0.6, 3.2, len, x, 1.6, z, wood); s.rotation.y = rot; for (const sgn of [-1, 1]) for (let sh = 0; sh < 5; sh++) { const b = k.box(0.28, 0.5, len - 0.2, x + (rot ? 0 : sgn * 0.42), 0.5 + sh * 0.62, z + (rot ? sgn * 0.42 : 0), spines(len - 0.2)); b.rotation.y = rot; } for (let t = -len / 2; t <= len / 2; t += 1) k.keepOut.push({ x: x + (rot ? t : 0), z: z + (rot ? 0 : t), r: 0.8 }); };
+    void stacksOld;
     for (let i = 0; i < 5; i++) stacks(IX - IW / 2 + 4 + i * 5.2, IZ - 4, 14, 0);
     for (let i = 0; i < 4; i++) stacks(IX - IW / 2 + 6 + i * 6.5, IZ + 12, 6, PI / 2);
     /* new arrivals: the tables moved between the stack ends, which their keep outs used to swallow (no mustard covers) */
     for (let i = 0; i < 4; i++) { const x = IX - IW / 2 + 6.6 + i * 5.2, z = IZ + 6; k.box(3.2, 0.9, 1.4, x, 0.45, z, wood); for (let j = 0; j < 24; j++) k.box(0.4, 0.06 + (j % 3) * 0.02, 0.3, x - 1.3 + (j % 8) * 0.37, 0.95 + Math.floor(j / 8) * 0.05, z - 0.45 + Math.floor(j / 8) * 0.45, k.flat([0x5a1e1e, 0x1e2a4a, 0xe8dcc0, 0xd86a5a, 0x2a6a6a, 0x161616][(j + i) % 6], 0, 0.7)); k.keepOut.push({ x, z, r: 2 }); }
     /* wall cases all round (Poly Haven bookshelf, CC0, instanced) and rolling ladders on the tall stacks */
-    { const at: number[][] = []; for (let z = zS + 1.4; z < zN - 1; z += 1.9) { if ((z > -24.8 && z < -19.2) || Math.abs(z - (IZ + 16)) < 2.2 || Math.abs(z - (IZ - 15)) < 2.2) continue; at.push([xE - 0.75, 0.3, z, -PI / 2]); } for (let x = MX + 7.4; x < xE - 1.5; x += 1.9) { if (Math.abs(x - IX) < 4) continue; at.push([x, 0.3, zS + 0.45, 0]); } for (let z = -4.6; z < zN - 1; z += 1.9) at.push([xW + 0.48, 0.3, z, PI / 2]); many(k, `${R}/ph_wooden_bookshelf_worn`, { height: 2.7 }, at, (o) => recolour(o, 0xc8a888, 0.75, 0, true)); for (const [x, , z, r] of at) { k.keepOut.push({ x, z, r: 0.5 }); for (let sh = 0; sh < 4; sh++) { const b = k.box(1.6, 0.36, 0.34, x, 0.62 + sh * 0.6, z, spines(1.6)); b.rotation.y = r; } } }
+    { const at: number[][] = []; for (let z = zS + 1.4; z < zN - 1; z += 1.9) { if ((z > -24.8 && z < -19.2) || Math.abs(z - (IZ + 16)) < 2.2 || Math.abs(z - (IZ - 15)) < 2.2) continue; at.push([xE - 0.75, 0.3, z, -PI / 2]); } for (let x = MX + 7.4; x < xE - 1.5; x += 1.9) { if (Math.abs(x - IX) < 4) continue; at.push([x, 0.3, zS + 0.45, 0]); } for (let z = -4.6; z < zN - 1; z += 1.9) at.push([xW + 0.48, 0.3, z, PI / 2]); many(k, `${R}/ph_wooden_bookshelf_worn`, { height: 2.7 }, at, (o) => recolour(o, 0xc8a888, 0.75, 0, true)); for (const [x, , z, r] of at) { k.keepOut.push({ x, z, r: 0.5 }); const rows = []; for (let sh = 0; sh < 4; sh++) { const b = k.box(1.6, 0.36, 0.2, x - Math.sin(r) * 0.07, 0.62 + sh * 0.6, z - Math.cos(r) * 0.07, dark); b.rotation.y = r; rows.push({ x: x + Math.sin(r) * 0.18, y: 0.44 + sh * 0.6, z: z + Math.cos(r) * 0.18, rot: r, len: 1.58, h: 0.4 }); } shelve(k, rows, 'shop', Math.round(x * 3 + z * 11), 3.6); } }
     many(k, `${R}/ph_wooden_ladder`, { height: 2.0 }, [[IX - IW / 2 + 4 + 5.2 + 0.95, 0.3, IZ - 8, PI / 2], [IX - IW / 2 + 4 + 15.6 - 0.95, 0.3, IZ - 1, -PI / 2], [IX - IW / 2 + 4 + 20.8 + 0.95, 0.3, IZ - 6, PI / 2]]);
     k.box(6, 1.0, 0.8, IX, 0.5, IZ - ID / 2 + 3, wood); k.block(IX - 3.2, IX + 3.2, IZ - ID / 2 + 2.4, IZ - ID / 2 + 3.6);
     many(k, `${R}/ph_CashRegister_01`, { height: 0.5 }, [[IX - 1.4, 1.0, IZ - ID / 2 + 3, PI]]);

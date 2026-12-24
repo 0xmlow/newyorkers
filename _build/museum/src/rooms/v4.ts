@@ -5,6 +5,7 @@
    eight kilometres: anything past eight hundred metres is pulled in toward the visitor along its own
    line of sight and shrunk by the same factor, so from the deck it subtends exactly the angle it
    would, and the camera's far plane never cuts the horizon. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -152,7 +153,7 @@ export const empirestate: RoomDef = {
     /* ---------- the city: every block of the grid, lots on each, true heights ---------- */
     const facadeSurf = [X.windows(41, 0.06, 0x8a5a48, true), X.windows(42, 0.07, 0xb8ae9c, true), X.windows(43, 0.05, 0x4a6a8a, false), X.windows(44, 0.08, 0x62666e, true)];
     const bandOf = (s: number) => (s > 0.75 ? 1 : s > 0.4 ? 0.5 : s > 0.22 ? 0.28 : s > 0.13 ? 0.16 : 0.1);
-    const facade = (kind: number, s: number, glow = 0) => { const b = bandOf(s); return k.pbr('esF' + kind + '_' + b + '_' + glow, facadeSurf[kind], 0.1 / b, { emissive: 0xffffff, emissiveIntensity: 0.4 + glow, roughness: kind === 2 ? 0.25 : 0.8, metalness: kind === 2 ? 0.55 : 0, stretch: 0.25 }); };
+    const facade = (kind: number, s: number, glow = 0) => { const b = bandOf(s); return k.pbr('esF' + kind + '_' + b + '_' + glow, { facade: { ...facadeSurf[kind].facade!, unit: b } } as X.Surface, 0.1 / b, { emissive: 0xffffff, emissiveIntensity: 0.4 + glow, roughness: kind === 2 ? 0.25 : 0.8, metalness: kind === 2 ? 0.55 : 0, stretch: 0.25 }); };
     const roofs = [tar, gravel, roofLight, tar, roofGreen];
     /* the city is thousands of boxes: build them as bare side and roof quads, one mesh per material,
        kept out of the kit's batch so they never enter the shadow pass */
@@ -236,7 +237,7 @@ export const empirestate: RoomDef = {
       }
     }
     /* ---------- the landmarks, each at its true corner ---------- */
-    const glassBlue = (s: number) => k.pbr('esGl' + bandOf(s), X.windows(51, 0.2, 0x40607e, false), 0.12 / bandOf(s), { emissive: 0xffffff, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.2, stretch: 0.3 });
+    const glassBlue = (s: number) => k.pbr('esGl' + bandOf(s), X.windows(51, 0.2, 0x40607e, false, bandOf(s)), 0.12 / bandOf(s), { emissive: 0xffffff, emissiveIntensity: 0.6, metalness: 0.6, roughness: 0.2, stretch: 0.3 });
     const steelBright = k.flat(0xe4e6ea, 1, 0.22);
     /* a tapering tower of stacked tiers, true coordinates */
     const tower = (x: number, z: number, tiers: [number, number, number][], mat: (s: number) => T.Material, cap?: { h: number; r: number; m: T.Material }) => {
@@ -400,9 +401,9 @@ export const empirestate: RoomDef = {
         { a: v(-500, 0, -780), b: v(-500, 0, 780) }, { a: v(440, 0, 780), b: v(440, 0, -780) },
       ];
       const NC = 190, cars = k.instances(new T.BoxGeometry(2.0, 1.6, 4.8), new T.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }), Array.from({ length: NC }, () => new T.Matrix4()));
-      cars.frustumCulled = false;
+      cars.frustumCulled = false; vehicle(cars);
       const rnd = X.mulberry(34), c = new T.Color(), pal = [0xf2c21a, 0xf2c21a, 0xf2c21a, 0x1c1e22, 0xe8e8e8, 0x2a3a5a, 0x8a1a1a, 0x9aa0a8];
-      const st = Array.from({ length: NC }, (_, i) => ({ l: i % lanes.length, s: rnd(), v: (9 + rnd() * 5) / 1560 }));
+      const st = Array.from({ length: NC }, (_, i) => ({ l: i % lanes.length, s: (Math.floor(i / lanes.length) + rnd() * 0.45) / Math.ceil(NC / lanes.length), v: (rnd(), 10.5 + (i % lanes.length) % 3) / 1560 }));
       for (let i = 0; i < NC; i++) cars.setColorAt(i, c.set(pal[Math.floor(rnd() * pal.length)]));
       if (cars.instanceColor) cars.instanceColor.needsUpdate = true;
       const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), up = new T.Vector3(0, 1, 0);
@@ -411,7 +412,8 @@ export const empirestate: RoomDef = {
           const a = st[i], L = lanes[a.l];
           const light = Math.floor(t / 22) % 2 === (Math.abs(L.a.x - L.b.x) > 1 ? 0 : 1);
           const u0 = a.s, block = (u0 * 20) % 1;
-          if (!(light && block > 0.88)) a.s = (a.s + a.v * Math.min(dt, 0.1)) % 1;
+          const lead = st[i + lanes.length < NC ? i + lanes.length : i % lanes.length];   // the car ahead in this lane: queue behind it, never inside it
+          if (!(light && block > 0.88) && (lead === a || (lead.s - a.s + 1) % 1 > 8 / 1560)) a.s = (a.s + a.v * Math.min(dt, 0.1)) % 1;
           p.lerpVectors(L.a, L.b, a.s); p.y = GY + 0.9;
           q.setFromAxisAngle(up, Math.atan2(L.b.x - L.a.x, L.b.z - L.a.z));
           m.compose(p, q, one); cars.setMatrixAt(i, m);
@@ -949,9 +951,9 @@ export const stpatricks: RoomDef = {
       k.beam(v(-3.4, 8, Z0 + 43), v(3.4, 13.2, Z0 + 43), 0.08, gilt, 6);
       if (!ctx.reduced) {
         const NC = 12, cabs = k.instances(new T.BoxGeometry(4.6, 1.5, 2), new T.MeshStandardMaterial({ roughness: 0.5, metalness: 0.3 }), Array.from({ length: NC }, () => new T.Matrix4()));
-        cabs.frustumCulled = false;
+        cabs.frustumCulled = false; vehicle(cabs);
         const rnd = X.mulberry(51), c = new T.Color();
-        const st = Array.from({ length: NC }, (_, i) => ({ s: rnd() * 120, lane: Z0 + 14 + (i % 4) * 4.2, v: 7 + rnd() * 5 }));
+        const st = Array.from({ length: NC }, (_, i) => ({ s: (Math.floor(i / 4) + rnd() * 0.45) * 40, lane: Z0 + 14 + (i % 4) * 4.2, v: (rnd(), 8.4 + (i % 4) * 0.7) }));
         st.forEach((_, i) => cabs.setColorAt(i, c.set(i % 3 ? 0xf2c21a : [0x1c1e22, 0xe8e8e8, 0x2a3a5a][i % 3 === 0 ? (i / 3) % 3 | 0 : 0])));
         if (cabs.instanceColor) cabs.instanceColor.needsUpdate = true;
         const m = new T.Matrix4();

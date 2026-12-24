@@ -1,4 +1,5 @@
 /* Rooms 97 to 101: the Museum of Arts and Design, the Hispanic Society court, the Studio Museum in Harlem, El Museo del Barrio, the Museum of the City of New York. */
+import { vehicle } from '../vehicles';
 import * as T from 'three';
 import * as X from '../textures';
 import { v } from '../kit';
@@ -122,7 +123,7 @@ export const mad: RoomDef = {
     k.mesh(new T.TorusGeometry(16, 0.25, 6, 64), granite, 0, 0.6, 40).rotation.x = -PI / 2; k.mesh(new T.TorusGeometry(12, 0.25, 6, 64), granite, 0, 0.6, 40).rotation.x = -PI / 2;
     k.block(-16, 16, 24, 56);
     const cars: T.Mesh[] = [];
-    for (let i = 0; i < 16; i++) { const c = k.mesh(new T.BoxGeometry(4.2, 1.4, 1.8), i % 3 ? k.flat(0xf1c531, 0.2, 0.5) : k.flat(0x1a1a1a, 0.4, 0.4), 0, 0.7, 0, true); c.userData.a = (i / 16) * PI * 2; c.userData.car = true; cars.push(c); }
+    for (let i = 0; i < 16; i++) { const c = k.mesh(new T.BoxGeometry(4.2, 1.4, 1.8), i % 3 ? k.flat(0xf1c531, 0.2, 0.5) : k.flat(0x1a1a1a, 0.4, 0.4), 0, 0.7, 0, true); c.userData.a = (i / 16) * PI * 2; vehicle(c); cars.push(c); }
     if (!ctx.reduced) k.ticks.push((t) => cars.forEach((c) => { const a = c.userData.a + t * 0.25; c.position.set(Math.cos(a) * 30, 0.7, 40 + Math.sin(a) * 30); c.rotation.y = -a; }));
     k.box(120, 0.4, 100, 80, -0.2, -30, sc(k, 'mad', 'lawn', 4, () => X.grass(0x4a7a3a, 160), { roughness: 0.95 }, 0x3e5a30));
     const rnd = X.mulberry(97); for (let i = 0; i < 24; i++) k.tree(40 + rnd() * 80, 0, -70 + rnd() * 80, { kind: 'round', h: 8 + rnd() * 6, r: 3 + rnd() * 2, leaf: 0x4a7a3c, seed: i });
@@ -435,7 +436,7 @@ export const elmuseo: RoomDef = {
     for (const [x, z] of [[BX - 8.4, BZ - 8.4], [BX + 8.4, BZ - 8.4], [BX - 8.4, BZ + 8.4], [BX + 8.4, BZ + 8.4]]) k.prop('cp_palm', x, 0.3, z, { height: 4.0, keepOut: 1.0 });
     { const ch: number[][] = []; for (const x of [-5, 5]) for (const z of [-5, 5]) { ch.push([BX + x, 5.9, BZ + z, 0]); k.beam(v(BX + x, 8.1, BZ + z), v(BX + x, 7.0, BZ + z), 0.02, gold, 4); } many(k, 'elmuseo/ph_Chandelier_02', { height: 1.2 }, ch, noShadow); for (const x of [-5, 5]) k.point(BX + x, 5.6, BZ, 0xffe6c0, 14, 10); }
     many(k, 'elmuseo/ph_street_lamp_01', { height: 5.2 }, [-60, -36, -12, 12, 36, 60].map((z) => [15.6, 0, z, -PI / 2]), noShadow); for (const z of [-60, -36, -12, 12, 36, 60]) k.keepOut.push({ x: 15.6, z, r: 0.4 });
-    for (const z of [-60, -20, 20, 60]) k.prop('cp_bench', 16.8, 0, z, { height: 0.85, rotY: -PI / 2, keepOut: 1.0 });
+    for (const z of [-60, -20, 20, 60]) k.prop('r9/park_bench', 16.8, 0, z, { height: 0.85, rotY: -PI / 2, keepOut: 1.0 });
     { const purple = k.flat(0x5a2a8a, 0.1, 0.6); for (const sx of [-1, 1]) k.cyl(0.12, 8, sx * 12.6, 4, -30, purple, 0.12, 8); k.box(25.2, 0.12, 0.12, 0, 7.7, -30, purple); hsign(k, 'TRES REYES MAGOS', 14, 1.5, 0, 6.7, -29.94, 0, { fg: '#f6d65a', bg: '#4a1e7a', border: '#f6d65a', size: 0.6 }); hsign(k, 'TRES REYES MAGOS', 14, 1.5, 0, 6.7, -30.06, PI, { fg: '#f6d65a', bg: '#4a1e7a', border: '#f6d65a', size: 0.6 }); k.keepOut.push({ x: -12.6, z: -30, r: 0.3 }, { x: 12.6, z: -30, r: 0.3 }); }
     { k.cyl(0.06, 3.6, 13.4, 1.8, 3, dark, 0.06, 8); hsign(k, '5 AV', 1.3, 0.32, 13.4, 3.4, 3, PI / 4, { fg: '#ffffff', bg: '#1e5a36', size: 0.62 }); hsign(k, 'E 104 ST', 1.6, 0.32, 13.4, 3.02, 3, -PI / 4, { fg: '#ffffff', bg: '#1e5a36', size: 0.62 }); k.keepOut.push({ x: 13.4, z: 3, r: 0.3 }); }
     /* the one trick: DIA DE REYES painted long down the avenue stands up for whoever waits mid avenue for the kings */

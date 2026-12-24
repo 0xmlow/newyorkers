@@ -633,3 +633,17 @@ Two outside audits of the code and the look, every claim checked in the source f
 - Fixed: reflections counted weak hits in full, ghosts behind moving things, memory kept after leaving a room, a lost
   graphics context, two room changes racing, Escape inside a text box, hidden panels reachable by keyboard.
 - Rebuilt: Apollo, Chelsea Hotel, Dakota, Domino, High Bridge, Rockaway, Wave Hill, Vanguard, Wollman, the Frick fountain.
+
+## Round nine, 2026-12-23: the tells
+
+The brief was to lose what gives a computer built city away, one part at a time: windows and fronts, cars, trees,
+interiors, people. Report: `AUDIT 3D BUILDS 2026-12-19/round9/REPORT9.md`.
+
+- `facades.ts`: windows are glass with a room behind, blinds at different heights, a few lit at night. The rooms behind
+  live in the shader, so a GLB export comes out blank there. Bake them before any mint export.
+- `vehicles.ts` and `assets/museum/vehicles_r9`: cabs, cars and vans with real glass, traffic that queues.
+- `trees9.ts`, `planting9.ts`, `assets/museum/trees9`: nine street and park species, built by `blender/build_tree_kit_r9.py`.
+- `wear.ts`, `books.ts`, `dress.ts`: worn floors, dry and patched roads, shelves of separate books, lived in rooms.
+- `assets/museum/props/r9`: every crowd figure rebuilt whole by `blender/cast_weld_r9.py`. The first set had been thinned
+  while split along its texture seams, so each one stood there cracked. Always weld before thinning.
+- `fx.ts`: a single bad pixel can no longer turn the picture black, and a floor's relief shows in its reflections.

@@ -3,11 +3,14 @@
    N3W YORKERS hang, a stair up into the sanctuary under its painted stars, and the 2010 east window
    lit over the ark. No work hangs in the sanctuary. Gramercy Park: the locked park seen through its
    fence, the works hung on the railings and under the awnings, and a brass key that opens the gate. */
+import { parkCars, vehicle } from '../vehicles';
 import * as T from 'three';
+import { leafGeometry } from '../planting9';
 import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
 import { v, type Mount } from '../kit';
+import { KIND, WALL, Walls, skin, terrace, windowCard } from '../facades';
 import type { RoomDef } from './types';
 import { followInstances, hero, heroInstances } from './heroes';
 import { street, blockFront, hsign, paintTex, anamorphTex } from './f';
@@ -72,10 +75,10 @@ function cars(k: K, reduced: boolean, lanes: { x: number; dir: 1 | -1; n: number
   const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), Array.from({ length: total }, () => new T.Matrix4()));
   const wheelG = mergeGeometries([-1.4, 1.4].flatMap((z) => [-0.85, 0.85].map((x) => new T.CylinderGeometry(0.33, 0.33, 0.22, 10).rotateZ(PI / 2).translate(x, 0.33, z))))!;
   const wheels = k.instances(wheelG, k.flat(0x111214, 0, 0.8), Array.from({ length: total }, () => new T.Matrix4()));
-  body.frustumCulled = wheels.frustumCulled = false;
+  body.frustumCulled = wheels.frustumCulled = false; vehicle(body, { riders: [wheels] });
   const rnd = X.mulberry(seed), c = new T.Color();
   const st: { x: number; dir: number; s: number; v: number; y: number }[] = [];
-  lanes.forEach((l) => { for (let i = 0; i < l.n; i++) st.push({ x: l.x, dir: l.dir, s: (i / l.n) * len + rnd() * 6, v: 5 + rnd() * 3, y: l.y ?? 0 }); });
+  lanes.forEach((l) => { for (let i = 0; i < l.n; i++) st.push({ x: l.x, dir: l.dir, s: (i / l.n) * len + rnd() * 6, v: (rnd(), 6.5), y: l.y ?? 0 }); });
   st.forEach((_, i) => body.setColorAt(i, c.set(cols[Math.floor(rnd() * cols.length)])));
   if (body.instanceColor) body.instanceColor.needsUpdate = true;
   const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), one = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0);
@@ -507,7 +510,7 @@ export const eldridge2: RoomDef = {
       k.crowd([v(6.2, 0, -50), v(6.2, 0, 44), v(-6.0, 0, 44), v(-6.0, 0, -50)], 22, { seed: 1468, speed: 0.9, spread: 1.4, closed: true });
     }
     cars(k, ctx.reduced, [{ x: 1.6, dir: -1, n: 4 }], 130, 1469);
-    for (const z of [-30, -18, 20, 32]) { const g = new T.Group(); void g; k.box(1.8, 0.7, 4.3, 3.6, 0.55, z, k.flat([0x2a3a5a, 0xd8dadc, 0x1c1e24, 0x8a1e22][Math.abs(z) % 4], 0.3, 0.4)); k.box(1.6, 0.55, 2.2, 3.6, 1.15, z - 0.2, k.flat(0x1c2430, 0.5, 0.2)); k.block(2.6, 4.6, z - 2.2, z + 2.2); }
+    for (const z of [-30, -18, 20, 32]) { parkCars(k, [[3.6, 0, z, PI, [0x2a3a5a, 0xd8dadc, 0x1c1e24, 0x8a1e22][Math.abs(z) % 4]]]); k.block(2.6, 4.6, z - 2.2, z + 2.2); }
     pigeons(k, ctx.reduced, [v(-6.2, 0.14, 14), v(6.3, 0.14, -12), v(-6.0, 0.14, -24), v(6.3, 0.14, 20)], 14, 1464);
     /* 2026-11-24 wave 7a, the one trick: at the top of the stair a gold star of David stands up in the aisle, painted flat
        on the pine boards in the perspective of that one spot */
@@ -676,7 +679,7 @@ export const gramercy: RoomDef = {
       for (let x = -PXf + 1.2; x < PXf - 1; x += 1.3) for (const s of [-1, 1]) { if (Math.abs(x) < 2.6) continue; ms.push(new T.Matrix4().compose(v(x, 0.4, s * (PZf - 1.2)), new T.Quaternion(), v(0.8 + rs() * 0.5, 0.6 + rs() * 0.4, 0.9))); }
       for (let z = -PZf + 1.2; z < PZf - 1; z += 1.3) for (const s of [-1, 1]) { if (Math.abs(z) < 2.6) continue; ms.push(new T.Matrix4().compose(v(s * (PXf - 1.2), 0.4, z), new T.Quaternion(), v(0.9, 0.6 + rs() * 0.4, 0.8 + rs() * 0.5))); }
       for (let i = 0; i < 40; i++) { const a = (i / 40) * PI * 2; if (Math.abs(Math.sin(a)) < 0.15 || Math.abs(Math.cos(a)) < 0.1) continue; ms.push(new T.Matrix4().compose(v(Math.cos(a) * 9.6 * 1.6, 0.35, Math.sin(a) * 9.6), new T.Quaternion(), v(0.8, 0.5 + rs() * 0.3, 0.8))); }
-      k.instances(g, bed, ms); }
+      const lm = k.leafy(0x3c5a30); for (const m of ms) { const o = g.clone(); o.applyMatrix4(m); k.mesh(o, lm); } }
     /* trees: old planes and elms over the lawns, clear of the paths */
     const trees: [number, number][] = [];
     { const rs = X.mulberry(1654); let tries = 0;
@@ -730,7 +733,7 @@ export const gramercy: RoomDef = {
     const benchMark = k.objects.length;
     for (const [x, z, ry] of benchAt) bench(x, z, ry);
     const benchOld = g9StandIn(k, benchMark);
-    g9Place(k, 'gramercy/cp_bench', { width: 2.2 }, benchAt.map(([x, z, ry]) => [x, 0.15, z, ry - PI / 2]), undefined, () => g9Hide(benchOld));
+    g9Place(k, 'r9/park_bench', { width: 2.2 }, benchAt.map(([x, z, ry]) => [x, 0.15, z, ry - PI / 2]), undefined, () => g9Hide(benchOld));
     k.cyl(3.0, 0.5, 34, 0.4, 0, granite, 3.0, 28); k.cyl(2.6, 0.1, 34, 0.62, 0, k.flat(0x3a5a6a, 0.5, 0.15), 2.6, 28); k.cyl(0.25, 1.6, 34, 1.2, 0, bronze, 0.3, 10); k.keepOut.push({ x: 34, z: 0, r: 3.4 });
     for (const [x, z] of [[-34, 0]]) { k.lathe([[0, 0], [0.5, 0], [0.3, 0.3], [0.7, 0.9], [0.8, 1.2], [0.5, 1.3], [0, 1.3]], x, 0.3, z, granite, 16); k.keepOut.push({ x, z, r: 1.2 }); }
     /* ---- the fence: iron bars with spear points on a granite curb, posts with urns, four gates ---- */
@@ -767,15 +770,21 @@ export const gramercy: RoomDef = {
     const winMs: T.Matrix4[] = [], litMs: T.Matrix4[] = [], sillMs: T.Matrix4[] = [];
     const rsW = X.mulberry(1656);
     const place = (sd: Side, a: number, y: number, out: number) => sd === 'n' ? v(a, y, NZ - out) : sd === 's' ? v(a, y, -NZ + out) : sd === 'e' ? v(EXb - out, y, a) : v(-EXb + out, y, a);
+    const archW = (reveal: number) => windowCard(k, { kind: KIND.arch, lit: 0.3, reveal });
+    /* the walls that turn the corner carry windows too: they were blank slabs down Lexington Avenue and Irving Place */
+    const sides = new Walls(), sideCol = new Map<T.Material, [number, number]>([[brown, [0x6a4a3a, WALL.brown]], [brownDk, [0x57392c, WALL.brown]], [redBrick, [0x8a4636, WALL.brick]], [tanBrick, [0x9c8468, WALL.brick]], [hotelBrick, [0x7a4a3a, WALL.brick]], [lime, [0xb0a694, WALL.stone]], [terra, [0xc8bca8, WALL.stone]]]);
     const rotOf = (sd: Side) => sd === 'n' ? PI : sd === 's' ? 0 : sd === 'e' ? -PI / 2 : PI / 2;
     const bldg = (sd: Side, a0: number, a1: number, h: number, m: T.Material, p: { fh?: number; pitch?: number; base?: number; cornice?: boolean; depth?: number } = {}) => {
       const { fh = 3.3, pitch = 2.6, base = 3.6, depth = 16 } = p;
       const len = a1 - a0, c = (a0 + a1) / 2;
       if (sd === 'n') k.box(len, h, depth, c, h / 2, NZ + depth / 2, m); else if (sd === 's') k.box(len, h, depth, c, h / 2, -NZ - depth / 2, m);
       else if (sd === 'e') k.box(depth, h, len, EXb + depth / 2, h / 2, c, m); else k.box(depth, h, len, -EXb - depth / 2, h / 2, c, m);
+      if (len > 2) { const [col, wall] = sideCol.get(m) ?? [0x8a7a68, WALL.brick], sg = Math.round(a0 * 3 + h) + 400, F = { bays: Math.round(depth / 3.2), floors: Math.max(1, Math.round((h - base) / fh)), g0: base, tb: 1.2, ww: 1.1, wh: 1.8, kind: KIND.sash1, wall, lit: 0.3, rgb: new T.Color(col), seed: sg }, o = 0.03;
+        if (sd === 'n' || sd === 's') { const z0 = sd === 'n' ? NZ : -NZ - depth, z1 = z0 + depth; sides.face(a1 + o, 0, z1, 1, 0, depth, h, F); sides.face(a0 - o, 0, z0, -1, 0, depth, h, F); }
+        else { const x0 = sd === 'e' ? EXb : -EXb - depth, x1 = x0 + depth; sides.face(x0, 0, a1 + o, 0, 1, depth, h, F); sides.face(x1, 0, a0 - o, 0, -1, depth, h, F); } }
       if (p.cornice !== false) { const o = place(sd, c, h - 0.3, -0.35); const cb = k.box(sd === 'n' || sd === 's' ? len + 0.4 : 0.9, 0.6, sd === 'n' || sd === 's' ? 0.9 : len + 0.4, o.x, o.y, o.z, cornice); void cb; }
       const q = new T.Quaternion().setFromAxisAngle(v(0, 1, 0), rotOf(sd)), sc = v(1, 1, 1);
-      const n = Math.max(1, Math.floor((len - 1) / pitch));
+      const n = len < 2 ? 0 : Math.max(1, Math.floor((len - 1) / pitch));   // a filler strip half a metre wide used to get a column of windows hanging off both its edges
       for (let y = base; y < h - 2; y += fh) for (let i = 0; i < n; i++) {
         const a = a0 + (len - (n - 1) * pitch) / 2 + i * pitch;
         (rsW() < 0.18 ? litMs : winMs).push(new T.Matrix4().compose(place(sd, a, y + 0.9, 0.04), q, sc));
@@ -786,9 +795,9 @@ export const gramercy: RoomDef = {
     for (let i = 0; i < 6; i++) bldg('n', -104 + i * 8.5, -95.5 + i * 8.5, 16 + (i % 3), i % 2 ? brown : brownDk, { fh: 3.4, pitch: 2.4, base: 2.2 });
     bldg('n', -53, -8, 56, hotelBrick, { fh: 3.2, pitch: 2.8, base: 9.5 });
     k.box(45, 9, 0.5, -30.5, 4.5, NZ + 0.2, lime);
-    for (let i = 0; i < 12; i++) { const x = -51 + i * 3.8; if (Math.abs(x + 20) < 2 || Math.abs(x + 45.5) < 2.6 || Math.abs(x + 11.5) < 2.6) continue; const a = k.mesh(archPane(2.2, 5.2), glassM, x, 1.3, NZ - 0.06); a.rotation.y = PI; }
+    for (let i = 0; i < 12; i++) { const x = -51 + i * 3.8; if (Math.abs(x + 20) < 2 || Math.abs(x + 45.5) < 2.6 || Math.abs(x + 11.5) < 2.6) continue; k.plane(2.2, 5.2, x, 3.9, NZ - 0.06, archW(0xb8ae9c), PI); }
     bldg('n', 8, 34, 44, tanBrick, { fh: 3.1 }); bldg('n', 34, 60, 36, lime, { fh: 3.3 }); bldg('n', 60, 104, 24, redBrick, { fh: 3.2 });
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const h = 20 + ((i * 7) % 5) * 6; k.box(14, h, 12, s * 16, h / 2, NZ + 12 + i * 13, [tanBrick, redBrick, brown][i % 3]); k.box(14, h, 12, s * 16, h / 2, -NZ - 12 - i * 13, [redBrick, lime, brownDk][i % 3]); }
+    for (const s of [-1, 1] as (1 | -1)[]) for (const e of [-1, 1]) terrace(k, { u0: e > 0 ? NZ + 16.1 : -NZ - 84, u1: e > 0 ? NZ + 84 : -NZ - 16.1, line: s * 9, along: 'z', face: -s as 1 | -1, h: [18, 34], w: [9, 14], depth: 14, seed: 880 + s * 3 + e, shops: 0.4, lit: 0.34, detail: false });
     /* south: brownstones, the National Arts Club, The Players, Irving Place, apartment houses */
     for (let i = 0; i < 6; i++) bldg('s', -104 + i * 8.5, -95.5 + i * 8.5, 16 + ((i + 1) % 3), i % 2 ? brownDk : brown, { fh: 3.4, pitch: 2.4, base: 2.2 });
     bldg('s', -53, -40, 20, brown, { fh: 3.6, pitch: 2.4, base: 2.4 });
@@ -799,10 +808,10 @@ export const gramercy: RoomDef = {
     k.box(NAC1 - NAC0, 19, 18, (NAC0 + NAC1) / 2, 9.5, -NZ - 9, brownDk);
     for (const x of [-36.5, -27.5]) {
       k.box(4.2, 11, 1.4, x, 5.5 + 1.2, -NZ + 0.7, brown);
-      for (const dx of [-1.2, 0, 1.2]) k.mesh(archPane(0.9, 2.6), glassM, x + dx, 7.2, -NZ + 1.42);
+      for (const dx of [-1.2, 0, 1.2]) k.plane(0.9, 2.6, x + dx, 8.5, -NZ + 1.42, archW(0x6a4a3a));
       k.box(4.4, 0.5, 1.6, x, 12.4, -NZ + 0.7, cornice);
     }
-    for (const y of [3.2, 7.2, 11.4, 15.2]) for (const dx of [-32, -30.5]) { k.mesh(archPane(0.9, 2.6), glassM, dx, y, -NZ + 0.03); }
+    for (const y of [3.2, 7.2, 11.4, 15.2]) for (const dx of [-32, -30.5]) { k.plane(0.9, 2.6, dx, y + 1.3, -NZ + 0.03, archW(0x5a3e32)); }
     for (let i = 0; i < 5; i++) k.box(2.6, 0.24, 0.5, -32, 0.12 + i * 0.24, -NZ + 3.3 - i * 0.5, lime);
     k.box(1.8, 3.0, 0.1, -32, 2.7, -NZ + 0.03, k.flat(0x3a2418, 0, 0.6));
     k.sign('THE NATIONAL ARTS CLUB', 3.0, 0.3, -32, 4.7, -NZ + 0.06, '#1c1a18', '#e8d8b0', 56, 0);
@@ -813,7 +822,7 @@ export const gramercy: RoomDef = {
     for (let i = 0; i < 6; i++) k.column(PL0 + 1.5 + i * 2.5, 0.15, -NZ + 2.2, 7.0, 0.2, lime, false, lime);
     for (let i = 0; i < 7; i++) k.box(0.05, 1.0, 0.05, PL0 + 0.9 + i * 2.2, 7.9, -NZ + 2.3, iron);
     k.box(13, 0.06, 0.06, (PL0 + PL1) / 2, 8.4, -NZ + 2.3, iron);
-    for (const y of [3.0, 9.4, 12.8]) for (let i = 0; i < 4; i++) k.mesh(archPane(1.0, 2.4), glassM, PL0 + 2.4 + i * 3.4, y, -NZ + 0.03);
+    for (const y of [3.0, 9.4, 12.8]) for (let i = 0; i < 4; i++) k.plane(1.0, 2.4, PL0 + 2.4 + i * 3.4, y + 1.2, -NZ + 0.03, archW(0x6a4a3a));
     k.sign('THE PLAYERS', 2.2, 0.3, (PL0 + PL1) / 2, 6.6, -NZ + 2.45, '#1c1a18', '#e8d8b0', 90, 0);
     for (let i = 0; i < 6; i++) k.keepOut.push({ x: PL0 + 1.5 + i * 2.5, z: -NZ + 2.2, r: 0.45 });
     for (const x of [PL0 + 2.4, PL1 - 2.4]) { k.cyl(0.05, 2.2, x, 1.25, -NZ + 3.4, iron, 0.05, 6); k.sphere(0.18, x, 2.5, -NZ + 3.4, warm, 10); k.keepOut.push({ x, z: -NZ + 3.4, r: 0.4 }); }
@@ -839,6 +848,7 @@ export const gramercy: RoomDef = {
         k.block(-EXb, -EXb + 3.3, z0 + 0.2, z1 - 0.2);
       }
     }
+    k.mesh(sides.geometry(), skin(k));
     k.sign('3', 0.5, 0.5, -EXb + 0.05, 3.2, -48 + 5 * 9.6 + 4.8, '#e8dcc0', '#3a2418', 300, PI / 2);
     k.sign('4', 0.5, 0.5, -EXb + 0.05, 3.2, -48 + 6 * 9.6 + 4.8, '#e8dcc0', '#3a2418', 300, PI / 2);
     k.instances(new T.BoxGeometry(1.1, 1.8, 0.12), glassM, winMs);
@@ -891,8 +901,8 @@ export const gramercy: RoomDef = {
       const at = (s: number, p: T.Vector3) => { s = ((s % per) + per) % per; const W = 2 * L.x, H = 2 * L.z; if (s < W) { p.set(-L.x + s, 0, L.z); return 0; } s -= W; if (s < H) { p.set(L.x, 0, L.z - s); return 1; } s -= H; if (s < W) { p.set(L.x - s, 0, -L.z); return 2; } s -= W; p.set(-L.x, 0, -L.z + s); return 3; };
       const N = 12, bodyG = mergeGeometries([new T.BoxGeometry(1.8, 0.7, 4.3).translate(0, 0.55, 0), new T.BoxGeometry(1.6, 0.55, 2.2).translate(0, 1.15, -0.2)])!;
       const body = k.instances(bodyG, new T.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), Array.from({ length: N }, () => new T.Matrix4()));
-      body.frustumCulled = false;
-      const c = new T.Color(), rs = X.mulberry(1661), st = Array.from({ length: N }, (_, i) => ({ s: (i / N) * per, v: 6 + rs() * 3 }));
+      body.frustumCulled = false; vehicle(body);
+      const c = new T.Color(), rs = X.mulberry(1661), st = Array.from({ length: N }, (_, i) => ({ s: (i / N) * per, v: (rs(), 7.4) }));
       const pal = [0xf0c22a, 0xf0c22a, 0x1c1e24, 0xd8dadc, 0x5a6a7a, 0x8a1e22, 0x2a3a5a];
       st.forEach((_, i) => body.setColorAt(i, c.set(pal[i % pal.length]))); if (body.instanceColor) body.instanceColor.needsUpdate = true;
       const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), up = v(0, 1, 0), one = v(1, 1, 1);
@@ -918,7 +928,7 @@ export const gramercy: RoomDef = {
       k.rider(w, k.spline(ringR(PXf + 2.2, PZf + 2.4).map((p) => p.setY(0.15)), true, 0.1), 1.1, 20);
       k.ticks.push((t) => { db.position.y = 0.35 + Math.abs(Math.sin(t * 9)) * 0.03; dog.rotation.y = Math.sin(t * 0.7) * 0.25; });
       /* leaves coming down over the park */
-      const NLv = 70, lg = new T.PlaneGeometry(0.14, 0.1), leaves = k.instances(lg, k.flat(0x8a8a2a, 0, 0.9, { side: T.DoubleSide }), Array.from({ length: NLv }, () => new T.Matrix4()));
+      const NLv = 70, lg = leafGeometry(0.1, 0.07), leaves = k.instances(lg, k.flat(0x8a8a2a, 0, 0.9, { side: T.DoubleSide }), Array.from({ length: NLv }, () => new T.Matrix4()));
       leaves.frustumCulled = false;
       const rl = X.mulberry(1664), ls = Array.from({ length: NLv }, (_, i) => { const tr = trees[i % trees.length]; return { x: tr[0] + (rl() - 0.5) * 5, z: tr[1] + (rl() - 0.5) * 5, h: 6 + rl() * 4, ph: rl(), sp: 0.04 + rl() * 0.04 }; });
       const lc = new T.Color(); ls.forEach((_, i) => leaves.setColorAt(i, lc.set([0xb8a03a, 0x9a8a2a, 0x6a8a30, 0xc07a2a][i % 4]))); if (leaves.instanceColor) leaves.instanceColor.needsUpdate = true;

@@ -25,6 +25,7 @@
    High path only. `?look=0` restores the old look in full; `?look=probe`,
    `?look=finish`, `?look=grade` switch on one piece alone for comparison. */
 import * as T from 'three';
+import { ROOM, WEAR_ON, clearRoom, cloneWorn } from './wear';
 
 const params = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams();
 const MODE = params.get('look');
@@ -56,11 +57,37 @@ function measure(renderer: T.WebGLRenderer, scene: T.Scene, at: T.Vector3): numb
   return sum / (6 * 16 * 16);
 }
 
+/* Round 9: where the walls are. One tiny look round with a material that writes how far everything is: each side of the room is where most of
+   that face lands. A room counts as closed when nearly everything it sees sideways and overhead is within reach; a street does not. */
+const FAR = new T.ShaderMaterial({ side: T.DoubleSide, vertexShader: `varying vec3 vP;
+#include <common>
+void main(){vec4 p=vec4(position,1.);
+#ifdef USE_INSTANCING
+p=instanceMatrix*p;
+#endif
+p=modelMatrix*p;vP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`, fragmentShader: 'varying vec3 vP;void main(){gl_FragColor=vec4(vP,1.);}' });
+function findWalls(renderer: T.WebGLRenderer, scene: T.Scene, at: T.Vector3) {
+  const N = 24, rt = new T.WebGLCubeRenderTarget(N, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), cam = new T.CubeCamera(0.1, 160, rt), px = new Uint16Array(N * N * 4), bg = scene.background, env = scene.environment;
+  const hits: number[][] = [[], [], [], [], [], []], miss = [0, 0, 0, 0, 0, 0], p = new T.Vector3();
+  scene.background = null; scene.overrideMaterial = FAR; cam.position.copy(at); const cc = renderer.getClearColor(new T.Color()), ca = renderer.getClearAlpha(); renderer.setClearColor(0, 0);
+  try {
+    cam.update(renderer, scene);
+    for (let f = 0; f < 6; f++) { renderer.readRenderTargetPixels(rt as unknown as T.WebGLRenderTarget, 0, 0, N, N, px, f);
+      for (let i = 0; i < N * N; i++) { const c = i % N, r = Math.floor(i / N); if (c < 4 || c >= N - 4 || r < 4 || r >= N - 4) continue; if (px[i * 4 + 3] === 0) { miss[f]++; continue; }
+        p.set(T.DataUtils.fromHalfFloat(px[i * 4]), T.DataUtils.fromHalfFloat(px[i * 4 + 1]), T.DataUtils.fromHalfFloat(px[i * 4 + 2])).sub(at); const ax = Math.abs(p.x) > Math.abs(p.y) && Math.abs(p.x) > Math.abs(p.z) ? 0 : Math.abs(p.y) > Math.abs(p.z) ? 1 : 2, v = p.getComponent(ax); hits[ax * 2 + (v > 0 ? 1 : 0)].push(v); } }
+  } finally { scene.overrideMaterial = null; scene.background = bg; scene.environment = env; renderer.setClearColor(cc, ca); rt.dispose(); }
+  const lost = miss.reduce((a, b) => a + b, 0) / (6 * (N - 8) * (N - 8)), end = hits.map((h) => { if (h.length < 12) return NaN; h.sort((a, b) => Math.abs(a) - Math.abs(b)); return h[Math.floor(h.length * 0.8)]; });
+  const shut = lost < 0.12 && end.every((v) => Number.isFinite(v)) && end[1] - end[0] < 110 && end[5] - end[4] < 140 && end[3] < 46;
+  if (shut) { ROOM.uBmin.value.set(at.x + end[0], at.y + end[2], at.z + end[4]); ROOM.uBmax.value.set(at.x + end[1], at.y + end[3], at.z + end[5]); }
+  (globalThis as { __walls?: unknown }).__walls = { shut, lost, end };
+  return shut;
+}
+
 const means = new WeakMap<T.Texture, number>();
 export class Probe {
   private pmrem: T.PMREMGenerator;
   private rt: T.WebGLRenderTarget | null = null;
-  private live = true;
+  private live = true; private looked = false; private shut = false;
   constructor(private renderer: T.WebGLRenderer, private scene: T.Scene) {
     this.pmrem = new T.PMREMGenerator(renderer);
   }
@@ -78,6 +105,7 @@ export class Probe {
       const mt = (o as T.Mesh).material as T.MeshBasicMaterial | undefined, decal = !!mt && !Array.isArray(mt) && mt.isMeshBasicMaterial && mt.polygonOffset && mt.transparent && !mt.depthWrite;
       if ((o as T.Sprite).isSprite || decal || o.userData.noProbe || ((o as T.Mesh).isMesh && o.renderOrder === -10 && big > 500)) { o.visible = false; hidden.push(o); }
     });
+    ROOM.uBox.value = 0;   // the photograph itself is taken without the correction it feeds
     const bg = s.background, env = s.environment, ei = s.environmentIntensity, fog = s.fog;
     if (sky) { s.background = sky; s.backgroundIntensity = 1; }
     s.fog = null;
@@ -92,6 +120,7 @@ export class Probe {
     cam.position.copy(at);
     cam.update(this.renderer, s);
     sm.autoUpdate = au;
+    if (WEAR_ON) { if (!this.looked) { this.looked = true; this.shut = findWalls(this.renderer, s, at); } ROOM.uPpos.value.copy(at); ROOM.uBox.value = this.shut ? 1 : 0; }
     const seen = this.avgCube(crt.texture);
     const pm = this.pmrem.fromCubemap(crt.texture);
     crt.dispose();
@@ -116,7 +145,7 @@ export class Probe {
     const v = measure(this.renderer, tmp, new T.Vector3()); means.set(tex, v); return v;
   }
   dispose() {
-    this.live = false;
+    this.live = false; clearRoom();
     this.rt?.dispose();
     this.pmrem.dispose();
   }
@@ -127,7 +156,8 @@ const TEX_KEYS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', '
 export function finish(renderer: T.WebGLRenderer, scene: T.Scene) {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const box = new T.Box3(), size = new T.Vector3();
-  const done = new WeakSet<T.Material>();
+  const done = new WeakSet<T.Material>(), users = new Map<T.Material, number>();
+  scene.traverse((o) => { const q = (o as T.Mesh).material; if ((o as T.Mesh).isMesh && q && !Array.isArray(q)) users.set(q, (users.get(q) ?? 0) + 1); });
   scene.traverse((o) => {
     const m = o as T.Mesh;
     if (!m.isMesh) return;
@@ -143,12 +173,14 @@ export function finish(renderer: T.WebGLRenderer, scene: T.Scene) {
     /* floors: big, flat, near the ground. Polish only what was already meant to be smooth-ish;
        grass, carpet, asphalt and earth (rough > 0.8) are left alone */
     if ((m as unknown as T.InstancedMesh).isInstancedMesh || Array.isArray(m.material)) return;
-    const mat = m.material as T.MeshStandardMaterial;
+    let mat = m.material as T.MeshStandardMaterial;
     if (!mat?.isMeshStandardMaterial || mat.transparent || mat.userData.lookFloor) return;
     box.setFromObject(m).getSize(size);
-    if (size.y < 0.35 && size.x * size.z > 30 && box.max.y < 0.6 && box.min.y > -1.5 && mat.roughness <= 0.8 && mat.metalness < 0.5) {
+    if (size.y < 0.35 && size.x * size.z > 30 && box.max.y < 0.6 && box.min.y > -1.5 && mat.roughness <= 0.8 && mat.metalness < 0.5 && !mat.userData.road) {
+      /* round 9: only the floor is polished. The wall or the table that shares its material used to be polished with it */
+      if ((users.get(mat) ?? 1) > 1) m.material = mat = cloneWorn(mat);
       mat.userData.lookFloor = true;
-      mat.roughness = Math.max(0.12, mat.roughness * 0.72);
+      mat.roughness = Math.max(0.12, mat.roughness * 0.78);
       mat.envMapIntensity = Math.max(mat.envMapIntensity ?? 1, 1.15);
       mat.needsUpdate = true;
     }

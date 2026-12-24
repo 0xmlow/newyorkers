@@ -1,0 +1,9 @@
+Interior surfaces, round 9 (2026-12-23). Each set: _c colour (neutral, linear mean 0.4), _n normal, _r roughness, and _s at 512 for phones.
+planks    from Poly Haven wood_floor (CC0), the copy in tex/deli. Colour made neutral.
+timber    from Poly Haven dark_wood (CC0), the copy in tex/morgan. Turned upright, colour made neutral, contrast lowered.
+plaster   from Poly Haven plastered_wall_04 (CC0), the copy in tex/eldridge. Colour made neutral, large stains evened out.
+steel     from the steel set in ../surfaces (Poly Haven, CC0). Colour cast and stains lowered.
+marble    made for this museum with numpy: veined slabs, four to a tile. No outside source.
+terrazzo  made for this museum with numpy: stone chips in a cement ground. No outside source.
+
+brick: the Poly Haven CC0 brick already in surfaces/, its mint green mortar regraded to grey buff, mean brightness kept; normal and roughness are plain copies.
