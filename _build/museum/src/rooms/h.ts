@@ -6,7 +6,7 @@ import { v } from '../kit';
 import type { Kit, Mount } from '../kit';
 import type { RoomDef } from './types';
 import { street, blockFront } from './f';
-import { glbs, anamorph } from './a';
+import { glbs, anamorph, backdropMat } from './a';
 import { KIND, windowCard } from '../facades';
 
 const PI = Math.PI;
@@ -104,7 +104,7 @@ function ffPlate(k: Kit, url: string, w: number, h: number, x: number, y: number
     if (!k.live) { t.dispose(); return; }
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = 8;
-    o.material = lit ? new T.MeshBasicMaterial({ map: t }) : new T.MeshStandardMaterial({ map: t, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 });
+    o.material = lit && w >= 1000 ? backdropMat(k, t, false, true) : lit ? new T.MeshBasicMaterial({ map: t }) : new T.MeshStandardMaterial({ map: t, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2 });
     o.visible = true;
   }, undefined, () => undefined);
   return o;
@@ -264,7 +264,9 @@ export const doyers: RoomDef = {
       const prof: T.Vector2[] = [];
       for (let i = 0; i <= 12; i++) { const t = i / 12; prof.push(new T.Vector2(0.06 + 0.3 * Math.sin(t * PI) ** 0.8, -0.3 + 0.6 * t)); }
       const body = new T.LatheGeometry(prof, 14), cap = new T.CylinderGeometry(0.12, 0.14, 0.07, 14), tas = new T.CylinderGeometry(0.035, 0.02, 0.34, 6);
-      const lit = new T.MeshStandardMaterial({ color: 0xc8261c, emissive: 0xff3a12, emissiveIntensity: 0.35 + 1.4 * k.night, roughness: 0.65 });
+      const lit = new T.MeshStandardMaterial({ color: 0xc8261c, emissive: 0xff2408, emissiveIntensity: 0.25 + 1.15 * k.night, roughness: 0.65 });
+      /* round 10: paper lit from inside is hottest where the bulb is and deep red at the rim and the ends, ribbed all the way round */
+      lit.onBeforeCompile = (sh) => { sh.vertexShader = 'varying vec3 vLn;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLn = position;'); sh.fragmentShader = 'varying vec3 vLn;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  { float f = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0., 1.), y = 1. - smoothstep(.02, .3, abs(vLn.y + .06)); float hot = pow(f, 2.4) * y, rib = .8 + .2 * smoothstep(.1, .5, abs(fract(vLn.y * 26.) - .5)); totalEmissiveRadiance *= (.16 + .5 * f + 1.1 * hot) * rib; totalEmissiveRadiance.g += .42 * hot * hot * emissive.r; }'); }; lit.customProgramCacheKey = () => 'lantern10';
       const capM = k.flat(0xc9a24a, 0.8, 0.35), tasM = k.flat(0xb0181a, 0, 0.8);
       const parts: [T.BufferGeometry, T.Material, number][] = [[body, lit, 0], [cap, capM, 0.33], [cap, capM, -0.33], [tas, tasM, -0.55]];
       const ms = parts.map(([g, m]) => k.instances(g, m, lanterns.map(() => new T.Matrix4())));
@@ -395,8 +397,8 @@ export const strivers: RoomDef = {
     /* THE BIG UPGRADE 2c: the row in scanned yellow brick and white limestone (Price and Luce's side of 138th), the
        parlour in scanned herringbone oak, plaster, dark panelling and marble. */
     const R = 'strivers';
-    const buff = scan(k, R, 'yellow_bricks', 0.92, () => X.brick(0xb99a72, 45), { color: new T.Color(1.22, 1.24, 1.62) }, 0xa8a092),
-      cornice = scan(k, R, 'white_sandstone_blocks_02', 2, () => X.plaster(0xb8ad9a, 35), { color: 0xfff8ee }, 0xd6cebe),
+    const buff = scan(k, R, 'yellow_bricks', 0.92, () => X.brick(0xb99a72, 45), { color: new T.Color(1.5, 1.3, 1.36) }, 0xa8987c),
+      cornice = scan(k, R, 'white_sandstone_blocks_02', 2, () => X.plaster(0xb8ad9a, 35), { color: new T.Color(1.5, 1.48, 1.44) }, 0xd6cebe),
       iron = k.flat(0x1f242a, 0.75, 0.45),
       glass = k.glass(0xbfd6e2, 0.3, 0.08),
       oak = scan(k, R, 'herringbone_parquet', 3.4, () => X.planks(0x7a5334, 8, 46), { roughness: 0.55 }, 0x7a5334),
@@ -437,6 +439,8 @@ export const strivers: RoomDef = {
       } else k.box(14, h, 7.2, HX + 7, h / 2, z, m);
       /* limestone: a water table at the parlour floor, sill courses, a bracketed cornice */
       k.box(0.16, 0.34, 7.2, HX - 0.06, PY, z, cornice);
+      /* round 10: the basement storey is limestone, not brick to the pavement */
+      k.box(0.04, PY - 0.1, 7.2, HX - 0.005, PY / 2, z, cornice); for (const y of [0.62, 1.2, 1.78, 2.36]) k.box(0.05, 0.03, 7.2, HX - 0.01, y, z, k.flat(0x6e675a, 0, 0.95));
       k.box(0.12, 0.3, 7.2, HX - 0.04, 7.8, z, cornice); k.box(0.12, 0.3, 7.2, HX - 0.04, 11.0, z, cornice);
       k.moulding([[0, 0], [0.8, 0], [0.9, 0.25], [0.6, 0.45], [0.7, 0.7], [0.3, 0.9], [0, 1.0]], 7.4, HX - 0.05, h - 0.6, z, cornice, 0);
       for (let t = -3.3; t <= 3.31; t += 1.1) k.box(0.5, 0.5, 0.16, HX - 0.25, h - 0.85, z + t, cornice);

@@ -143,7 +143,7 @@ function makeRenderer() {
   r.toneMappingExposure = (Number(params.get('ex')) || 1.05) * TM_GAIN;
   if (quality === 'high') {
     r.shadowMap.enabled = true;
-    r.shadowMap.type = T.PCFSoftShadowMap;
+    r.shadowMap.type = T.PCFShadowMap;
   }
   host.appendChild(r.domElement);
   /* iOS drops the WebGL context when a tab runs out of graphics memory, and the room goes black with
@@ -944,7 +944,7 @@ function animate(now: number) {
      Reset it here once per frame instead; the count then covers the whole frame (shadow, scene and fx passes). */
   renderer.info.autoReset = false;
   renderer.info.reset();
-  if (fx && !inXR) { fx.setNight(kit ? kit.night : 0); fx.render(); } else renderer.render(scene, camera);
+  if (fx && !inXR) { fx.setNight(kit ? kit.night : 0); fx.render(); } else { if (!inXR) renderer.shadowMap.autoUpdate = true; renderer.render(scene, camera); }
   /* SNAP reads the canvas in the same task as the draw: without preserveDrawingBuffer the buffer is gone after compositing. */
   if (snapWant) { snapWant = false; captureSnap(); }
   if (DEV) $('#debug').textContent = `calls ${renderer.info.render.calls} · tris ${(renderer.info.render.triangles / 1000).toFixed(0)}k · tex ${renderer.info.memory.textures} · geo ${renderer.info.memory.geometries}`;
@@ -1132,6 +1132,8 @@ function offerVR(r: T.WebGLRenderer) {
 /* ---------- rooms ---------- */
 let lamps: LampBudget | null = null;
 let navId = 0, lastRoom = -1;   // only the newest request may build; lastRoom is somewhere that worked
+/* takes its number before it waits, so an older request can never land on top of a newer one */
+function goRoom(openN?: string | null) { const id = ++navId; return collectorReady().then(() => (id === navId ? loadRoom(openN, id) : undefined)); }
 async function loadRoom(openN?: string | null, id = ++navId): Promise<void> {
   const def = ROOMS[state.room];
   $('#loading').textContent = 'BUILDING ' + def.area;
@@ -1241,8 +1243,7 @@ function setRoom(i: number) {
   homeHang(i);
   state.page = 0;
   state.tour = false;
-  const id = ++navId;
-  return collectorReady().then(() => (id === navId ? loadRoom(null, id) : undefined));
+  return goRoom(null);
 }
 function setHang(h: Hang) {
   state.hang = h;
@@ -1874,7 +1875,7 @@ function boot() {
       frame = requestAnimationFrame(animate);
       offerVR(renderer);
     }
-    collectorReady().then(() => loadRoom(openN)).then(() => {
+    goRoom(openN).then(() => {
       $('#enter').classList.add('gone');
       $('#enter').setAttribute('inert', '');
       $('#btnTour').focus();
@@ -1924,7 +1925,7 @@ function boot() {
     const before = state.room + '|' + state.hang.mode + ':' + state.hang.key + '|' + state.page;
     const n = readHash();
     const after = state.room + '|' + state.hang.mode + ':' + state.hang.key + '|' + state.page;
-    if (before !== after && renderer) collectorReady().then(() => loadRoom(n));
+    if (before !== after && renderer) goRoom(n);
   });
   // a collector link says whose collection this is before anyone presses enter
   if (state.hang.mode === 'collector') collectorReady().then(() => {

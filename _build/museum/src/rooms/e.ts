@@ -5,6 +5,7 @@ import { v } from '../kit';
 import type { Kit, Mount } from '../kit';
 import type { RoomDef } from './types';
 import { liberty, LIBERTY_CREDIT } from './b';
+import * as J from '../joinery';
 
 const PI = Math.PI;
 
@@ -39,7 +40,7 @@ function scan(k: Kit, room: string, name: string, tile: number, p: Partial<T.Mes
 }
 /* many copies of one real model as instanced meshes: one load, one draw call per sub mesh */
 type Place = { x: number; y: number; z: number; ry?: number; s?: number };
-function propMany(k: Kit, name: string, at: Place[], shadows = true) {
+function propMany(k: Kit, name: string, at: Place[], shadows = true, tint?: [number, number, number]) {
   if (!at.length) return;
   k.pending.push(Promise.resolve(k.prop(name, 0, -500, 0, { scale: 1 })).then((o) => {
     if (!o) return;
@@ -48,6 +49,7 @@ function propMany(k: Kit, name: string, at: Place[], shadows = true) {
     const meshes: T.Mesh[] = [];
     o.traverse((c) => { if (c instanceof T.Mesh) meshes.push(c); });
     for (const me of meshes) {
+      if (tint) (me.material as T.MeshStandardMaterial).color.setRGB(...tint);
       const local = new T.Matrix4().multiplyMatrices(inv, me.matrixWorld);
       const im = k.instances(me.geometry, me.material as T.Material, at.map((p) => new T.Matrix4().compose(new T.Vector3(p.x, p.y, p.z), new T.Quaternion().setFromAxisAngle(up, p.ry ?? 0), new T.Vector3().setScalar(p.s ?? 1)).multiply(local)));
       if (!shadows) im.castShadow = false;
@@ -328,12 +330,13 @@ export const tram: RoomDef = {
        steel, the ribbed canopy deck, a tactile warning strip), a built ceiling of purlins, cable trays and
        hung signs, real fixtures, and the King Kong ghost in the cabin glass. */
     const red = scan(k, 'tram', 'paint', 2.0, { color: 0xd23a30, metalness: 0.35, roughness: 0.5, normal: 0.35 }),
-      steel = scan(k, 'tram', 'towersteel', 2.2, { color: 0x77828c, metalness: 0.55, roughness: 0.7 }),
+      /* round 10: the scan ran black streaks down every column and purlin. Shop painted grey steel, kept up as a transit station is */
+      steel = k.pbr('tramSteel', X.steel(0x7b858c, false, 471), 0.4, { metalness: 0.08, roughness: 0.72 }),
       concrete = scan(k, 'tram', 'platform', 3.0, { color: 0xd6d2ca }),
       glass = k.glass(0xbfdbe6, 0.16, 0.05),
       dark = k.flat(0x1a1d22, 0.6, 0.5),
       street = k.pbr('streetT', X.asphalt(0x22262b), 0.11),
-      brick = scan(k, 'tram', 'brick', 1.4, { color: 0xe0d2c8 }),
+      brick = scan(k, 'tram', 'brick', 1.4, { color: 0x858e98 }),
       deck = scan(k, 'tram', 'paint', 1.0, { color: 0x9aa3aa, metalness: 0.5, roughness: 0.55 }),
       tactile = scan(k, 'tram', 'tactile', 0.6, { color: 0xffd23a, roughness: 0.6 }),
       grate = scan(k, 'tram', 'grate', 0.5, { color: 0x8a8f94, metalness: 0.6, roughness: 0.6 });
@@ -348,7 +351,8 @@ export const tram: RoomDef = {
     for (let z = 9.5; z > -34.5; z -= 1.5) { k.box(13.2, 0.26, 0.1, -1.7, H + 8.62, z, steel); k.box(13.2, 0.03, 0.22, -1.7, H + 8.5, z, steel); }
     for (const x of [-5.6, 2.6]) { k.box(0.5, 0.12, 46, x, H + 8.2, -12, grate); for (const dx of [-0.12, 0.08]) k.cyl(0.035, 46, x + dx, H + 8.3, -12, dark, 0.035, 6).rotation.x = PI / 2; for (let z = 8; z > -34; z -= 3) k.box(0.04, 0.4, 0.04, x, H + 8.4, z, dark); }
     for (let z = 8; z > -34; z -= 6) k.box(3.2, 0.18, 0.55, 0, H + 8.52, z, steel);
-    k.box(0.06, 1.1, 46, -3.8, H + 0.55, -12, k.flat(0xf1c531, 0, 0.5));
+    /* the edge was a yellow plank. A guard rail as built: posts on base plates, a round top rail in the tram's red, uprights between */
+    { const post = k.flat(0x5c656b, 0.5, 0.45), at: number[][] = [], Z0 = -34.9, Z1 = 10.9; for (let z = Z0; z <= Z1 + 0.01; z += (Z1 - Z0) / 24) { k.box(0.06, 1.06, 0.06, -3.8, H + 0.53, z, post); k.box(0.16, 0.014, 0.16, -3.8, H + 0.007, z, post); } for (let z = Z0 + 0.12; z < Z1; z += 0.12) at.push([-3.8, H + 0.13, z]); J.bars(k, at, 0.86, 0.008, post); for (const y of [0.12, 0.99]) k.box(0.035, 0.03, 45.8, -3.8, H + y, -12, post); const top = k.cyl(0.028, 45.8, -3.8, H + 1.09, -12, k.flat(0xa62a22, 0.2, 0.4), 0.028, 12); top.rotation.x = PI / 2; }
     k.box(0.9, 0.02, 46, -3.3, H + 0.01, -12, tactile);
     /* the brick wall gets a steel base and a cap */
     k.box(0.12, 0.4, 46, 4.44, H + 0.2, -12, steel);
@@ -460,7 +464,7 @@ export const tram: RoomDef = {
     for (const [z0, z1] of [[9.5, -1.5], [-18.5, -30.5]]) {
       const zc = (z0 + z1) / 2, len = z0 - z1;
       k.box(0.3, 4.6, len, -5.2, 2.3, zc, steel);
-      k.box(0.34, 0.2, len + 0.2, -5.2, 4.7, zc, red);
+      k.box(0.34, 0.2, len + 0.2, -5.2, 4.7, zc, red); for (const z of [z0, zc, z1]) k.box(0.36, 4.6, 0.12, -5.2, 2.3, z, steel); k.box(0.33, 0.16, len, -5.2, 0.08, zc, dark); for (const y of [1.5, 4.3]) k.box(0.31, 0.012, len, -5.2, y, zc, dark);
       for (const z of [zc + len / 4, zc - len / 4]) mounts.push({ position: v(-5.02, 2.9, z), rotation: PI / 2, target: v(-1.2, 3, z), width: 4.2, height: 2.4, style: 'steel' });
     }
     // easter eggs: the temporary tram, the bridge, the tall tower, the long wait, the building that never came, King Kong
@@ -815,13 +819,13 @@ export const governors: RoomDef = {
     /* the Scramble: the old seawall's granite, as scanned boulders half sunk in the slope */
     const rocks: Place[][] = [[], [], []];
     for (let i = 0; i < 40; i++) { const x = (rnd() - 0.5) * 60, z = -10 - rnd() * 44; if (Math.abs(x - Math.sin(((10 - z) / 58) * PI * 2.2) * 6.5) < 3.5) continue; const s = 0.6 + rnd() * 1.2; rocks[i % 3].push({ x, y: hill(x, z) - 0.25 * s, z, ry: rnd() * PI * 2, s: s * 1.3 }); k.keepOut.push({ x, z, r: s * 1.1 }); }
-    ['governors/namaqualand_boulder_04', 'governors/namaqualand_boulder_02', 'governors/namaqualand_boulder_05'].forEach((n, i) => propMany(k, n, rocks[i]));
+    ['governors/namaqualand_boulder_04', 'governors/namaqualand_boulder_02', 'governors/namaqualand_boulder_05'].forEach((n, i) => propMany(k, n, rocks[i], true, [0.42, 0.62, 0.95]));   // the scan is orange desert stone; the seawall was grey granite
     /* tall grass and low shrubs along the edges of the climb */
     { const grass: Place[] = [], shrubs: Place[] = [];
       for (let i = 4; i < path.length - 30; i += 7) { const p = path[i], q = path[i + 1], ry = Math.atan2(-(q.z - p.z), q.x - p.x); for (const s of [-1, 1]) { const nx = -(q.z - p.z), nz = q.x - p.x, nl = Math.hypot(nx, nz) || 1, ox = (nx / nl) * s * (2.3 + rnd()), oz = (nz / nl) * s * (2.3 + rnd()); (i % 2 ? grass : shrubs).push({ x: p.x + ox, y: hill(p.x + ox, p.z + oz) - 0.05, z: p.z + oz, ry: ry + (rnd() - 0.5) * 0.6, s: 1.5 + rnd() * 0.6 }); } }
       propMany(k, 'governors/grass_medium_01', grass, false); propMany(k, 'governors/shrub_03', shrubs, false); }
     for (let i = 0; i < 34; i++) { const x = (rnd() - 0.5) * 100, z = -rnd() * 70 + 6; if (Math.abs(x) < 9 && z > -60) continue; k.tree(x, hill(x, z) - 0.1, z, { kind: rnd() > 0.5 ? 'round' : 'column', h: 3 + rnd() * 3, r: 1.4 + rnd() * 1.4, leaf: 0x3f6f38, seed: i }); }
-    for (const i of [30, 90, 150]) { const p = path[i]; k.bench(p.x + 2.6, p.z, PI / 2, timber, dark, 2.2); k.bench(p.x + 2.6, p.z, PI / 2, timber, dark, 2.2).position.y = hill(p.x + 2.6, p.z); }
+    for (const i of [30, 90, 150]) { const p = path[i]; k.bench(p.x + 2.6, p.z, PI / 2, timber, dark, 2.2).position.y = hill(p.x + 2.6, p.z); }
     /* Slide Hill has four slides built into its slope, the longest 57 feet */
     let slide: T.Vector3[] = [];
     for (const [dz, len] of [[0, 16], [2.4, 12], [4.8, 9], [-2.4, 7]]) {

@@ -3,6 +3,7 @@ import { readyVehicles, swapVehicles } from './vehicles';
 import { trueColour } from './art';
 import * as T from 'three';
 import { makeDome, OLD_DOME } from './skydome';
+import { beyond } from './beyond';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SU from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -13,7 +14,8 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import * as X from './textures';
 import { plantTrees, type Tree9 } from './trees9';
 import { readGround, dressFeet } from './planting9';
-import { wear, cloneWorn, bevelBox, isPlainBox, easeable, easeOf, grainAxis, projectMetre, tameLamps, WEAR_ON, ROAD_NAME, roadPlan, kerbLike, KERB_EASE } from './wear';
+import { whole } from './swaps10';
+import { wear, cloneWorn, bevelBox, isPlainBox, easeable, easeOf, grainAxis, projectMetre, tameLamps, WEAR_ON, asPaint, ROAD_NAME, roadPlan, kerbLike, KERB_EASE } from './wear';
 import { facadeMaterial, dressFacade, dressInstanced, windowCard, asWindow, skin, streetSkin, cityBehind, type FacadeSpec } from './facades';
 import type { Piece } from './data';
 
@@ -129,7 +131,6 @@ export const TREE_SPECIES = ['plane', 'elm', 'locust', 'oak', 'linden', 'ginkgo'
 export type TreeSpecies = (typeof TREE_SPECIES)[number];
 /* a room that names no species gets a New York street mix, chosen by seed so a row stays one kind */
 const STREET_MIX: TreeSpecies[] = ['plane', 'linden', 'plane', 'locust', 'oak', 'plane'];
-const OLD_SKY = typeof location !== 'undefined' && /[?&]skyline=old/.test(location.search);
 const OLD_TREES = typeof location !== 'undefined' && /[?&]trees=old/.test(location.search);
 /* Photo surfaces (2026-10-09): Poly Haven CC0 sets in assets/museum/surfaces, their colour normalised to
    a neutral mean so the room's own tint still colours them. k.pbr swaps them in for the procedural
@@ -452,10 +453,18 @@ export class Kit {
         transparent: true,
         opacity,
         roughness,
-        metalness: 0.1,
+        metalness: 0,
         side: T.DoubleSide,
         depthWrite: false,
+        forceSinglePass: true,
       });
+      /* round 10: a pane is thin colour plus a full strength reflection. The plain blend faded the reflection with the pane, so glass read as film */
+      m.onBeforeCompile = (sh) => {
+        sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `{vec3 gs=min(totalSpecular,vec3(4.));float gl=clamp(max(gs.r,max(gs.g,gs.b)),0.,1.),ga=diffuseColor.a;
+float gt=max(ga+gl*(1.-ga),1e-3);outgoingLight=((outgoingLight-totalSpecular)*ga+gs)/gt;diffuseColor.a=gt;}
+#include <opaque_fragment>`);
+      };
+      m.customProgramCacheKey = () => 'pane10';
       this.mats.set(key, m);
     }
     return m;
@@ -867,6 +876,7 @@ export class Kit {
     /* a sky painted for night (Dyker Heights, the Vanguard) gets a real day when New York has one */
     this.authoredNight = this.o.dynamic && new T.Color(p.top).getHSL({ h: 0, s: 0, l: 0 }).l < 0.12;
     const q = this.skyParams();
+    this.skyAt = this.night + this.dusk * 2;
     const tex = X.skyCanvas(q.top, q.horizon, q.ground, { sun: q.sun, stars: q.stars, haze: q.haze });
     this.scene.background = new T.Color(q.horizon);
     this.scene.fog = new T.FogExp2(q.horizon, q.fog ?? 0.004);
@@ -909,7 +919,8 @@ export class Kit {
     if (n > 0.55) q.sun = { az: 2.4, el: 0.6, color: 0xdfe8ff, size: 6 };
     else if (q.sun) q.sun = { ...q.sun, el: Math.min(q.sun.el, el), color: mixc(q.sun.color, 0xff9a55, d), size: q.sun.size * (1 + d * 0.6) };
     q.env = (day.env ?? 0.55) * (1 - 0.6 * n);
-    q.fog = (day.fog ?? 0.004) * (1 + 0.6 * n);
+    /* round 10: a clear New York day keeps its colour a mile off. Haze is for dusk and night */
+    q.fog = (day.fog ?? 0.004) * (0.7 + 0.3 * Math.max(n, d) + 0.6 * n);
     if (this.authoredNight && n > 0) {
       /* deep in the night the room looks the way it was painted */
       /* a blue hour painting has a sunset along its horizon: that belongs to dusk, at ten at night it is navy */
@@ -942,11 +953,12 @@ export class Kit {
     }).catch(() => undefined);
   }
   /* follow the clock: lights, sky and reflections move with New York while the room is open */
+  private skyAt = 0;
   retime(hour: number) {
-    const before = this.night + this.dusk * 2;
     this.setPhase(hour);
     this.applyTime();
-    if (this.skyBase && this.skyDome && Math.abs(this.night + this.dusk * 2 - before) > 0.03) {
+    if (this.skyBase && this.skyDome && Math.abs(this.night + this.dusk * 2 - this.skyAt) > 0.03) {
+      this.skyAt = this.night + this.dusk * 2;   // against the sky last painted, or a slow dusk never adds up to a change
       const q = this.skyParams();
       if (this.dome) this.dome.set(q, this.night, this.dusk);
       else {
@@ -1001,14 +1013,16 @@ export class Kit {
     this.add(l.target);
     if (shadow && this.o.quality === 'high') {
       l.castShadow = true;
-      l.shadow.mapSize.set(2048, 2048);
+      /* round 10: a wide street gets a finer map, and the far side always reaches past the ground however high the sun was hung (42nd Street hung it past the old end) */
+      const wide = span > 50 ? 4096 : 2048;
+      l.shadow.mapSize.set(wide, wide);
       l.shadow.camera.near = 1;
-      l.shadow.camera.far = 260;
+      l.shadow.camera.far = Math.max(260, Math.hypot(x, y, z + 20) + span * 1.5);
       l.shadow.camera.left = l.shadow.camera.bottom = -span;
       l.shadow.camera.right = l.shadow.camera.top = span;
       l.shadow.bias = -0.0008;
-      l.shadow.normalBias = 0.04;
-      l.shadow.radius = 3;
+      l.shadow.normalBias = 0.03;
+      l.shadow.radius = 2;
     }
     return l;
   }
@@ -1042,11 +1056,16 @@ export class Kit {
      a brick walk up with a cornice and a water tank, a limestone prewar block with setbacks, an Art Deco
      tower with a tiered crown, or a glass tower that reflects the sky. Footprints, heights and positions
      come from the same seeded draws in the same order as before, so no room's composition moves; the type
-     and detail come from a second generator. `?skyline=old` brings the boxes back. */
+     and detail come from a second generator.  */
   skyline(p: { z: number; count?: number; spacing?: number; scale?: number; base?: number; seed?: number; lit?: number; warm?: boolean; tint?: number; glow?: number; spires?: boolean; x?: number; rows?: number }) {
     const { z, count = 28, spacing = 4.6, scale = 1, base = -4, seed = 1, lit = 0.35, warm = true, tint = 0x26313d, spires = true, x = 0, rows = 2 } = p;
     /* round 9: a street wall of real blocks with towers behind it (facades.ts), over the same span at the same distance */
-    cityBehind(this, { z, x, span: count * spacing * scale, base, scale, seed, lit, tint, rows, spires, warm, count });
+    const span = count * spacing * scale, side = Math.abs(x) > 300 && Math.abs(z) < 60;
+    /* round 10: a city off to one side was still laid east to west, so it was seen end on, and in one park its near end stood on the lawn.
+       It is built straight ahead and then turned to face the room. */
+    const was = new Set(this.scene.children);
+    cityBehind(this, { z: side ? -Math.abs(x) : z, x: side ? 0 : x, span, base, scale, seed, lit, tint, rows, spires, warm, count });
+    if (side) { const g = new T.Group(), mine = this.scene.children.filter((o) => !was.has(o)); g.add(...mine); g.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2; g.position.z = z; this.scene.add(g); }
   }
   water(p: { y: number; color?: number; w?: number; d?: number; x?: number; z?: number; amp?: number }) {
     const { y, color = 0x2a4d63, w = 320, d = 260, x = 0, z = -70, amp = 1 } = p;
@@ -1073,6 +1092,12 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
     m.customProgramCacheKey = () => 'water7';
     const o = this.mesh(g, m, x, y, z, true);
     o.receiveShadow = true;
+    /* round 10: open water ran out a few hundred metres off and left a pale empty plane up to the horizon. The same water goes on, flat, all the way there. */
+    if (w * d >= 150000) {
+      const s = new T.Shape([[-3200, -3200], [3200, -3200], [3200, 3200], [-3200, 3200]].map(([a, b]) => new T.Vector2(a, b))), hw = w / 2 - 6, hd = d / 2 - 6;
+      s.holes.push(new T.Path([[-hw, -hd], [-hw, hd], [hw, hd], [hw, -hd]].map(([a, b]) => new T.Vector2(a, b))));
+      const far = this.mesh(new T.ShapeGeometry(s).rotateX(-Math.PI / 2), m, x, y - 0.24 * amp, z, true); far.userData.sea = true; far.castShadow = false;
+    }
     if (!this.o.reduced) {
       const a = g.attributes.position as T.BufferAttribute,
         start = Float32Array.from(a.array as Float32Array);
@@ -1168,7 +1193,9 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
     g.position.set(x, 0, z);
     g.rotation.y = rotY;
     const mk = (w: number, h: number, d: number, px: number, py: number, pz: number, m: T.Material) => {
-      const o = new T.Mesh(new T.BoxGeometry(w, h, d), m);
+      /* round 10: slats with a worn edge that catches the light; the grain runs along them at its own size */
+      const b = bevelBox(w, h, d, Math.min(0.012, Math.min(w, h, d) * 0.24)), p = b.attributes.position, u = b.attributes.uv, q = (m.userData.density as number) ?? 1, v = m.userData.board === 'v', o = new T.Mesh(b, m);
+      for (let i = 0; i < p.count; i++) { const a = (p.getZ(i) + py * 3.1 + px * 2.3) * q, c = (p.getX(i) + p.getY(i) + px) * q; v ? u.setXY(i, c, a) : u.setXY(i, a, c); }
       o.position.set(px, py, pz);
       g.add(o);
     };
@@ -1208,6 +1235,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
 
   /* ---------- props from the enamel kit ---------- */
   prop(name: string, x: number, y: number, z: number, p: { height?: number; rotY?: number; scale?: number; keepOut?: number } = {}) {
+    name = whole(name);
     let load = propCache.get(name);
     if (!load) {
       load = new Promise((res, rej) => gltf.load(`assets/museum/props/${name}.glb`, (g) => res(g.scene), undefined, rej));
@@ -1678,6 +1706,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
     });
   }
   batch() {
+    beyond(this, this.o.room ?? '');   // round 10: streets and blocks past the edge of the room (beyond.ts)
     this.applyTime();
     this.cabsLater();
     this.peopleCollect();
@@ -1689,7 +1718,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
     const high = this.o.quality === 'high', eased = this.joinery();
     for (const o of this.objects) {
       if (Array.isArray(o.material)) continue;
-      if (isPlainBox(o.geometry)) { const p = o.geometry.parameters, w = asWindow(this, o.material, p.width * o.scale.x, p.height * o.scale.y, p.depth * o.scale.z, o.position.y); if (w) o.material = w; }
+      if (isPlainBox(o.geometry)) { const p = o.geometry.parameters, w = asWindow(this, o.material, p.width * o.scale.x, p.height * o.scale.y, p.depth * o.scale.z, o.position.y); if (w) o.material = w; else if (high && this.dome) { const q = asPaint(o.material, p, o.position.y); if (q) o.material = q; } }
       const into = shadowOptOut(o) ? quiet : groups, mat = o.material.userData?.facade ? skin(this) : this.timberFor(o);
       const a = into.get(mat) || [];
       a.push(o);
@@ -1769,6 +1798,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
     const all: [number, T.Mesh][] = [], [x0, x1, z0, z1] = w.b;
     for (const o of this.objects) {
       const m = o.material as T.MeshStandardMaterial; if (!m.isMeshStandardMaterial || m.transparent || !isPlainBox(o.geometry)) continue;
+      if (m.map && !m.userData.density) continue; /* round 10: a box that carries a picture keeps its own mapping; eased, it lost the picture */
       const p = o.geometry.parameters; if (!easeable(p.width, p.height, p.depth)) continue;
       const q = o.position, d = Math.hypot(Math.max(x0 - q.x, 0, q.x - x1), Math.max(z0 - q.z, 0, q.z - z1), Math.max(0, q.y - 5)); if (d > 9) continue;
       all.push([d + Math.hypot(q.x - w.x, q.z - w.z) * 0.15, o]);
@@ -1792,7 +1822,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
       if (!box || !im.count) return;
       /* one size throughout: it can be a board with its grain along it, and have its edges eased */
       im.getMatrixAt(0, mm); s.setFromMatrixScale(mm); for (let i = 1; i < im.count; i += Math.max(1, im.count >> 5)) { im.getMatrixAt(i, mm); a.setFromMatrixScale(mm); if (a.distanceTo(s) > 0.03) return; }
-      const W = box.width * s.x, H = box.height * s.y, D = box.depth * s.z, b = m.userData.board ? grainAxis(W, H, D) : -1, ease = high && easeable(W, H, D) && im.count <= 500 && Math.abs(s.x - 1) + Math.abs(s.y - 1) + Math.abs(s.z - 1) < 0.02;
+      const W = box.width * s.x, H = box.height * s.y, D = box.depth * s.z, b = m.userData.board ? grainAxis(W, H, D) : -1, ease = high && !(m.map && !density) && easeable(W, H, D) && im.count <= 500 && Math.abs(s.x - 1) + Math.abs(s.y - 1) + Math.abs(s.z - 1) < 0.02;
       if (b < 0 && !ease) return;
       const h = ease ? bevelBox(box.width, box.height, box.depth, easeOf(W, H, D)) : g.index ? g.toNonIndexed() : g.clone();
       if (density) { if (b >= 0 && m.userData.timber) im.material = this.timber(m, m.userData.timber as number); projectMetre(h, one.makeScale(s.x, s.y, s.z), density, { along: b, gv: m.userData.board !== 'u' }); }
@@ -1933,8 +1963,11 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
       }
     }
   }
+  /* anything the scene walk cannot see from outside: render targets above all, whose picture can be freed without them */
+  owned: { dispose(): void }[] = [];
   dispose() {
     this.live = false;
+    for (const o of this.owned.splice(0)) o.dispose();
     /* Free every texture slot, not only the colour map. The procedural surfaces keep their canvases
        in a cache and upload again if the next room reuses them, so this only returns GPU memory;
        leaving the normal and roughness maps behind stacked up a room's worth per visit on phones. */
@@ -1946,6 +1979,7 @@ void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fra
       if (o instanceof T.Mesh) {
         o.geometry.dispose();
         for (const m of Array.isArray(o.material) ? o.material : [o.material]) free(m);
+        if (o.customDepthMaterial) o.customDepthMaterial.dispose();   // its picture belongs to the leaf material
         if (o instanceof T.InstancedMesh) o.dispose();
         if (o instanceof T.SkinnedMesh) o.skeleton?.dispose();
       } else if (o instanceof T.Points || o instanceof T.Line) { o.geometry.dispose(); for (const m of [o.material].flat()) free(m); }

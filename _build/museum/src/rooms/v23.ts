@@ -631,8 +631,8 @@ export const pennstation: RoomDef = {
       k.block(x - 2.8, x + 2.8, bz - 0.45, bz + 0.45);
     }
     void seated;
-    k.prop('penn_luggage', -30, 0, -12.4, { height: 1.0, rotY: 0.4, keepOut: 0.8 });
-    k.prop('penn_luggage', 31, 0, -12.6, { height: 1.0, rotY: -1.2, keepOut: 0.8 });
+    k.prop('indoor10/luggage', -30, 0, -12.4, { height: 1.0, rotY: 0.4, keepOut: 0.8 });
+    k.prop('indoor10/luggage', 31, 0, -12.6, { height: 1.0, rotY: -1.2, keepOut: 0.8 });
     /* travellers crossing the hall, from the stair to the concourse */
 
     /* the census desk with its open ledger, four standard lamps, stanchions round it */
@@ -845,8 +845,8 @@ export const pennstation: RoomDef = {
     }
     for (const x of [-21, 21]) { k.box(0.5, 4.2, 12, x, 2.1, -92, qWall); k.block(x - 0.45, x + 0.45, -98, -86); }
     k.prop('penn_baggage_wagon', -4.5, 0, -90, { height: 1.1, rotY: 0.3, keepOut: 1.8 });
-    k.prop('penn_luggage', -4.2, 1.05, -90.2, { height: 0.9, rotY: 0.3 });
-    k.prop('penn_luggage', 5.6, 0, -84.5, { height: 0.9, rotY: 2.2, keepOut: 0.8 });
+    k.prop('indoor10/luggage', -4.2, 1.05, -90.2, { height: 0.9, rotY: 0.3 });
+    k.prop('indoor10/luggage', 5.6, 0, -84.5, { height: 0.9, rotY: 2.2, keepOut: 0.8 });
     /* moonlit: cool lights high in the vaults, a warm one over each gallery wall */
     for (const z of [-60, -84, -104]) k.point(0, 16, z, 0x9fb4e8, 30 + 50 * k.night, 34, 1.4);
     for (const x of GW) k.point(x, 6.5, -68.5, WARM, 18, 12);

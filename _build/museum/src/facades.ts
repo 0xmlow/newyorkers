@@ -18,7 +18,7 @@ import * as T from 'three';
 import type { Kit } from './kit';
 
 export const KIND = { sash1: 0, sash2: 1, sash6: 2, casement: 3, curtain: 4, shop: 5, door: 6, office: 7, blank: 8, roof: 9, shutter: 10, loft: 11, arch: 12 } as const;
-export const WALL = { brick: 0, stone: 1, brown: 2, metal: 3 } as const;
+export const WALL = { brick: 0, stone: 1, brown: 2, metal: 3, slab: 4 } as const;
 /* what X.windows(seed, lit, tint, warm) asks for; unit is scene units in a metre (forced perspective towers) */
 export type FacadeSpec = { seed: number; lit: number; tint: number; warm: boolean; glass?: boolean; card?: number; reveal?: number; unit?: number; fix?: { bay: number; fh: number; ww: number; wh: number; kind: number; g0?: number; tb?: number; wall?: number } };
 export type Face = { bays: number; floors: number; g0: number; tb: number; ww: number; wh: number; kind: number; wall: number; lit: number; ground?: boolean; rgb: T.Color; seed: number };
@@ -166,8 +166,8 @@ void facWin(vec2 p, vec2 S, vec3 rd, vec3 l, vec2 px, vec3 wallC, float seed, fl
   F.col = mix(F.col, cc * (.42 + .1 * r3), cov); F.em = mix(F.em, cc * facHue(rm, kind) * lamp * .6, cov);
   F.em *= rec; F.col *= mix(1., .55, sh) * rec;
   /* old glass is never flat: each pane leans its own way and swims a little */
-  vec2 pane = vec2(floor(q.x / S.x * (kind == 5 || kind == 7 ? max(1., floor(S.x / 1.6 + .5)) : kind == 2 ? 3. : 1.)), lowS); float wob = kind == 4 ? .008 : .018;
-  F.n = vec3((fh(pane + id) - .5) * wob + (fnz(q * 3.1 + id) - .5) * wob * .8, (fh(pane + id + 5.) - .5) * wob + (fnz(q * 2.3 + id + 40.) - .5) * wob * .8, 1.);
+  vec2 pane = vec2(floor(q.x / S.x * (kind == 5 || kind == 7 ? max(1., floor(S.x / 1.6 + .5)) : kind == 2 ? 3. : 1.)), lowS); float wob = kind == 4 ? .008 : .014;
+  F.n = vec3((fh(pane + id) - .5) * wob + (fnz(q * .9 + id) - .5) * wob * .35, (fh(pane + id + 5.) - .5) * wob + (fnz(q * .7 + id + 40.) - .5) * wob * .35, 1.);
   F.ro = .05; F.sp = kind == 4 ? .2 : .15;
   float dirt = fnz(q * 5. + id) * smoothstep(.3, 0., min(e.x, e.y)) * .5; F.col += vec3(.06,.055,.045) * dirt; F.ro += dirt * .12;
   if (fr > 0.) { float lit = mix(1., .5, sh) * rec; F.col = mix(F.col, sash * lit, fr); F.em *= 1. - fr; F.ro = mix(F.ro, .5, fr); F.sp = mix(F.sp, .04, fr); F.n = mix(F.n, vec3(0., 0., 1.), fr); }
@@ -179,14 +179,17 @@ void facWall(vec2 p, vec2 px, vec3 base, int wall, float seed, bool low, inout F
   float big = fnz(p * .37 + seed) * .6 + fnz(p * 1.3 + seed * 2.) * .4; vec3 c = base * (.84 + .32 * big);
   if (wall == 0) {
     vec2 uv = p / .94 + vec2(fh(vec2(seed, 1.)), 0.); vec3 t = texture2D(uBrick, uv).rgb / .4; c *= mix(vec3(1.), mix(vec3(dot(t, vec3(.33))), t, .25), .92);
-    if (fade > 0.) { vec2 b = vec2(floor(p.x * 4.7 + .5 * mod(floor(p.y * 15.), 2.)), floor(p.y * 15.)); c *= 1. + (fh(b + seed) - .5) * .2 * fade; vec2 nn = texture2D(uBrickN, uv).xy * 2. - 1.; F.n = normalize(vec3(nn * fade * .9, 1.)); }
+    if (fade > 0.) { vec2 b = vec2(floor(p.x * 4.7 + .5 * mod(floor(p.y * 15.), 2.)), floor(p.y * 15.)); float bh = fh(b + seed); c *= 1. + (bh - .5) * .2 * fade; F.ro -= .2 * step(.8, bh) * fade; vec2 nn = texture2D(uBrickN, uv).xy * 2. - 1.; F.n = normalize(vec3(nn * fade * .9, 1.)); }
     vec2 pc = floor(p * vec2(.31, .52) + seed); if (fh(pc) > .93) c = mix(c, c * vec3(1.16,1.1,1.02), .8);
   } else if (wall == 1) { vec3 t = texture2D(uStone, p * vec2(.5, .5)).rgb / .4; c *= mix(vec3(1.), t, .8); F.ro = .82; }
   else if (wall == 2) { c *= .92 + .16 * fnz(p * 9.); float j = max(band(fract(p.y / .62) * .62 - .31, .006, px.y), 0.); c *= 1. - .4 * j; }
+  else if (wall == 4) { /* thermal granite in sawn slabs, each from a different part of the block, open joints, a pale vein here and there */
+    float r = floor(p.y / .76), x = p.x + .76 * mod(r, 2.) + seed; vec2 i = vec2(floor(x / 1.52), r), q = vec2(fract(x / 1.52) * 1.52, p.y - r * .76), e = min(q, vec2(1.52, .76) - q); float h = fh(i + 3.), j = max(band(e.x, .007, px.x), band(e.y, .007, px.y));
+    c *= .85 + .28 * h; float vn = abs(fnz(p * vec2(1.1, 2.3) + i * 5.3) - .5); c = mix(c, c * 1.7 + .02, smoothstep(.03, .0, vn) * step(.62, fh(i + 11.)) * .6); c *= 1. + (fnz(p * 55.) - .5) * .4 * clamp(1. - px.y * 40., 0., 1.); c *= 1. - .6 * j; F.ro = .7 + .16 * h; F.n = normalize(vec3((h - .5) * .012, (fh(i + 8.) - .5) * .012, 1.)); }
   else { F.ro = .45; F.sp = .06; }
   /* rain and soot: long pale and dark runs down the wall, and the darker first metre by the pavement */
   float run = fnz(vec2(p.x * 2.6 + seed, p.y * .11)); c *= 1. - .2 * smoothstep(.55, .95, run);
-  if (low) { float g = 1. - smoothstep(.1, 1.5, p.y + (fnz(p * vec2(2.1, 3.)) - .5) * .7); c *= 1. - .42 * g; }
+  if (low) { float g = 1. - smoothstep(.1, 1.5, p.y + (fnz(p * vec2(2.1, 3.)) - .5) * .7); c *= 1. - .42 * g; float wt = 1. - smoothstep(.12, .5, p.y + (fnz(p * vec2(1.3, 2.)) - .5) * .5); c *= 1. - .3 * wt; F.ro = mix(F.ro, .6, wt * .6); }
   F.col = c;
 }
 
@@ -211,7 +214,7 @@ void facade(out Fac F){
 #endif
   F.n = vec3(0., 0., 1.); F.em = vec3(0.); F.sp = .04; F.ro = .9;
   if (kind == 9 && N.y > .75 && S.x > 0.) { facRoof(p, S, px, vec3(l.x, l.y, l.z), base, seed, F); return; }
-  if (kind == 9 || abs(N.y) > .75) { F.col = vec3(.055,.054,.052) * (.7 + .6 * fnz(vFw.xz * .6)); F.ro = .93; if (N.y < -.7) F.col = base * .4; return; }
+  if (kind == 9 || abs(N.y) > .75) { F.col = vec3(.055,.054,.052) * (.7 + .6 * fnz(vFw.xz * .6)); F.ro = .93; if (kind == 8 && N.y > .7) F.col = base * (.62 + .3 * fnz(vFw.xz * 3.)); if (N.y < -.7) F.col = base * .4; return; }
   if (kind == 8) { facWall(p, px, base, wall, seed, low, F); return; }
   if (kind == 10) { float r = fract(p.y * 9.); F.col = mix(vec3(.24,.25,.26), base, .4) * (.7 + .3 * smoothstep(0., .5, r)) * (.8 + .3 * fnz(p * vec2(3., 1.))); F.n = normalize(vec3(0., (r - .5) * .9 * clamp(1. - px.y * 9., 0., 1.), 1.)); F.ro = .5; F.sp = .1; return; }
   { float dd = distance(vFw, cameraPosition); gDeep = 1. - smoothstep(uFdeep * .72, uFdeep, dd); }
@@ -241,6 +244,7 @@ void facade(out Fac F){
     return;
   }
   facWall(p, px, base, wall, seed, low, F);
+  { float dn = top - p.y; if (C.w > .2 && dn > 0. && dn < 2.2) F.col *= 1. - .34 * (1. - dn / 2.2) * smoothstep(.3, .8, fnz(vec2(p.x * 1.9 + seed, .5))) - .16 * smoothstep(.5, 0., dn); }   // soot under the cornice, in runs
   if (p.y > top) { /* the cornice or the parapet: bands of shade under each step, a row of brackets */
     float k = (p.y - top) / max(C.w, .1); F.col = mix(F.col, trim, .85); F.col *= k < .22 ? .62 : k < .3 ? 1.1 : k > .86 ? 1.15 : .9; if (k > .3 && k < .62) F.col *= mix(1., .6, step(.45, fract(p.x * 1.9)) * clamp(1. - px.x * 1.5, 0., 1.)); F.n = k < .3 ? normalize(vec3(0., -.5, 1.)) : F.n; return; }
   if (zone && !shut) {
@@ -296,7 +300,7 @@ export function facadeMaterial(k: Kit, spec: FacadeSpec): Mat {
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n  reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.45));')   // the sun in a hundred panes is a sheen, not a burnt grid
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  material.specularColor = material.specularColorBlended = vec3(fac.sp);');
   };
-  m.customProgramCacheKey = () => 'facade10';
+  m.customProgramCacheKey = () => 'facade11';
   m.userData.facade = spec;
   by.set(key, m);
   return m;
@@ -362,6 +366,16 @@ export class Walls {
     const x0 = cx - w / 2, x1 = cx + w / 2, z0 = cz - d / 2, z1 = cz + d / 2;
     this.face(x0, y, z1, 0, 1, w, h, f(w, 0), unit); this.face(x1, y, z0, 0, -1, w, h, f(w, 1), unit); this.face(x1, y, z1, 1, 0, d, h, f(d, 2), unit); this.face(x0, y, z0, -1, 0, d, h, f(d, 3), unit); this.roof(x0, x1, z0, z1, y + h, f(w, 0), unit);
   }
+  /* a length of stone standing out of a face: u along it, v up, o out from the wall (o0 against it, so no back) */
+  stick(x: number, y: number, z: number, nx: number, nz: number, u0: number, u1: number, v0: number, v1: number, o0: number, o1: number, f: Face) {
+    const tx = nz, tz = -nx, L = u1 - u0, H = v1 - v0, D = o1 - o0, P = (u: number, v: number, o: number) => [x + tx * u + nx * o, y + v, z + tz * u + nz * o];
+    const quad = (a: number[], b: number[], c: number[], d: number[], n: number[], W: number, V: number, uo: number, vo: number) => { const q = [a, b, c, a, c, d], uv = [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]; for (let i = 0; i < 6; i++) { this.p.push(...q[i]); this.n.push(...n); this.uv.push(...uv[i]); this.a.push(uo + uv[i][0] * W, vo + uv[i][1] * V, W, V); this.nums(f); } };
+    quad(P(u0, v0, o1), P(u1, v0, o1), P(u1, v1, o1), P(u0, v1, o1), [nx, 0, nz], L, H, u0, y + v0);
+    quad(P(u1, v0, o1), P(u1, v0, o0), P(u1, v1, o0), P(u1, v1, o1), [tx, 0, tz], D, H, u1, y + v0);
+    quad(P(u0, v0, o0), P(u0, v0, o1), P(u0, v1, o1), P(u0, v1, o0), [-tx, 0, -tz], D, H, u0, y + v0);
+    quad(P(u0, v1, o1), P(u1, v1, o1), P(u1, v1, o0), P(u0, v1, o0), [0, 1, 0], L, D, u0, y + v1);
+    quad(P(u0, v0, o0), P(u1, v0, o0), P(u1, v0, o1), P(u0, v0, o1), [0, -1, 0], L, D, u0, y + v0);
+  }
   get empty() { return !this.p.length; }
   geometry() {
     const g = new T.BufferGeometry(), s = (k: string, v: number[], n: number) => g.setAttribute(k, new T.Float32BufferAttribute(v, n));
@@ -393,6 +407,32 @@ export function glaze(k: Kit, mesh: T.Mesh, p: { kind: number; color?: number; l
   if (W.empty) return; mesh.visible = false; const o = new T.Mesh(W.geometry(), skin(k)); o.receiveShadow = true; k.scene.add(o);
 }
 
+/* ---------- a front with its stone ---------- */
+/* One whole wall for a building a room makes itself: the shader cuts the openings, and the stone round them is real:
+   sills, surrounds, hoods, string courses, quoins, a plinth and a cornice, all in the same draw as the wall. x, z is the
+   middle of the wall at its foot, nx, nz the way it looks. */
+export type Front = { x: number; y?: number; z: number; nx: number; nz: number; w: number; h: number; bays: number; floors: number; g0?: number; tb?: number; ww: number; wh: number; kind?: number; color: number; wall?: number; trim?: number; tw?: number; seed?: number; lit?: number; ground?: boolean; surround?: number; hood?: 'corn' | 'key' | 'flat'; courses?: readonly number[]; quoin?: boolean; plinth?: number; cornice?: 'dentil' | 'band' };
+export function front(k: Kit, p: Front) {
+  const { x, y = 0, z, nx, nz, w, h, bays, floors, g0 = 0, tb = 1, ww, wh, kind = KIND.sash1, seed = 7, lit = 0.3, surround = 0, hood, courses = [], quoin, plinth = 0, cornice } = p, hi = k.o.quality === 'high', W = new Walls(), tx = nz, tz = -nx, X0 = x - tx * w / 2, Z0 = z - tz * w / 2;
+  const F: Face = { bays, floors, g0, tb, ww, wh, kind, wall: p.wall ?? WALL.brick, lit, ground: p.ground ?? y < 1, rgb: new T.Color(p.color), seed }, S: Face = { ...F, bays: 1, floors: 1, g0: 0, tb: 0, kind: KIND.blank, wall: p.tw ?? WALL.stone, ground: false, rgb: new T.Color(p.trim ?? 0xb8ad98) };
+  W.face(X0, y, Z0, nx, nz, w, h, F);
+  let n = 0; const st = (u0: number, u1: number, v0: number, v1: number, o: number, o0 = 0) => W.stick(X0, y, Z0, nx, nz, u0, u1, v0, v1, o0, o, { ...S, seed: seed + (n++ % 9) }), bw = w / bays, fh = (h - g0 - tb) / floors;
+  for (let f = 0; f < floors; f++) for (let i = 0; i < bays; i++) {
+    const c = bw * (i + 0.5), a = c - ww / 2, b = c + ww / 2, v = g0 + fh * f + (fh - wh) * 0.42, s = surround;
+    st(a - s - 0.1, b + s + 0.1, v - 0.14, v, 0.17);
+    if (!hi) continue;
+    if (s > 0) { st(a - s, a, v, v + wh, 0.07); st(b, b + s, v, v + wh, 0.07); if (kind < 11) st(a - s, b + s, v + wh, v + wh + s * 1.2, 0.07); }
+    if (hood === 'corn') { st(a - s - 0.08, b + s + 0.08, v + wh + s * 1.2, v + wh + s * 1.2 + 0.1, 0.16); st(a - s - 0.16, b + s + 0.16, v + wh + s * 1.2 + 0.1, v + wh + s * 1.2 + 0.2, 0.26); }
+    else if (hood === 'key') st(c - 0.13, c + 0.13, v + wh - 0.02, v + wh + s * 1.2 + 0.14, 0.14);
+    else if (hood === 'flat' && !s) st(a - 0.14, b + 0.14, v + wh, v + wh + 0.24, 0.05);
+  }
+  for (const c of courses) { st(0, w, c, c + 0.26, 0.09); st(0, w, c + 0.26, c + 0.36, 0.17); }
+  if (plinth) { st(0, w, 0, plinth, 0.1); st(0, w, plinth, plinth + 0.12, 0.16); }
+  if (quoin && hi) for (let v = plinth + 0.1, i = 0; v < h - tb - 0.45; v += 0.46, i++) { const q = i % 2 ? 0.62 : 0.4; st(0, q, v, v + 0.43, 0.05); st(w - q, w, v, v + 0.43, 0.05); }
+  if (cornice) { st(-0.05, w + 0.05, h - tb, h - tb + 0.3, 0.1); st(-0.1, w + 0.1, h - 0.42, h - 0.18, 0.55); st(-0.16, w + 0.16, h - 0.18, h, 0.7); if (cornice === 'dentil' && hi) for (let i = 0, m = Math.round(w / 0.42); i < m; i++) { const u = w * (i + 0.5) / m; st(u - 0.1, u + 0.1, h - 0.66, h - 0.42, 0.34); } }
+  return k.mesh(W.geometry(), skin(k));
+}
+
 /* ---------- a New York building ---------- */
 const BRICKS = [0x76503f, 0x80503f, 0x644034, 0x8a5f4c, 0x5a4438, 0x8f6c56], PALE = [0xb09674, 0xa58a68, 0xbba888, 0x9b8c78], STONE = [0xbdb19a, 0xcdc2ac, 0xa9a08e], BROWN = [0x6e4c3c, 0x5f4032, 0x7a5646];
 export type Building = { u0: number; u1: number; line: number; face: 1 | -1; along?: 'x' | 'z'; y?: number; h: number; depth?: number; seed: number; ground?: 'shop' | 'stoop' | 'plain' | 'back'; color?: number; wall?: number; lit?: number; escape?: boolean; tank?: boolean; bays?: number; sign?: boolean; awning?: boolean; detail?: boolean };
@@ -412,10 +452,12 @@ export function building(k: Kit, p: Building) {
   };
   /* Sills, hoods, dentils, slats and rails of one building, written straight into one mesh a colour: no back where they
      meet the wall, and hairlines (thinner than a texel of the sun's map) are not drawn a second time for the shadow. */
+  const St = new Walls(), trimC = [0xb9ae98, 0xa99c84, 0x5f4538, 0x8f8a80][Math.floor(R(10) * 4)], trim = k.flat(trimC, 0, 0.85), stone_: Face = { ...F, bays: 1, floors: 1, g0: 0, tb: 0, kind: KIND.blank, wall: trimC === 0x5f4538 ? WALL.brown : WALL.stone, ground: false, rgb: new T.Color(trimC) };
   const bins = new Map<T.Material, { p: number[]; n: number[] }[]>(), c3 = [0, 0, 0], h3 = [0, 0, 0], out = along === 'x' ? 2 : 0;
   const part = (wu: number, hh: number, wo: number, u: number, yy: number, o: number, m: T.Material) => {
     if (m.userData.facade) return void box(wu, hh, wo, u, yy, o, m);
     c3[1] = y + yy; h3[1] = hh / 2; c3[out] = line + face * o; h3[out] = wo / 2; c3[2 - out] = u; h3[2 - out] = wu / 2;
+    if (m === trim) { const s = (along === 'x' ? face : -face) * u; St.stick(along === 'x' ? 0 : line, y, along === 'x' ? line : 0, along === 'x' ? 0 : face, along === 'x' ? face : 0, s - wu / 2, s + wu / 2, yy - hh / 2, yy + hh / 2, o - wo / 2, o + wo / 2, { ...stone_, seed: seed + (Math.abs(Math.round(u * 3 + yy)) % 7) }); return; }   // stone, not one flat colour, and in the same draw as the wall
     const thin = (wu < 0.08 ? 1 : 0) + (hh < 0.08 ? 1 : 0) + (wo < 0.08 ? 1 : 0) > 1 || wu * hh * wo < 0.02; let bin = bins.get(m); if (!bin) bins.set(m, (bin = [{ p: [], n: [] }, { p: [], n: [] }])); const q = bin[thin ? 1 : 0];
     for (let a = 0; a < 3; a++) for (const d of [-1, 1]) {
       if (a === out && d === -face && o > -0.02 && o - wo / 2 < 0.06 && yy + hh / 2 <= h) continue;
@@ -423,11 +465,11 @@ export function building(k: Kit, p: Building) {
       for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const v = [0, 0, 0]; v[a] = c3[a] + d * h3[a]; v[t] = c3[t] + i * sg * h3[t]; v[b] = c3[b] + j * h3[b]; q.p.push(v[0], v[1], v[2]); for (let e = 0; e < 3; e++) q.n.push(e === a ? d : 0); }
     }
   };
-  const W = new Walls(), blank: Face = { ...F, kind: KIND.blank, bays: 1 }, back: Face = { ...F, g0: 0.6, kind: 0, lit: lit * 0.8 }, back_ = line - face * depth;
+  const W = new Walls(), blank: Face = h > 14 && depth > 10 ? { ...F, bays: Math.max(2, Math.round(depth / 4.6)), kind: 0, ground: false, lit: lit * 0.8 } : { ...F, kind: KIND.blank, bays: 1 }, back: Face = { ...F, g0: 0.6, kind: 0, lit: lit * 0.8 }, back_ = line - face * depth;
   if (along === 'x') { W.face(face > 0 ? u0 : u1, y, line, 0, face, w, h, F); W.face(face > 0 ? u1 : u0, y, back_, 0, -face, w, h, back); W.face(u1, y, Math.max(line, back_), 1, 0, depth, h, blank); W.face(u0, y, Math.min(line, back_), -1, 0, depth, h, blank); W.roof(u0, u1, Math.min(line, back_), Math.max(line, back_), y + h, F); }
   else { W.face(line, y, face > 0 ? u1 : u0, face, 0, w, h, F); W.face(back_, y, face > 0 ? u0 : u1, -face, 0, w, h, back); W.face(Math.min(line, back_), y, u1, 0, 1, depth, h, blank); W.face(Math.max(line, back_), y, u0, 0, -1, depth, h, blank); W.roof(Math.min(line, back_), Math.max(line, back_), u0, u1, y + h, F); }
   k.mesh(W.geometry(), skin(k));
-  const trimC = [0xb9ae98, 0xa99c84, 0x5f4538, 0x8f8a80][Math.floor(R(10) * 4)], trim = k.flat(trimC, 0, 0.85), metal = k.flat([0x2b332d, 0x3a2b24, 0x8d8672, 0x1f2326, 0x5b3a30][Math.floor(R(11) * 5)], 0.1, 0.6), iron = k.flat(0x1b1e20, 0.45, 0.6), pipe = k.flat(0x6d6a62, 0.35, 0.6);
+  const metal = k.flat([0x2b332d, 0x3a2b24, 0x8d8672, 0x1f2326, 0x5b3a30][Math.floor(R(11) * 5)], 0.1, 0.6), iron = k.flat(0x1b1e20, 0.45, 0.6), pipe = k.flat(0x6d6a62, 0.35, 0.6);
   /* where the shader put each opening */
   const flip = (along === 'x') === (face > 0) ? 1 : -1, U = (i: number, x = 0.5) => flip > 0 ? u0 + bw * (i + x) : u1 - bw * (i + x), Y = (f: number) => g0 + fh * f + (fh - F.wh) * 0.42;
   const doorBay = ground === 'stoop' || ground === 'plain' ? (R(12) < 0.6 ? 0 : bays - 1) : -1, esc = p.escape ?? (R(13) < 0.38 && bays >= 3 && floors >= 3 && ground !== 'back'), hood = R(14);
@@ -476,6 +518,7 @@ export function building(k: Kit, p: Building) {
     }
   }
   for (const [m, bin] of bins) bin.forEach((q, i) => { if (!q.p.length) return; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(q.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(q.p.length / 3 * 2), 2)); const o = k.mesh(g, m); if (i) o.castShadow = false; });
+  if (!St.empty) k.mesh(St.geometry(), skin(k));
   return { F, U, Y, box };
 }
 /* a street wall of them from u0 to u1, never two alike side by side */

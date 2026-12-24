@@ -11,6 +11,7 @@ import { standIn, hide, hero, heroInstances } from './heroes';
 import { hsign, paintTex, anamorphTex } from './f';
 import { fireflyPlate } from './a';
 import type { Kit } from '../kit';
+import { KIND, WALL, front, terrace, windowCard } from '../facades';
 
 const PI = Math.PI;
 
@@ -168,7 +169,7 @@ export const mad: RoomDef = {
     /* wave 5d: the vitrines and stones moved to the diagonals so every work's viewing spot is clear; the globe and the
        armillary gave way to what the museum shows, glass and clay: real vases (Poly Haven, CC0) on white plinths under glass */
     for (const [x, z] of [[TX - 4.5, TZ + 4.5], [TX + 4.5, TZ - 4.5]] as const) k.prop('vitrine', x, 0.15, z, { height: 1.7, keepOut: 1.2 });
-    for (const [x, z, p] of [[TX - 4.5, TZ - 4.5, 'noguchi_stone_1'], [TX + 4.5, TZ + 4.5, 'noguchi_stone_3']] as const) k.prop(p, x, 6.15, z, { height: 2.4, keepOut: 1.6 });
+    for (const [x, z, p] of [[TX - 4.5, TZ - 4.5, 'indoor10/basalt_stone_1'], [TX + 4.5, TZ + 4.5, 'indoor10/basalt_stone_3']] as const) k.prop(p, x, 6.15, z, { height: 2.4, keepOut: 1.6 });
     { const kinds = ['mad/ph_ceramic_vase_01', 'mad/ph_ceramic_vase_03', 'mad/ph_brass_vase_01', 'mad/ph_brass_vase_02', 'mad/nyb_loft_vase_c', 'mad/ph_ceramic_pot'], heights = [0.62, 0.7, 0.75, 0.6, 0.5, 0.34], at: number[][][] = kinds.map(() => []);
       const shows: [number, number, number][] = [[0, -4.5, -4.5], [0, 4.5, 4.5], [1, -4.5, 4.5], [1, 4.5, -4.5], [2, -4.5, -4.5], [2, 4.5, 4.5]];
       const hood = k.glass(0xe8f4f8, 0.1, 0.03);
@@ -412,17 +413,30 @@ export const elmuseo: RoomDef = {
     const brick = sc(k, 'elmuseo', 'brick', 1.3, () => X.brick(0x8a4a3a, 308), { roughness: 0.85 }, 0x7a4234), lime = sc(k, 'elmuseo', 'lime', 2.2, () => X.ashlar(0xd8d0bc, 309, 4), { roughness: 0.8 }, 0xc8c0ac), floorT = sc(k, 'elmuseo', 'floor', 1.6, () => X.terrazzo(0xc8b8a0, 167), { roughness: 0.4 }, 0xa08a70),
       dark = k.flat(0x1a1c20, 0.5, 0.6), glass = k.glass(0xdcecf6, 0.14, 0.04), gold = k.pbr('emGold', X.gilt(0xd0a852), 2, { metalness: 0.85, roughness: 0.3 }), waterM = k.flat(0x88aacc, 0.3, 0.2, { transparent: true, opacity: 0.6 }),
       pinkW = sc(k, 'elmuseo', 'stucco', 2.4, () => X.plaster(0xd85a7a, 168), { roughness: 0.9, color: 0xe06a88 }, 0xc85a78), yellowW = sc(k, 'elmuseo', 'stucco', 2.4, () => X.plaster(0xe8b040, 169), { roughness: 0.9, color: 0xf0b848 }, 0xd8a040), tealW = sc(k, 'elmuseo', 'stucco', 2.4, () => X.plaster(0x2a8a8a, 170), { roughness: 0.9, color: 0x2a9a98 }, 0x2a8a8a), white = k.flat(0xf4f0e8, 0, 0.7);
-    street(k, { w: 24, len: 160, z: 40, x: 0 });
+    /* round 10: the avenue ran straight into the wall; it has a pavement on the museum's side now */
+    street(k, { w: 19, len: 200, z: 0, x: 2.5 });
     k.box(160, 0.4, 200, 100, -0.2, 0, sc(k, 'elmuseo', 'lawn', 4, () => X.grass(0x4a6a3a, 171), { roughness: 0.95, color: 0xb8b090 }, 0x5a6040)); k.rail(18, 0, 160, dark, 1.0, 'z', 2.4); k.block(17.6, 18.4, -80, 80);
     const rnd = X.mulberry(100); for (let i = 0; i < 30; i++) k.tree(24 + rnd() * 60, 0, -80 + rnd() * 160, { kind: 'bare', h: 8 + rnd() * 6, r: 3 + rnd() * 2, seed: i, species: i % 3 ? 'elm' : 'oak' });
     // the building around its courtyard: arcaded ground floor, the theater doors, the fountain, palms
     const BX = -34, BZ = 0, BW = 44, CW = 20;
     for (const [x, z, w, d] of [[BX, BZ - BW / 2 + 6, BW, 12], [BX - BW / 2 + 6, BZ, 12, BW - 24], [BX, BZ + BW / 2 - 6, BW, 12]]) k.box(w, 18, d, x, 9, z, brick);
-    k.box(BW + 0.4, 3, BW + 0.4, BX, 1.5, BZ, lime); k.box(BW + 0.4, 1.0, BW + 0.4, BX, 17.6, BZ, lime);
-    for (let i = 0; i < 5; i++) { const z = BZ - 16 + i * 8; k.arch(2.6, 4.4, 1.4, BX + BW / 2, 0, z, lime, false, 0.8).rotation.y = PI / 2; k.box(0.1, 3.6, 2.2, BX + BW / 2 - 0.2, 2.2, z, glass); }
+    k.box(BW + 0.4, 3, BW + 0.4, BX, 1.5, BZ, lime); for (const [x, z, w, d] of [[BX, BZ - BW / 2 + 6, BW, 12], [BX - BW / 2 + 6, BZ, 12, BW - 24], [BX, BZ + BW / 2 - 6, BW, 12]]) k.box(w + 0.1, 0.5, d + 0.1, x, 18.1, z, lime);
+    /* round 10: real fronts on the brick. The limestone panels that stood for windows hung in a row across the open court */
+    { const F = { h: 18, g0: 4.8, tb: 1.1, wh: 2.3, ww: 1.35, kind: KIND.sash6, color: 0x6c473b, trim: 0xc9bfa9, surround: 0.2, hood: 'key', floors: 3, courses: [4.95, 16.2], quoin: true, cornice: 'dentil', ground: false } as const, e = BW / 2 + 0.03;
+      for (const s of [-1, 1]) { front(k, { ...F, x: BX + e, z: BZ + s * 16, nx: 1, nz: 0, w: 12.06, bays: 4, seed: 410 }); front(k, { ...F, x: BX, z: BZ + s * e, nx: 0, nz: s, w: BW, bays: 14, seed: 411, quoin: false }); front(k, { ...F, x: BX + 6, z: BZ + s * 9.97, nx: 0, nz: -s, w: 32, bays: 10, seed: 412, quoin: false }); }
+      front(k, { ...F, x: BX - 9.97, z: BZ, nx: 1, nz: 0, w: 20, bays: 7, seed: 413, quoin: false });
+      /* the glazed lobby across the court, over the arcade */
+      front(k, { x: BX + CW / 2 + 0.25, y: 3, z: BZ, nx: 1, nz: 0, w: 20, h: 5.6, bays: 8, floors: 1, tb: 0.7, g0: 0.1, ww: 2.2, wh: 4.5, kind: KIND.office, color: 0x3a3d40, wall: WALL.metal, trim: 0x34373a, tw: WALL.metal, seed: 26, lit: 0.6, courses: [4.95] }); }
+    const archG = windowCard(k, { kind: KIND.arch, lit: 0.45, reveal: 0xc9bfa9, seed: 26 });
+    for (let i = 0; i < 5; i++) { const z = BZ - 16 + i * 8; k.arch(2.6, 4.4, 1.4, BX + BW / 2, 0, z, lime, false, 0.8).rotation.y = PI / 2; k.plane(2.6, 4.4, BX + BW / 2 + 0.24, 2.2, z, archG).rotation.y = PI / 2; k.box(1.5, 0.16, 3.1, BX + BW / 2 + 0.3, 0.08, z, lime); }
+    /* the middle arch is the way in: a pair of dark doors under the fanlight, and a limestone screen joins the arches across the court */
+    k.box(0.1, 2.75, 2.3, BX + BW / 2 + 0.28, 1.5, BZ, windowCard(k, { kind: KIND.door, lit: 0.6, reveal: 0xc9bfa9, seed: 26 }));
+    k.box(0.9, 1.5, 20, BX + BW / 2 - 0.1, 5.7, BZ, lime); k.box(1.2, 0.22, 20, BX + BW / 2 - 0.05, 6.5, BZ, lime);
     k.block(BX + BW / 2 - 1, BX + BW / 2 + 1, BZ - BW / 2, BZ - 1.4); k.block(BX + BW / 2 - 1, BX + BW / 2 + 1, BZ + 1.4, BZ + BW / 2);
-    for (let f = 1; f < 4; f++) for (let i = 0; i < 9; i++) { const y = 5.6 + f * 3.6, z = BZ - 20 + i * 5; k.box(0.16, 2.4, 1.6, BX + BW / 2 + 0.02, y, z, lime); k.box(0.06, 2.0, 1.2, BX + BW / 2 + 0.1, y, z, glass); }
-    k.sign('EL MUSEO DEL BARRIO', 8, 0.8, BX + BW / 2 + 0.06, 6.4, BZ, 'transparent', '#3a3020', 80, PI / 2);
+    /* Fifth Avenue goes on: apartment houses either side of the museum's block */
+    terrace(k, { u0: 39, u1: 118, line: -12, face: 1, along: 'z', h: [34, 48], w: [15, 22], depth: 18, seed: 104, shops: 0, detail: false }); terrace(k, { u0: -118, u1: -39, line: -12, face: 1, along: 'z', h: [32, 50], w: [15, 22], depth: 18, seed: 105, shops: 0, detail: false });
+    for (const s of [-1, 1]) k.box(60, 0.26, 16.6, -42, 0, s * 30.5, k.flat(0x55565a, 0, 0.95));
+    k.sign('EL MUSEO DEL BARRIO', 8, 0.8, BX + BW / 2 + 0.37, 5.7, BZ, 'transparent', '#3a3020', 80, PI / 2);
     mlowBanner(k, BX + BW / 2 + 0.5, 12, BZ - 12, PI / 2, 3.0, true); blossomFlag(k, BX + BW / 2 + 0.5, 12, BZ + 12, PI / 2, 2.6, 5, 'electric');
     k.box(CW, 0.3, CW, BX, 0.15, BZ, floorT);
     /* since 2009 the old open courtyard is roofed in glass as the lobby, cafe and performance space */

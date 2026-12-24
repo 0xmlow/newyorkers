@@ -1,0 +1,6 @@
+Indoor props, round 10, 2026-12-23. Script: _build/museum/blender/indoor_props_r10.py
+Made here from nothing: basalt_stone_1, basalt_stone_2, basalt_stone_3, luggage, barrel.
+  The barrel's staves use old_wooden_floor_02 by Poly Haven, CC0. The stones' grain is computed.
+Rebuilt from Poly Haven models, CC0 (polyhaven.com): rocking_chair (Rockingchair_01), bar_stool (bar_chair_round_01).
+They replace torn copies: noguchi_stone_1 to 3, penn_luggage, chelseamarket/barrel, dumbo/barrel,
+  ph_Rockingchair_01, ph_bar_chair_round_01. The old files are left in place.

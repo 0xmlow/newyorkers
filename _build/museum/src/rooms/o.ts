@@ -3,6 +3,7 @@ import { parkCars, vehicle } from '../vehicles';
 import { shelve } from '../books';
 import { rowX } from './neighbours';
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { personTag } from '../kit';
 import * as X from '../textures';
 import { v } from '../kit';
@@ -12,7 +13,7 @@ import { street, blockFront, hsign, paintTex, anamorphTex } from './f';
 import { hero, heroInstances } from './heroes';
 import { billboard, fireflyPlate } from './a';
 import type { Kit } from '../kit';
-import { KIND, windowCard } from '../facades';
+import { KIND, WALL, Walls, front, skin, terrace, windowCard, type Face } from '../facades';
 
 const PI = Math.PI;
 
@@ -130,8 +131,8 @@ export const balloons: RoomDef = {
        park lawn, and the museum's pink Milford granite as a granite wall scan warmed toward rose. */
     const R = 'balloons';
     const asphalt = sc(k, R, 'asphalt_02', 4, () => X.asphalt(0x24282d), { color: 0x8a8a8c, roughness: 0.9 }, 0x2a2c30),
-      granite = sc(k, R, 'large_sandstone_blocks', 4.2, () => X.ashlar(0xc6a090, 184, 3), { color: 0xffd4c8, roughness: 0.8 }, 0x6a5048), /* Pope's facade is pink granite */
-      stepsM = sc(k, R, 'granite_wall', 2.4, () => X.ashlar(0xc6a090, 185, 4), { color: 0xf0d0c4 }, 0x64504a),
+      granite = sc(k, R, 'large_sandstone_blocks', 4.2, () => X.ashlar(0xc6a090, 184, 3), { color: new T.Color(2.9, 2.6, 2.4), roughness: 0.8 }, 0xa58c80), /* Pope's facade is pink granite */
+      stepsM = sc(k, R, 'granite_wall', 2.4, () => X.ashlar(0xc6a090, 185, 4), { color: new T.Color(1.6, 1.4, 1.32) }, 0x9a857b),
       walk = sc(k, R, 'concrete_pavement', 3, () => X.pavers(0x8e8b84, 89), { color: 0xb8b4ac }, 0x4a4844),
       lawn = sc(k, R, 'leafy_grass', 3, () => X.grass(0x2a4a2a, 88), { color: 0x7a9070 }, 0x2a3a28),
       dark = k.flat(0x1a1c20, 0.5, 0.6),
@@ -142,12 +143,20 @@ export const balloons: RoomDef = {
     // the avenue and the two side streets closed off, the museum front, the park across
     street(k, { w: 24, len: 200, z: 0, x: 0 });
     for (const z of [-40, 40]) { k.box(80, 0.3, 16, -60, -0.15, z, asphalt); for (const s of [-1, 1]) k.box(80, 0.28, 4, -60, 0, z + s * 10, walk); }
-    k.box(60, 30, 40, -60, 15, 0, granite);
+    /* round 10: one brown box became three masses: the tall pale memorial, lower wings either side with their windows, and
+       the long side street fronts in rough red granite with arched windows, as 77th Street has them */
+    { const W = new Walls(), pale = (): Face => ({ bays: 1, floors: 1, g0: 0, tb: 0, ww: 1, wh: 1, kind: KIND.blank, wall: WALL.slab, lit: 0, rgb: new T.Color(0xb4a497), seed: 77 }); W.block(-60, 0, 60, 33, 0, 29.4, pale); W.block(-29.2, 0, 3.6, 30, 14, 3, pale); W.block(-29.2, 0, 3.6, 30, 17, 2.2, pale); W.block(-29.2, 0, 4.1, 30.5, 16.9, 0.24, pale); W.block(-29.2, 0, 4.2, 30.6, 19.1, 0.3, pale); k.mesh(W.geometry(), skin(k));
+      const wing = { h: 21, floors: 4, g0: 2.2, tb: 1.6, ww: 1.5, wh: 2.6, trim: 0xb59d90, cornice: 'dentil', plinth: 1.8, ground: true, lit: 0.18 } as const;
+      for (const s of [-1, 1]) { front(k, { ...wing, x: -31, z: s * 19, nx: 1, nz: 0, w: 5, bays: 2, kind: KIND.sash2, color: 0xa3968a, wall: WALL.slab, seed: 30, surround: 0.24, hood: 'corn' });
+        front(k, { ...wing, x: -61, z: s * 21.5, nx: 0, nz: s, w: 60, bays: 16, kind: KIND.arch, color: 0x7e5a4e, wall: WALL.slab, trim: 0x8f6c5e, seed: 41, surround: 0.2, courses: [6.6, 11, 15.4], quoin: true }); k.box(60, 0.4, 5, -61, 20.8, s * 19, dark); }
+      k.box(92, 0.3, 112, -64, -0.22, 0, walk);
+      /* the blocks round the museum: apartment houses across both side streets and on up the avenue */
+      for (const s of [-1, 1] as const) { terrace(k, { u0: -96, u1: s > 0 ? -17.5 : -62, line: s * 53, face: -s as 1 | -1, along: 'x', h: [38, 58], w: [17, 25], depth: 20, seed: 770 + s, lit: 0.42, detail: false }); terrace(k, { u0: s > 0 ? 73.5 : -130, u1: s > 0 ? 130 : -94, line: -17.5, face: 1, along: 'z', h: [40, 56], w: [17, 25], depth: 20, seed: 780 + s, lit: 0.42, detail: false }); } }
     /* the Roosevelt Memorial front, built: a plinth course and rustication lines, the great round arch between the
        middle columns with a lit hall behind its bronze doors, four Ionic columns with real carved capitals (our own
        ionic_capital model), the entablature with its name cut in, the parapet and four figures on their pedestals */
-    for (const s of [-1, 1]) { k.box(0.5, 2.4, 16.4, -29.8, 1.2, s * 11.8, granite); for (let y = 3.2; y < 14; y += 1.6) k.box(0.06, 0.08, 16.6, -29.97, y, s * 11.7, k.flat(0x3a2a26, 0, 0.9)); }
-    k.moulding([[0, 0], [0.6, 0], [0.75, 0.25], [0.5, 0.45], [0.9, 0.8], [0, 1.1]], 40.4, -30, 28.9, 0, granite, 0);
+    for (const s of [-1, 1]) { k.box(0.5, 2.4, 14, -29.8, 1.2, s * 10, granite); }
+    k.moulding([[0, 0], [0.6, 0], [0.75, 0.25], [0.5, 0.45], [0.9, 0.8], [0, 1.1]], 33.4, -30, 28.6, 0, granite, 0);
     { const arch = k.arch(4.8, 12.6, 1.4, -30.2, 2.4, 0, granite, false, 0.72); arch.rotation.y = PI / 2;
       const hole = new T.Shape(); hole.moveTo(-2.4, 0); hole.lineTo(-2.4, 12.6 * 0.65); hole.absellipse(0, 12.6 * 0.65, 2.4, 12.6 * 0.35, PI, 0, true); hole.lineTo(2.4, 0); hole.closePath();
       k.mesh(new T.ShapeGeometry(hole, 24), warmIn, -29.96, 2.4, 0).rotation.y = PI / 2;
@@ -159,10 +168,9 @@ export const balloons: RoomDef = {
     for (let i = 0; i < 8; i++) { const w = 2.5 - i * 0.31; k.box(w, 0.3, 30, -27.4 + w / 2, 0.15 + i * 0.3, 0, stepsM); }
     for (let i = 0; i < 4; i++) k.column(-28.6, 2.4, -9 + i * 6, 11.6, 1.0, granite, true);
     many(k, `${R}/ionic_capital`, { width: 3.1 }, [-9, -3, 3, 9].map((z) => [-28.6, 13.2, z, PI / 2]), (o) => recolour(o, 0xe8c4b4, 0.8, 0, true));
-    k.box(3.6, 3, 30, -29.2, 15.5, 0, granite); /* the entablature runs along the front, over the columns */
+     /* the entablature runs along the front, over the columns */
     /* no pediment on the Roosevelt Memorial: a parapet, and over each of the four columns a standing figure (Audubon,
        Boone, Lewis and Clark on the real front), kept generic here: our own bronze_figure model, cut in the granite */
-    k.box(3.6, 2.2, 30, -29.2, 18.1, 0, granite);
     for (let i = 0; i < 4; i++) { const z = -9 + i * 6; k.box(1.4, 0.4, 1.4, -28.6, 19.4, z, granite); }
     many(k, 'bronze_figure', { height: 3.0 }, [-9, -3, 3, 9].map((z) => [-28.6, 19.6, z, PI / 2]), (o) => recolour(o, 0xd8b4a4, 0.85, 0));
     hsign(k, 'AMERICAN MUSEUM OF NATURAL HISTORY', 24, 1.0, -27.37, 15.6, 0, PI / 2, { fg: '#2a1e1a', font: 'W2 Archivo Expanded', size: 0.62, lit: false });
@@ -344,8 +352,29 @@ export const stonewall: RoomDef = {
     for (let i = 0; i < 6; i++) k.tree(6 + i * 3.4, 0, -14 - i * 4.4, { kind: 'round', h: 5 + (i % 3), r: 2.6, leaf: 0x4a7a3c, seed: i });
     // the march: floats on the street with dancers, marchers on both sides, confetti drifting down
     const floats: T.Group[] = [];
-    for (let i = 0; i < 3; i++) { const g = new T.Group(); const bed = new T.Mesh(new T.BoxGeometry(4.6, 1.4, 10), k.flat([0xe83a8a, 0x3a8ad8, 0xf1c531][i], 0.1, 0.6)); bed.position.y = 0.9; g.add(bed); /* the float was towed by a bare white cube; it is a real car on a tow bar now */ const cab = new T.Mesh(new T.BoxGeometry(1.9, 1.5, 4.6), k.flat([0x101114, 0xe9eaea, 0x16233f][i], 0.3, 0.4)); cab.position.set(0, 0.8, 9.1); g.add(vehicle(cab, { as: 'car' })); for (let c = 0; c < 6; c++) { const band = new T.Mesh(new T.BoxGeometry(4.7, 0.2, 10.1), rainbow[c]); band.position.y = 0.3 + c * 0.22; g.add(band); } for (let d = 0; d < 6; d++) { const dancer = new T.Mesh(new T.CapsuleGeometry(0.2, 0.8, 3, 8), [white, k.flat(0x151517, 0, 0.8), rainbow[d]][d % 3]); dancer.position.set(-1.6 + (d % 3) * 1.6, 2.2, -3 + Math.floor(d / 3) * 4); g.add(personTag(dancer, 'auto', 1.4, ['discoking', 'actress', 'gown', 'workgirl', 'discoking', 'tough'][(d + i) % 6])); } const arch = new T.Mesh(new T.TorusGeometry(2.4, 0.25, 8, 24, PI), rainbow[i]); arch.position.set(0, 1.6, -2); g.add(arch); const bar = new T.Mesh(new T.BoxGeometry(0.12, 0.12, 2.2), k.flat(0x1b1e20, 0.5, 0.6)); bar.position.set(0, 0.5, 5.9); g.add(bar); g.position.set(0, 0, -60 + i * 50); k.add(g); floats.push(g); }
-    if (!ctx.reduced) k.ticks.push((t, dt) => floats.forEach((g, i) => { g.position.z += 1.4 * Math.min(dt, 0.1); if (g.position.z > 80) g.position.z = -70; g.children.forEach((c, j) => { if (j >= 8 && j < 14) c.position.y = 2.2 + 0.25 * Math.abs(Math.sin(t * 4 + j + i)); }); }));
+    /* round 10: a march float is a flatbed trailer dressed up: a plank deck on a steel frame, road wheels, a skirt of hanging
+       ribbon that stops short of the street, a rail round the riders and an arch of real balloons */
+    const ribbonT = paintTex(1024, 256, (g) => { const R = X.mulberry(61), hue = ['#d41420', '#ee7a12', '#f0cf1c', '#128a3c', '#2450b0', '#75309a']; g.clearRect(0, 0, 1024, 256); for (let q = 0; q < 6; q++) for (let c = 0; c < 128; c++) { const x = c * 8, y = 6 + q * 36, l = 44 + R() * 16; g.fillStyle = hue[q]; g.fillRect(x, y, 7.4, l); g.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '0,0,0'},${0.06 + R() * 0.2})`; g.fillRect(x, y, 7.4, l); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(x + 6, y, 1.6, l); } g.fillStyle = '#e8e4dc'; g.fillRect(0, 0, 1024, 9); }); ribbonT.wrapS = T.RepeatWrapping;
+    const skirtM = new T.MeshStandardMaterial({ map: ribbonT, alphaTest: 0.4, side: T.DoubleSide, roughness: 0.55 }), deckM = k.pbr('floatDeck', X.planks(0x7a6a55, 5, 61), 0.5), frameM = k.flat(0x24272b, 0.6, 0.5), tyreM = k.flat(0x141416, 0, 0.9), hubM = k.flat(0x9aa0a6, 0.8, 0.35), railM = k.flat(0xd8dadc, 0.7, 0.35);
+    const skirtSide = (len: number) => { const n = Math.round(len * 7), sg = new T.PlaneGeometry(len, 0.92, n, 3), sp = sg.attributes.position, su = sg.attributes.uv; for (let q = 0; q < sp.count; q++) { const low = 0.5 - sp.getY(q) / 0.92; sp.setZ(q, Math.sin(sp.getX(q) * 13) * 0.035 * low + 0.05 * low + 0.02 * Math.sin(sp.getX(q) * 2.3)); su.setX(q, sp.getX(q) / 4); } sg.computeVertexNormals(); return sg; };
+    const longSkirt = skirtSide(10.24), endSkirt = skirtSide(4.84), ball = new T.SphereGeometry(0.2, 10, 7); { const bp = ball.attributes.position; for (let q = 0; q < bp.count; q++) { const y = bp.getY(q); if (y < 0) { bp.setX(q, bp.getX(q) * (1 + y * 0.9)); bp.setZ(q, bp.getZ(q) * (1 + y * 0.9)); bp.setY(q, y * 1.12); } } ball.computeVertexNormals(); }
+    const balloonM = new T.MeshStandardMaterial({ roughness: 0.22, metalness: 0 }), wheelG = new T.CylinderGeometry(0.4, 0.4, 0.26, 22), hubG = new T.CylinderGeometry(0.2, 0.2, 0.28, 14); wheelG.rotateZ(PI / 2); hubG.rotateZ(PI / 2);
+    const hues = [0xc8141e, 0xe87414, 0xe8c81c, 0x16843c, 0x2450b0, 0x70309a].map((h) => new T.Color(h));
+    for (let i = 0; i < 3; i++) {
+      const g = new T.Group(), by = new Map<T.Material, T.BufferGeometry[]>(), put = (geo: T.BufferGeometry, m: T.Material, x: number, y: number, z: number, ry = 0) => { const c = geo.clone(); c.applyMatrix4(new T.Matrix4().makeRotationY(ry).setPosition(x, y, z)); by.set(m, [...(by.get(m) ?? []), c]); }, bx = (w: number, h: number, d: number, m: T.Material, x: number, y: number, z: number) => put(new T.BoxGeometry(w, h, d), m, x, y, z);
+      bx(4.6, 0.12, 10, deckM, 0, 1.2, 0); bx(4.66, 0.16, 10.06, frameM, 0, 1.1, 0); for (const s of [-1, 1]) bx(0.16, 0.3, 9.6, frameM, s * 1.0, 0.86, 0);
+      for (const s of [-1, 1]) { put(longSkirt, skirtM, s * 2.4, 0.72, 0, s * PI / 2); put(endSkirt, skirtM, 0, 0.72, s * 5.1, s > 0 ? 0 : PI); for (const z of [-3.1, -2.2, 3.2]) { put(wheelG, tyreM, s * 1.95, 0.4, z); put(hubG, hubM, s * 1.95, 0.4, z); } }
+      /* the rail, open where the arch stands */
+      for (const s of [-1, 1]) { for (let q = 0; q <= 6; q++) bx(0.045, 1.0, 0.045, railM, s * 2.2, 1.76, -4.85 + q * 1.616); for (const y of [1.8, 2.24]) bx(0.045, 0.045, 9.7, railM, s * 2.2, y, 0); } for (const y of [1.8, 2.24]) bx(4.4, 0.045, 0.045, railM, 0, y, 4.85);
+      const cab = new T.Mesh(new T.BoxGeometry(1.9, 1.5, 4.6), k.flat([0x101114, 0xe9eaea, 0x16233f][i], 0.3, 0.4)); cab.position.set(0, 0.8, 9.1); g.add(vehicle(cab, { as: 'car' })); bx(0.12, 0.12, 2.2, frameM, 0, 0.5, 5.9);
+      for (let d = 0; d < 6; d++) { const dancer = new T.Mesh(new T.CapsuleGeometry(0.2, 0.8, 3, 8), [white, k.flat(0x151517, 0, 0.8), rainbow[d]][d % 3]); dancer.position.set(-1.6 + (d % 3) * 1.6, 1.87, -3 + Math.floor(d / 3) * 4); dancer.userData.dancer = d; g.add(personTag(dancer, 'auto', 1.4, ['discoking', 'actress', 'gown', 'workgirl', 'discoking', 'tough'][(d + i) % 6])); }
+      /* one piece per material: a float is six draws, and only what the sun would notice throws a shadow */
+      if (typeof window !== 'undefined') for (const [m, l] of by) { const o = new T.Mesh(mergeGeometries(l), m); o.castShadow = m === deckM || m === skirtM; o.receiveShadow = true; g.add(o); }
+      /* the arch: some two hundred balloons in bands of colour, four to a cluster, no two the same size */
+      { const R = X.mulberry(77 + i), rows = 46, n = rows * 4, bl = new T.InstancedMesh(ball, balloonM, n), bm = new T.Matrix4(), bq = new T.Quaternion(); for (let q = 0; q < n; q++) { const u = Math.floor(q / 4) / (rows - 1), a = PI * u, w = (q % 4) * PI / 2 + Math.floor(q / 4) * 0.6, off = 0.17, r = 2.2 + Math.cos(w) * off, sz = 0.85 + R() * 0.4; bq.setFromEuler(new T.Euler(R() * 2, R() * 6, a - PI / 2)); bm.compose(new T.Vector3(Math.cos(a) * r, 1.3 + Math.sin(a) * r * 1.08, -2 + Math.sin(w) * off), bq, new T.Vector3(sz, sz, sz)); bl.setMatrixAt(q, bm); bl.setColorAt(q, hues[(Math.floor(u * 17.99) + i * 2) % 6]); } bl.computeBoundingSphere(); g.add(bl); }
+      g.position.set(0, 0, -60 + i * 50); k.add(g); floats.push(g);
+    }
+    if (!ctx.reduced) k.ticks.push((t, dt) => floats.forEach((g, i) => { g.position.z += 1.4 * Math.min(dt, 0.1); if (g.position.z > 80) g.position.z = -70; g.children.forEach((c) => { const j = c.userData.dancer as number | undefined; if (j !== undefined) c.position.y = 1.87 + 0.14 * Math.abs(Math.sin(t * 4 + j + i)); }); }));
     k.crowd([v(-4.5, 0, -70), v(-4.5, 0, 70)], 40, { seed: 72, speed: 1.3, spread: 1.6, animate: !ctx.reduced, colors: [0xe40303, 0xff8c00, 0xffed00, 0x008026, 0x24408e, 0x732982, 0xf4f0e8, 0x151517] });
     k.crowd([v(4.5, 0, -70), v(4.5, 0, 70)], 40, { seed: 73, speed: 1.3, spread: 1.6, animate: !ctx.reduced, colors: [0xe40303, 0xff8c00, 0xffed00, 0x008026, 0x24408e, 0x732982, 0xf4f0e8, 0x151517] });
     k.crowd([v(-8.6, 0, 60), v(-8.6, 0, -60)], 24, { seed: 74, speed: 0.2, spread: 1.2, animate: !ctx.reduced });

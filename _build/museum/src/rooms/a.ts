@@ -4,6 +4,7 @@ import * as T from 'three';
 import * as X from '../textures';
 import { v, loadThumb } from '../kit';
 import type { Kit } from '../kit';
+import { KIND, WALL, front, windowCard } from '../facades';
 import { corridorMounts } from './types';
 import type { RoomDef, RoomCtx } from './types';
 import { hero, hide, heroInstances } from './heroes';
@@ -77,7 +78,7 @@ export function fireflyPlate(k: Kit, url: string, w: number, h: number, x: numbe
     if (!k.live) { t.dispose(); return; }
     t.colorSpace = T.SRGBColorSpace;
     t.anisotropy = 8;
-    o.material = w >= 100 ? backdropMat(k, t) : lit ? new T.MeshBasicMaterial({ map: t }) : new T.MeshStandardMaterial({ map: t, roughness: 0.85 });
+    o.material = w >= 100 ? backdropMat(k, t, true, /_night/.test(url)) : lit ? new T.MeshBasicMaterial({ map: t }) : new T.MeshStandardMaterial({ map: t, roughness: 0.85 });
   }, undefined, () => {});
   return o;
 }
@@ -85,10 +86,11 @@ export function fireflyPlate(k: Kit, url: string, w: number, h: number, x: numbe
    roof skyline) hung as hard edged rectangles against the sky, and stayed a day photo after dark. Now the sides fade
    out over the outer sixth and the top over its upper third, so the plate dissolves into the dome, and at night it
    dims toward the night sky. The bottom edge is left hard: every backdrop sinks below the horizon line. */
-export function backdropMat(k: Kit, t: T.Texture, fog = true) {
+export function backdropMat(k: Kit, t: T.Texture, fog = true, nightOnly = false) {
   const m = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog });
   m.color.set(0xffffff).lerp(new T.Color(0x2c3852), k.night * 0.78);
   m.opacity = 1 - 0.3 * k.night;
+  if (nightOnly) { const show = () => { m.opacity = k.night > 0.45 ? 0.7 : 0; m.visible = k.night > 0.45; }; show(); k.ticks.push(show); }   // round 10: a photograph taken after dark stays away by day
   m.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>',
       '#include <map_fragment>\n  diffuseColor.a *= smoothstep( 0.0, 0.16, vMapUv.x ) * smoothstep( 1.0, 0.84, vMapUv.x ) * smoothstep( 1.0, 0.64, vMapUv.y );');
@@ -184,6 +186,8 @@ export const bowery: RoomDef = {
       warm = k.pane(),
       yellow = k.flat(0xe6a626, 0, 0.6),
       white = k.flat(0xdedbd2, 0, 0.7);
+    /* round 10: every upper window was one cream pane with a black cross on it; they are the shared sashes now, a kind to a house */
+    const upper = [KIND.sash1, KIND.sash2, KIND.sash6, KIND.sash1].map((kind, i) => windowCard(k, { kind, lit: 0.34, reveal: 0xa89c86, seed: [41, 26, 12, 98][i] })); void warm; void glassDark;
     const L = 74, Z0 = 12, ZC = Z0 - L / 2;
     k.box(26, 0.3, L + 20, 0, -0.15, ZC - 4, asphalt);
     for (const s of [-1, 1]) {
@@ -205,6 +209,8 @@ export const bowery: RoomDef = {
           face = s * 10;
         k.box(4, h - 6.4, 7.9, s * 12, 6.4 + (h - 6.4) / 2, z, brick);
         k.box(4.2, 6.4, 7.9, s * 12.1, 3.2, z, ironGreen);
+        /* round 10: a restaurant supply house shuts with a roll down gate; the ground floors were one flat green board */
+        front(k, { x: s * 9.98, z, nx: -s, nz: 0, w: 7.9, h: 6.1, bays: b % 2 ? 2 : 3, floors: 1, g0: 0.2, tb: 1.1, ww: b % 2 ? 3.1 : 2.15, wh: 4.5, kind: (b + (s > 0 ? 1 : 0)) % 4 === 3 ? KIND.shop : KIND.shutter, color: [0x4a5a50, 0x5e4a40, 0x59605f, 0x6b6252][(b + (s > 0 ? 2 : 0)) % 4], wall: b % 2 ? WALL.metal : WALL.brick, trim: 0x55584f, seed: 40 + b * 3 + s, lit: 0.4, ground: true });
         for (const dz of [-3.85, 3.85]) k.column(face - s * 0.15, 0.3, z + dz, 5.9, 0.28, ironGreen, true, iron);
         k.moulding([[0, 0], [0.6, 0], [0.7, 0.18], [0.45, 0.3], [0.5, 0.42], [0.2, 0.55], [0, 0.6]], 7.9, face - s * 0.05, 6.2, z, cornice, s > 0 ? PI : 0);
         k.moulding([[0, 0], [0.9, 0], [1.0, 0.25], [0.7, 0.42], [0.8, 0.62], [0.35, 0.85], [0, 0.95]], 8.1, face - s * 0.05, h - 0.5, z, cornice, s > 0 ? PI : 0);
@@ -215,9 +221,7 @@ export const bowery: RoomDef = {
           for (const dz of [-2.6, 0, 2.6]) {
             const y = 8.3 + f * 2.7;
             k.box(0.2, 1.95, 1.4, face - s * 0.06, y, z + dz, cornice);
-            k.box(0.05, 1.7, 1.15, face - s * 0.14, y, z + dz, (b + f + Math.round(dz)) % 3 === 0 ? warm : glassDark);
-            k.box(0.05, 1.7, 0.05, face - s * 0.18, y, z + dz, iron);
-            k.box(0.05, 0.05, 1.15, face - s * 0.18, y, z + dz, iron);
+            k.box(0.05, 1.7, 1.15, face - s * 0.14, y, z + dz, upper[(b * 3 + (s > 0 ? 1 : 0)) % 4]);
             k.box(0.34, 0.1, 1.6, face - s * 0.12, y - 1.0, z + dz, cornice);
           }
         if (b % 3 === 1) {

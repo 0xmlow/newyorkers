@@ -647,3 +647,15 @@ interiors, people. Report: `AUDIT 3D BUILDS 2026-12-19/round9/REPORT9.md`.
 - `assets/museum/props/r9`: every crowd figure rebuilt whole by `blender/cast_weld_r9.py`. The first set had been thinned
   while split along its texture seams, so each one stood there cracked. Always weld before thinning.
 - `fx.ts`: a single bad pixel can no longer turn the picture black, and a floor's relief shows in its reflections.
+
+## Round ten, 2026-12-24: a place must not end
+
+Neon and Astra put the same fault first: a landmark on an empty plane. Report: `AUDIT 3D BUILDS 2026-12-19/round10/REPORT10.md`.
+
+- `beyond.ts` carries a room's own roads on past where they stopped and fills unused ground with blocks, rooftops and parks.
+  A room joins with one line in `BEYOND`; `clear` keeps water and views open; `?beyond=0` turns it off.
+- `facades.ts` `front()` builds a whole wall with sills, courses, quoins and cornice. `swaps10.ts` gives every room the mended
+  copy of a prop that used to be torn; the files are in `props/r10` and `props/indoor10`.
+- `kit.ts`: glass keeps its reflection, the sun reaches rooms with a low sun, a skyline off to one side turns to face the room,
+  `k.owned` frees what the scene walk cannot see. `k.scene.userData.treesFar` thins trees only seen through glass.
+- `fx.ts` and the fog: haze was drawn twice; clear days now keep their colour a mile off.

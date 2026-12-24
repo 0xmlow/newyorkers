@@ -1692,7 +1692,7 @@ function w6Diamond(k: Kit, ctx: RoomCtx, g: { W: number; D: number; FZ: number; 
   for (const s of [-1, 1]) k.box(0.06, 0.025, 3.6, s * (W / 2 - 0.5), 0.013, FZ - 2.2, gilt);
   k.box(W - 1, 0.025, 0.06, 0, 0.013, FZ - 4.0, gilt);
   // round bar chairs at every booth (Poly Haven bar_chair_round_01)
-  place(k, `${RM}/ph_bar_chair_round_01`, { height: 0.78 }, o.stools, (h) => retint(h, 0x3a2418, 0.5, 0.2));
+  place(k, 'indoor10/bar_stool', { height: 0.78 }, o.stools, (h) => retint(h, 0x3a2418, 0.5, 0.2));
   // gem microscopes on the glass cases, pocket watches in the street windows
   const scopes: number[][] = [];
   for (const s of [-1, 1]) for (const i of [0, 4]) scopes.push([s * 11.5, 1.46, 3 - i * 6.2 + 1.4, s > 0 ? -PI / 2 : PI / 2]);

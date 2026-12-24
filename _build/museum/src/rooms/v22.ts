@@ -120,12 +120,15 @@ function parkBench(k: K, x: number, z: number, rotY: number, slats: T.Material, 
 /* chain link: a fine grid on a transparent canvas */
 function chainLinkMat() {
   const t = canvasTex(128, 128, (g) => {
-    g.clearRect(0, 0, 128, 128); g.strokeStyle = 'rgba(190,196,204,0.95)'; g.lineWidth = 3; g.beginPath();
+    g.clearRect(0, 0, 128, 128); g.strokeStyle = 'rgba(150,154,158,0.95)'; g.lineWidth = 2.2; g.beginPath();
     for (let i = -128; i < 256; i += 16) { g.moveTo(i, 0); g.lineTo(i + 128, 128); g.moveTo(i + 128, 0); g.lineTo(i, 128); }
     g.stroke();
   }, true);
-  return new T.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.2, side: T.DoubleSide, depthWrite: false });
+  /* round 10: galvanised wire takes the light like anything else; unlit it glowed white */
+  const m = new T.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.12, side: T.DoubleSide, depthWrite: false, roughness: 0.6, metalness: 0.35 }); m.envMapIntensity = 0.6; return m;
 }
+/* the wire repeats every 6 cm whatever the size of the panel: it was one square stretched over the whole of it */
+function mesh6(o: T.Mesh, w: number, h: number) { if (!o.geometry?.attributes?.uv) return o; const g = o.geometry.clone(), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / 0.48, u.getY(i) * h / 0.48); o.geometry = g; return o; }
 /* a xiangqi board: nine by ten lines on tan, a river across the middle, round pieces in red and black, no glyphs */
 function boardTex(seed: number) {
   return canvasTex(128, 144, (g) => {
@@ -570,7 +573,7 @@ export const columbuspark: RoomDef = {
         for (const dz of [-4, 4]) k.box(10, 0.012, 0.08, 21, 0.035, z + dz, line); k.box(0.08, 0.012, 8, 16, 0.035, z, line);
         /* a volleyball court on the west of the asphalt, net across x */
         for (const x of [7.5, 15.5]) { k.cyl(0.05, 2.5, x, 1.25, z, steel, 0.05, 8); k.keepOut.push({ x, z, r: 0.35 }); }
-        k.plane(8, 1.0, 11.5, 1.95, z, chain, PI / 2); k.box(8, 0.06, 0.02, 11.5, 2.45, z, white);
+        mesh6(k.plane(8, 1.0, 11.5, 1.95, z, chain, PI / 2), 8, 1); k.box(8, 0.06, 0.02, 11.5, 2.45, z, white);
         for (const dz of [-4.5, 4.5]) k.box(9, 0.012, 0.08, 11.5, 0.035, z + dz, line);
       }
       /* the chain link fence, 3.6 m, posts every four metres, open at the middle of the north and south sides */
@@ -579,7 +582,7 @@ export const columbuspark: RoomDef = {
         const segs: [number, number][] = gap ? [[0, gap[0]], [gap[1], L]] : [[0, L]];
         for (const [a, b] of segs) {
           const cx = ax + ux * (a + b) / 2, cz = az + uz * (a + b) / 2;
-          const pl = k.plane(b - a, 3.6, cx, 1.8, cz, chain, ang + PI / 2); void pl;
+          mesh6(k.plane(b - a, 3.6, cx, 1.8, cz, chain, ang + PI / 2), b - a, 3.6);
           for (const y of [0.1, 3.55]) { const o = k.box(0.05, 0.05, b - a, cx, y, cz, steel); o.rotation.y = ang; }
           k.block(Math.min(ax + ux * a, ax + ux * b) - 0.2, Math.max(ax + ux * a, ax + ux * b) + 0.2, Math.min(az + uz * a, az + uz * b) - 0.2, Math.max(az + uz * a, az + uz * b) + 0.2);
         }

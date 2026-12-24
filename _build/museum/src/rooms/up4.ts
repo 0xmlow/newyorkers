@@ -26,7 +26,7 @@ import { scn, many } from './n';
 import { hsign } from './f';
 import { fireflyPlate } from './a';
 import { hero } from './heroes';
-import { KIND, windowCard } from '../facades';
+import { KIND, windowCard, building } from '../facades';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 const ONE = new T.Vector3(1, 1, 1);
@@ -71,14 +71,10 @@ function crossStreet(k: K, zNear: number, len: number, seed: number, h: [number,
   for (const dz of [-0.14, 0.14]) k.box(len - 6, 0.012, 0.09, 0, 0.01, zNear + 12.5 + dz, yellow);
   for (let x = -len / 2 + 4; x < len / 2 - 4; x += 6) for (const dz of [-3.5, 3.5]) k.box(3, 0.012, 0.12, x, 0.01, zNear + 12.5 + dz, white);
   const rnd = X.mulberry(seed);
-  const win = k.pbr('csWin' + seed, X.windows(seed, 0.45, 0x2a3542, true), 0.11, { emissive: 0xffffff, emissiveIntensity: 0.9 + 1.4 * k.night, roughness: 0.4, metalness: 0.5, stretch: 0.42 }),
-    bricks = [k.pbr('csBrickA', X.brick(0x6b4437, 21), 0.28), k.pbr('csBrickB', X.brick(0x4f3b36, 22), 0.28), win, win],
-    cornice = k.flat(0x2a2622, 0.2, 0.8);
   for (let x = -len / 2 + 5; x < len / 2 - 4; x += 9.2) {
-    const hh = h[0] + rnd() * (h[1] - h[0]), m = bricks[Math.floor(rnd() * bricks.length)];
-    k.box(9, hh, 12, x, hh / 2, zNear + 31, m);
-    k.box(9.3, 0.5, 12.3, x, hh + 0.25, zNear + 31, cornice);
-    k.box(8.4, 3.2, 0.1, x, 1.8, zNear + 24.95, k.glow(rnd() > 0.5 ? 0xffd9a0 : 0xbfd8ff, 0.8));
+    const hh = h[0] + rnd() * (h[1] - h[0]);
+    /* round 10: these were smooth boxes over a sheet of flat light; now each is a house with a shop in it */
+    building(k, { u0: x - 4.5, u1: x + 4.5, line: zNear + 25, face: -1, h: Math.min(hh, 30), depth: 12, seed: seed + Math.round(x * 3), ground: 'shop', lit: 0.4, detail: false });
   }
   return zNear + 12.5;
 }

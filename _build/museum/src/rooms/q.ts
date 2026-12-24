@@ -12,6 +12,7 @@ import { standIn, hero, hide, heroInstances } from './heroes';
 import { hsign, paintTex, anamorphTex } from './f';
 import { anamorph, fireflyPlate } from './a';
 import type { Kit } from '../kit';
+import * as J from '../joinery';
 
 const PI = Math.PI;
 
@@ -104,7 +105,7 @@ export const ellis: RoomDef = {
        herringbone tile, the registry floor as red quarry tile, dark wood */
     const brick = sc(k, 'ellis', 'brick', 1.3, () => X.brick(0x8a4a3a, 231), { roughness: 0.85 }, 0x7a4a3c),
       lime = sc(k, 'ellis', 'lime', 2.2, () => X.ashlar(0xd8d0bc, 232, 3), { roughness: 0.8 }, 0xc8c0ac),
-      tile = sc(k, 'ellis', 'hb2', 0.8, () => X.brick(0xcbb894, 233), { roughness: 0.6, stretch: 0.5, side: T.BackSide }, 0xb8a888),
+      tile = sc(k, 'ellis', 'hb2', 0.8, () => X.brick(0xcbb894, 233), { roughness: 0.6, stretch: 0.5, side: T.BackSide, color: new T.Color(0.98, 1.04, 1.12) as unknown as number }, 0xb8a888),
       floorT = sc(k, 'ellis', 'terracotta', 1.6, () => X.terrazzo(0xb8b0a0, 106), { roughness: 0.45 }, 0x7a3a2a),
       copper = k.pbr('eiCopper', X.patina(0x5f9a8c), 0.6, { roughness: 0.6, metalness: 0.3 }),
       iron = k.flat(0x1a1c20, 0.7, 0.45),
@@ -141,7 +142,13 @@ export const ellis: RoomDef = {
     k.sign('ELLIS ISLAND  ·  1892 TO 1954  ·  TWELVE MILLION', 12, 0.8, BX, BH - 2, BZ + BD / 2 + 0.06, 'transparent', '#e8dcc0', 70, 0);
     // the registry room: the whole first floor above the ground floor, a tile vault, three windows, benches, the stairs of separation
     const RY = 3.2, RW = BW - 4, RD = BD - 4;
-    k.box(RW, 0.3, RD, BX, RY, BZ, floorT);
+    /* round 10: the stair came up through a solid floor. The well is cut, with an iron rail round three sides, and the hall wears what it
+       wears: cream plaster over a dado of cast stone, not raw brick */
+    const plas = k.pbr('eiPlaster', X.plaster(0xe6dfce, 2342), 0.4, { roughness: 0.92 }), stoneD = k.pbr('eiDado', X.ashlar(0xc9bda4, 2343, 2), 0.42, { roughness: 0.82 }), oakT = k.flat(0x4a3322, 0, 0.55);
+    const wz0 = BZ + BD / 2 - 10.7, wz1 = BZ + RD / 2; k.box(RW, 0.3, wz0 - (BZ - RD / 2), BX, RY, (wz0 + BZ - RD / 2) / 2, floorT); for (const s of [-1, 1]) { k.box(RW / 2 - 3.2, 0.3, wz1 - wz0, BX + s * (RW / 4 + 1.6), RY, (wz0 + wz1) / 2, floorT); k.box(0.2, 0.62, wz1 - wz0, BX + s * 3.12, RY - 0.17, (wz0 + wz1) / 2, stoneD);
+      const x = BX + s * 3.3, at: number[][] = [], L = wz1 - wz0 - 1.2, zc = (wz0 + wz1) / 2 - 0.5; for (let z = zc - L / 2; z <= zc + L / 2; z += 0.13) at.push([x, RY + 0.15, z]); J.bars(k, at, 0.92, 0.009, iron, true); k.box(0.07, 0.045, L + 0.1, x, RY + 1.1, zc, oakT); k.box(0.04, 0.02, L, x, RY + 0.24, zc, iron); for (const z of [zc - L / 2, zc, zc + L / 2]) k.box(0.075, 1.02, 0.075, x, RY + 0.66, z, iron); k.block(x - 0.2, x + 0.2, wz0, wz1); }
+    /* the feet of the corner towers stand in the hall: plastered like the rest of it */
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const cz = BZ + sz * 9.7; k.box(2.6, 10.2, 6.7, BX + sx * 22.72, RY + 5.1, cz, plas); k.box(2.74, 1.5, 6.84, BX + sx * 22.72, RY + 0.9, cz, stoneD); k.box(2.86, 0.09, 6.96, BX + sx * 22.72, RY + 1.69, cz, stoneD); }
     for (let i = 0; i < 10; i++) k.box(6, 0.32, 1.0, BX, 0.16 + i * 0.32, BZ + BD / 2 - 1.2 - i * 1.0, floorT);
     /* The vault was a half circle 24 m high, which put the ceiling about 92 ft up and through the roof.
        The real registry room ceiling is 56 ft (17 m), so the vault is now a flattened arch: it springs
@@ -149,17 +156,14 @@ export const ellis: RoomDef = {
     const VR = RW / 2 - 4, VF = 13 / VR;
     const vg = new T.CylinderGeometry(VR, VR, RD - 2, 32, 1, true, 0, PI); vg.rotateX(PI / 2); vg.rotateZ(PI / 2); vg.scale(1, VF, 1);
     const vault = k.mesh(vg, tile, BX, RY + 4, BZ);
-    const tileF = k.pbr('eiTileF', X.brick(0xcbb894, 233), 0.16, { roughness: 0.55, stretch: 0.5 });
-    for (let j = 0; j < 12; j++) { const a0 = (j / 12) * PI, a1 = ((j + 1) / 12) * PI; const x0 = Math.cos(a0) * VR, y0 = Math.sin(a0) * VR * VF, x1 = Math.cos(a1) * VR, y1 = Math.sin(a1) * VR * VF; const seg = k.box(Math.hypot(x1 - x0, y1 - y0) + 0.05, 0.12, RD - 2, BX + (x0 + x1) / 2, RY + 4 + (y0 + y1) / 2, BZ, tileF); seg.rotation.z = Math.atan2(y1 - y0, x1 - x0); }
     for (let i = 0; i <= 6; i++) { const z = BZ - (RD - 2) / 2 + i * ((RD - 2) / 6); const pts: T.Vector3[] = []; for (let j = 0; j <= 16; j++) { const a = (j / 16) * PI; pts.push(v(BX + Math.cos(a) * (VR - 0.1), RY + 4 + Math.sin(a) * (VR - 0.1) * VF, z)); } k.curve(pts, 0.14, lime, 16); }
-    for (const s of [-1, 1]) { k.box(0.6, 6, RD, BX + s * (RW / 2 - 4.2), RY + 3, BZ, brick); k.block(BX + s * (RW / 2 - 4.2) - 0.5, BX + s * (RW / 2 - 4.2) + 0.5, BZ - RD / 2, BZ + RD / 2); k.block(BX + s * (RW / 2 - 4.2), BX + s * (RW / 2 + 2), BZ - RD / 2, BZ + RD / 2); }
+    for (const s of [-1, 1]) { k.box(0.6, 6, RD, BX + s * (RW / 2 - 4.2), RY + 3, BZ, plas); { const fx = BX + s * (RW / 2 - 4.5); k.box(0.07, 1.5, RD, fx - s * 0.035, RY + 0.9, BZ, stoneD); k.box(0.13, 0.09, RD, fx - s * 0.065, RY + 1.69, BZ, stoneD); } k.block(BX + s * (RW / 2 - 4.2) - 0.5, BX + s * (RW / 2 - 4.2) + 0.5, BZ - RD / 2, BZ + RD / 2); k.block(BX + s * (RW / 2 - 4.2), BX + s * (RW / 2 + 2), BZ - RD / 2, BZ + RD / 2); }
     k.block(BX - RW / 2, BX + RW / 2, BZ - RD / 2 - 0.6, BZ - RD / 2 + 0.6);
     for (let i = 0; i < 3; i++) { const x = BX - 14 + i * 14; k.point(x, RY + 8, BZ + 4, 0xfff0e0, 40, 24); }
     /* 2026-11-24 (wave 4d): the plank and box benches are now rows of a real wooden bench (Poly Haven, CC0) */
     { const at: number[][] = []; for (let r = 0; r < 6; r++) for (const s of [-1, 1]) { const x = BX + s * 9, z = BZ - 6 + r * 2.4; for (const dx of [-3.75, -1.25, 1.25, 3.75]) at.push([x + dx, RY + 0.15, z, 0]); k.block(x - 5, x + 5, z - 0.4, z + 0.4); } many(k, 'ellis/ph_painted_wooden_bench', { box: [2.4, 0.95, 0.6] }, at, (o) => tint(o, 0x8a6a4c, 0.7, 0)); }
-    for (let i = 0; i < 6; i++) k.box(0.06, 1.0, RD - 10, BX, RY + 0.5, BZ + 0 - 1, iron), void i;
     for (const s of [-1, 1]) { for (let st = 0; st < 12; st++) k.box(3, 0.3, 0.9, BX + s * 20, RY + 0.15 + st * 0.3, BZ - RD / 2 + 2 + st * 0.9, lime); k.rail(BX + s * 20 - s * 1.6, BZ - RD / 2 + 7, 11, iron, 1.0, 'z', 1.5); }
-    for (const s of [-1, 1]) k.point(BX + s * 20, RY + 6, BZ - RD / 2 + 8, 0xfff0e0, 14, 10);
+    for (const s of [-1, 1]) k.point(BX + s * 14, RY + 8, BZ + 4, 0xeceef2, 62, 26); /* round 10: the pair moved from the back corners to the new front window's side */
     k.censusWall({ x: BX, y: RY + 4.4, z: BZ - RD / 2 + 0.36, rotY: 0, cols: 40, rows: 6, tile: 0.55, gap: 0.05, start: ctx.wallStart(4400, 240), pieces: ctx.all, backing: dark });
     k.crowd([v(BX - 20, RY, BZ + 10), v(BX - 6, RY, BZ + 4), v(BX + 6, RY, BZ - 4), v(BX + 20, RY, BZ + 10)], 30, { seed: 90, speed: 0.3, spread: 2.2, animate: !ctx.reduced, colors: [0x24262c, 0x151517, 0x4a3a2a, 0x8a3a3a, 0x3a3a4a, 0xd8d0c0] });
     // the works: the inspectors' desks wall, between the benches on the side aisles, the side walls under the windows, the front
@@ -183,9 +187,20 @@ export const ellis: RoomDef = {
       for (const sx of [-1, 1]) k.box(0.5, hy1 - hy0, 0.5, BX + sx * (hw + 0.25), (hy0 + hy1) / 2, z + (z < BZ ? 0.34 : -0.34), lime);
     };
     const backZ = BZ - RD / 2 - 0.1, frontZ = BZ + (RD - 2) / 2 + 0.3;
-    endWall(backZ, brick, 8, y0 + 3, y0 + 6, 6.5);
-    k.box(2 * VR, y0 - RY, 0.6, BX, (RY + y0) / 2, backZ - 0.1, brick);
-    endWall(frontZ, lime, 14, y0 + 0.6, y0 + 4, 7.5);
+    endWall(backZ, plas, 8, y0 + 3, y0 + 6, 6.5);
+    k.box(2 * VR, y0 - RY, 0.6, BX, (RY + y0) / 2, backZ - 0.1, plas);
+    /* round 10: the front was an open frame, so the backs of the outside arches and the sky stood in the hall. It is a wall now with its own great
+       window, the doorway of the stair below it, and the gallery carried across */
+    endWall(frontZ, plas, 8, y0 + 3, y0 + 6, 6.5);
+    { const fz = frontZ - 0.3, door = 3.5; for (const s of [-1, 1]) { k.box(VR - door, y0 - RY + 0.02, 0.6, BX + s * (VR + door) / 2, (RY + y0) / 2, frontZ, plas); k.box(VR - door - 0.3, 1.5, 0.07, BX + s * (VR + door) / 2, RY + 0.9, fz - 0.035, stoneD); k.box(VR - door - 0.3, 0.09, 0.13, BX + s * (VR + door) / 2, RY + 1.69, fz - 0.065, stoneD); k.box(0.34, y0 - 0.6, 0.76, BX + s * (door + 0.02), (y0 - 0.6) / 2, frontZ, stoneD); k.block(BX + s * (VR + door) / 2 - (VR - door) / 2, BX + s * (VR + door) / 2 + (VR - door) / 2, frontZ - 0.6, frontZ + 0.4); }
+      k.box(door * 2 + 0.4, 0.62, 0.78, BX, y0 - 0.3, frontZ, stoneD);
+      const pane = HAS_DOM ? new T.CanvasTexture((() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d')!, a = g.createLinearGradient(0, 0, 0, 256); const N = k.night > 0.5; a.addColorStop(0, N ? '#1a2540' : '#a9c1da'); a.addColorStop(0.6, N ? '#26304a' : '#d3dee6'); a.addColorStop(1, N ? '#3a3a48' : '#c9ccc6'); g.fillStyle = a; g.fillRect(0, 0, 64, 256); return c; })()) : null; if (pane) pane.colorSpace = T.SRGBColorSpace;
+      const pm = k.mesh(new T.PlaneGeometry(16.4, 13), pane ? new T.MeshBasicMaterial({ map: pane }) : k.glow(0xd3dee6), BX, y0 + 6.4, frontZ + 0.2); pm.rotation.y = PI;
+      for (let i = -3; i <= 3; i++) { const h = 6.5 + Math.sqrt(Math.max(0, 1 - (i / 4) ** 2)) * 6.5 - 3.5; k.box(0.1, h, 0.1, BX + i * 2, y0 + 3 + h / 2, frontZ - 0.05, iron); }
+      for (let i = -7; i <= 7; i += 2) { const h = 3 + Math.sqrt(Math.max(0, 1 - (i / 8) ** 2)) * 6.5; k.box(0.045, h, 0.06, BX + i, y0 + 3 + h / 2, frontZ, iron); }
+      for (let yy = y0 + 4; yy < y0 + 12; yy += 1) { const half = yy <= y0 + 6 ? 8 : 8 * Math.sqrt(1 - ((yy - y0 - 6) / 6.5) ** 2), big = Math.abs(yy - y0 - 6) < 0.1; k.box(2 * half, big ? 0.16 : 0.05, big ? 0.14 : 0.06, BX, yy, frontZ - 0.02, iron); }
+      const gz = frontZ - 1.05, gy = RY + 6.2; k.box(2 * VR - 5, 0.26, 1.5, BX, gy, gz, lime); k.box(2 * VR - 5.4, 0.07, 0.09, BX, gy + 1.13, gz - 0.7, iron); const bx: number[][] = []; for (let x = BX - VR + 2.8; x < BX + VR - 2.7; x += 0.3) bx.push([x, gy + 0.13, gz - 0.7]); J.bars(k, bx, 0.98, 0.011, iron, true); for (let x = BX - VR + 4; x < BX + VR - 3; x += 2.4) k.box(0.3, 0.6, 1.0, x, gy - 0.42, gz + 0.2, lime);
+      for (let x = BX - VR + 2.8; x < BX + VR - 2.7; x += 2.4) k.box(0.06, 1.1, 0.06, x, gy + 0.6, gz - 0.7, iron); }
     // the great window: iron mullions over a pale harbour light (Firefly plate queued: the harbour from the window, 1907)
     fireflyPlate(k, 'assets/museum/tex/ellis/ff_ellis_lunette.webp', 16.4, 13, BX, y0 + 6.4, backZ - 0.5, 0, k.glow(0xe8eef0), true);
     for (let i = -3; i <= 3; i++) k.box(0.1, 6.5 + Math.sqrt(Math.max(0, 1 - (i / 4) ** 2)) * 6.5, 0.1, BX + i * 2, y0 + 3 + (6.5 + Math.sqrt(Math.max(0, 1 - (i / 4) ** 2)) * 6.5) / 2 - 0.05, backZ + 0.05, iron);
@@ -205,10 +220,10 @@ export const ellis: RoomDef = {
     // iron chandeliers on rods from the tiles (Poly Haven, CC0)
     { const at: number[][] = []; for (const x of [-8, 8]) for (const z of [BZ - 8, BZ, BZ + 8]) { at.push([BX + x, RY + 9.4, z, 0]); k.beam(v(BX + x, RY + 12, z), v(BX + x, RY + 4 + VF * Math.sqrt(VR * VR - x * x), z), 0.03, iron, 4); } many(k, 'ellis/ph_Chandelier_03', { height: 2.8 }, at); }
     // the plaza: the luggage they carried, street lamps, the ferry slip sign
-    { const r = X.mulberry(2341), sa: number[][] = [], la: number[][] = []; for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const x = BX + s * (14 + r() * 6), z = BZ + BD / 2 + 15 + r() * 3.4; (i % 2 ? la : sa).push([x, 0.1 + (i % 3 === 2 ? 0.35 : 0), z, r() * PI * 2]); } many(k, 'ellis/ph_vintage_suitcase', { width: 0.7 }, sa); many(k, 'ellis/penn_luggage', { width: 0.9 }, la); for (const s of [-1, 1]) k.block(BX + s * 14 - 0.5, BX + s * 20 + 0.5, BZ + BD / 2 + 14.6, BZ + BD / 2 + 18.8); }
+    { const r = X.mulberry(2341), sa: number[][] = [], la: number[][] = []; for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const x = BX + s * (14 + r() * 6), z = BZ + BD / 2 + 15 + r() * 3.4; (i % 2 ? la : sa).push([x, 0.1 + (i % 3 === 2 ? 0.35 : 0), z, r() * PI * 2]); } many(k, 'ellis/ph_vintage_suitcase', { width: 0.7 }, sa); many(k, 'indoor10/luggage', { width: 0.9 }, la); for (const s of [-1, 1]) k.block(BX + s * 14 - 0.5, BX + s * 20 + 0.5, BZ + BD / 2 + 14.6, BZ + BD / 2 + 18.8); }
     many(k, 'ellis/ph_street_lamp_01', { height: 4.6 }, [[-23, 0.1, 12, PI / 2], [23, 0.1, 12, -PI / 2], [-23, 0.1, 24, PI / 2], [23, 0.1, 24, -PI / 2], [-23, 0.1, 36, PI / 2], [23, 0.1, 36, -PI / 2]]);
     hsign(k, 'FERRY  TO THE BATTERY', 7, 0.9, -61.2, 2.6, 4, PI / 2, { fg: '#f2eee4', bg: '#1f3a2e', border: '#c8b47a' });
-    hsign(k, 'REGISTRY ROOM', 6, 0.8, BX, RY + 5.2, frontZ - 0.36, PI, { fg: '#2a2418', bg: '#e8dcc0', border: '#8a6a3a' });
+    hsign(k, 'REGISTRY ROOM', 6, 0.8, BX, RY + 5.25, frontZ - 0.43, PI, { fg: '#2a2418', bg: '#e8dcc0', border: '#8a6a3a' });
     hsign(k, 'REGISTRY ROOM', 6, 0.8, BX, RY + 5.2, frontZ + 0.36, 0, { fg: '#2a2418', bg: '#e8dcc0', border: '#8a6a3a' });
     // the one trick: TWELVE MILLION painted on the tiles stands up for whoever reaches the top of the stairs
     anamorph(k, 'TWELVE MILLION', BX, BZ + BD / 2 - 10.6, RY + 3.15, RY + 0.16, 5, 5, 1.3, '#f2e6c8', 150);
@@ -222,7 +237,7 @@ export const ellis: RoomDef = {
     k.egg(v(BX, RY + 0.4, BZ + BD / 2 - 18.5), { id: 'ellis-twelve', title: 'Twelve million', year: '1954', text: 'About 12 million immigrants passed through Ellis Island between 1892 and 1954. The letters on the floor are painted long and thin, so they only stand up straight from one spot: the top of the stairs, where every arrival first saw the room.', clue: 'Climb the stairs into the hall and look at the floor ahead.', source: { name: 'Ellis Island, Wikipedia', url: 'https://en.wikipedia.org/wiki/Ellis_Island' } }, { r: 1.6 });
     /* round 2 audit: the old spawn stood square to the front wall and looked up at it; this one stands off the
        corner by the water so the first view takes in the front, two towers and the harbour */
-    return { mounts, spawn: v(-RW / 2 + 9, RY + 3, BZ + 6), look: v(RW / 2, RY + 7.5, BZ - 2), eye: 3, bounds: [-RW / 2 + 4.6, RW / 2 - 4.6, BZ - RD / 2 + 1, BZ + BD / 2 + 40], style: 'gilt', floorY: (x, z) => { void x; if (z < BZ + BD / 2 - 0.4 && z > BZ + BD / 2 - 10.6) return Math.min(RY, ((BZ + BD / 2 - 0.4 - z) / 10) * RY); if (z <= BZ + BD / 2 - 10.6 && z > BZ - RD / 2) return RY; return 0; } };
+    return { mounts, spawn: v(-RW / 2 + 9, RY + 3, BZ + 6), look: v(RW / 2, RY + 7.5, BZ - 2), eye: 3, bounds: [-RW / 2 + 4.6, RW / 2 - 4.6, BZ - RD / 2 + 1, BZ + BD / 2 + 40], style: 'gilt', floorY: (x, z) => { if (Math.abs(x - BX) > 3.25 && z < BZ + RD / 2 && z > BZ - RD / 2) return RY; if (z < BZ + BD / 2 - 0.4 && z > BZ + BD / 2 - 10.6) return Math.min(RY, ((BZ + BD / 2 - 0.4 - z) / 10) * RY); if (z <= BZ + BD / 2 - 10.6 && z > BZ - RD / 2) return RY; return 0; } };
   },
 };
 
@@ -563,9 +578,9 @@ export const manhattanhenge: RoomDef = {
   signatures: 'The Tudor City overpass packed with people, the Chrysler crown catching the sun to the north, the Grand Central viaduct, the canyon of 42nd running to the Hudson with the sun sitting in it, taxis stopped.',
   daylit: false,
   build(k, ctx) {
-    k.sky({ top: 0x2a4a8a, horizon: 0xffb060, ground: 0x2a2226, fog: 0.0022, sun: { az: 4.712, el: 0.02, color: 0xffb040, size: 34 }, haze: 0.6, env: 0.9 });
+    k.sky({ top: 0x2a4a8a, horizon: 0xffb060, ground: 0x2a2226, fog: 0.0022, sun: { az: 4.712, el: 0.085, color: 0xffb040, size: 34 }, haze: 0.6, env: 0.9 });
     k.hemi(0xffc890, 0x2a2228, 0.7);
-    k.sun(0xffa040, 3.2, -300, 6, 0, true, 160);
+    k.sun(0xffa040, 3.2, -300, 26, 0, true, 160);
     /* 2026-11-24 (wave 4d): scanned asphalt, pavers, granite and the Tudor City brick (Poly Haven, CC0) */
     const asphalt = sc(k, 'manhattanhenge', 'road', 5, () => X.asphalt(0x2a2d31), { roughness: 0.85 }, 0x3a3c40),
       facade = k.pbr('mhFacade', X.windows(246, 0.35, 0x6a6058, true), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.55, stretch: 0.42 }),
@@ -599,10 +614,10 @@ export const manhattanhenge: RoomDef = {
     for (let i = 0; i < 24; i++) { const c = k.mesh(new T.BoxGeometry(4.2, 1.4, 1.8), i % 3 ? yellow : k.flat(0x1a1a1a, 0.4, 0.4), -20 - i * 13, 0.7, (i % 4 - 1.5) * 5, true); vehicle(c); cars.push(c); const l = new T.Mesh(new T.BoxGeometry(0.1, 0.2, 1.4), glow); l.position.set(2.1, 0, 0); c.add(l); }
     if (!ctx.reduced) k.ticks.push((t) => cars.forEach((c, i) => { c.position.x = -20 - i * 13 + Math.max(0, Math.sin(t * 0.2 + i)) * 0.6; }));
     // the sun itself: a disc down the axis, low, with a glow, and the crowd on the overpass in front
-    k.mesh(new T.CircleGeometry(16, 48), k.glow(0xffc040), -380, 12, 0).rotation.y = PI / 2;
-    k.mesh(new T.CircleGeometry(40, 48), k.glow(0xff9a40, 0.25), -382, 12, 0).rotation.y = PI / 2;
-    (k.objects[k.objects.length - 1].material as T.MeshBasicMaterial).transparent = true;
-    k.point(-360, 12, 0, 0xffa040, 600, 300);
+    /* round 10: it stands clear of the Park Avenue viaduct, as it does in every photograph, and only while the light is low */
+    const disc = [k.mesh(new T.CircleGeometry(16, 48), new T.MeshBasicMaterial({ color: 0xffc040, fog: false, transparent: true }), -380, 42, 0, true), k.mesh(new T.CircleGeometry(40, 48), new T.MeshBasicMaterial({ color: 0xff9a40, fog: false, transparent: true, depthWrite: false }), -382, 42, 0, true)];
+    disc.forEach((o, i) => { o.rotation.y = PI / 2; const m = o.material as T.MeshBasicMaterial, set = () => { m.opacity = (i ? 0.25 : 1) * Math.min(1, k.dusk * 1.6) * (1 - k.night); o.visible = m.opacity > 0.01; }; set(); k.ticks.push(set); });
+    k.point(-360, 42, 0, 0xffa040, 600, 300);
     // Tudor City: the overpass over 42nd where the visitor stands, the brick towers either side
     const OY = 7;
     k.box(30, 1.2, 12, 8, OY - 0.6, 0, granite);

@@ -327,13 +327,14 @@ export const dendur: RoomDef = {
   description: 'The great sloped glass wall on the park, the pool standing in for the Nile, the sandstone gate and temple on their platform, the works along the granite walls of the wing.',
   signatures: 'The Sackler wing with its tilted wall of glass and the park beyond, the reflecting pool with its edge of black granite, the temple and its pylon gateway raised on a stone platform, the sloped granite walls of the hall, the sunlight sliding across the floor.',
   build(k, ctx) {
+    k.scene.userData.treesFar = 2.4;   // the park is only ever seen through the glass
     k.sky({ top: 0x9ab0c8, horizon: 0xe8e8e4, ground: 0x6a6a68, fog: 0.002, sun: { az: 3.6, el: 0.55, color: 0xfff4e6, size: 12 }, haze: 0.5, env: 0.95 });
     k.hemi(0xfff6ea, 0x9a9488, 1.5);
     k.sun(0xfff0dc, 2.6, 60, 60, 30, true, 90);
     /* 2026-11-24 (wave 4c): the hall's granite, its floor, the temple's Nubian sandstone and the snow are Poly Haven scans (CC0) */
     const granite = sc(k, 'dendur', 'granite_tile', 3.2, () => X.ashlar(0x7a7268, 216, 3), { color: 0xd8cfc0, roughness: 0.6 }, 0x8a847a, 1.25),
       floorG = sc(k, 'dendur', 'granite_tile', 2.4, () => X.terrazzo(0xa8a49a, 101), { color: 0xc8c2b8, roughness: 0.32 }, 0x8a867e),
-      sandstone = sc(k, 'dendur', 'large_sandstone_blocks', 3.2, () => X.ashlar(0xc8a878, 217, 2), { color: new T.Color(2.1, 1.92, 1.6), roughness: 0.88 }, 0xcdb48a, 1.9),
+      sandstone = sc(k, 'dendur', 'large_sandstone_blocks', 3.2, () => X.ashlar(0xc8a878, 217, 2), { color: new T.Color(2.2, 1.86, 1.52), roughness: 0.88 }, 0xcdb48a, 1.9),
       water = k.flat(0x1a2a34, 0.2, 0.1, { transparent: true, opacity: 0.85 }),
       glass = k.glass(0xe8f4f8, 0.1, 0.03),
       steel = k.flat(0x8c98a4, 0.9, 0.3),
@@ -390,8 +391,8 @@ export const dendur: RoomDef = {
       g.fillStyle = 'rgba(90,64,36,0.6)'; g.fillRect(0, 6, 1024, 3); g.fillRect(0, 205, 1024, 3);
       for (let sc0 = 0; sc0 < 3; sc0++) { const x0 = 40 + sc0 * 330; fig(x0 + 70, 150, 1, (sc0 + v0) % 3); fig(x0 + 190, 168, -1, (sc0 + v0 + 1) % 3); fig(x0 + 250, 164, -1, (sc0 + v0 + 2) % 3); glyphs(x0 + 20); glyphs(x0 + 130); glyphs(x0 + 300); }
     }) : null; return t ? new T.MeshStandardMaterial({ map: t, roughness: 0.92, color: 0xffffff }) : k.flat(0xa88860, 0, 0.9); });
-    texL?.load('assets/museum/tex/dendur/ff_relief.webp', (t) => { if (!k.live) return; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; for (const m of reliefMats) if (m instanceof T.MeshStandardMaterial) { m.map = t; m.needsUpdate = true; } }, undefined, () => {});
-    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const r = k.box(0.04, 1.08, 5.0, PX + s * 3.33, 2.35 + (i % 3) * 1.25, PZ - 8.3 + Math.floor(i / 3) * 5.4, reliefMats[(i + (s > 0 ? 1 : 0)) % 3]); if (s < 0) r.rotation.y = PI; reliefs.push(r); }
+    texL?.load('assets/museum/tex/dendur/ff_relief.webp', (t) => { if (!k.live) return; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; /* round 10: the plate is a warm studio picture; it is drawn back to the colour of the stone it is cut in, and its lines catch the light */ for (const m of reliefMats) if (m instanceof T.MeshStandardMaterial) { m.map = t; m.bumpMap = t; m.bumpScale = 1.6; m.color.setRGB(0.74, 1.36, 2.2); m.needsUpdate = true; } }, undefined, () => {});
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const r = k.box(0.04, 1.08, 5.0, PX + s * 3.292, 2.35 + (i % 3) * 1.25, PZ - 8.3 + Math.floor(i / 3) * 5.4, reliefMats[(i + (s > 0 ? 1 : 0)) % 3]); if (s < 0) r.rotation.y = PI; reliefs.push(r); }
     k.block(PX - 15.4, PX + 15.4, PZ - 11.4, PZ + 11.4);
     k.point(PX, 12, PZ - 4, 0xffe8d0, 30, 24);
     k.point(PX, 3, PZ + 12, 0xffe8d0, 10, 8);

@@ -5,10 +5,10 @@ import { personTag } from '../kit';
 import * as X from '../textures';
 import { v, type Mount, type FrameStyle } from '../kit';
 import type { RoomDef } from './types';
-import { KIND, WALL, glaze } from '../facades';
+import { KIND, WALL, glaze, windowCard } from '../facades';
 import { street, blockFront, hsign, paintTex, anamorphTex } from './f';
 import { fireflyPlate } from './a';
-import { hero, heroInstances } from './heroes';
+import { followInstances, hero, heroInstances } from './heroes';
 import { BARNEY_ART } from './barney_art';
 const PI = Math.PI;
 type K7 = Parameters<RoomDef['build']>[0];
@@ -599,10 +599,14 @@ export const barney: RoomDef = {
     k.prop('barney_greengrass', 0, -0.12 * S, 0, { scale: S }).then((o) => { if (!o) return; retex(o);
       /* round 9: the ten flat navy panes over the sign and the stretched brick behind them take the shared window and true size buff brick */
       const own: T.Mesh[] = []; o.traverse((c) => { if (c instanceof T.Mesh) own.push(c); });
-      for (const c of own) { const n = (c.material as T.Material).name; if (n === 'win_glass') glaze(k, c, { kind: KIND.sash1, lit: 0.4, color: 0xa08c74, out: 0.01 }); else if (n === 'brick') glaze(k, c, { kind: KIND.blank, color: 0xb09a80, wall: WALL.brick }); else if (n === 'win_frame') (c.material as T.MeshStandardMaterial).color.set(0x1d3a2c); } });
+      for (const c of own) { const n = (c.material as T.Material).name;
+        /* round 10: the pastrami shelves inside run out through the side wall of the store and hung in the air over the lot: faces past the party walls go */
+        c.updateWorldMatrix(true, false); const G = c.geometry, I = G.index, P = G.attributes.position, q = new T.Vector3(), keep: number[] = [];
+        const inner = /^M_Counter/.test(c.name); if (I && !/sidewalk|asphalt|road|curb|awn|sign|barrier/i.test(n)) { for (let i = 0; i < I.count; i += 3) { let far = 0; for (let j = 0; j < 3; j++) { q.fromBufferAttribute(P, I.getX(i + j)).applyMatrix4(c.matrixWorld); if ((Math.abs(q.x) > 9.6 && q.z < 0.3 && q.y > 0.3 && q.y < 5) || (inner && q.z > 0.7)) far++; } if (!far) keep.push(I.getX(i), I.getX(i + 1), I.getX(i + 2)); } if (keep.length && keep.length < I.count) { const g2 = G.clone(); g2.setIndex(keep); c.geometry = g2; } }
+        if (n === 'win_glass') glaze(k, c, { kind: KIND.sash1, lit: 0.4, color: 0xa08c74, out: 0.01 }); else if (n === 'brick') glaze(k, c, { kind: KIND.blank, color: 0xb09a80, wall: WALL.brick }); else if (n === 'win_frame') (c.material as T.MeshStandardMaterial).color.set(0x1d3a2c); } });
     // Amsterdam Avenue runs along x in front of the store: the far sidewalk, the road, the near sidewalk are in the model up to z = 17
     for (const s of [-1, 1]) { const x0 = s * 41; k.box(58, 0.28, 6.1, x0, 0.0, 3.4, pav); k.box(58, 0.3, 10.5, x0, -0.15, 11.75, asphalt); k.box(58, 0.3, 0.3, x0, 0.02, 6.55, granite); }
-    k.box(150, 0.28, 6, 0, 0.0, 20.2, pav);
+    k.box(150, 0.28, 6, 0, 0.0, 20.2, pav); for (const s of [-1, 1]) { k.box(4.4, 0.26, 22, s * 11, -0.02, -10, pav); k.box(3.4, 3.2, 0.24, s * 10.7, 1.6, -7, k.flat(0x4a3a34, 0, 0.95)); }
     k.box(150, 0.3, 0.3, 0, 0.02, 17.15, granite);
     for (const s of [-1, 1]) for (const dz of [-0.14, 0.14]) k.box(58, 0.012, 0.09, s * 41, 0.01, 11.75 + dz, yellow);
     for (const x of [-40, 40]) for (let z = 7.6; z < 16.5; z += 1.2) k.box(2.8, 0.014, 0.62, x, 0.012, z, white);
@@ -614,13 +618,15 @@ export const barney: RoomDef = {
     const cornice = w7Scan(k, 'barney', 'white_plaster_rough_01', 2, () => X.plaster(0xb8ad9a, 3), { color: 0xc8bca8 }, 0xb8ad9a), glassDark = k.glass(0x9fc4d8, 0.35, 0.08);
     const shopGlass = k.glass(0x2a3440, 0.55, 0.06), shopLit = k.glow(0xffe2b0, 0.55), bulk = k.flat(0x1c2420, 0.4, 0.5);
     const shops = ['CLEANERS  ·  TAILOR', 'HARDWARE', 'PHARMACY', 'SHOE REPAIR', 'WINE AND SPIRITS', 'NEWS  ·  CIGARS'], awn = [0x1a4a30, 0x8a1a1a, 0x1d2a4a, 0x2a2a2a, 0x6a3a1a, 0x1a4a30];
+    /* round 10: real sashes with blinds, curtains and a room behind, in place of navy and cream squares */
+    const sashes = [KIND.sash1, KIND.sash2, KIND.sash6].map((kind, i) => windowCard(k, { kind, lit: 0.35, reveal: 0xc8bca8, seed: [41, 26, 98][i] }));
     let shopN = 0;
     const house = (x: number, z: number, w: number, d: number, hh: number, m: T.Material, face: number) => {
       k.box(w, hh, d, x, hh / 2, z, m);
       k.moulding([[0, 0], [0.7, 0], [0.8, 0.2], [0.5, 0.35], [0.6, 0.55], [0.25, 0.75], [0, 0.85]], w, x, hh - 0.5, z + face * d / 2, cornice, face > 0 ? PI / 2 : -PI / 2);
       const fz = z + face * d / 2;
       for (let y = 5.2; y < hh - 1.5; y += 3.1) for (let dx = -w / 2 + 1.8; dx < w / 2 - 1; dx += 2.7) {
-        k.box(1.35, 1.9, 0.2, x + dx, y, fz + face * 0.06, cornice); k.box(1.1, 1.65, 0.05, x + dx, y, fz + face * 0.19, rnd() > 0.7 ? warm : k.flat(0x1a2430, 0.7, 0.12)); void glassDark;
+        k.box(1.35, 1.9, 0.2, x + dx, y, fz + face * 0.06, cornice); rnd(); k.box(1.16, 1.7, 0.05, x + dx, y, fz + face * 0.15, sashes[Math.abs(Math.round(x / 6)) % 3]); void glassDark; void warm;
         k.box(1.6, 0.14, 0.32, x + dx, y - 1.0, fz + face * 0.14, cornice); k.box(1.55, 0.26, 0.24, x + dx, y + 1.08, fz + face * 0.1, cornice);
       }
       if (face > 0) {
@@ -699,8 +705,9 @@ export const barney: RoomDef = {
     const NP = 9, prnd = X.mulberry(232);
     const pig = k.instances(new T.SphereGeometry(0.11, 8, 6), k.flat(0x7c7f86, 0.1, 0.8), Array.from({ length: NP }, () => new T.Matrix4()));
     const pst = Array.from({ length: NP }, () => ({ x: -9 + prnd() * 18, z: 5.6 + prnd() * 0.8, o: prnd() * 10, r: prnd() * PI * 2 }));
-    const pm = new T.Matrix4(), pq = new T.Quaternion(), pp = new T.Vector3(), ps = new T.Vector3(1, 0.85, 1.7), yax = new T.Vector3(0, 1, 0);
-    const peck = (t: number) => { pst.forEach((a, i) => { const u = t * 0.9 + a.o, hop = Math.max(0, Math.sin(u * 5)) * 0.06, dir = a.r + Math.sin(u * 0.3) * 1.5; pp.set(a.x + Math.sin(u * 0.21) * 1.2, 0.22 + hop, a.z + Math.cos(u * 0.17) * 0.3); pq.setFromAxisAngle(yax, dir); pm.compose(pp, pq, ps); pig.setMatrixAt(i, pm); }); pig.instanceMatrix.needsUpdate = true; };
+    const pm = new T.Matrix4(), pq = new T.Quaternion(), pp = new T.Vector3(), ps = new T.Vector3(1, 1, 1), yax = new T.Vector3(0, 1, 0);
+    const peck = (t: number) => { pst.forEach((a, i) => { const u = t * 0.9 + a.o, hop = Math.max(0, Math.sin(u * 5)) * 0.06, dir = a.r + Math.sin(u * 0.3) * 1.5; pp.set(a.x + Math.sin(u * 0.21) * 1.2, 0.24 + hop, a.z + Math.cos(u * 0.17) * 0.3); pq.setFromAxisAngle(yax, dir); pm.compose(pp, pq, ps); pig.setMatrixAt(i, pm); }); pig.instanceMatrix.needsUpdate = true; };
+    followInstances(k, pig, 'pigeon', { height: 0.28 }, new T.Matrix4().makeTranslation(0, -0.1, 0));   // round 10: they were grey spheres, and read as pebbles on the kerb
     peck(0); if (!ctx.reduced) k.ticks.push(peck);
     // landmark eggs: the sign, the store's address, the case, the dining room, the clock
     const bg = { name: 'Barney Greengrass, Our History', url: 'https://www.barneygreengrass.com/pages/new-history' };

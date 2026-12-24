@@ -12,6 +12,7 @@ import { hero, heroInstances } from './heroes';
 import { hsign, paintTex, anamorphTex } from './f';
 import { fireflyPlate } from './a';
 import type { Kit } from '../kit';
+import { KIND, windowCard } from '../facades';
 
 const PI = Math.PI;
 
@@ -168,12 +169,12 @@ export const noguchi: RoomDef = {
         if (i % 2 === 0) k.point(x, y + h * 0.5, z, 0xfff0d4, 10, 9); });
       k.instances(new T.TorusGeometry(1, 0.012, 4, 24), k.flat(0xc8b088, 0, 0.8), ribs); }
     // the stones of the first gallery on low hinoki plinths
-    for (const [x, z, p, h] of [[-24, -10.5, 'noguchi_stone_1', 2.6], [-14, -16, 'noguchi_stone_2', 3.0], [-6, -12, 'noguchi_stone_3', 3.4], [-28, -2, 'noguchi_stone_2', 2.2]] as const) { k.box(1.8, 0.12, 1.8, x, 0.36, z, hinoki); k.prop(p, x, 0.42, z, { height: h, keepOut: 1.8 }); }
+    for (const [x, z, p, h] of [[-24, -10.5, 'indoor10/basalt_stone_1', 2.6], [-14, -16, 'indoor10/basalt_stone_2', 3.0], [-6, -12, 'indoor10/basalt_stone_3', 3.4], [-28, -2, 'indoor10/basalt_stone_2', 2.2]] as const) { k.box(1.8, 0.12, 1.8, x, 0.36, z, hinoki); k.prop(p, x, 0.42, z, { height: h, keepOut: 1.8 }); }
     k.prop('noguchi/ph_boulder_01', -12.5, 0.36, -9, { height: 1.1, rotY: 0.6, keepOut: 1.2 });
     // the open air gallery: raked gravel inside a granite kerb under the sky, one tall stone
     k.box(11.2, 0.06, 11.2, OX, 0.33, OZ, gravel); for (const [w, d, x, z] of [[11.4, 0.2, OX, OZ - 5.6], [11.4, 0.2, OX, OZ + 5.6], [0.2, 11.4, OX - 5.6, OZ], [0.2, 11.4, OX + 5.6, OZ]]) k.box(w, 0.14, d, x, 0.37, z, rail);
     const rake = k.flat(0xb8b2a6, 0, 1); for (let r = 2.4; r < 5.2; r += 0.45) k.mesh(new T.RingGeometry(r, r + 0.03, 64), rake, OX, 0.365, OZ).rotation.x = -PI / 2;
-    k.prop('noguchi_stone_3', OX, 0.36, OZ, { height: 3.6, keepOut: 2 });
+    k.prop('indoor10/basalt_stone_3', OX, 0.36, OZ, { height: 3.6, keepOut: 2 });
     k.egg(v(OX + 3, 2.4, OZ + 3), { id: 'noguchi-sunnyside', title: 'The years in Sunnyside', year: '2004', text: 'A $13.5 million master plan was approved in 1999, and while the building was rebuilt the museum moved temporarily to Sunnyside, Queens. It was chartered in February 2004 and came home in June 2004; a second $8 million stabilization project started in September 2008. Socrates Sculpture Park is one block away.', clue: 'Stand in the gallery with no roof.', source: { name: 'Noguchi Museum, Wikipedia', url: 'https://en.wikipedia.org/wiki/Noguchi_Museum' } }, { r: 1.6 });
     k.egg(v(-24, 3.4, -10.5), { id: 'noguchi-backwards', title: 'A visit that runs backwards', text: 'The galleries hold about 250 sculptures across two floors and twelve galleries. The visit begins with his late work, upright monoliths of granite and basalt, and moves back in time, so the early portrait busts and theater set objects wait at the rear of the second floor.', clue: 'Start at the tall dark stones in the first gallery.', source: { name: 'A Refuge From the Gallery Hunters, The Christian Science Monitor', url: 'https://www.csmonitor.com/1991/1016/16181.html' } }, { r: 1.6 });
     /* one trick (rule 9): the hall floor just inside the door is painted with a word that only stands up straight from the
@@ -189,7 +190,7 @@ export const noguchi: RoomDef = {
     k.block(GX - GW / 2, GX - 1.4, GZ + GD / 2 - 0.6, GZ + GD / 2 + 0.6); k.block(GX + 1.4, GX + GW / 2, GZ + GD / 2 - 0.6, GZ + GD / 2 + 0.6);
     hsign(k, 'THE GARDEN', 1.6, 0.28, GX + 3.4, 2.6, GZ + GD / 2 + 0.32, 0, { fg: '#2a2c30', font: 'W2 JetBrains Mono', size: 0.62, lit: false });
     const rnd = X.mulberry(107);
-    for (const [x, z, p, h] of [[GX - 8, GZ - 8, 'noguchi_stone_1', 3.0], [GX + 6, GZ - 2, 'noguchi_stone_3', 4.0], [GX - 9, GZ + 12, 'noguchi_stone_2', 2.8]] as const) k.prop(p, x, 0.3, z, { height: h, keepOut: 2 });
+    for (const [x, z, p, h] of [[GX - 8, GZ - 8, 'indoor10/basalt_stone_1', 3.0], [GX + 6, GZ - 2, 'indoor10/basalt_stone_3', 4.0], [GX - 9, GZ + 12, 'indoor10/basalt_stone_2', 2.8]] as const) k.prop(p, x, 0.3, z, { height: h, keepOut: 2 });
     /* 2026-11-24 (wave 6b): scanned boulders (Poly Haven, CC0) lie among the carved stones, the way the real garden sets
        found rock beside worked basalt and granite */
     k.prop('noguchi/ph_namaqualand_boulder_02', GX - 4, 0.3, GZ + 6, { height: 1.2, rotY: 0.4, keepOut: 2 });
@@ -203,7 +204,18 @@ export const noguchi: RoomDef = {
     /* bamboo along the east wall, one instanced draw for the culms and one for the leaf tufts */
     { const culms: T.Matrix4[] = [], tufts: T.Matrix4[] = [], up = v(0, 1, 0);
       for (let i = 0; i < 90; i++) { const z = GZ - GD / 2 + 1 + rnd() * (GD - 2), x = GX + GW / 2 - 0.8 - rnd() * 1.4, h = 4 + rnd() * 2.6, tilt = (rnd() - 0.5) * 0.08; culms.push(new T.Matrix4().compose(v(x, 0.3 + h / 2, z), new T.Quaternion().setFromAxisAngle(v(1, 0, 0), tilt), v(1, h, 1))); for (let j = 0; j < 3; j++) { const s = 0.5 + rnd() * 0.5; tufts.push(new T.Matrix4().compose(v(x + (rnd() - 0.5) * 0.8, 0.3 + h * (0.7 + j * 0.12), z + (rnd() - 0.5) * 0.8), new T.Quaternion().setFromAxisAngle(up, rnd() * 6), v(s, s * 0.6, s))); } }
-      k.instances(new T.CylinderGeometry(0.035, 0.04, 1, 6), bamboo, culms); k.instances(new T.IcosahedronGeometry(0.6, 0), leaf, tufts); }
+      
+      /* round 10: the leaves were faceted green lumps. A culm has a ring at every joint, and thin branches of long narrow leaves that hang */
+      const cane = new T.LatheGeometry(Array.from({ length: 31 }, (_, i) => { const q = i % 3; return new T.Vector2(q === 1 ? 0.043 : 0.036, -0.5 + (Math.floor(i / 3) + (q === 1 ? 0.03 : q === 2 ? 0.06 : 0)) / 10.1); }), 7);
+      const P: number[] = [], N: number[] = [], lr = X.mulberry(7731), fine = k.o.quality === 'high', dir = new T.Vector3(), wide = new T.Vector3(), nor = new T.Vector3(), at0 = new T.Vector3();
+      for (let b = 0; b < 9; b++) { const ang = (b / 9) * PI * 2 + lr(), y0 = -1.1 + b * 0.24, reach = 0.95 - b * 0.055;
+        for (let l = 0; l < (fine ? 13 : 7); l++) { const u = 0.25 + (0.75 * l) / (fine ? 12 : 6), a2 = ang + (lr() - 0.5) * 1.5, len = 0.2 + lr() * 0.17, w = 0.013 + lr() * 0.009;
+          at0.set(Math.cos(ang) * reach * u, y0 + 0.42 * u - 0.3 * u * u, Math.sin(ang) * reach * u); dir.set(Math.cos(a2), -0.35 - lr() * 0.8, Math.sin(a2)).normalize(); wide.crossVectors(dir, up).normalize(); nor.crossVectors(wide, dir).normalize();
+          const pt = (t: number, side: number, drop: number) => [at0.x + dir.x * len * t + wide.x * side * w, at0.y + dir.y * len * t - drop, at0.z + dir.z * len * t + wide.z * side * w];
+          const A = pt(0, 0, 0), B = pt(0.35, 1, 0.004), C = pt(0.35, -1, 0.004), D = pt(1, 0, 0.05); for (const q of [A, B, C, C, B, D]) { P.push(...q); N.push(nor.x, nor.y, nor.z); } } }
+      const spray = new T.BufferGeometry(); spray.setAttribute('position', new T.Float32BufferAttribute(P, 3)); spray.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); spray.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2));
+      k.instances(cane, bamboo, culms); const im = k.instances(spray, k.flat(0x6d8a45, 0, 0.7, { side: T.DoubleSide }), tufts.map((m, i) => new T.Matrix4().compose(new T.Vector3().setFromMatrixPosition(m), new T.Quaternion().setFromAxisAngle(up, i * 2.4), new T.Vector3().setScalar(1.15 - (i % 3) * 0.18))));
+      const c0 = new T.Color(); for (let i = 0; i < im.count; i++) im.setColorAt(i, c0.setHSL(0.24 + 0.03 * lr(), 0.4, 0.72 + 0.28 * lr())); void leaf; }
     // The Well, 1982: a six sided basalt block, water rising through its flat top and sliding evenly down every side
     k.mesh(new T.CircleGeometry(3.4, 48), gravel, GX - 6, 0.315, GZ - 2).rotation.x = -PI / 2;
     for (let r = 1.7; r < 3.4; r += 0.32) k.mesh(new T.RingGeometry(r, r + 0.03, 64), rake, GX - 6, 0.32, GZ - 2).rotation.x = -PI / 2;
@@ -257,8 +269,8 @@ export const socrates: RoomDef = {
     k.water({ y: -1.6, color: 0x2e4a5c, w: 600, d: 400, x: -250, z: 0, amp: 1.2 });
     /* 2026-11-24 (wave 6b): the shore was thirty grey dodecahedrons; now four scanned stretches of coastal rock (Poly Haven,
        CC0) run the length of the park at the water, with the kayak launch between them */
-    many(k, 'socrates/ph_coast_rocks_01', { width: 34 }, [[-82, -1.0, -42, PI / 2], [-82, -1.05, 14, PI / 2 + 0.25]]);
-    many(k, 'socrates/ph_coast_rocks_02', { width: 30 }, [[-83, -1.1, -14, -PI / 2], [-82, -1.15, 44, PI / 2 + 0.1]]);
+    many(k, 'socrates/ph_coast_rocks_01', { width: 34 }, [[-92, -1.0, -42, PI / 2], [-92, -1.05, 14, PI / 2 + 0.25]]);
+    many(k, 'socrates/ph_coast_rocks_02', { width: 30 }, [[-93, -1.1, -14, -PI / 2], [-92, -1.15, 44, PI / 2 + 0.1]]);
     void hero(k, 'socrates/ph_lateral_sea_marker', { height: 4.2 }).then((h) => { if (!h || !k.live) return; h.position.set(-118, -2.3, 8); k.add(h); if (!ctx.reduced) k.ticks.push((t) => { h.position.y = -2.3 + Math.sin(t * 1.1) * 0.12; h.rotation.z = Math.sin(t * 0.8) * 0.05; }); });
     k.egg(v(-70, 1.2, -20), { id: 'socrates-sunswick', title: 'A creek under your feet', text: 'The park sits atop the mouth of Sunswick Creek, which is buried beneath it. Before the park the ground was an abandoned landfill and an illegal dumpsite on Gibbs Point in Astoria.', clue: 'Walk to the rocks at the water\'s edge.', source: { name: 'Socrates Sculpture Park, Wikipedia', url: 'https://en.wikipedia.org/wiki/Socrates_Sculpture_Park' } }, { r: 1.6 });
     k.egg(v(-66, 2.4, 20), { id: 'socrates-hell-gate', title: 'Looking at Hell Gate', text: 'The park looks across the East River at Hell Gate and the northern end of Roosevelt Island. Since it began, the park has shown work by more than one thousand artists, most of it large sculpture that could not fit indoors.', clue: 'Stand near the shore and look out over the river.', source: { name: 'Socrates Sculpture Park, Six to Celebrate, Historic Districts Council', url: 'https://6tocelebrate.org/site/socrates-sculpture-park/' } }, { r: 1.6 });
@@ -266,6 +278,19 @@ export const socrates: RoomDef = {
     k.box(40, 3, 200, -150, -0.3, 0, k.pbr('scIsland', X.grass(0x4a6a3a, 191), 0.06)); for (let i = 0; i < 6; i++) k.box(12, 30 + i * 4, 12, -150, 15 + i * 2, -80 + i * 32, k.pbr('scTowers', X.windows(340, 0.3, 0x8a8478, true), 0.12, { emissive: 0xffffff, emissiveIntensity: 0.4, stretch: 0.42 }));
     street(k, { w: 16, len: 140, z: 0, x: 88 });
     blockFront(k, { x: 100, z0: 60, count: 10, face: -1, seed: 341, h: [8, 14] });
+    /* round 10, 2026-12-23: the lawn ran straight into the river. A granite seawall with a gravel walk behind it, a steel rail
+       broken for the kayak launch, and benches that face the water */
+    { const PX = -73, stone = k.pbr('scSeawall', X.concrete(0x8c8a84, 193), 0.5, { roughness: 0.9 }), rail = k.flat(0x3a4144, 0.7, 0.5), slat = k.pbr('scSlat', X.planks(0x6a5038, 3, 194), 1.2);
+      k.box(3.6, 0.08, 116, PX, 0.03, 0, gravel);
+      for (const [a, b] of [[-58, 3], [17, 58]]) {
+        const n = Math.round((b - a) / 2.4), st = (b - a) / n, mid = (a + b) / 2;
+        for (let i = 0; i < (b - a) / 3; i++) { const l = (b - a) / Math.ceil((b - a) / 3); k.box(0.7, 0.62, l - 0.03, -76.2, 0.27, a + (i + 0.5) * l, stone); }
+        const posts: T.Matrix4[] = [], bars: T.Matrix4[] = []; for (let i = 0; i <= n; i++) posts.push(new T.Matrix4().makeTranslation(-76.2, 1.1, a + i * st)); for (let i = 1; i < (b - a) / 0.14; i++) bars.push(new T.Matrix4().makeTranslation(-76.2, 1.12, a + i * 0.14));
+        k.instances(new T.BoxGeometry(0.06, 1.06, 0.06), rail, posts); k.instances(new T.CylinderGeometry(0.008, 0.008, 0.86, 5), rail, bars);
+        for (const [y, w] of [[1.62, 0.07], [1.54, 0.03], [0.7, 0.03]]) k.box(w, 0.04, b - a, -76.2, y, mid, rail);
+        k.block(-76.8, -75.7, a, b);
+      }
+      for (const z of [-46, -34, -22, 24, 36, 48]) k.bench(PX + 2.6, z, 0, slat, rail, 2.2); }
     // the gate of found steel, the studio shed, the gravel path
     for (const s of [-1, 1]) { k.box(1.2, 6, 1.2, 76, 3, s * 4, steel); }
     k.box(10, 1.2, 1.2, 76, 6.6, 0, steel); k.sign('SOCRATES SCULPTURE PARK', 8, 0.8, 75.35, 6.6, 0, 'transparent', '#f4f0e8', 70, -PI / 2);
@@ -293,7 +318,7 @@ export const socrates: RoomDef = {
     k.egg(v(40, 1.6, -64), { id: 'socrates-1998', title: 'Saved from a marina', year: '1998', text: 'For its first 14 years the park had only temporary city park status on a short term lease. When a developer moved to build luxury apartments and a marina on the site, Mayor Rudolph Giuliani made it a permanent city park in 1998.', clue: 'Find the long dark wall at the far end of the gravel path.', source: { name: 'Socrates Sculpture Park, Wikipedia', url: 'https://en.wikipedia.org/wiki/Socrates_Sculpture_Park' } }, { r: 1.6 });
     k.prop('mobile', -10, 0, -20, { height: 12, keepOut: 1 }).then((o) => { if (o && !ctx.reduced) k.ticks.push((t) => { o.rotation.y = t * 0.06; }); });
     k.prop('bronze_figure', 10, 0, 10, { height: 7, keepOut: 2 });
-    k.prop('noguchi_stone_3', -30, 0, 20, { height: 6, keepOut: 3 }); k.prop('noguchi_stone_1', -40, 0, -30, { height: 5, keepOut: 3 });
+    k.prop('indoor10/basalt_stone_3', -30, 0, 20, { height: 6, keepOut: 3 }); k.prop('indoor10/basalt_stone_1', -40, 0, -30, { height: 5, keepOut: 3 });
     k.prop('armillary', 20, 0, -30, { height: 6, keepOut: 2 });
     k.prop('equestrian', 0, 0, 40, { height: 6, rotY: PI / 2, keepOut: 3 });
     /* 2026-11-24 (wave 6b): three more monumental pieces, real scanned bronzes and a cast concrete cat (Poly Haven, CC0),
@@ -334,7 +359,7 @@ export const socrates: RoomDef = {
     /* 2026-11-24 (wave 6b): the three works on the shed faced into its wall; they face the path now */
     for (let i = 0; i < 3; i++) { const z = -44 + i * 4; mounts.push({ position: v(42.88, 2.6, z), rotation: -PI / 2, target: v(36, 2.4, z), width: 3.2, height: 2.0, style: 'steel', wash: false }); }
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const z = s * (10 + i * 10); k.box(0.2, 3.2, 4.6, 75.8, 2.0, z, steel); mounts.push({ position: v(75.68, 2.1, z), rotation: -PI / 2, target: v(57, 2, z), width: 4.2, height: 2.5, style: 'steel', wash: false }); }
-    return { mounts, spawn: v(70, 3, 0), look: v(-20, 6, 0), eye: 3, bounds: [-70, 76, -68, 68], style: 'steel' };
+    return { mounts, spawn: v(70, 3, 0), look: v(-20, 6, 0), eye: 3, bounds: [-74.6, 76, -68, 68], style: 'steel' };
   },
 };
 
@@ -362,11 +387,15 @@ export const brooklynmuseum: RoomDef = {
     street(k, { w: 30, len: 200, z: 60, x: 0 });
     blockFront(k, { x: 70, z0: 140, count: 10, face: -1, seed: 343, h: [12, 22] });
     k.box(120, 0.3, 40, 0, 0.05, 36, granite);
-    for (let i = 0; i < 8; i++) k.box(70 + i * 4, 0.3, 1.4, 0, 0.2 + i * 0.3, 30 - i * 1.4, lime);
+    /* round 10: the steps ran through the glass pavilion; they climb either side of it now, to the terrace before the wings */
+    for (const s of [-1, 1]) { for (let i = 0; i < 8; i++) k.box(27, 0.3 + i * 0.3, 1.4, s * 36.5, 0.2 + i * 0.15, 30 - i * 1.4, lime); k.box(27, 2.4, 4, s * 36.5, 1.25, 18.2, lime); k.box(1.2, 3.1, 14.5, s * 22.6, 1.6, 23.2, lime); k.box(1.5, 0.24, 14.8, s * 22.6, 3.2, 23.2, lime); }
     /* the jets rise from a dark granite strip flush with the plaza, each from a bronze nozzle */
     k.box(50, 0.02, 1.6, 0, 0.21, 40, k.flat(0x2a2c30, 0.3, 0.25));
-    const jets: T.Mesh[] = []; for (let i = 0; i < 24; i++) { const x = -22 + i * 2; jets.push(k.mesh(new T.CylinderGeometry(0.06, 0.16, 3, 6), waterM, x, 1.6, 40, true)); k.cyl(0.1, 0.06, x, 0.24, 40, bronze, 0.1, 8); }
-    if (!ctx.reduced) k.ticks.push((t) => jets.forEach((j, i) => { j.scale.y = Math.max(0.05, Math.sin(t * 2 + i * 0.4)); }));
+    /* round 10: water, not cones: drops thrown up and falling back, each jet to its own height */
+    { const J = 24, D = 64, dm = new T.InstancedMesh(new T.SphereGeometry(0.02, 5, 4), k.flat(0xdfeaf2, 0, 0.12), J * D), M = new T.Matrix4(), S = new T.Vector3(), P = new T.Vector3(), Q = new T.Quaternion(); dm.frustumCulled = false; dm.castShadow = false;
+      for (let i = 0; i < J; i++) k.cyl(0.1, 0.06, -22 + i * 2, 0.24, 40, bronze, 0.1, 8);
+      const pose = (t: number) => { for (let i = 0; i < J; i++) { const h = 1.1 + 1.5 * (0.5 + 0.5 * Math.sin(t * 0.7 + i * 0.5)), v0 = Math.sqrt(2 * 9.8 * h), life = 2 * v0 / 9.8; for (let j = 0; j < D; j++) { const r = (j * 0.618 + i * 0.37) % 1, r2 = (j * 0.7549 + i * 0.13) % 1, a = (((t + (j / D + r * 0.05) * life) / life) % 1) * life, w = (r2 - 0.5) * 0.24 * a, up0 = 1 - 0.16 * r2 * r; P.set(-22 + i * 2 + w, Math.max(0.2, 0.24 + v0 * up0 * a - 4.9 * a * a), 40 + (r - 0.5) * 0.24 * a); const up = Math.abs(v0 - 9.8 * a); S.set(0.6 + r * 1.1, 1.2 + up * 0.9, 0.6 + r * 1.1); dm.setMatrixAt(i * D + j, M.compose(P, Q, S)); } } dm.instanceMatrix.needsUpdate = true; };
+      pose(0); k.add(dm); if (!ctx.reduced) k.ticks.push(pose); }
     const FZ = 16, FW = 100, FH = 24;
     /* 2026-11-24 (wave 6b): the building was one solid box 60 m deep, so the lobby sat inside it behind a blank wall and
        the pavilion looked at stone. The mass is split now so the lobby opens through the facade: the main block behind,
@@ -379,21 +408,29 @@ export const brooklynmuseum: RoomDef = {
     k.moulding(scaleProfile(CORNICE, 2), FW + 0.4, 0, FH + 2.4 - 1.2, FZ, lime, -PI / 2);
     k.box(FW + 0.2, 0.5, 0.4, 0, 8.25, FZ + 0.2, lime); for (const s of [-1, 1]) k.box(28.6, 0.3, 0.3, s * 35.8, 2.55, FZ + 0.15, lime);
     /* the wings: tall windows with deep reveals, stone surrounds and cornice heads, one floor over another */
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (26 + i * 8.6); for (const [y, h] of [[5.0, 3.6], [14.2, 7.2]] as const) { k.box(2.6, h, 0.3, x, y, FZ - 0.05, dark); k.box(2.6, h, 0.06, x, y, FZ + 0.02, glass); for (const sx of [-1, 1]) k.box(0.4, h + 0.4, 0.5, x + sx * 1.5, y, FZ + 0.18, lime); k.box(3.8, 0.24, 0.7, x, y - h / 2 - 0.2, FZ + 0.3, lime); k.moulding(scaleProfile(CORNICE, 0.8), 3.8, x, y + h / 2 + 0.2, FZ + 0.05, lime, -PI / 2); } }
+    const tallW = windowCard(k, { kind: KIND.sash6, lit: 0.25, reveal: 0xc9c0ac, seed: 41 });
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const x = s * (26 + i * 8.6); for (const [y, h] of [[5.0, 3.6], [14.2, 7.2]] as const) { k.box(2.6, h, 0.06, x, y, FZ + 0.03, tallW); for (const sx of [-1, 1]) k.box(0.4, h + 0.4, 0.5, x + sx * 1.5, y, FZ + 0.18, lime); k.box(3.8, 0.24, 0.7, x, y - h / 2 - 0.2, FZ + 0.3, lime); k.moulding(scaleProfile(CORNICE, 0.8), 3.8, x, y + h / 2 + 0.2, FZ + 0.05, lime, -PI / 2); } }
     // the central portico: six Ionic columns under a pediment (McKim, Mead and White, 1897)
     for (let i = 0; i < 6; i++) { const x = -20 + i * 8; k.column(x, 2.6, FZ + 1.4, 16.2, 1.1, lime, true); k.prop('ionic_capital', x, 18.8, FZ + 1.4, { height: 1.9 }); }
     k.box(FW, 2.6, 5, 0, 22, FZ + 1.4, lime);
     const ped = new T.Shape(); ped.moveTo(-27, 0); ped.lineTo(27, 0); ped.lineTo(0, 6.5); ped.closePath(); k.mesh(new T.ExtrudeGeometry(ped, { depth: 5, bevelEnabled: false }), lime, 0, 23.3, FZ - 1);
     /* round 7, from photographs: the raking cornice and the sculpture in the pediment, and the saucer dome on its drum behind it */
     for (const s of [-1, 1]) { const L = Math.hypot(27, 6.5), c = k.box(L + 0.8, 0.7, 1.6, s * 13.6, 26.9, FZ + 4.3, lime); c.rotation.z = -s * Math.atan2(6.5, 27); }
-    { const rn = X.mulberry(1897), fig: T.Matrix4[] = [], hd: T.Matrix4[] = []; for (let i = 0; i < 17; i++) { const x = (i - 8) * 2.4, h = 5.1 * (1 - Math.abs(x) / 27) - 1.1; if (h < 0.7) continue; const q = new T.Quaternion().setFromEuler(new T.Euler(0, 0, (Math.abs(x) / 27) * -Math.sign(x) * 0.9 + (rn() - 0.5) * 0.3)), d = v(0, 1, 0).applyQuaternion(q); fig.push(new T.Matrix4().compose(v(x, 23.7 + h * 0.42, FZ + 4.1), q, v(1, h / 2.6, 0.8))); hd.push(new T.Matrix4().compose(v(x, 23.7 + h * 0.42, FZ + 4.3).addScaledVector(d, h * 0.47), q, v(1, 1, 1))); }
-      k.instances(new T.CapsuleGeometry(0.55, 1.3, 4, 10), lime, fig); k.instances(new T.SphereGeometry(0.34, 10, 8), lime, hd); }
+    /* round 10: carved figures, not pegs: the gods and arts of the pediment, standing at the middle, seated and lying toward the corners */
+    many(k, 'bronze_figure', { height: 1 }, [-9, -7, -5, -3.4, -1.7, 0, 1.7, 3.4, 5, 7, 9].flatMap((x, i) => [[x * 2.05, 23.5, FZ + 4.35, (i % 3 - 1) * 0.5, 4.9 * (1 - Math.abs(x) * 2.05 / 25)]]), (o) => { tint(o, 0xcfc6b2, 0.9, 0); for (const c of o.children) { c.scale.x *= 1.9; c.scale.z *= 1.7; } });
     k.mesh(new T.CylinderGeometry(15.5, 16.5, 5, 48), lime, 0, 30, FZ - 16); k.mesh(new T.CylinderGeometry(16.4, 16.4, 0.8, 48), lime, 0, 32.6, FZ - 16);
     { const dm = k.mesh(new T.SphereGeometry(15, 48, 16, 0, PI * 2, 0, PI / 2), lime, 0, 32.8, FZ - 16); dm.scale.y = 0.52; } for (let i = 1; i < 4; i++) k.mesh(new T.CylinderGeometry(15.4 - i * 1.5, 15.9 - i * 1.5, 0.9, 48), lime, 0, 32.4 + i * 1.5, FZ - 16);
     for (let i = 0; i < 10; i++) { const x = -40 + i * 8.8; k.box(2.4, 5, 1.4, x, FH + 2.4 + 2.5, FZ - 30 + 30, lime); k.prop('bronze_figure', x, FH + 2.4 + 5, FZ, { height: 3 }); }
-    k.box(40, 8, 14, 0, 4, FZ + 5, glass); for (let x = -20; x <= 20; x += 4) k.box(0.3, 8, 0.3, x, 4, FZ + 12, steel); k.box(42, 0.4, 16, 0, 8.2, FZ + 5, steel);
-    k.box(6, 5, 0.2, 0, 2.5, FZ + 12, k.glass(0xdcecf6, 0.14, 0.04)); k.block(-50, -3, FZ + 11.6, FZ + 12.4); k.block(3, 50, FZ + 11.6, FZ + 12.4);
-    hsign(k, 'ENTRANCE', 3.2, 0.42, 0, 5.4, FZ + 12.22, 0, { fg: '#f4f0e8', bg: '#1a1c20', size: 0.56 });
+    /* round 10: the 2004 pavilion as it is, a half round of glass stepping up to the portico in four rings, on slim steel */
+    { const R = [21, 17, 13, 9], Y = [4.7, 5.9, 7.1, 8.3], E = 0.6, gd = k.glass(0xdcecf6, 0.16, 0.04).clone(); gd.side = T.DoubleSide; gd.depthWrite = false;
+      const ring = (r0: number, r1: number, y: number) => { const m = k.mesh(new T.RingGeometry(r0, r1, 40, 1, PI, PI), gd, 0, y, FZ, true); m.rotation.x = -PI / 2; m.scale.set(1, E, 1); }, wall = (r: number, y0: number, y1: number) => { const m = k.mesh(new T.CylinderGeometry(r, r, y1 - y0, 40, 1, true, -PI / 2, PI), gd, 0, (y0 + y1) / 2, FZ, true); m.scale.z = E; }, rib = (r: number, y: number, t: number) => { const m = k.mesh(new T.TorusGeometry(r, t, 6, 48, PI), steel, 0, y, FZ); m.rotation.x = PI / 2; m.scale.set(1, E, 1); };
+      R.forEach((r, i) => { ring(R[i + 1] ?? 0.01, r, Y[i]); wall(r, i ? Y[i - 1] : 0.1, Y[i]); rib(r, Y[i], 0.13); if (i) rib(r, Y[i - 1], 0.08); });
+      const posts: T.Matrix4[] = [], spokes: T.Matrix4[] = []; for (let i = 0; i <= 26; i++) { const a = (i / 26) * PI; if (Math.abs(i - 13) > 1) posts.push(new T.Matrix4().compose(v(Math.cos(a) * 21, 2.35, FZ + Math.sin(a) * 21 * E), new T.Quaternion(), v(0.1, 4.7, 0.1))); }
+      for (let i = 1; i < 14; i++) { const a = (i / 14) * PI; R.forEach((r, j) => { const r0 = R[j + 1] ?? 0, m0 = v(Math.cos(a) * r0, Y[j] - 0.12, FZ + Math.sin(a) * r0 * E), m1 = v(Math.cos(a) * r, Y[j] - 0.12, FZ + Math.sin(a) * r * E), d = m1.clone().sub(m0), L = d.length(); spokes.push(new T.Matrix4().compose(m0.add(m1).multiplyScalar(0.5), new T.Quaternion().setFromUnitVectors(v(1, 0, 0), d.normalize()), v(L, 0.18, 0.07))); }); }
+      k.instances(new T.BoxGeometry(1, 1, 1), steel, posts); k.instances(new T.BoxGeometry(1, 1, 1), steel, spokes); for (const s of [-1, 1]) for (const [x, z] of [[8, 6.8], [14, 4.6]]) k.cyl(0.16, 5.8, s * x, 2.9, FZ + z, steel, 0.16, 12);
+      for (const s of [-1, 1]) k.box(0.12, 4.7, 0.2, s * 2.55, 2.35, FZ + 12.55, steel); k.box(5.2, 0.16, 0.2, 0, 3.1, FZ + 12.55, steel); }
+    k.block(-50, -3, FZ + 11.6, FZ + 12.4); k.block(3, 50, FZ + 11.6, FZ + 12.4);
+    hsign(k, 'ENTRANCE', 3.2, 0.42, 0, 3.5, FZ + 12.7, 0, { fg: '#f4f0e8', bg: '#1a1c20', size: 0.56 });
     k.sign('BROOKLYN MUSEUM', 16, 1.4, 0, 21.2, FZ + 4, 'transparent', '#3a3020', 110, 0);
     // Daniel Chester French's Brooklyn and Manhattan, moved here from the Manhattan Bridge approach in 1963
     for (const sx of [-1, 1]) { k.box(3.2, 2.4, 3.2, sx * 17, 1.2, 50, lime); k.keepOut.push({ x: sx * 17, z: 50, r: 2.4 }); k.prop('bronze_figure', sx * 17, 2.4, 50, { height: 3.4, rotY: 0 }); }
@@ -542,7 +579,7 @@ export const pioneerworks: RoomDef = {
     k.egg(v(BX, BH + 1.2, BZ + 8), { id: 'pioneerworks-telescope', title: 'An observatory on the roof', year: '1895', text: 'An 1895 telescope, nearly 16 feet long with a 12.5 inch lens, from the building\'s own era, is meant for a public observatory on the reinforced roof. The founder\'s son, William L. Bass, published a trilogy of astronomy books in 1928 that tried to debunk Einstein\'s relativity.', clue: 'Look up at the roof of the ironworks from the street.', source: { name: 'A Lily Pad on the Muck, Pioneer Works Broadcast', url: 'https://pioneerworks.org/broadcast/on-the-waterfront-joshua-jelly-schapiro' } }, { r: 1.8 });
     eyeMedallion(k, BX, 0.31, BZ + 12, 2);
     donorWall(k, BX, 3.6, BZ - ID / 2 + 0.36, 0, 10, false);
-    k.prop('noguchi_stone_2', BX - 6, 0.3, BZ, { height: 2.6, keepOut: 1.6 }); k.prop('bronze_figure', BX + 9, 0.3, BZ - 14, { height: 3, keepOut: 1.2 });
+    k.prop('indoor10/basalt_stone_2', BX - 6, 0.3, BZ, { height: 2.6, keepOut: 1.6 }); k.prop('bronze_figure', BX + 9, 0.3, BZ - 14, { height: 3, keepOut: 1.2 });
     /* 2026-11-24 (wave 6b): the ironworks still works. A real gantry crane stands in the hall, a workshop corner at the back
        has a drill press, a vice on its bench and a tool chest, and twelve factory pendants hang under the trusses (all
        Poly Haven scans, CC0) */

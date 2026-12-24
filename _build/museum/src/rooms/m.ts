@@ -90,23 +90,21 @@ export const rockaway: RoomDef = {
     k.sun(0xffd2a0, 2.1, 90, 30, -20, true, 120);
     const R = 'rockaway';
     const conc = sc(k, R, 'brushed_concrete', 2.2, () => X.concrete(0xc8c0b0, 69), { color: 0xc4beb4, roughness: 0.9 }, 0x9a958c),
-      sand = sc(k, R, 'coast_sand_01', 3.2, () => X.concrete(0xe3d5b0, 70), { color: new T.Color(0xf0dfc0).multiplyScalar(1.75), roughness: 1 }, 0xd8c8a4),
-      wetSand = sc(k, R, 'damp_beach_sand', 2.6, () => X.concrete(0x9a8a70, 71), { color: 0x9a8c78, roughness: 0.55 }, 0x7a6e5c),
+      sand = sc(k, R, 'coast_sand_01', 3.2, () => X.concrete(0xe3d5b0, 70), { color: new T.Color(0xe4e2dc).multiplyScalar(1.95), roughness: 1 }, 0xd8c8a4),
       wood = sc(k, R, 'weathered_planks', 2.4, () => X.planks(0xd8c8a8, 4, 142, 0.3), { color: 0xd0c4b0 }, 0x8a7c68),
       white = k.flat(0xf4f0e8, 0, 0.7),
       orange = k.flat(0xf08a2a, 0, 0.7),
       steel = k.flat(0x8c98a4, 0.9, 0.3),
       dark = k.flat(0x1a1c20, 0.5, 0.6),
       iron = k.flat(0x2a2e32, 0.7, 0.45),
-      foam = k.flat(0xffffff, 0, 0.6, { transparent: true, opacity: 0.7 }),
       grassM = k.flat(0xb8a868, 0, 0.9);
     // the beach and the ocean with a breaking line of foam that rolls in, the jetties
-    k.box(400, 0.4, 100, 0, -0.2, -60, sand);
-    k.box(400, 0.4, 24, 0, -0.32, -122, wetSand);
+    k.box(1500, 0.4, 96, 0, -0.2, -58, sand); k.box(1500, 0.36, 60, 0, -0.24, 20, sand);
+    { /* round 10: the beach slopes into the sea and darkens where the last wave reached, instead of stopping at a step */
+      const g = new T.PlaneGeometry(1500, 30, 300, 12).rotateX(-PI / 2), a = g.attributes.position as T.BufferAttribute; for (let i = 0; i < a.count; i++) { const u = (15 - a.getZ(i)) / 30; a.setY(i, 0 - 1.0 * u * u - 0.12 * u + 0.05 * Math.sin(a.getX(i) * 0.09) * u); } g.computeVertexNormals(); k.mesh(g, sand, 0, 0, -121).castShadow = false;
+      const w = g.clone(), n = a.count, col = new Float32Array(n * 4); for (let i = 0; i < n; i++) { const x = a.getX(i), run = 2 + 2.2 * Math.sin(x * 0.045) + 1.3 * Math.sin(x * 0.13 + 2) + 0.6 * Math.sin(x * 0.4); col.set([1, 1, 1, T.MathUtils.clamp((run - a.getZ(i)) / 5, 0, 1)], i * 4); } w.setAttribute('color', new T.BufferAttribute(col, 4));
+      const wet = k.mesh(w, new T.MeshStandardMaterial({ color: 0x2c241a, roughness: 0.28, transparent: true, opacity: 0.62, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2 }), 0, 0.01, -121, true); wet.castShadow = false; }
     k.water({ y: -0.6, color: 0x2a6a7a, w: 600, d: 300, z: -260, amp: 1.6 });
-    const foamLines: T.Mesh[] = [];
-    for (let i = 0; i < 4; i++) { const f = k.mesh(new T.BoxGeometry(320, 0.1, 2.4 + i * 0.8), foam, 0, -0.4, -140 - i * 14, true); foamLines.push(f); }
-    if (!ctx.reduced) k.ticks.push((t) => foamLines.forEach((f, i) => { const u = ((t * 0.12 + i * 0.25) % 1); f.position.z = -190 + u * 60; (f.material as T.MeshStandardMaterial).opacity = 0.8 * (1 - u) * Math.min(1, u * 4); f.scale.x = 0.7 + 0.3 * Math.sin(t * 0.5 + i); }));
     const jetMark = k.objects.length;
     for (const x of [-120, 120]) for (let i = 0; i < 14; i++) k.box(3, 1.4, 5, x + (i % 2) * 1.2, 0.2, -110 - i * 6, k.pbr('rbJetty', X.ashlar(0x5a5650, 143, 1), 0.2));
     /* the groins are real rock now: Poly Haven's coast_rocks_01 scan (CC0) laid out as two long stone jetties into the surf */
@@ -115,8 +113,8 @@ export const rockaway: RoomDef = {
     for (let i = 0; i < 9; i++) { const g = new T.Group(); const board = new T.Mesh(new T.BoxGeometry(0.5, 0.08, 2.2), i % 2 ? white : orange); g.add(board); const body = new T.Mesh(new T.CapsuleGeometry(0.16, 0.5, 3, 6), dark); body.position.y = 0.45; g.add(personTag(body, 'seat', 1.5)); /* 2026-10-28: sitting on the board, waiting for a wave */ g.position.set(-80 + i * 20, -0.4, -150 - (i % 3) * 8); k.add(g); surfers.push(g); }
     if (!ctx.reduced) k.ticks.push((t) => surfers.forEach((g, i) => { g.position.y = -0.4 + 0.5 * Math.sin(t * 0.9 + i); g.rotation.x = 0.15 * Math.sin(t * 0.9 + i + 1); }));
     // the boardwalk, the shade shelters, the dunes with their fences and grass
-    k.box(400, 0.5, 14, 0, 0.25, 0, conc);
-    for (const s of [-1, 1]) k.rail(0, s * 6.8, 400, steel, 1.05, 'x', 2.4);
+    k.box(1200, 0.5, 14, 0, 0.25, 0, conc);
+    for (const s of [-1, 1]) k.rail(0, s * 6.8, 760, steel, 1.05, 'x', 2.4);
     for (let i = 0; i < 5; i++) { const x = -160 + i * 80; for (let j = 0; j <= 16; j++) { const a = (j / 16) * PI; const slat = k.box(0.5, 0.06, 9, x + Math.cos(a) * 5.6, 4.6 + Math.sin(a) * 2.6, 0, wood); slat.rotation.z = a - PI / 2 + PI / 2 * 0; slat.rotation.z = Math.atan2(Math.cos(a) * 2.6, -Math.sin(a) * 5.6); } for (const dx of [-4.6, 4.6]) for (const dz of [-3.4, 3.4]) k.box(0.3, 4.4, 0.3, x + dx, 2.7, dz, steel); k.bench(x - 2, 4.4, 0, wood, iron, 2.4); k.bench(x + 2, 4.4, 0, wood, iron, 2.4); }
     for (let i = 0; i < 12; i++) k.box(2.4, 0.3, 1.0, 0, 0.25 - i * 0.04, -7.5 - i * 1.0, conc);
     /* round 8: open the dune fence for thirty metres at the stair, so you arrive on the beach and not at a barrier */
@@ -125,14 +123,14 @@ export const rockaway: RoomDef = {
     for (let i = 0; i < 400; i++) { const x = -190 + rnd() * 380, z = -13 - rnd() * 8; if (Math.abs(x) < 2) continue; k.beam(v(x, 0, z), v(x + (rnd() - 0.5) * 0.4, 0.5 + rnd() * 0.5, z + (rnd() - 0.5) * 0.4), 0.015, grassM, 3); }
     // lifeguard chairs, the beach shacks, people
     for (let i = 0; i < 5; i++) { const x = -140 + i * 70, z = -80; for (const dx of [-0.9, 0.9]) for (const dz of [-0.6, 0.6]) k.beam(v(x + dx * 1.4, 0, z + dz * 1.4), v(x + dx, 2.6, z + dz), 0.06, white, 4); k.box(2.0, 0.1, 1.4, x, 2.6, z, white); k.box(2.0, 0.9, 0.1, x, 3.1, z - 0.65, white); k.box(0.1, 0.9, 1.4, x - 0.95, 3.1, z, orange); k.box(0.1, 0.9, 1.4, x + 0.95, 3.1, z, orange); k.sign(String(i * 20 + 90), 0.8, 0.5, x, 3.1, z - 0.72, '#f4f0e8', '#f08a2a', 60, PI); k.keepOut.push({ x, z, r: 1.6 }); }
-    for (let i = 0; i < 3; i++) { const x = -60 + i * 60; k.box(10, 3.6, 6, x, 1.8 + 0.5, 10.5, i % 2 ? white : k.flat(0x3a8ab0, 0, 0.7)); k.box(11, 0.3, 7, x, 4.2, 10.5, wood); k.box(8, 1.0, 0.3, x, 2.0, 7.4, wood); k.block(x - 5, x + 5, 7.3, 13.6); k.sign(['TACOS  ·  ICED COFFEE', 'SURF RENTAL', 'CLAMS  ·  BEER'][i], 6, 0.7, x, 3.4, 7.3, '#1a1c20', '#f4f0e8', 70, PI, { border: true }); }
+    for (let i = 0; i < 3; i++) { const x = -60 + i * 60; k.box(10, 4.4, 6, x, 1.9, 10.5, i % 2 ? white : k.flat(0x3a8ab0, 0, 0.7)); k.box(11, 0.3, 7, x, 4.2, 10.5, wood); k.box(8, 1.0, 0.3, x, 2.0, 7.4, wood); k.block(x - 5, x + 5, 7.3, 13.6); k.sign(['TACOS  ·  ICED COFFEE', 'SURF RENTAL', 'CLAMS  ·  BEER'][i], 6, 0.7, x, 3.4, 7.3, '#1a1c20', '#f4f0e8', 70, PI, { border: true }); }
     k.crowd([v(-190, 0.5, 2), v(-80, 0.5, 1), v(0, 0.5, 2), v(80, 0.5, 1), v(190, 0.5, 2)], 40, { seed: 58, speed: 1.0, spread: 6, animate: !ctx.reduced, colors: [0xf4f0e8, 0xf08a2a, 0x3a8ab0, 0xd83a6a, 0x24262c, 0xf1c531] });
     k.crowd([v(-100, 0, -40), v(-40, 0, -60), v(20, 0, -50), v(80, 0, -66)], 20, { seed: 59, speed: 0.5, spread: 8, animate: !ctx.reduced, colors: [0xf4f0e8, 0xf08a2a, 0x3a8ab0, 0xd83a6a, 0xf1c531] });
     // the A train on its trestle behind the boardwalk, the bungalows
     const TZ = 40, TY = 8;
-    for (let x = -200; x <= 200; x += 12) k.box(1.0, TY, 1.0, x, TY / 2, TZ, iron);
-    k.box(420, 1.0, 6, 0, TY + 0.5, TZ, k.pbr('rbTrestle', X.steel(0x3a4048, true, 144), 0.6, { metalness: 0.7 }));
-    for (const dx of [-1.5, 1.5]) k.box(420, 0.14, 0.12, 0, TY + 1.07, TZ + dx, k.flat(0x8a8a90, 0.8, 0.4));
+    for (let x = -492; x <= 492; x += 12) k.box(1.0, TY, 1.0, x, TY / 2, TZ, iron);
+    k.box(1000, 1.0, 6, 0, TY + 0.5, TZ, k.pbr('rbTrestle', X.steel(0x3a4048, true, 144), 0.6, { metalness: 0.7 }));
+    for (const dx of [-1.5, 1.5]) k.box(1000, 0.14, 0.12, 0, TY + 1.07, TZ + dx, k.flat(0x8a8a90, 0.8, 0.4));
     const train = new T.Group();
     for (let c = 0; c < 6; c++) { const m = new T.Mesh(new T.BoxGeometry(15, 3.2, 2.7), k.pbr('carQ', X.steel(0x9aa5ab, false, 73), 0.35, { metalness: 0.9, roughness: 0.3 })); m.position.set(c * 16, 1.6, 0); train.add(m); const stripe = new T.Mesh(new T.BoxGeometry(15, 0.3, 2.72), k.flat(0x1e56b4, 0.3, 0.5)); stripe.position.set(c * 16, 2.9, 0); train.add(stripe); }
     train.position.set(-260, TY + 1.1, TZ);
@@ -149,10 +147,11 @@ export const rockaway: RoomDef = {
     for (const x of [-12, 12, 36]) hsign(k, 'BEACH 98 ST', 7, 0.9, x, TY + 2.2, TZ - 6.65, PI, { fg: '#f4f0e8', bg: '#121314', font: 'W2 Archivo Expanded', size: 0.55 });
     const siding = [0xe8e2d6, 0xa8c4d8, 0xe4c8a0, 0xc8d8c0].map((c) => sc(k, R, 'weathered_plank_siding', 2.2, () => X.planks(c, 8, 144, 0.2), { color: c }, c));
     for (let i = 0; i < 20; i++) { const x = -200 + i * 21 + (i % 2) * 4; k.box(8, 4.5, 8, x, 2.25, 62, siding[i % 4]); k.box(1.2, 2.2, 0.1, x - 1.6, 1.1, 57.95, k.flat(0x2a2e34, 0.2, 0.6)); for (const dx of [1.2, 2.8]) k.box(1.0, 1.2, 0.1, x + dx, 2.6, 57.95, k.flat(0x3a4a58, 0.6, 0.2)); k.mesh(new T.ConeGeometry(6.4, 2.6, 4), k.flat(0x4a4a48, 0, 0.9), x, 5.8, 62).rotation.y = PI / 4; }
-    k.skyline({ z: -600, count: 20, spacing: 14, scale: 1.0, base: -0.6, seed: 145, lit: 0.1, glow: 0.2, tint: 0xa8a8b0, rows: 1 });
+    /* round 10: nothing lies south of Rockaway but the Atlantic, so the city that floated on the horizon is gone (beyond.ts builds the peninsula behind the boardwalk) */
+    surf(k, !!ctx.reduced); dunes(k, sand, grassM);
     /* built boardwalk detail: expansion joints every 6 m and the granite edge kerbs of the 2017 concrete deck */
     for (let x = -198; x <= 198; x += 6) k.box(0.05, 0.012, 13.4, x, 0.505, 0, k.flat(0x5a5650, 0, 0.9));
-    for (const z of [-6.95, 6.95]) k.box(400, 0.62, 0.3, 0, 0.21, z, k.pbr('rbKerb', X.ashlar(0x8a8680, 145, 2), 0.4));
+    for (const z of [-6.95, 6.95]) k.box(1200, 0.62, 0.3, 0, 0.21, z, k.pbr('rbKerb', X.ashlar(0x8a8680, 145, 2), 0.4));
     // real things on it: lamp standards along both rails, tables at the shacks, ring buoys on the chairs, channel buoys offshore
     const lampsAt: number[][] = [];
     for (let x = -180; x <= 180; x += 25) for (const z of [-6.4, 6.4]) lampsAt.push([x, 0.5, z, z < 0 ? 0 : PI]);
@@ -180,7 +179,7 @@ export const rockaway: RoomDef = {
     k.egg(v(60, 3.4, 7.2), { id: 'rockaway-ramones', title: 'The song', year: '1977', text: 'The Ramones song Rockaway Beach of 1977 was inspired by this beach. It was the band\'s highest charting single, reaching number 66 on the Billboard Hot 100.', clue: 'Look up at the sign over the clam shack.', source: { name: RN, url: RW } }, { r: 1.6 });
     k.egg(v(0, 0.3, -12), { id: 'rockaway-1923', title: 'The first city boards', year: '1923', text: 'The first city owned stretch of boardwalk opened in Rockaway Park in May 1923: 31 feet wide, 4,500 feet long, built for $133,000. Robert Moses later demolished more than 700 buildings to clear land for the Shore Front Parkway, which opened in 1939.', clue: 'Walk down the steps from the boardwalk to the sand.', source: { name: RN, url: RW } }, { r: 1.6 });
     k.censusWall({ x: 0, y: 2.8, z: 13.6, rotY: PI, cols: 30, rows: 3, tile: 0.55, gap: 0.05, start: ctx.wallStart(3300, 90), pieces: ctx.all, backing: dark });
-    k.box(18, 5, 0.4, 0, 2.6, 13.8, white);
+    k.box(18, 5.4, 0.4, 0, 2.4, 13.8, white);
     // the works: the shack fronts, the shelter posts, panels on the dune fence line, the lifeguard chair backs
     const mounts: Mount[] = [];
     for (let i = 0; i < 3; i++) { const x = -60 + i * 60; for (const dx of [-3, 3]) mounts.push({ position: v(x + dx, 2.2, 7.28), rotation: PI, target: v(x + dx, 2, 0), width: 3.0, height: 1.8, style: 'white', wash: false }); }
@@ -642,8 +641,8 @@ export const intrepid: RoomDef = {
       greyD = sc(k, R, 'metal_plate_02', 2.4, () => X.steel(0x4a5058, true, 160), { color: 0x7c848c, metalness: 0.4, roughness: 0.65 }, 0x4a5058),
       deck = sc(k, R, 'anti_slip_concrete', 2.4, () => X.asphalt(0x3a3d40), { color: 0x6a6e72, roughness: 0.95 }, 0x3a3d40),
       hangar = sc(k, R, 'metal_plate', 2.4, () => X.steel(0x5a5e64, false, 161), { color: 0x9a9ea4, metalness: 0.35, roughness: 0.55 }, 0x5a5e64),
-      white = k.flat(0xf4f0e8, 0, 0.6),
-      yellow = k.flat(0xf1c531, 0, 0.6),
+      white = k.flat(0xc9c7bf, 0, 0.7),
+      yellow = k.flat(0xc79a2c, 0, 0.7),
       glass = k.glass(0x9fc4d8, 0.4, 0.08),
       jet = k.flat(0xa4acb4, 0.35, 0.45),
       jetD = k.flat(0x5a646e, 0.4, 0.5),
@@ -653,7 +652,7 @@ export const intrepid: RoomDef = {
     // (the bow points out into the Hudson, west, along -z; Twelfth Avenue and the city lie off the stern at +z)
     k.water({ y: -8, color: 0x2e4a5c, w: 900, d: 760, x: 0, z: -220, amp: 1.2 });
     k.box(40, 8, 310, 60, -4, 5, pier);
-    k.box(900, 8, 240, 0, -4, 280, pier);
+    k.box(900, 8, 60, 0, -4, 190, pier); k.box(900, 8, 440, 0, -4.03, 440, pier);
     { const asph = k.pbr('asphaltS', X.asphalt(0x24282d), 0.11, { roughness: 0.62, metalness: 0.12 });
       k.box(900, 0.3, 30, 0, 0.05, 205, asph); for (const dz of [-0.14, 0.14]) k.box(880, 0.012, 0.09, 0, 0.21, 205 + dz, yellow); }
     k.skyline({ z: 275, count: 30, spacing: 8, scale: 2.6, base: 0, seed: 162, lit: 0.25, glow: 0.5, tint: 0x6a5a50, rows: 2 });
@@ -680,6 +679,10 @@ export const intrepid: RoomDef = {
     // the deck in pieces, leaving a slot for the ramp down to the hangar between z -44 and -18
     for (const [cx, w, cz, d] of [[-4, HW + 16, 56, 148], [-4, HW + 16, -87, 86], [-14.75, 22.5, -31, 26], [10.75, 14.5, -31, 26]]) { k.box(w, 1.2, d, cx, DY - 0.6, cz, greyD); k.box(w, 0.2, d, cx, DY + 0.1, cz, deck); }
     const ang = new T.Shape(); ang.moveTo(-HW / 2 - 8, 0); ang.lineTo(-HW / 2 - 8, 60); ang.lineTo(-HW / 2 - 22, 110); ang.lineTo(-HW / 2 - 22, 140); ang.lineTo(-HW / 2 - 8, 140); ang.closePath();
+    /* round 10: what a real deck carries: tie down cups every three metres, the arresting wires, safety nets slung out from both edges */
+    { const cup: T.Matrix4[] = []; for (let x = -16; x <= 12; x += 3) for (let z = -126; z < 128; z += 3) if (!(z > -46 && z < -16 && Math.abs(x) < 5)) cup.push(new T.Matrix4().makeTranslation(x, DY + 0.212, z)); const cs = k.instances(new T.CircleGeometry(0.13, 10).rotateX(-PI / 2), k.flat(0x101214, 0.3, 0.6), cup); cs.castShadow = false;
+      for (const z of [70, 80, 90, 100]) k.box(24, 0.035, 0.035, -4, DY + 0.24, z, k.flat(0x2a2c2e, 0.7, 0.45));
+      for (const [x, s] of [[HW / 2 + 4, 1], [-HW / 2 - 12, -1]] as const) { const net = k.mesh(new T.PlaneGeometry(1.7, HL, 1, 1).rotateX(-PI / 2), k.flat(0x3c4144, 0, 0.9, { transparent: true, opacity: 0.38, side: T.DoubleSide }), x + s * 0.85, DY - 0.35, 0); net.rotation.z = -s * 0.22; net.castShadow = false; for (let z = -HL / 2; z <= HL / 2; z += 3.25) { const b = k.box(1.75, 0.06, 0.06, x + s * 0.85, DY - 0.38, z, greyD); b.rotation.z = -s * 0.22; } } }
     const angG = new T.ExtrudeGeometry(ang, { depth: 1.4, bevelEnabled: false }); angG.rotateX(-PI / 2); k.mesh(angG, deck, 0, DY - 1.2, 0);
     for (let z = -HL / 2 + 10; z < HL / 2; z += 10) k.box(0.3, 0.02, 4, -6, DY + 0.21, z, white);
     for (let z = -HL / 2 + 6; z < HL / 2; z += 5) k.box(0.4, 0.02, 2.4, -4, DY + 0.21, z, yellow).rotation.y = 0.18;
@@ -755,7 +758,7 @@ export const intrepid: RoomDef = {
     k.crowd([v(0, HY + 0.3, -104), v(2, HY + 0.3, -75), v(0, HY + 0.3, -46)], 12, { seed: 64, speed: 0.8, spread: 3, animate: !ctx.reduced });
     /* the illusion: the hull number painted on the flight deck at the bow, stretched so it stands up as a white 11 from
        where you come aboard, like the number a pilot reads on the approach */
-    anamorph(k, '11', -6, HL / 2 - 70, DY + 3.2, DY + 0.22, 16, 9, 2.6, '#f2f0ea', 420);
+    anamorph(k, '11', -6, HL / 2 - 70, DY + 3.2, DY + 0.22, 16, 9, 2.6, '#c4c1b8', 420);
     k.egg(v(-6, DY + 0.6, HL / 2 - 110), { id: 'intrepid-eleven', title: 'The number that stands up', text: 'Carriers paint their hull number on the flight deck. This 11 is laid flat and stretched along the deck so that from where you came aboard it stands upright like a sign; walk forward over it and it collapses into long white stripes. The trick is anamorphosis, the same one street painters use for pavement art.', clue: 'Go back to where you came aboard and look forward along the deck.', source: { name: 'Anamorphosis, Wikipedia', url: 'https://en.wikipedia.org/wiki/Anamorphosis' } }, { r: 1.8 });
     // the deck crew's kit beside the jets: tool chests, hand trucks, spare tyres, the deck edge flood lights (Poly Haven, CC0)
     many(k, 'intrepid/ph_metal_tool_chest', { height: 0.9 }, [0, 2, 4, 6].map((i) => [HW / 2 - 12, DY + 0.2, -HL / 2 + 26 + i * 14, PI / 2]));
@@ -786,3 +789,41 @@ export const intrepid: RoomDef = {
     return { mounts, spawn: v(-7, DY + 3, -12), look: v(5, DY + 2.5, -60), eye: 3, bounds: [-HW / 2 - 12, HW / 2 + 4, -HL / 2 + 1, HL / 2 - 1], style: 'steel', floorY: (x, z) => { if (z > -18) return DY + 0.2; if (z > -44 && Math.abs(x) < 3.4) return DY + 0.2 - ((-18 - z) / 26) * (DY - HY - 0.1); return HY + 0.3; } };
   },
 };
+
+/* round 10: the surf at Rockaway. Three ragged lines of breakers: a rolling hump of green water that carries its own white water, thick where it
+   breaks and lace behind, plus the sheet of foam that runs up the wet sand and drains. One small shader, three strips. */
+function surf(k: Kit, still: boolean) {
+  const uT = { value: 0 }, uDay = { value: 1 }; k.ticks.push((t) => { if (!still) uT.value = t; uDay.value = 1 - 0.8 * k.night; });
+  [[-125, 16, 0], [-141, 21, 1], [-164, 26, 2]].forEach(([z, d, i]) => {
+    const g = new T.PlaneGeometry(900, d, 300, 14).rotateX(-Math.PI / 2);
+    const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, fog: true, uniforms: T.UniformsUtils.merge([T.UniformsLib.fog, { uI: { value: i } }]), vertexShader: `varying vec2 vP; varying float vC; uniform float uT, uI; varying float vU;
+#include <fog_pars_vertex>
+float n(float x){ return sin(x*.031+uI*4.)*.5+sin(x*.083+uI*9.)*.3+sin(x*.21+uI)*.2; }
+void main(){ vec3 p=position; float u=fract(uT*.055+uI*.37+n(p.x)*.12); float half_=${(d / 2).toFixed(1)}; float c=mix(-half_*.6,half_*.75,u)+n(p.x*1.7+3.)*2.2; float s=p.z-c; float up=smoothstep(0.,.35,u)*(1.-smoothstep(.62,1.,u))*(.55+.45*n(p.x*.8+uI*7.)); p.y+=max(0.,up)*(.8+.25*uI)*exp(-pow(s/(s>0.?.8:2.6),2.)); vP=vec2(p.x,s); vC=up; vU=u;
+ vec4 mvPosition=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`, fragmentShader: `varying vec2 vP; varying float vC; varying float vU; uniform float uT, uDay;
+#include <fog_pars_fragment>
+float h(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);} float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+void main(){ float lace=n2(vP*1.3+uT*.2)*.55+n2(vP*3.7-uT*.3)*.3+n2(vP*9.)*.15; float brk=smoothstep(-.15,.35,vC+.25*(n2(vec2(vP.x*.06,uT*.1))-.5));
+ float face=exp(-pow(vP.y/1.0,2.))*brk; float wake=smoothstep(-7.,0.,vP.y)*step(vP.y,.3)*smoothstep(.42,.72,lace+.12*brk)*smoothstep(.2,.6,vU); float a=clamp(face*(.55+lace)+wake*.75,0.,1.)*(1.-smoothstep(.85,1.,vU))*smoothstep(0.,.15,vU);
+ gl_FragColor=vec4(vec3(.86,.9,.9)*(.78+.3*lace)*uDay,a*.92);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+#include <fog_fragment>
+}` });
+    m.uniforms.uT = uT; m.uniforms.uDay = uDay;
+    const o = k.mesh(g, m, 0, i ? -0.42 : -0.3, z, true); o.castShadow = o.receiveShadow = false; o.userData.noVel = o.userData.noAO = true; o.frustumCulled = false;
+  });
+}
+/* low dunes between the boardwalk and the sand, broken by the stairs, with beach grass bent over their tops */
+function dunes(k: Kit, sand: T.Material, grass: T.Material) {
+  const g = new T.PlaneGeometry(700, 13, 350, 14).rotateX(-Math.PI / 2), a = g.attributes.position as T.BufferAttribute, r = X.mulberry(921);
+  const up = (x: number, z: number) => { const gap = Math.min(1, Math.max(0, (Math.abs(x - 8) - 27) / 10)), e = Math.cos((z / 6.5) * Math.PI / 2); return gap * e * (0.75 + 0.35 * Math.sin(x * 0.11) + 0.25 * Math.sin(x * 0.27 + z) + 0.12 * Math.sin(x * 0.7 - z * 1.3)); };
+  for (let i = 0; i < a.count; i++) a.setY(i, Math.max(-0.1, up(a.getX(i), a.getZ(i)) - 0.03)); g.computeVertexNormals(); k.mesh(g, sand, 0, 0, -17);
+  if (typeof window === 'undefined') return;   // the room checks run in node
+  const at: T.Matrix4[] = [], q = new T.Quaternion(), e = new T.Euler(), n = k.o.quality === 'high' ? 5200 : 900;
+  for (let i = 0; i < n; i++) { const cx = Math.round((r() - 0.5) * 90) * 4.2, x = cx + (r() + r() - 1) * 2.4, z = (r() + r() - 1) * 5, y = up(x, z); if (y < 0.18) continue; const s = 0.55 + 0.6 * r(); at.push(new T.Matrix4().compose(new T.Vector3(x, y - 0.04, z - 17), q.setFromEuler(e.set((r() - 0.5) * 0.5, r() * 6.3, 0.25 + r() * 0.5)), new T.Vector3(s, s, s))); }
+  const blade = new T.BufferGeometry(); blade.setAttribute('position', new T.Float32BufferAttribute([-0.012, 0, 0, 0.012, 0, 0, 0.04, 0.5, 0, -0.012, 0, 0, 0.04, 0.5, 0, 0.03, 0.5, 0, 0.03, 0.5, 0, 0.04, 0.5, 0, 0.16, 0.86, 0], 3)); blade.computeVertexNormals();
+  const gm = (grass as T.MeshStandardMaterial).clone(); gm.side = T.DoubleSide; gm.color.set(0x9a9a62); const o = k.instances(blade, gm, at); o.castShadow = false; o.frustumCulled = false;
+}

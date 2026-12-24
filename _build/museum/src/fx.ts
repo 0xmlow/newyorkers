@@ -437,13 +437,15 @@ export class Fx {
     this.scene.traverseVisible((o) => { const l = o as T.DirectionalLight; if (l.isDirectionalLight && l.intensity > best) { best = l.intensity; this.sun.setFromMatrixPosition(l.matrixWorld).sub(this.tmp.setFromMatrixPosition(l.target.matrixWorld)).normalize(); this.sunC.copy(l.color).multiplyScalar(Math.min(1, l.intensity / 2.5)); } });
     return Math.min(1, best / 1.2);
   }
+  /* round 10: sun shadows are drawn on every other frame. Nothing in a room moves fast enough to show it, and it pays for the finer map */
+  private shadows() { const m = this.r.shadowMap; m.autoUpdate = false; if (this.frame & 1 || this.reset > 0) m.needsUpdate = true; }
   render() {
     const r = this.r, { scene, camera: cam, rt } = this, now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000 || 0.016); this.last = now; this.frame++;
     const auto = r.autoClear, cc = r.getClearColor(this.cc), ca = r.getClearAlpha(), W = rt.scene.width, H = rt.scene.height;
     r.autoClear = true;
     let out = rt.scene.texture as T.Texture;
     ART.uArtOn.value = this.debug ? 0 : 1; ART.tArtEye.value = this.adapt[0].texture; ART.uArtEye.value = this.reset > 0 ? 0 : 1 - 0.15 * this.night; ART.uArtTop.value = 0.3 + 0.22 * this.night; ART.uArtExp.value = r.toneMappingExposure;
-    if (this.lite) { r.setRenderTarget(rt.scene); r.render(scene, cam); ART.uArtOn.value = 0; }
+    if (this.lite) { this.shadows(); r.setRenderTarget(rt.scene); r.render(scene, cam); ART.uArtOn.value = 0; }
     else {
       const L = LEVELS[this.level], taa = !Q.has('notaa') && !this.debug, ssr = L.ssr && !Q.has('nossr'), hw = rt.surf!.width, hh = rt.surf!.height;
       cam.updateMatrixWorld();
@@ -454,7 +456,7 @@ export class Fx {
       this.surfaces.vp.value.copy(this.vp); this.surfaces.prevVp.value.copy(this.prevVP);
       const j = HALTON[this.frame % 8]; if (taa) { P.elements[8] += (2 * j[0]) / W; P.elements[9] += (2 * j[1]) / H; } this.jit.copy(P); this.inv.copy(P).invert(); cam.projectionMatrixInverse.copy(this.inv);
       try {
-        r.setRenderTarget(rt.scene); r.render(scene, cam);
+        this.shadows(); r.setRenderTarget(rt.scene); r.render(scene, cam);
         this.surfaces.render(r, scene, cam, rt.surf!);
       } finally { ART.uArtOn.value = 0; P.elements[8] = e8; P.elements[9] = e9; cam.projectionMatrixInverse.copy(P).invert(); }
       r.setClearColor(cc, ca);
@@ -465,7 +467,7 @@ export class Fx {
       u = this.m.blur4.uniforms; u.tIn.value = rt.light!.texture; u.uRes.value.set(hw, hh); this.draw(this.m.blur4, rt.light2!);
       if (ssr) { u = set(this.m.ssr); u.uRes.value.set(W, H); u.tSurf.value = surf; u.tColor.value = rt.scene.texture; this.draw(this.m.ssr, rt.ssr!); }
       u = set(this.m.comp); u.uRes.value.set(W, H); u.uHalf.value.set(hw, hh); u.tColor.value = rt.scene.texture; u.tLight.value = rt.light2!.texture; u.tSsr.value = rt.ssr!.texture; u.tSurf.value = surf; u.uSsrOn.value = ssr ? 1 : 0; u.uCamWorld.value = cam.matrixWorld;
-      const fog = scene.fog as T.FogExp2 | null; u.uAir.value = fog?.isFogExp2 ? Math.min(0.006, fog.density * 0.9) : 0; if (fog) u.uFog.value.copy(fog.color); u.uSunC.value.copy(this.sunC).multiplyScalar(1 - this.night * 0.8); u.uSunW.value.copy(this.sun);
+      const fog = scene.fog as T.FogExp2 | null; u.uAir.value = fog?.isFogExp2 ? Math.min(0.006, fog.density * (Number(Q.get('air')) || 0.45)) : 0; if (fog) u.uFog.value.copy(fog.color); u.uSunC.value.copy(this.sunC).multiplyScalar(1 - this.night * 0.8); u.uSunW.value.copy(this.sun);
       this.draw(this.m.comp, rt.comp!); out = rt.comp!.texture;
       this.rep.copy(this.vp).invert().premultiply(this.prevVP);
       if (taa) {

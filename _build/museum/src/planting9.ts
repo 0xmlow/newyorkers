@@ -31,18 +31,31 @@ const LAWN = `
   diffuseColor.rgb *= mix(vec3(1.), clamp(far9, .5, 1.7), .55);
   float l9 = dot(diffuseColor.rgb, vec3(.2126, .7152, .0722));
   diffuseColor.rgb = mix(diffuseColor.rgb, l9 * vec3(1.12, 1.02, .52), .2);                                     /* paint green to leaf green */
+  diffuseColor.b = min(diffuseColor.b, diffuseColor.g * .62); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.2126, .7152, .0722))) * vec3(1.06, 1., .72), .22);
   float over9 = diffuseColor.g / max(diffuseColor.r, .002); if (over9 > 1.45) diffuseColor.rgb = mix(l9 * vec3(1.05, 1.06, .42), diffuseColor.rgb, clamp(1.45 / over9 - .25, .1, 1.));
   diffuseColor.rgb *= mix(vec3(.76, .84, .74), vec3(1.18, 1.1, .96), a9) * (.86 + .28 * b9);
-  diffuseColor.rgb = mix(diffuseColor.rgb, l9 * vec3(1.62, 1.16, .56), smoothstep(.6, .88, a9 * .55 + b9 * .45) * .34); }  /* dry and trodden */
+  diffuseColor.rgb = mix(diffuseColor.rgb, l9 * vec3(1.62, 1.16, .56), smoothstep(.6, .88, a9 * .55 + b9 * .45) * .5);  /* dry and trodden */
+  /* round 10: feet cut the corner of every path, and little grows in the shade at the foot of a tree */
+  vec2 w9 = wear9(p9); float gr9 = l9 / max(dot(mean9, vec3(.2126, .7152, .0722)), .01), bare9 = clamp(w9.x * 1.15 + (gr9 - 1.) * -.35 * w9.x, 0., 1.);
+  diffuseColor.rgb = mix(diffuseColor.rgb, l9 * vec3(1.5, 1.2, .55), w9.y * .55);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.082, .06, .04), vec3(.19, .15, .105), vn9(p9 * 1.3)) * clamp(.55 + .5 * gr9, .4, 1.5) * (.85 + .3 * hn9(floor(p9 * 60.))), smoothstep(.12, 1.05, bare9 + (vn9(p9 * 9.) - .5) * .55 + (gr9 - 1.) * -.3) * step(.02, bare9)); }
 `;
-function patchLawn(m: T.MeshStandardMaterial) {
+/* x: bare earth, y: thin straw coloured grass round it. The map holds metres to the nearest edge and to the nearest trunk */
+const NOISE = 'float hn9(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nfloat vn9(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hn9(i), hn9(i + vec2(1., 0.)), f.x), mix(hn9(i + vec2(0., 1.)), hn9(i + vec2(1.)), f.x), f.y); }\n';
+const WEAR = `uniform sampler2D uWear9; uniform vec4 uBox9;
+vec2 wear9(vec2 p) { if (uBox9.w < .5) return vec2(0.); vec2 q = (p - uBox9.xy) / uBox9.z + .5; if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) return vec2(0.); vec2 d = textureLod(uWear9, q, 0.).rg * vec2(2.55, 4.);
+  float n = vn9(p * .9 + 11.) * .55 + vn9(p * 3.7) * .45, w = mix(.12, 1.1, smoothstep(.3, .72, vn9(p * .16 + 5.))), e = d.x + (n - .5) * .5, t = d.y + (n - .5) * 1.5;
+  float b = max(1. - smoothstep(w * .35, w, e), 1. - smoothstep(.45, 1.35, t)); return vec2(b, max(1. - smoothstep(w * .8, w * 1.9 + .25, e), 1. - smoothstep(1.1, 2.8, t)) * (.55 + .45 * n)); }
+`;
+type WearU = { uWear9: { value: T.Texture | null }; uBox9: { value: T.Vector4 } };
+function patchLawn(m: T.MeshStandardMaterial, W: WearU) {
   if (m.userData.lawn9) return; m.userData.lawn9 = true;
   const was = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = function (sh, r) {
-    was.call(m, sh, r);
+    was.call(m, sh, r); Object.assign(sh.uniforms, W);
     sh.vertexShader = 'varying vec3 vGw9;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vGw9 = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    sh.fragmentShader = 'varying vec3 vGw9;\nfloat hn9(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\nfloat vn9(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hn9(i), hn9(i + vec2(1., 0.)), f.x), mix(hn9(i + vec2(0., 1.)), hn9(i + vec2(1.)), f.x), f.y); }\n'
-      + sh.fragmentShader.replace('#include <lights_physical_fragment>', LAWN.replace('texture2DLodEXT', 'textureLod') + '#include <lights_physical_fragment>');
+    sh.fragmentShader = 'varying vec3 vGw9;\n' + NOISE + WEAR
+      + sh.fragmentShader.replace('#include <lights_physical_fragment>', LAWN.replace('texture2DLodEXT', 'textureLod') + '#include <lights_physical_fragment>\n material.specularColor *= .3; material.specularColorBlended *= .3; material.specularF90 = .1; material.roughness = max(material.roughness, .85);')   /* a field of blades has no sheen at a low angle: it shone like a wet slab toward the sun */;
   };
   m.customProgramCacheKey = () => 'lawn9' + key; m.needsUpdate = true;
 }
@@ -52,7 +65,7 @@ export function readGround(k: Kit) {
   const trees = k.treesAsked, map = new Map<string, Ground>(); grounds.set(k, map);
   const hedges = k.objects.filter((o) => (o.material as T.Material).userData?.hedge !== undefined);
   if (hedges.length) coat(k, hedges);
-  if (!NODE) lawns(k);
+  if (!NODE) { lawns(k); if (!EXPORT) survey(k); }
   if (!trees.length) return;
   type B = { o: T.Mesh; b: T.Box3; w: number; d: number };
   const boxes: B[] = k.objects.filter((o) => !Array.isArray(o.material)).map((o) => { o.updateMatrixWorld(); if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox!.clone().applyMatrix4(o.matrixWorld); return { o, b, w: b.max.x - b.min.x, d: b.max.z - b.min.z }; });
@@ -124,7 +137,7 @@ function dress(k: Kit, sp: string, feet: Foot[]) {
   for (const f of feet) {
     const g = G.get(at(f.x, f.z)); if (!g || g.kind === 'none') continue; const h = hash(f.x, f.z), soft = !!g.soft?.userData.lawn9 || /soil|earth|gravel|bark/i.test(String((g.soft as T.MeshStandardMaterial)?.map?.name ?? ''));
     if (g.kind === 'planter') beds.push(new T.Matrix4().compose(V(g.cx, g.top + 0.006, g.cz), q.setFromAxisAngle(Y, g.ry), V(Math.max(0.3, g.w - 0.2), 1, Math.max(0.3, g.d - 0.2))));
-    else if (soft || !g.clear) { const s = Math.min(2.6, 0.7 + f.r * 5.5) * (soft ? 1 : 0.62); rings.push(new T.Matrix4().compose(V(f.x, g.top + 0.006 + h * 0.004, f.z), q.setFromAxisAngle(Y, h * 6.28), V(s, 1, s * (0.85 + 0.2 * h)))); }
+    else if (soft || !g.clear) { const s = Math.min(2.6, 0.7 + f.r * 5.5) * (soft ? 1 : 0.62); if (!g.soft?.userData.lawn9) rings.push(new T.Matrix4().compose(V(f.x, g.top + 0.006 + h * 0.004, f.z), q.setFromAxisAngle(Y, h * 6.28), V(s, 1, s * (0.85 + 0.2 * h)))); }
     else { const m = new T.Matrix4().compose(V(f.x, g.top + 0.004, f.z), q.setFromAxisAngle(Y, g.long ? Math.PI / 2 : 0), V(1, 1, 1)); pits.push(m); (h < 0.42 ? guards : edges).push(m); }
     if (sp === 'cherry' && high) petals.push(new T.Matrix4().compose(V(f.x, g.top + 0.011 + h * 0.012, f.z), q.setFromAxisAngle(Y, h * 6.28), V(4.6 + h, 1, 4.6 + h)));
   }
@@ -192,22 +205,22 @@ function lawns(k: Kit) {
   const job = (async () => {
     await Promise.race([Promise.allSettled(before), new Promise((r) => setTimeout(r, 9000))]); const names = new Map<T.Material, string>(); for (const [key, m] of (k as unknown as { mats: Map<string, T.Material> }).mats) names.set(m, key);
     const found = new Set<T.MeshStandardMaterial>(); k.scene.traverse((o) => { const m = (o as T.Mesh).material as T.Material; if ((o as T.Mesh).isMesh && m && !Array.isArray(m) && !(o as T.InstancedMesh).isInstancedMesh && isGrass(m, names.get(m) ?? '')) found.add(m as T.MeshStandardMaterial); });
-    if (!found.size) return; found.forEach(patchLawn); if (k.o.quality === 'high' && !EXPORT) blades(k);
+    if (!found.size) return; const W: WearU = { uWear9: { value: null }, uBox9: { value: new T.Vector4() } }; wearOf.set(k, W); found.forEach((m) => patchLawn(m, W)); if (k.o.quality === 'high' && !EXPORT) blades(k, W);
   })(); ready.set(k, job.catch(() => {})); k.pending.push(job);
 }
-function blades(k: Kit) {
+function blades(k: Kit, W: WearU) {
   const n = 24000, R = rng(99), per = 4, geo = new T.InstancedBufferGeometry(), pos: number[] = [], bl: number[] = [];
   for (let b = 0; b < per; b++) { const a = R() * 6.28, d = R() * 0.045, x = Math.cos(a) * d, z = Math.sin(a) * d, f = R() * 6.28, h = 0.6 + R() * 0.5, lean = 0.25 + R() * 0.55; for (const [s, t] of [[-1, 0], [1, 0], [0, 1]]) { pos.push(x, t * h, z); bl.push(s * Math.cos(f), s * Math.sin(f), lean * t * Math.cos(f + 1.4), lean * t * Math.sin(f + 1.4)); } }
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('aB', new T.Float32BufferAttribute(bl, 4)); geo.setAttribute('normal', new T.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
   const cell = new Float32Array(n * 4); for (let i = 0; i < n; i++) cell.set([R(), R(), R(), R()], i * 4); geo.setAttribute('aI', new T.InstancedBufferAttribute(cell, 4)); geo.instanceCount = n;
   const U = { uPlan: { value: null as T.Texture | null }, uMid: { value: new T.Vector3() }, uEye9: { value: new T.Vector3() } }, m = new T.MeshStandardMaterial({ roughness: 0.85, side: T.DoubleSide }); m.envMapIntensity = 0.6;
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = `attribute vec4 aB, aI; uniform sampler2D uPlan; uniform vec3 uMid, uEye9; varying vec4 vBl;\n` + sh.vertexShader.replace('#include <begin_vertex>', `
+    Object.assign(sh.uniforms, U, W);
+    sh.vertexShader = `attribute vec4 aB, aI; uniform sampler2D uPlan; uniform vec3 uMid, uEye9; varying vec4 vBl;\n` + NOISE + WEAR + sh.vertexShader.replace('#include <begin_vertex>', `
       vec2 c = mod(aI.xy * ${FIELD}. - uEye9.xz, ${FIELD}.) - ${FIELD / 2}; float d = length(c); c += uEye9.xz; vec2 uv9 = (c - uMid.xz) / ${SPAN}. + .5; vec4 g = textureLod(uPlan, vec2(uv9.x, 1. - uv9.y), 0.);
-      float on = step(-500., g.a) * step(.001, g.g) * smoothstep(${FIELD / 2 - 0.2}, ${FIELD / 2 - 3}, d) * step(abs(uEye9.y - 1.6 - g.a), 5.), tall = (.034 + .05 * aI.z * aI.z) * on, wide = (.0028 + .0013 * d) * on;
+      float on = step(-500., g.a) * step(.001, g.g) * smoothstep(${FIELD / 2 - 0.2}, ${FIELD / 2 - 3}, d) * step(abs(uEye9.y - 1.6 - g.a), 5.); vec2 w9 = wear9(c); on *= step(w9.x * 1.1, aI.w) * mix(1., .7, w9.y); float tall = (.034 + .05 * aI.z * aI.z) * on, wide = (.0028 + .0013 * d) * on;
       vec3 transformed = vec3(c.x + position.x + aB.x * wide + aB.z * tall, g.a + position.y * tall - .004, c.y + position.z + aB.y * wide + aB.w * tall);
-      vBl = vec4(mix(g.rgb, dot(g.rgb, vec3(.2126, .7152, .0722)) * vec3(.86, 1.16, .36), .6) * (.82 + .4 * aI.w) * mix(vec3(.5), vec3(1.22, 1.2, 1.08), position.y), 1.);`);
+      vBl = vec4(mix(g.rgb, dot(g.rgb, vec3(.2126, .7152, .0722)) * vec3(.86, 1.16, .36), .6) * (.82 + .4 * aI.w) * mix(vec3(1.), vec3(1.5, 1.12, .8), w9.y * .6) * mix(vec3(.5), vec3(1.22, 1.2, 1.08), position.y), 1.);`);
     sh.fragmentShader = 'varying vec4 vBl;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vBl.rgb;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz);');
   };
   m.customProgramCacheKey = () => 'blade9';
@@ -232,4 +245,70 @@ function blades(k: Kit) {
     if (!rt || Math.hypot(eye.x - mid.x, eye.z - mid.z) > SPAN / 2 - 10 || Math.abs(eye.y - mid.y) > 5) { busy = true; try { plan(a[0] as T.WebGLRenderer); } finally { busy = false; } }
   };
   geo.addEventListener('dispose', () => rt?.dispose());
+}
+
+/* ---------- the ground from above, once a room (round 10) ----------
+   One picture of the place taken straight down: what is lawn, what is not, and how high the ground stands. From it come
+   the wear map (metres to the nearest path and trunk) and a place on the real ground for every fallen leaf. */
+const wearOf = new WeakMap<Kit, WearU>();
+function survey(k: Kit) {
+  const alive = () => (k as unknown as { live: boolean }).live; let go = false, done = false, frames = 0;
+  k.pending.push((ready.get(k) ?? Promise.resolve()).then(() => { go = true; }));
+  const prev = k.scene.onBeforeRender;
+  k.scene.onBeforeRender = function (this: T.Scene, ...a: Parameters<typeof prev>) {
+    prev.apply(this, a); const cam = a[2] as T.PerspectiveCamera; if (done || !go || !alive() || !cam.isPerspectiveCamera || (cam.fov === 90 && cam.aspect === 1)) return;
+    const main = (window as unknown as { __museum?: { camera?: T.Camera } }).__museum?.camera; if ((main && main !== cam) || ++frames < 16) return;
+    const W = wearOf.get(k); if (!W && !k.treesAsked.length) { done = true; return; }
+    let any = false, swapped = false; k.scene.traverse((q) => { const m = (q as T.Mesh).material as T.Material | undefined; if ((q as T.Mesh).isMesh && q.visible && m && !Array.isArray(m)) { any = true; if ((m as T.ShaderMaterial).isShaderMaterial && (m as T.ShaderMaterial).uniforms?.uRough) swapped = true; } });
+    if (!any || swapped) return;   // the surface pass has its own materials on: wait for the picture itself
+    done = true; try { measure(k, a[0] as T.WebGLRenderer, W); } catch (e) { console.warn('[museum] survey', e); }
+  };
+}
+function measure(k: Kit, r: T.WebGLRenderer, W?: WearU) {
+  const high = k.o.quality === 'high', N = high ? 1024 : 512, box = new T.Box3(), p = k.visitor, q3 = new T.Vector3();
+  for (const t of k.treesAsked) box.expandByPoint(q3.set(t.x, 0, t.z));
+  if (W) k.scene.traverse((q) => { const s = q as T.Mesh; if (s.isMesh && !Array.isArray(s.material) && s.material.userData.lawn9) box.expandByObject(s); });
+  box.min.x = Math.max(box.min.x - 4, p.x - 75); box.max.x = Math.min(box.max.x + 4, p.x + 75); box.min.z = Math.max(box.min.z - 4, p.z - 75); box.max.z = Math.min(box.max.z + 4, p.z + 75);
+  const span = Math.max(box.max.x - box.min.x, box.max.z - box.min.z), cx = (box.min.x + box.max.x) / 2, cz = (box.min.z + box.max.z) / 2; if (!(span > 4)) return;
+  const S = new T.Scene(), cam = new T.OrthographicCamera(-span / 2, span / 2, span / 2, -span / 2, 0.1, 500); cam.position.set(cx, 300, cz); cam.up.set(0, 0, -1); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld();
+  const mat = (lawn: number) => new T.ShaderMaterial({ side: T.DoubleSide, blending: T.NoBlending, vertexShader: 'varying float h; void main() { vec4 w = modelMatrix * vec4(position, 1.); h = w.y; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: `varying float h; void main() { gl_FragColor = vec4(${lawn}., 0., 0., h); }` });
+  const no = mat(0), yes = mat(1);
+  k.scene.traverseVisible((q) => { const s = q as T.Mesh; if (!s.isMesh || (s as T.InstancedMesh).isInstancedMesh || (s as T.SkinnedMesh).isSkinnedMesh || Array.isArray(s.material) || s.material.transparent || s.material.side === T.BackSide || !s.material.depthWrite || !s.material.depthTest || (s.material as T.ShaderMaterial).isShaderMaterial || !s.geometry.attributes.position) return; const c = new T.Mesh(s.geometry, s.material.userData.lawn9 ? yes : no); c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; c.matrix.copy(s.matrixWorld); c.matrixWorld.copy(s.matrixWorld); c.frustumCulled = false; S.add(c); });
+  const rt = new T.WebGLRenderTarget(N, N, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }), was = r.getRenderTarget(), auto = r.autoClear, cc = r.getClearColor(new T.Color()), ca = r.getClearAlpha(), sh = r.shadowMap.autoUpdate, px = new Float32Array(N * N * 4);
+  try { r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.setClearColor(0, 0); r.autoClear = true; r.render(S, cam); r.readRenderTargetPixels(rt, 0, 0, N, N, px); } finally { r.setRenderTarget(was); r.setClearColor(cc, ca); r.autoClear = auto; r.shadowMap.autoUpdate = sh; rt.dispose(); no.dispose(); yes.dispose(); }
+  /* row 0 of the read is the south edge (largest z) */
+  const cell = span / N, col = (x: number) => Math.floor((x - cx) / cell + N / 2), row = (z: number) => Math.floor(N / 2 - (z - cz) / cell);
+  if (W) {
+    const d = new Float32Array(N * N), t = new Float32Array(N * N).fill(4), out = new Uint8Array(N * N * 4), D = Math.SQRT2;
+    for (let i = 0; i < N * N; i++) d[i] = px[i * 4] > 0.5 || px[i * 4 + 3] === 0 ? 1e6 : 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x; let v = d[i]; if (!v) continue; if (x) v = Math.min(v, d[i - 1] + 1); if (y) { v = Math.min(v, d[i - N] + 1); if (x) v = Math.min(v, d[i - N - 1] + D); if (x < N - 1) v = Math.min(v, d[i - N + 1] + D); } d[i] = v; }
+    for (let y = N - 1; y >= 0; y--) for (let x = N - 1; x >= 0; x--) { const i = y * N + x; let v = d[i]; if (!v) continue; if (x < N - 1) v = Math.min(v, d[i + 1] + 1); if (y < N - 1) { v = Math.min(v, d[i + N] + 1); if (x < N - 1) v = Math.min(v, d[i + N + 1] + D); if (x) v = Math.min(v, d[i + N - 1] + D); } d[i] = v; }
+    const R = Math.ceil(4 / cell);
+    for (const q of k.treesAsked) { const a = col(q.x), b = row(q.z), g = Math.min(1.6, Math.max(0.7, q.r / 2.4)); for (let y = Math.max(0, b - R); y <= Math.min(N - 1, b + R); y++) for (let x = Math.max(0, a - R); x <= Math.min(N - 1, a + R); x++) { const e = (Math.hypot(x - a, y - b) * cell) / g, i = y * N + x; if (e < t[i]) t[i] = e; } }
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, j = ((N - 1 - y) * N + x) * 4; out[j] = Math.min(255, d[i] * cell * 100); out[j + 1] = Math.min(255, t[i] * 63.75); out[j + 3] = 255; }
+    const tex = new T.DataTexture(out, N, N); tex.minFilter = tex.magFilter = T.LinearFilter; tex.needsUpdate = true; W.uWear9.value = tex; W.uBox9.value.set(cx, cz, span, 1);
+    owned(k, tex);
+  }
+  litter(k, (x, z) => { const a = col(x), b = row(z); return a < 0 || b < 0 || a >= N || b >= N ? -999 : px[(b * N + a) * 4 + 3]; }, high);
+}
+/* the room frees what its meshes wear; this map is worn through a uniform, so a mesh that is never drawn carries it */
+function owned(k: Kit, tex: T.Texture) { const m = new T.MeshBasicMaterial({ map: tex }), o = new T.Mesh(new T.BufferGeometry(), m); o.visible = false; k.scene.add(o); k.dynamic.add(o); }
+
+/* fallen leaves, on the ground that is really there: thick by the trunk and in the lee, thin at the edge of the crown */
+function litter(k: Kit, ground: (x: number, z: number) => number, high: boolean) {
+  const trees = k.treesAsked.filter((t) => !t.bare && t.kind !== 'palm' && t.kind !== 'bare'); if (!trees.length) return;
+  const cap = high ? 3200 : 600, per = Math.min(high ? 70 : 16, Math.floor(cap / trees.length)), p = k.visitor, M: T.Matrix4[] = [], C: T.Color[] = [], q = new T.Quaternion(), q2 = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), X = new T.Vector3(1, 0, 0), pal = [0x6b4a2a, 0x7d5c34, 0x553a22, 0x86703f, 0x5f6a33, 0x4a3a24, 0x74662f].map((c) => new T.Color(c));
+  for (const t of trees) {
+    if (Math.hypot(t.x - p.x, t.z - p.z) > 85) continue; const R = rng(Math.floor(hash(t.x, t.z) * 1e6) + 7), cr = Math.max(1.4, t.r * 1.35), blow = R() * 6.28, n = Math.round(per * Math.min(1.3, 0.55 + t.r * 0.25));
+    for (let i = 0; i < n; i++) {
+      const a = R() * 6.28, d = 0.25 + (cr - 0.25) * R() ** 0.8, x = t.x + Math.cos(a) * d + Math.cos(blow) * d * 0.25, z = t.z + Math.sin(a) * d + Math.sin(blow) * d * 0.25, y = ground(x, z); if (Math.abs(y - t.y) > 0.6 + d * 0.35 || y === 0 && t.y > 0.6) continue;
+      const s = 0.045 + R() * 0.05; q.setFromAxisAngle(Y, R() * 6.28).multiply(q2.setFromAxisAngle(X, -Math.PI / 2 + (R() - 0.5) * 0.5));
+      M.push(new T.Matrix4().compose(new T.Vector3(x, y + 0.008 + R() * 0.008, z), q, new T.Vector3(s, s * (0.75 + R() * 0.4), s))); C.push(pal[Math.floor(R() * pal.length)].clone().multiplyScalar(0.75 + R() * 0.5));
+    }
+  }
+  if (!M.length) return;
+  /* a leaf outline in eight triangles, curled along its rib */
+  const g = new T.BufferGeometry(), O = [[-0.5, 0], [-0.18, 0.3], [0.1, 0.36], [0.3, 0.17], [0.5, 0], [0.3, -0.17], [0.1, -0.36], [-0.18, -0.3]], P = [0, 0, 0], I: number[] = []; for (const [x, y] of O) P.push(x, y, Math.abs(y) * 0.5 + x * x * 0.5); for (let i = 0; i < 8; i++) I.push(0, 1 + ((i + 1) % 8), 1 + i);
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+  const m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, side: T.DoubleSide }), o = new T.InstancedMesh(g, m, M.length); m.envMapIntensity = 0.6; M.forEach((x, i) => { o.setMatrixAt(i, x); o.setColorAt(i, C[i]); }); o.computeBoundingSphere(); o.receiveShadow = high; o.castShadow = false; o.userData.noAO = o.userData.noVel = o.userData.keepShadow = true; k.scene.add(o); k.dynamic.add(o);
 }

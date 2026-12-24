@@ -10,6 +10,8 @@ import { hero, heroInstances } from './heroes';
 import { hsign, paintTex, anamorphTex } from './f';
 import { anamorph, fireflyPlate } from './a';
 import type { Kit } from '../kit';
+import { KIND, WALL, Walls, skin, terrace, windowCard, type Face } from '../facades';
+import * as J from '../joinery';
 
 const PI = Math.PI;
 
@@ -141,7 +143,7 @@ export const momaatrium: RoomDef = {
     k.egg(v(AX + AW / 2 - 6.4, 2.2, AZ + AD / 2 - 7), { id: 'momaatrium-2019', title: 'Bigger again', year: '2019', text: 'MoMA expanded again with Diller Scofidio + Renfro and Gensler and reopened on 21 October 2019, adding 47,000 square feet of gallery space and bringing the museum to 708,000 square feet in all.', clue: 'Start up the stair on the east side of the atrium.', source: { name: 'Museum of Modern Art, Wikipedia', url: 'https://en.wikipedia.org/wiki/Museum_of_Modern_Art' } }, { r: 1.4 });
     donorWall(k, AX, 4.6, AZ - AD / 2 + 0.42, 0, 12, true);
     for (const x of [-10, 10]) k.prop('museum_bench', AX + x, 0.15, AZ, { height: 0.58, keepOut: 1.4 });
-    k.prop('bronze_figure', AX - 8, 0.15, AZ - 12, { height: 3.2, keepOut: 1.4 }); k.prop('noguchi_stone_2', AX + 8, 0.15, AZ + 10, { height: 2.6, keepOut: 1.6 });
+    k.prop('bronze_figure', AX - 8, 0.15, AZ - 12, { height: 3.2, keepOut: 1.4 }); k.prop('indoor10/basalt_stone_2', AX + 8, 0.15, AZ + 10, { height: 2.6, keepOut: 1.6 });
     k.crowd([v(-6, 0.15, FZ - 4), v(0, 0.15, AZ + 12), v(-10, 0.15, AZ - 4), v(8, 0.15, AZ - 16), v(12, 0.15, AZ + 6)], 28, { seed: 116, speed: 0.4, spread: 2.6, animate: !ctx.reduced, closed: true, colors: [0x151517, 0x24262c, 0xe6e2da, 0x8a3a3a, 0x33477f, 0xd8d0c0] });
     k.crowd([v(AX - 12, 7.6, AZ - 18), v(AX - 12, 7.6, AZ + 18)], 8, { seed: 117, speed: 0.3, spread: 1.6, animate: !ctx.reduced });
     k.censusWall({ x: AX + AW / 2 - 0.82, y: 16, z: AZ, rotY: -PI / 2, cols: 40, rows: 10, tile: 0.55, gap: 0.05, start: ctx.wallStart(5500, 400), pieces: ctx.all, backing: dark });
@@ -399,6 +401,10 @@ export const neuegalerie: RoomDef = {
     const treadG = new T.BoxGeometry(2.4, 0.16, 0.34), tm: T.Matrix4[] = []; const tan = new T.Vector3(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0);
     for (let i = 0; i < 90; i++) { const p = hp[i]; hs.getTangentAt(i / 90, tan); q.setFromAxisAngle(up, Math.atan2(tan.x, tan.z)); tm.push(new T.Matrix4().compose(p.clone().add(v(0, -0.2, 0)), q, new T.Vector3(1, 1, 1))); }
     k.instances(treadG, marble, tm);
+    /* round 10: the stair was a row of floating slabs. Strings on both edges, a plastered soffit, balusters under both rails */
+    { const at = (r: number) => hp.map((p) => { const d = Math.hypot(p.x - SX, p.z - SZ); return v(SX + ((p.x - SX) / d) * r, p.y - 0.2, SZ + ((p.z - SZ) / d) * r); }), rad = (s: number) => (p: T.Vector3) => v(p.x - SX, 0, p.z - SZ).normalize().multiplyScalar(s), ds = k.pbr('ngCream2', X.plaster(0xe8e0d0, 136), 0.4, { side: T.DoubleSide });
+      k.mesh(J.band(at(4.38), 0.16, 0.3, rad(1), 0.07), ds, 0, 0, 0); k.mesh(J.band(at(2.02), 0.16, 0.3, rad(-1), 0.07), ds, 0, 0, 0); k.mesh(J.band(at(2.02), -0.2, 0.26, rad(1), 2.38), ds, 0, 0, 0);
+      const bal = (r: number) => at(r).map((p) => [p.x, p.y + 0.08, p.z]); J.bars(k, bal(4.35), 1.02, 0.009, bronze, true); J.bars(k, bal(2.08), 1.02, 0.009, bronze, true); k.curve(at(2.08).filter((_, i) => i % 2 === 0).map((p) => p.clone().add(v(0, 1.1, 0))), 0.03, bronze, 45); }
     k.curve(hp.filter((_, i) => i % 2 === 0).map((p) => v(SX + (p.x - SX) * 1.36, p.y + 0.9, SZ + (p.z - SZ) * 1.36)), 0.04, bronze, 45);
     k.mesh(new T.CylinderGeometry(4.6, 4.6, 0.4, 32), cream, SX, 5.4, SZ);
     k.mesh(new T.CylinderGeometry(4.4, 4.4, 5.6, 32, 1, true), k.flat(0x000000, 0, 1, { transparent: true, opacity: 0 }), SX, 8.2, SZ);
@@ -460,8 +466,14 @@ export const neuegalerie: RoomDef = {
       for (const x of [-20.6, -16.6]) pil(x, nz + 0.22, 0);
       for (const x of [-35.6, -23.4, -16.4]) pil(x, sz - 0.22, 0);
       /* a coffered plaster ceiling over the hall: beams both ways under the slab */
-      for (let x = MX - IW / 2 + 3.1; x < MX + IW / 2; x += 3.1) k.box(0.28, 0.34, ID - 0.6, x, 5.03, MZ, cream);
-      for (let z = MZ - ID / 2 + 3.2; z < MZ + ID / 2; z += 3.2) k.box(IW - 0.6, 0.34, 0.28, MX, 5.03, z, cream);
+      const coff = k.pbr('ngCoffer', X.plaster(0xf0eadc, 137), 0.4, { emissive: 0x4a4436, emissiveIntensity: 0.5 });
+      for (let x = MX - IW / 2 + 3.1; x < MX + IW / 2; x += 3.1) k.box(0.26, 0.2, ID - 0.6, x, 5.1, MZ, coff);
+      for (let z = MZ - ID / 2 + 3.2; z < MZ + ID / 2; z += 3.2) k.box(IW - 0.6, 0.2, 0.26, MX, 5.1, z, coff);
+      /* round 10: every coffer gets its moulding and a rosette, the walls their planted panels */
+      { const fr: T.Matrix4[] = [], ro: T.Matrix4[] = []; for (let x = MX - IW / 2 + 1.55; x < MX + IW / 2; x += 3.1) for (let z = MZ - ID / 2 + 1.6; z < MZ + ID / 2; z += 3.2) { fr.push(new T.Matrix4().makeTranslation(x, 5.19, z)); ro.push(new T.Matrix4().makeTranslation(x, 5.2, z)); }
+        for (const [w, d, dx, dz] of [[2.6, 0.06, 0, 1.3], [2.6, 0.06, 0, -1.3], [0.06, 2.6, 1.25, 0], [0.06, 2.6, -1.25, 0], [2.2, 0.03, 0, 1.08], [2.2, 0.03, 0, -1.08], [0.03, 2.2, 1.05, 0], [0.03, 2.2, -1.05, 0]]) k.instances(new T.BoxGeometry(w, 0.035, d).translate(dx, 0, dz), coff, fr).castShadow = false;
+        k.instances(new T.LatheGeometry([[0, -0.07], [0.05, -0.065], [0.07, -0.035], [0.17, -0.03], [0.2, -0.012], [0.25, -0.012], [0.26, 0]].map(([a, b]) => new T.Vector2(a, b)), 24), coff, ro).castShadow = false;
+        const P: [number, number, number, number, number, number][] = []; for (const [z, w] of [[-9.8, 3.2], [-5.5, 2.7], [9.3, 2.5]]) P.push([wx + 0.15, 2.85, MZ + z, w, 2.4, PI / 2]); for (const [x, w] of [[-23.0, 3.0], [-18.6, 2.8]]) P.push([x, 2.85, nz + 0.15, w, 2.4, 0]); for (const x of [-33.3, -29.5, -25.7]) P.push([x, 2.85, sz - 0.15, 3.2, 2.4, PI]); J.panels(k, P, coff); }
       /* upstairs: the salon's missing south wall, panelled like the rest */
       k.box(IW, 4.4, 0.3, MX, UY + 2.2, sz - 0.2, wood);
       /* a gilt frieze under the hall cornice: Firefly Vienna 1900 pattern, gilt until it lands */
@@ -493,7 +505,7 @@ export const neuegalerie: RoomDef = {
     }
     /* chandeliers in the hall, the cafe and the salon, a tall case clock, a console with a mantel clock (Poly Haven, CC0) */
     void hero(k, 'neuegalerie/ph_Chandelier_01', { height: 1.3 }).then((h) => { if (!h || !k.live) return; noShadow(h); [[MX, UY + 3.1, MZ - 5], [MX, UY + 3.1, MZ + 6]].forEach(([x, y, z], i) => { const c = i ? h.clone() : h; c.position.set(x, y, z); k.add(c); }); });
-    void hero(k, 'neuegalerie/ph_lantern_chandelier_01', { height: 1.2 }).then((h) => { if (!h || !k.live) return; noShadow(h); [[-21, 4.0, -6], [-21, 4.0, 6], [CX - 4, 4.0, CZ], [CX + 2, 4.0, CZ]].forEach(([x, y, z], i) => { const c = i ? h.clone() : h; c.position.set(x, y, z); k.add(c); }); });
+    void hero(k, 'neuegalerie/ph_lantern_chandelier_01', { height: 1.2 }).then((h) => { if (!h || !k.live) return; noShadow(h); { const b = new T.Mesh(new T.SphereGeometry(0.09, 12, 8), k.glow(0xffe2b4)); b.position.y = 0.42; h.add(b); } [[-21, 4.0, -6], [-21, 4.0, 6], [CX - 4, 4.0, CZ], [CX + 2, 4.0, CZ]].forEach(([x, y, z], i) => { const c = i ? h.clone() : h; c.position.set(x, y, z); k.add(c); }); });
     many(k, 'neuegalerie/ph_vintage_grandfather_clock_01', { height: 2.3 }, [[MX + IW / 2 - 1.6, 0.3, MZ + ID / 2 - 0.55, PI]]); k.keepOut.push({ x: MX + IW / 2 - 1.6, z: MZ + ID / 2 - 0.7, r: 0.6 });
     many(k, 'neuegalerie/ph_ClassicConsole_01', { width: 1.5 }, [[MX - IW / 2 + 0.6, UY + 0.15, MZ - 12.4, PI / 2]]); k.keepOut.push({ x: MX - IW / 2 + 0.7, z: MZ - 12.4, r: 0.9 });
     void hero(k, 'neuegalerie/ph_ClassicConsole_01', { width: 1.5 }).then((h) => { if (!h || !k.live) return; const top = (h.userData.size as T.Vector3).y; many(k, 'neuegalerie/ph_mantel_clock_01', { height: 0.42 }, [[MX - IW / 2 + 0.6, UY + 0.15 + top, MZ - 12.4, PI / 2]], noShadow); });
@@ -699,25 +711,41 @@ export const breuer: RoomDef = {
       blue = sc(k, 'breuer', 'granite_tile', 1.4, () => X.pavers(0x5a6068, 142), { roughness: 0.5, color: new T.Color(0.9, 1.0, 1.2) }, 0x5a6068),
       dark = k.flat(0x1a1c20, 0.5, 0.6), glass = k.glass(0xdcecf6, 0.14, 0.04), glow = k.glow(0xfff4e8), white = k.flat(0xf4f4f2, 0, 0.9);
     // Madison Avenue, the moat, the bridge, the cantilevers
-    scanStreet(k, 'breuer', { w: 22, len: 140, z: 40, x: 0 });
-    blockFront(k, { x: -44, z0: 100, count: 10, face: 1, seed: 276, h: [16, 30] });
+    /* round 10: the avenue ran end on into the building and paved over its own moat. Madison crosses in front now, the
+       court is open to the sky, 75th Street goes down the side and the rest of the block stands where it stands */
+    { const asphalt = sc(k, 'breuer', 'asphalt_02', 3, () => X.asphalt(0x24282d), { roughness: 0.85 }, 0x303438), pav = sc(k, 'breuer', 'concrete_pavers', 1.6, () => X.pavers(0x8e8b84, 5), { roughness: 0.85 }, 0x8e8b84), curb = k.pbr('curbS', X.ashlar(0x8a8a86, 4, 2), 0.35), paint = k.flat(0xdedbd2, 0, 0.7), yel = k.flat(0xe6a626, 0, 0.6);
+      k.box(230, 0.3, 17, 0, -0.15, 33.5, asphalt); k.box(10, 0.3, 90, 33, -0.15, -20, asphalt); for (const dz of [-0.14, 0.14]) k.box(224, 0.012, 0.09, 0, 0.01, 33.5 + dz, yel);
+      k.box(142, 0.28, 7.1, -43, 0, 21.4, pav); k.box(77, 0.28, 7.1, 76.5, 0, 21.4, pav); k.box(230, 0.28, 7, 0, 0, 45.5, pav); k.box(142, 0.32, 0.3, -43, 0.02, 25.1, curb); k.box(77, 0.32, 0.3, 76.5, 0.02, 25.1, curb); k.box(230, 0.32, 0.3, 0, 0.02, 41.9, curb);
+      k.box(88, 0.28, 8, -70, 0, 14, pav); k.box(4.6, 0.28, 70, 25.7, 0, -17.2, pav); k.box(77, 0.28, 8, 76.5, 0, 14, pav); k.box(2.4, 0.28, 20, -24.6, 0, 8, pav); for (const s of [-1, 1]) k.box(10, 0.28, 64, s * 21.9, -0.02, -29.4, pav);
+      for (let z = 26.4; z < 41; z += 1.3) for (const x of [-22, 25]) k.box(3, 0.014, 0.65, x, 0.012, z, paint);
+      terrace(k, { u0: -80, u1: -26.4, line: 10.5, face: 1, along: 'x', h: [17, 34], w: [9, 14], depth: 20, seed: 945, shops: 0.95 }); terrace(k, { u0: 38, u1: 84, line: 10.5, face: 1, along: 'x', h: [17, 32], w: [9, 14], depth: 20, seed: 946, shops: 0.95 }); terrace(k, { u0: -84, u1: 84, line: 49, face: -1, along: 'x', h: [15, 30], w: [8, 13], depth: 14, seed: 947, shops: 0.95, detail: false }); }
     const BX = 0, BZ = -6, BW = 34;
-    k.box(BW + 12, 0.4, 24, BX, -4.2, BZ + 16, blue);
-    for (const s of [-1, 1]) k.box(0.6, 4, 24, BX + s * (BW / 2 + 6), -2, BZ + 16, conc);
+    k.box(BW + 13, 0.4, 15.4, BX, -4.2, BZ + 16.4, blue);
+    for (const s of [-1, 1]) k.box(0.6, 5, 15.2, BX + s * (BW / 2 + 6), -1.6, BZ + 16.4, conc);
+    for (const s of [-1, 1]) { k.box(20, 5.1, 0.5, s * 13.2, -1.55, BZ + 23.8, conc); k.box(20, 0.1, 0.62, s * 13.2, 1.03, BZ + 23.8, conc); }
+    /* the lower lobby looks into the court through its own wall of glass */
+    k.box(36, 3.6, 0.1, BX, -2.1, BZ + 9, windowCard(k, { kind: KIND.office, lit: 0.8, reveal: 0x4a4a4a, seed: 26 })); k.box(BW + 12, 0.6, 1.2, BX, -0.3, BZ + 8.6, conc);
+    /* the bridge has its own concrete roof on two fins */
+    k.box(6.6, 0.34, 11.5, BX, 3.75, BZ + 15.4, conc); for (const s of [-1, 1]) { k.box(0.34, 3.6, 2.6, BX + s * 3.05, 1.9, BZ + 19.4, conc); k.box(0.34, 3.6, 1.4, BX + s * 3.05, 1.9, BZ + 10.4, conc); k.box(0.3, 1.05, 14, BX + s * 3.05, 0.6, BZ + 16, conc); }
     k.egg(v(BX, 1.6, BZ + 16), { id: 'breuer-moat', title: 'A moat for sculpture', text: 'The sunken areaway along Madison Avenue, sometimes called the moat, was meant for sculpture, and a canopied concrete bridge carries visitors over it into the lobby.', clue: 'Stop halfway across the bridge and look down.', source: { name: 'Breuer Building, Wikipedia', url: 'https://en.wikipedia.org/wiki/Breuer_Building' } }, { r: 1.4 });
     k.box(6, 0.5, 14, BX, 0, BZ + 16, conc); k.rail(BX - 2.8, BZ + 16, 14, dark, 1.0, 'z', 2); k.rail(BX + 2.8, BZ + 16, 14, dark, 1.0, 'z', 2);
     k.block(-BW / 2 - 6, -3.2, BZ + 9, BZ + 24); k.block(3.2, BW / 2 + 6, BZ + 9, BZ + 24);
-    k.prop('bronze_figure', BX - 10, -4, BZ + 16, { height: 3.4 }); k.prop('noguchi_stone_1', BX + 10, -4, BZ + 18, { height: 2.6 }); k.prop('mobile', BX + 8, 2, BZ + 12, { height: 4 });
+    k.prop('bronze_figure', BX - 10, -4, BZ + 16, { height: 3.4 }); k.prop('indoor10/basalt_stone_1', BX + 10, -4, BZ + 18, { height: 2.6 }); k.prop('mobile', BX + 8, 2, BZ + 12, { height: 4 });
     const tiers: [number, number, number][] = [[BW, 8, 0], [BW + 6, 6, 8], [BW + 12, 6, 14], [BW + 18, 6, 20]];
     /* each storey steps out over the moat toward Madison, the inverted ziggurat (the front faces used
        to stay flush at one plane, so nothing overhung the street) */
-    const front = (i: number) => BZ + 9 + i * 2.5;
-    tiers.forEach(([w, h, y], i) => { const d = 30 + i * 4, cz = front(i) - d / 2; k.box(w, h, d, BX, y + h / 2, cz, granite); if (i > 0) k.box(w + 0.4, 0.5, d + 0.4, BX, y + 0.25, cz, dark); });
+    const front = (i: number) => BZ + 9 + i * 2.5, slabs = new Walls(), slab = (): Face => ({ bays: 1, floors: 1, g0: 0, tb: 0, ww: 1, wh: 1, kind: KIND.blank, wall: WALL.slab, lit: 0, rgb: new T.Color(0x77777a), seed: 66 });
+    tiers.forEach(([w, h, y], i) => { const d = 30 + i * 4, cz = front(i) - d / 2;
+      if (i) { slabs.block(BX, cz, w, d, y, h, slab); k.box(w - 0.05, 0.12, d - 0.05, BX, y + 0.05, cz, conc); return; }
+      /* the ground storey was a solid block with the lobby buried in it: walls, two piers and a lintel, and glass between */
+      for (const s of [-1, 1]) { slabs.block(BX + s * (w / 2 - 0.4), cz, 0.8, d, y, h, slab); slabs.block(BX + s * 14, front(0) - 0.5, 5.4, 1.02, y, h, slab); } slabs.block(BX, front(0) - d + 0.4, w, 0.8, y, h, slab); slabs.block(BX, front(0) - 0.5, 22.8, 1, 5.6, h - 5.6, slab); });
+    k.mesh(slabs.geometry(), skin(k));
+    { const bz = k.flat(0x2e2a26, 0.6, 0.45), z = front(0) - 0.25; k.box(22.6, 5.5, 0.05, BX, 2.75, z, glass); for (let i = 0; i <= 10; i++) if (i !== 5) k.box(0.09, 5.6, 0.18, BX - 11.3 + i * 2.26, 2.8, z, bz); k.box(22.6, 0.1, 0.16, BX, 2.9, z, bz); k.box(22.6, 0.14, 0.18, BX, 0.1, z, bz); for (const x of [-0.95, 0, 0.95]) k.box(0.07, 2.8, 0.14, BX + x, 1.45, z + 0.03, bz); for (const s of [-1, 1]) k.box(0.03, 1.1, 0.03, BX + s * 0.14, 1.3, z + 0.14, k.flat(0xb8b4aa, 0.9, 0.3)); }
     /* the one big trapezoid window on the Madison front, turned toward the north instead of tipped at the sky */
-    const tw = k.box(6, 3, 0.4, BX + 8, 24, front(3) + 0.2, glass); tw.rotation.y = -0.4; k.box(6.4, 3.4, 0.3, BX + 8, 24, front(3) + 0.1, conc).rotation.y = -0.4;
+    const tw = k.box(2, 2, 0.1, BX + 8, 23.4, front(3) - 0.4, dark);
     k.egg(tw, { id: 'breuer-window', title: 'Turned from the sun', text: 'The trapezoid windows are angled 20 to 25 degrees away from the sun. The Madison Avenue front has just one, oversized and turned north, and the 75th Street side has six, all tilted west.', clue: 'Find the one angled window high on the Madison Avenue front.', source: { name: 'Breuer Building, Wikipedia', url: 'https://en.wikipedia.org/wiki/Breuer_Building' } }, { r: 2.4 });
     k.egg(v(BX - 9, 1.6, BZ + 25), { id: 'breuer-granite', title: 'Fifteen hundred slabs', year: '1966', text: 'The concrete building is faced with 1,500 slabs of variegated grey granite, mostly dark with white veins, each weighing 500 to 600 pounds. Above the ground floor each gallery level steps out farther than the one below, which is why people call it an inverted ziggurat.', clue: 'Stand at the edge of the moat and look up at the overhangs.', source: { name: 'Breuer Building, Wikipedia', url: 'https://en.wikipedia.org/wiki/Breuer_Building' } }, { r: 1.6 });
-    k.box(8, 5, 0.3, BX, 2.5, BZ + 9.2, glass); k.block(-BW / 2, -3.2, BZ + 8.8, BZ + 9.6); k.block(3.2, BW / 2, BZ + 8.8, BZ + 9.6);
+    k.block(-BW / 2, -3.2, BZ + 8.8, BZ + 9.6); k.block(3.2, BW / 2, BZ + 8.8, BZ + 9.6);
     hsign(k, 'THE BREUER', 4.6, 0.56, BX, 6.6, BZ + 9.06, 0, { fg: '#f0ece4', font: 'W2 Archivo Expanded', size: 0.66, lit: false });
     hsign(k, '945 MADISON AVENUE', 4.6, 0.26, BX, 6.1, BZ + 9.06, 0, { fg: '#f0ece4', font: 'W2 JetBrains Mono', size: 0.7, lit: false });
     mlowBanner(k, BX - 12, 4.2, BZ + 9.4, 0, 2.8, true); blossomFlag(k, BX + 12, 4.2, BZ + 9.4, 0, 2.4, 1, 'ink');
@@ -752,9 +780,14 @@ export const breuer: RoomDef = {
        the street dressed, one trick ---- */
     {
       /* the windows: square frustums of granite flaring out of the wall, glass at the back (one on Madison, three on 75th) */
-      const frus = (x: number, y: number, z: number, ry: number, s: number) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; const f = new T.Mesh(new T.CylinderGeometry(1.5 * s, 2.3 * s, 1.4 * s, 4, 1, true), granite); f.rotation.set(PI / 2, PI / 4, 0); f.position.z = 0.7 * s; g.add(f); const gl = new T.Mesh(new T.PlaneGeometry(2.1 * s, 2.1 * s), k.flat(0x1e262c, 0.7, 0.1)); gl.position.z = 0.05; g.add(gl); k.add(g); };
-      frus(BX + 8, 24, front(3) + 0.05, -0.4, 1.3);
-      for (const [y, z] of [[17, BZ - 2], [17, BZ - 12], [23, BZ - 7]]) { const t = y > 20 ? 3 : 2, hw = (BW + t * 6) / 2; frus(BX + hw + 0.02, y, z, PI / 2 - 0.35, 0.8); }
+      const frus = (x: number, y: number, z: number, ry: number, s: number) => {
+        /* a hood of granite that starts wide on the wall and ends narrow and turned aside, the pane set back inside its mouth */
+        const B = [[-2.5, -1.9, 0], [2.5, -1.9, 0], [2.5, 1.9, 0], [-2.5, 1.9, 0]], M = [[-1.7, -1.25, 0.5], [1.5, -1.25, 1.75], [1.5, 1.25, 1.75], [-1.7, 1.25, 0.5]], I = M.map(([a, c]) => [a * 0.96, c * 0.94, 0.1]), P: number[] = [];
+        const quad = (a: number[], c: number[], d: number[], e: number[]) => P.push(...a, ...c, ...d, ...a, ...d, ...e); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; quad(B[i], B[j], M[j], M[i]); quad(M[i], M[j], I[j], I[i]); }
+        const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.Float32BufferAttribute(P.map((q) => q * s), 3)); hg.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); hg.computeVertexNormals();
+        const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.add(new T.Mesh(hg, k.flat(0x55565a, 0, 0.85, { side: T.DoubleSide }))); const gl = new T.Mesh(new T.PlaneGeometry(3.1 * s, 2.4 * s), windowCard(k, { kind: KIND.curtain, lit: 0.5, reveal: 0x55565a, seed: 26 })); gl.position.set(-0.08 * s, 0, 0.14 * s); g.add(gl); k.add(g); };
+      frus(BX + 8, 23.4, front(3) + 0.01, 0, 1.15);
+      for (const [y, z] of [[17, BZ - 2], [17, BZ - 12], [23, BZ - 7], [23, BZ + 3], [11, BZ - 5]]) { const t = y > 20 ? 3 : y > 14 ? 2 : 1, hw = (BW + t * 6) / 2; frus(BX + hw + 0.01, y, z, PI / 2, 0.62); }
       /* the lobby's grid of round lights as spun aluminium dishes */
       const alu = k.flat(0xc8ccd0, 0.85, 0.3);
       for (let x = -12; x <= 12; x += 4) for (let z = -18; z <= 4; z += 4) k.mesh(new T.CylinderGeometry(0.5, 0.32, 0.14, 20, 1, true), alu, BX + x, 6.12, BZ + z);
@@ -785,7 +818,6 @@ export const breuer: RoomDef = {
         if (!ctx.reduced) k.ticks.push((t) => { win.rotation.y = t * 0.55; });
       }
       k.egg(v(BX + 8, 1.6, BZ - 10), { id: 'breuer-ames', title: 'The window that will not turn', year: '1951', text: 'This is an Ames window, after the American scientist Adelbert Ames Jr., who described the rotating trapezoidal window in 1951. It is a flat trapezoid painted as a window seen in perspective. It turns round and round at an even speed, but most people see it swing back and forth instead, because the eye takes its longer side to be the nearer one. Here it hangs in a building famous for its trapezoid windows.', clue: 'Stand in the lobby and watch the hanging window turn for a while.', source: { name: 'Ames window, Wikipedia', url: 'https://en.wikipedia.org/wiki/Ames_window' } }, { r: 1.6 });
-      fireflyPlate(k, 'assets/museum/tex/breuer/ff_madison_storefronts.webp', 30, 5, BX - 44 + 0.06, 2.6, 30, PI / 2, CLEAR(k));
     }
     // the works: the lobby, the fourth floor gallery on its perimeter and the free standing walls
     const mounts: Mount[] = [];

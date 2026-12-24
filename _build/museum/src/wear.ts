@@ -41,8 +41,15 @@ vec2 cell=vec2(al/12.,mix(w.x,side,has)/3.6),ci=floor(cell),cf=fract(cell)*vec2(
 vec2 q=min(cf-lo,hi-cf);float sq=min(q.x,q.y),patchy=step(.74,h)*smoothstep(-.03,.03,sq),seam=step(.74,h)*(1.-smoothstep(.02,.07,abs(sq)));
 float tar=max(seam,(1.-smoothstep(.004,.014,abs(B.b-.5)))*smoothstep(.52,.56,A.r+(A.b-.5)*.5)*.9);
 vec2 oc=vec2(al/5.8,0.);float oh=rHash(vec2(floor(oc.x),step(0.,mix(vRoad.y,vRoad.x,wide))*5.+3.));vec2 od=vec2((fract(oc.x)-.5)*5.8+(oh-.5)*2.,side-1.9-(oh-.5)*.5);float oil=has*step(.45,oh)*(1.-smoothstep(.12,.5+oh*.2,length(od)+(C.b-.5)*.5));
-float r=mix(.86+(C.b-.5)*.16-patchy*.05,.36,damp);r=mix(r,.46,tar*.8);r=mix(r,.42,oil*.7);r=mix(r,.055,pud);
-float c=(1.+(A.b-.5)*.35+(C.b-.5)*.12)*mix(1.,.72,patchy)*mix(1.,.36,tar)*mix(1.,.5,oil)*mix(1.,.6,damp)*mix(1.,.6,pud);return vec3(r,c,pud);}
+/* round 10: silt and dead leaves along the kerb, the darker polished lines where tyres run, a cast iron grate in the gutter and a cover in the lane */
+float grime=has*(1.-smoothstep(.06,.5+(B.b-.5)*.9,side))*(.55+.45*C.b);
+float lane=mod(side-2.35,3.2)-1.6,tyre=has*step(2.35,side)*exp(-pow((abs(lane)-.78)/.24,2.))*(.6+.8*(A.b-.2));
+float px=min(.2,fwidth(side)+.008),dh=rHash(vec2(floor(al/31.),oh>-1.?step(0.,mix(vRoad.y,vRoad.x,wide))*3.+11.:0.));vec2 dp=vec2((fract(al/31.)-.5)*31.+(dh-.5)*18.,side-.34);
+float din=has*step(.25,dh)*(1.-smoothstep(-px,px,max(abs(dp.x)-.46,abs(dp.y)-.29))),slot=din*(1.-smoothstep(-px,px,max(abs(abs(dp.y)-.13)-.095,abs(mod(dp.x+.03,.12)-.06)-.032)))*(1.-smoothstep(.02,.07,px));
+float mh=rHash(vec2(floor(al/19.),floor((side-2.35)/3.2)+23.));vec2 mp=vec2((fract(al/19.)-.5)*19.+(mh-.5)*9.,lane+(fract(mh*31.)-.5)*.7);float ml=length(mp),mpx=fwidth(ml)+.006,mhole=has*step(2.4,side)*step(.7,mh),lid=mhole*(1.-smoothstep(.38-mpx,.38+mpx,ml)),rim=mhole*(1.-smoothstep(.02,.02+mpx*1.5,abs(ml-.4)));
+float cast_=max(din,lid),stud=lid*(1.-smoothstep(.02,.06,mpx))*step(.5,fract(mp.x*9.))*step(.5,fract(mp.y*9.));
+float r=mix(.86+(C.b-.5)*.16-patchy*.05-tyre*.1,.36,damp);r=mix(r,.46,tar*.8);r=mix(r,.42,oil*.7);r=mix(r,.055,pud);r=mix(r,.5,cast_);
+float c=(1.+(A.b-.5)*.35+(C.b-.5)*.12)*mix(1.,.72,patchy)*mix(1.,.36,tar)*mix(1.,.5,oil)*mix(1.,.6,damp)*mix(1.,.6,pud)*(1.-.42*grime)*(1.-.13*tyre);c=mix(c,.62+.25*stud,cast_);c*=(1.-.9*slot)*(1.-.75*rim);return vec3(r,c,pud*(1.-cast_));}
 `;
 const isRoad = (m: T.Material) => WEAR_ON && !!m.userData.road;
 export const ROAD_NAME = /(?:[aA]sph(?:alt)?[A-Z]?(?:_\d+)?|[-/: ]road|[a-z]Road|street[HT]|hlStreet)(?:[-:.][^_]*)?$/;
@@ -52,6 +59,27 @@ export function roadPlan(g: T.BufferGeometry, box: { width: number; depth: numbe
 }
 /* a kerb: long, low, square in section, standing at the pavement's edge */
 export const kerbLike = (b: { width: number; height: number; depth: number }, y: number) => { const w = Math.min(b.width, b.depth), l = Math.max(b.width, b.depth); return w >= 0.12 && w <= 0.45 && b.height >= 0.12 && b.height <= 0.45 && l > 5 && Math.abs(y) < 0.3; };
+
+/* ---------- road paint (round 10) ---------- */
+/* thermoplastic on a New York street is dirty and half gone: grey where tyres cross it, flaked down to the asphalt in patches, cracked with the road under it.
+   Every line and crossing in the museum was one clean white slab. A painted bar is told by its shape: thin, plain, pale or yellow, lying on the street. */
+const painted = new WeakMap<T.Material, T.Material>();
+export function asPaint(m: T.Material, box: { width: number; height: number; depth: number }, y: number): T.Material | null {
+  const s = m as T.MeshStandardMaterial; if (!WEAR_ON || !s.isMeshStandardMaterial || s.map || s.transparent || s.metalness > 0.4 || box.height > 0.05 || Math.abs(y) > 0.45 || s.userData.road || s.emissiveIntensity * Math.max(s.emissive.r, s.emissive.g, s.emissive.b) > 0.02) return null;
+  const n = Math.min(box.width, box.depth), l = Math.max(box.width, box.depth); if (n < 0.06 || n > 1.3 || l < 1.2) return null;
+  const c = s.color, hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b); if (hi < 0.42 || (c.b > c.r * 1.1) || (lo / hi < 0.5 && !(c.g > c.r * 0.3 && c.b < c.g))) return null;
+  let q = painted.get(m); if (q) return q;
+  const p = cloneWorn(s), was = p.onBeforeCompile, key = p.customProgramCacheKey.bind(p); p.userData = { ...p.userData, paint: 1 }; p.roughness = 0.78;
+  p.onBeforeCompile = function (this: T.Material, sh, r) {
+    was.call(this, sh, r); const g = sh.fragmentShader.includes('uniform sampler2D tGrain'); if (!g) sh.uniforms.tGrain = { value: grainMap() };
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying vec3 vPaint;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\nvPaint = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', `${g ? '' : 'uniform sampler2D tGrain;\n'}varying vec3 vPaint;\nvoid main() {`).replace('#include <color_fragment>', `#include <color_fragment>
+{ vec4 a = texture2D(tGrain, vPaint.xz / 5.3 + .21), b = texture2D(tGrain, vPaint.xz / .83), c = texture2D(tGrain, vPaint.xz / 23.);
+float worn = a.b * .5 + b.b * .3 + c.b * .2; float px = clamp(length(fwidth(vPaint.xz)) * 2., .0, .25); if (worn > mix(.6, .66, px * 4.)) discard;
+diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .73, .70), clamp(.25 + (a.b - .35) * 1.9, 0., 1.)) * (.84 + .2 * b.b); diffuseColor.rgb *= 1. - .45 * smoothstep(.54, .6, worn); }`);
+  };
+  p.customProgramCacheKey = () => key() + '|paint10'; painted.set(m, p); return p;
+}
 
 /* ---------- the grain picture (was in kit.ts) ---------- */
 let grainTex: T.DataTexture | null = null;

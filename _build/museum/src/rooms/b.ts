@@ -425,7 +425,7 @@ export const times: RoomDef = {
     k.egg(v(0, 34, ZC - L / 2 - 6.9), { id: 'times-empty-tower', title: 'A tower made of billboards', year: '1928', text: 'The Times left its tower in 1913 and the last office tenants moved out in 1996, so the building now earns its keep from the signs on its face, estimated at $23 million a year in 2019. Its news zipper began on November 6, 1928, and the first headline it ran was Herbert Hoover\'s presidential win.', clue: 'Look at the signs high on the tower face.', source: { name: 'One Times Square, Wikipedia', url: 'https://en.wikipedia.org/wiki/One_Times_Square' } }, { r: 2.4 });
     k.sign('N3W YORKERS', 12, 4, 0, 30, ZC - L / 2 - 6.9, '#c33064', '#ffffff', 160, 0);
     k.sign('BY MLOW', 12, 2.2, 0, 26.6, ZC - L / 2 - 6.9, '#2654b9', '#ffffff', 130, 0);
-    k.sign('THE CENSUS IS COMING', 12, 1.3, 0, 24.7, ZC - L / 2 - 6.9, '#111925', '#00e5ff', 90, 0);
+    k.sign('1,111 OF 1,111 SOLD OUT', 12, 1.3, 0, 24.7, ZC - L / 2 - 6.9, '#111925', '#00e5ff', 90, 0);
     // a plain steel grate on the plaza between 45th and 46th: the sound piece under it has no sign, by the artist's wish
     k.box(2.4, 0.04, 1.3, -3, 0.02, -24, steel);
     for (let x = -4.1; x <= -1.9; x += 0.2) k.box(0.05, 0.05, 1.2, x, 0.045, -24, k.flat(0x0a0d12, 0.6, 0.5));

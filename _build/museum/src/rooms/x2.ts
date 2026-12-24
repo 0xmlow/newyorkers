@@ -12,6 +12,8 @@ import type { RoomDef, RoomCtx } from './types';
 import { street, blockFront, paintTex, hsign, anamorphTex } from './f';
 import { hero, heroInstances, standIn, hide } from './heroes';
 import { fireflyPlate } from './a';
+import * as J from '../joinery';
+import { bevelBox } from '../wear';
 const PI = Math.PI;
 
 /* a wall mount facing a viewing point on the floor */
@@ -340,7 +342,14 @@ export const laundry: RoomDef = {
     if (!ctx.reduced) k.ticks.push((t) => placeDrums(t));
     // the middle: two folding tables, rolling baskets, a bench of orange chairs at the window
     for (const x of [SX + 9, SX + 17]) { k.box(1.1, 0.06, 5, x, 0.9, 0, laminate); k.box(1.0, 0.84, 4.9, x, 0.42, 0, k.flat(0xd8d3c4, 0, 0.6)); k.block(x - 0.6, x + 0.6, -2.5, 2.5); k.box(0.5, 0.18, 0.7, x - 0.2, 1.02, -1.2, blue); k.box(0.6, 0.12, 0.5, x + 0.1, 0.99, 1.4, k.flat(0xf0e8d8, 0, 0.8)); }
-    for (const [bx, bz] of [[SX + 6.4, -3.4], [SX + 13, 3.6], [SX + 20.5, -3.6], [SX + 11.2, -3.9]]) { k.box(0.62, 0.7, 0.9, bx, 0.6, bz, wire); for (const dx of [-0.31, 0.31]) for (const dz of [-0.45, 0.45]) k.cyl(0.04, 0.24, bx + dx, 0.12, bz + dz, dark, 0.04, 8); k.box(0.66, 0.03, 0.94, bx, 0.96, bz, chrome); k.keepOut.push({ x: bx, z: bz, r: 0.55 }); }
+    const cartsAt: T.Matrix4[] = [];
+    for (const [bx, bz] of [[SX + 6.4, -3.4], [SX + 13, 3.6], [SX + 20.5, -3.6], [SX + 11.2, -3.9]]) { cartsAt.push(mat(bx, 0, bz, (bx * 7.3 + bz) % 0.5 - 0.2)); k.keepOut.push({ x: bx, z: bz, r: 0.55 }); }
+    /* round 10: the baskets were solid boxes. Welded wire on casters, a load of wash in each */
+    { const c = J.wireCart(), cols = [0x8e98a8, 0xb9a48c, 0x5b6a86, 0xc9c4b6]; k.instances(c.frame, k.flat(0xaeb4b8, 0.85, 0.32), cartsAt); k.instances(c.wheels, k.flat(0x26282b, 0.1, 0.7), cartsAt);
+      const lump = k.instances(J.heap(3), k.flat(0xffffff, 0, 0.95), cartsAt.map((m, i) => m.clone().multiply(new T.Matrix4().makeScale(0.52, 0.5 + (i % 3) * 0.16, 0.78).setPosition(0, 0.41, 0)))); cartsAt.forEach((_, i) => lump.setColorAt(i, new T.Color(cols[i % 4]))); if (lump.instanceColor) lump.instanceColor.needsUpdate = true; }
+    /* the ceiling is hung board in a grid, with its grilles and sprinklers; a skirting of black cove runs under the wall */
+    J.hungCeiling(k, SX + 0.2, SX + W - 0.2, -D / 2 + 0.2, D / 2 - 0.2, H - 0.02, new T.Color(0xd6d5cd), k.flat(0xc4c4be, 0.3, 0.5), 418, undefined, 0.09);
+    { const sp: number[][] = [], gr: number[][] = []; for (const x of [SX + 4.6, SX + 9.6, SX + 14.6, SX + 19.6]) for (const z of [-4.1, 0, 4.1]) sp.push([x, H - 0.03, z]); for (const [x, z] of [[SX + 7.1, 0], [SX + 15.5, -5.1], [SX + 15.5, 5.1], [SX + 21.5, 0]]) gr.push([x, H - 0.03, z]); J.ceilingFittings(k, { sprinklers: sp, grilles: gr, smoke: [[SX + 12, H - 0.03, 0.9], [SX + 3, H - 0.03, 0.9]] }); }
     /* 2026-11-24 (wave 6d): the orange chairs at the window are real monobloc chairs now (Poly Haven, CC0), tinted the laundromat's orange */
     const chairsAt: At[] = [];
     for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const z = s * (3.2 + i * 0.95), x = SX + 1.1; chairsAt.push([x, 0, z, PI / 2 + (i % 2 ? 0.12 : -0.08)]); k.keepOut.push({ x, z, r: 0.4 }); }
@@ -397,7 +406,7 @@ export const laundry: RoomDef = {
     const second = hand(0.22, 0.006, 0, k.flat(0xc83a2a, 0, 0.6), true);
     if (!ctx.reduced) k.ticks.push((t) => { second.rotation.z = -Math.floor(t) * (PI / 30); });
     // a rolling cart making the rounds of the aisle, a bundle in it and two shirts on its pole
-    const cart = k.add(merged([[new T.BoxGeometry(0.62, 0.6, 0.9), wire, 0, 0.62, 0], [new T.BoxGeometry(0.66, 0.03, 0.94), chrome, 0, 0.93, 0], [new T.BoxGeometry(0.03, 0.9, 0.03), chrome, 0, 1.38, -0.43], [new T.BoxGeometry(0.03, 0.9, 0.03), chrome, 0, 1.38, 0.43], [new T.BoxGeometry(0.03, 0.03, 0.9), chrome, 0, 1.82, 0], [new T.SphereGeometry(0.26, 8, 6), blue, 0, 0.72, 0.1], [new T.BoxGeometry(0.03, 0.55, 0.36), laminate, 0, 1.5, -0.15], [new T.BoxGeometry(0.03, 0.55, 0.36), orange, 0, 1.5, 0.2], ...[[-0.28, -0.4], [0.28, -0.4], [-0.28, 0.4], [0.28, 0.4]].map(([dx, dz]): Part => [new T.CylinderGeometry(0.05, 0.05, 0.04, 8), dark, dx, 0.07, dz, 0, 0, PI / 2])]));
+    const cart = k.add(merged([[J.wireCart(false).frame, chrome, 0, 0, 0], [new T.BoxGeometry(0.03, 0.9, 0.03), chrome, 0, 1.38, -0.43], [new T.BoxGeometry(0.03, 0.9, 0.03), chrome, 0, 1.38, 0.43], [new T.BoxGeometry(0.03, 0.03, 0.9), chrome, 0, 1.82, 0], [J.heap(5).scale(0.5, 0.7, 0.74), blue, 0, 0.42, 0], [new T.BoxGeometry(0.03, 0.55, 0.36), laminate, 0, 1.5, -0.15], [new T.BoxGeometry(0.03, 0.55, 0.36), orange, 0, 1.5, 0.2], ...[[-0.28, -0.4], [0.28, -0.4], [-0.28, 0.4], [0.28, 0.4]].map(([dx, dz]): Part => [new T.CylinderGeometry(0.05, 0.05, 0.04, 8), dark, dx, 0.07, dz, 0, 0, PI / 2])]));
     if (!ctx.reduced) k.rider(cart, k.spline([v(17, 0, -5.3), v(35, 0, -5.3), v(36.3, 0, 0), v(35, 0, 5.3), v(17, 0, 5.3), v(15.9, 0, 0)], true), 0.55);
     else cart.position.set(17, 0, -5.3);
     // the rack of finished orders by the drop off, a wet floor sign, jugs on the folding tables
@@ -467,16 +476,16 @@ export const laundry: RoomDef = {
         if (HAS_DOM) twoFaced(k, X.signText(text, 1024, 256, '#f4cf3c', '#b41d1d', 120, { border: true }), 2.6, 0.65, SX + 9.5, 3.8, z, -PI / 2);
         for (const dz of [-1.1, 1.1]) k.box(0.02, 0.45, 0.02, SX + 9.5, 4.35, z + dz, chrome);
       }
-      const folded: T.Matrix4[] = [], foldCol: number[] = [], fr = X.mulberry(417), towel = [0xf4f0e8, 0x2a4aa8, 0xd23a2a, 0xe6b23a, 0x3a8a4a, 0xd88ab0, 0x1a1a1e, 0x8ac8e8];
+      const folded: T.Matrix4[] = [], foldCol: number[] = [], fr = X.mulberry(417), towel = [0xe4dfd4, 0x3c4f7c, 0x9c4238, 0xc9b48a, 0x5d7a62, 0xc49aa8, 0x2b2b30, 0x9db4c0];
       for (const x of [SX + 9, SX + 17]) for (const [dx, z] of [[-0.24, -2.1], [0.2, -2.05], [-0.22, 0.05], [0.22, 0.45], [-0.15, 0.95]]) {
         const n = 3 + Math.floor(fr() * 4);
         for (let i = 0; i < n; i++) { folded.push(mat(x + dx + (fr() - 0.5) * 0.03, 0.97 + i * 0.075, z + (fr() - 0.5) * 0.03, (fr() - 0.5) * 0.12)); foldCol.push(towel[Math.floor(fr() * towel.length)]); }
       }
-      const fold = k.instances(new T.BoxGeometry(0.36, 0.07, 0.3), k.flat(0xffffff, 0, 0.9), folded);
+      const fold = k.instances(bevelBox(0.36, 0.078, 0.3, 0.031), k.flat(0xffffff, 0, 0.96), folded);
       { const c = new T.Color(); foldCol.forEach((h, i) => fold.setColorAt(i, c.set(h))); }
       const heap: T.Matrix4[] = [];
       for (let i = 0; i < 7; i++) heap.push(mat(SX + 17 + (fr() - 0.5) * 0.5, 0.99 + fr() * 0.08, 1.6 + (fr() - 0.5) * 0.7, fr() * PI, 1.2, 0.38, 0.9));
-      const heapM = k.instances(new T.IcosahedronGeometry(0.2, 1), k.flat(0xffffff, 0, 0.95), heap);
+      const heapM = k.instances(J.heap(7).scale(0.42, 0.7, 0.42), k.flat(0xffffff, 0, 0.95), heap);
       { const c = new T.Color(); heap.forEach((_, i) => heapM.setColorAt(i, c.set(towel[(i * 3) % towel.length]))); }
     }
     // the hang: enamel panels above the dryers and the washers, the community board over the window, the census as the notice wall

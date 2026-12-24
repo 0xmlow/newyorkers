@@ -657,9 +657,9 @@ export const fourfreedoms: RoomDef = {
     k.sun(0xfff0dc, 2.3, -80, 100, 60, true, 150);
     /* 2026-11-24 wave 9: scanned granite blocks, granite paving, lawn, fine gravel, rubble stone and rubble (Poly Haven CC0) */
     const FF = 'fourfreedoms';
-    const granite = sc(k, FF, 'granite', 1.8, () => X.ashlar(0xb8b0a2, 177, 5), { color: 0xf0f4f6, roughness: 0.7 }, 0xb8b0a2),
-      graniteP = sc(k, FF, 'pave', 2.3, () => X.pavers(0xb4ada0, 178), { color: 0xeae6de, roughness: 0.8 }, 0xb4ada0),
-      graniteD = k.flat(0x9a948a, 0, 0.8), band = k.flat(0xcfc8bc, 0, 0.7),
+    const granite = sc(k, FF, 'granite', 1.8, () => X.ashlar(0xb8b0a2, 177, 5), { color: new T.Color(3.7, 4.4, 5.1), roughness: 0.78 }, 0xb8b6b0),   // round 10: Mount Airy granite is pale grey, the scan is brown
+      graniteP = sc(k, FF, 'pave', 2.3, () => X.pavers(0xb4ada0, 178), { color: new T.Color(4.7, 4.3, 4.05), roughness: 0.82 }, 0xb4b2ac),
+      graniteD = k.flat(0xaaa8a2, 0, 0.8), band = k.flat(0xcfc8bc, 0, 0.7),
       lawnM = sc(k, FF, 'grass', 2.0, () => X.grass(0x4f7a3c, 179), { color: 0x86c060, roughness: 0.95 }, 0x4f7a3c),
       gravel = sc(k, FF, 'gravel', 2.0, () => X.pavers(0xa8a294, 180), { color: 0xf0e8dc, roughness: 1 }, 0xa8a294),
       bronze = k.flat(0x5a4632, 0.9, 0.4),
@@ -789,7 +789,13 @@ export const fourfreedoms: RoomDef = {
     for (const sd of [-1, 1]) k.box(0.08, 2.6, 0.7, sd * 1.27, PY + 1.8, RZ0 - 0.35, graniteD);
     k.box(1.5, 0.12, 0.9, 0, PY + 0.56, RZ0 - 0.25, graniteD);
     k.keepOut.push({ x: 0, z: RZ0 + 0.4, r: 1.0 });
-    k.lathe([[0, 0], [0.26, 0], [0.32, 0.16], [0.3, 0.36], [0.42, 0.56], [0.47, 0.82], [0.41, 1.06], [0.22, 1.22], [0, 1.28]].map(([r, y]) => [r * 1.45, y * 1.55]), 0, PY + 0.62, RZ0 - 0.05, k.flat(0x6a4a2e, 0.75, 0.5), 28);
+    /* round 10: a modelled head, cut off at the neck as Davidson's is: brow, sockets, nose, cheeks, mouth, jaw, ears and swept back hair */
+    { const g = new T.SphereGeometry(1, 72, 60), a = g.attributes.position as T.BufferAttribute, b = (x: number, y: number, cx: number, cy: number, sx: number, sy: number) => Math.exp(-(((x - cx) / sx) ** 2) - ((y - cy) / sy) ** 2);
+      for (let i = 0; i < a.count; i++) { let x = a.getX(i), y = a.getY(i), z = a.getZ(i); const f = Math.max(0, z), ax = Math.abs(x);
+        const jaw = y < 0 ? 1 + 0.16 * y : 1; let q = 0.07 * b(ax, y, 0.3, 0.25, 0.26, 0.08) - 0.13 * b(ax, y, 0.32, 0.09, 0.15, 0.1) + 0.05 * b(ax, y, 0.32, 0.08, 0.1, 0.045) + 0.24 * b(x, y, 0, -0.12, 0.1, 0.13) + 0.12 * b(x, y, 0, 0.08, 0.07, 0.16) + 0.06 * b(ax, y, 0.13, -0.17, 0.07, 0.06) + 0.07 * b(ax, y, 0.45, -0.14, 0.18, 0.16) + 0.07 * b(x, y, 0, -0.38, 0.2, 0.045) - 0.05 * b(x, y, 0, -0.44, 0.24, 0.022) + 0.07 * b(x, y, 0, -0.5, 0.17, 0.045) - 0.04 * b(x, y, 0, -0.59, 0.2, 0.04) + 0.15 * b(x, y, 0, -0.74, 0.24, 0.12);
+        q *= Math.min(1, f * 1.6); const hair = y > 0.42 - 0.75 * Math.max(0, -z) ? 0.045 + 0.018 * Math.sin(x * 26 + z * 9) : 0, ear = 0.085 * Math.exp(-(((z + 0.05) / 0.13) ** 4) - ((y - 0.0) / 0.2) ** 4) * T.MathUtils.smoothstep(ax, 0.5, 0.8);
+        x = x * (0.74 + hair) * jaw * (1 - 0.1 * Math.max(0, -y - 0.3)) + Math.sign(x) * ear; z = z * (0.9 + hair) * (y < -0.5 && z < 0 ? 0.8 : 1) + q; y = y * (1.06 + hair); a.setXYZ(i, x * 0.72, y * 0.9 + 1.12, z * 0.62); }
+      g.computeVertexNormals(); const bz = k.flat(0x43382c, 0.7, 0.52); k.mesh(g, bz, 0, PY + 0.62, RZ0 - 0.02); k.cyl(0.36, 0.5, 0, PY + 0.84, RZ0 - 0.14, bz, 0.42, 28); }
     k.box(4.6, 0.5, 0.06, 0, PY + 2.6, RZ0 - 1.23, band);
     /* the sunken well of the Room floor and the lip at the point */
     flatShape([[-9, RZ0], [9, RZ0], [9, RZ0 - 21.6], [-9, RZ0 - 21.6]], 0.04, graniteP, PY);

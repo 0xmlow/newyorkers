@@ -11,6 +11,7 @@ import { hsign, paintTex, anamorphTex } from './f';
 import { hero, heroInstances } from './heroes';
 import { fireflyPlate } from './a';
 import type { Kit } from '../kit';
+import * as J from '../joinery';
 
 const PI = Math.PI;
 
@@ -695,7 +696,19 @@ export const rosecenter: RoomDef = {
     k.block(-CW / 2, -3, CZ + CW / 2 - 0.4, CZ + CW / 2 + 0.4); k.block(3, CW / 2, CZ + CW / 2 - 0.4, CZ + CW / 2 + 0.4); k.block(-CW / 2, CW / 2, CZ - CW / 2 - 0.4, CZ - CW / 2 + 0.4);
     for (let i = -CW / 2; i <= CW / 2; i += 4) { for (const s of [-1, 1]) { k.box(0.3, CH, 0.3, s * CW / 2, CH / 2 + 2.6, CZ + i, steel); k.box(0.3, CH, 0.3, i, CH / 2 + 2.6, CZ + s * CW / 2, steel); } }
     for (let y = 6; y < CH + 2; y += 5) for (const s of [-1, 1]) { k.box(CW, 0.3, 0.3, 0, y + 2.6, CZ + s * CW / 2, steel); k.box(0.3, 0.3, CW, s * CW / 2, y + 2.6, CZ, steel); }
-    k.box(CW + 1, 0.5, CW + 1, 0, CH + 2.9, CZ, dark);
+    /* round 10: the roof was one flat slab. White deck with the truss that carries it, chords both ways and the webs between */
+    k.box(CW + 1, 0.5, CW + 1, 0, CH + 2.9, CZ, k.flat(0xb9bec2, 0.1, 0.75));
+    { const white = k.flat(0xd4d8da, 0.3, 0.5), y1 = CH + 2.5, y0 = CH + 1.0, A: T.Matrix4[] = [], W: T.Matrix4[] = [], up2 = new T.Vector3(0, 1, 0), rod = (a: T.Vector3, b: T.Vector3) => { const d = b.clone().sub(a), L = d.length(); return new T.Matrix4().compose(a.clone().add(b).multiplyScalar(0.5), new T.Quaternion().setFromUnitVectors(up2, d.divideScalar(L)), new T.Vector3(1, L, 1)); };
+      for (let i = -CW / 2 + 2; i <= CW / 2 - 2; i += 4) for (const y of [y0, y1]) { A.push(rod(v(-CW / 2, y, CZ + i), v(CW / 2, y, CZ + i)), rod(v(i, y, CZ - CW / 2), v(i, y, CZ + CW / 2))); }
+      for (let i = -CW / 2 + 2; i <= CW / 2 - 2; i += 4) for (let j = -CW / 2 + 2; j < CW / 2 - 2; j += 4) W.push(rod(v(j, y0, CZ + i), v(j + 2, y1, CZ + i)), rod(v(j + 2, y1, CZ + i), v(j + 4, y0, CZ + i)));
+      k.instances(new T.CylinderGeometry(0.07, 0.07, 1, 8), white, A).castShadow = false; k.instances(new T.CylinderGeometry(0.035, 0.035, 1, 6), white, W).castShadow = false; }
+    /* and the works that face in were bare grey backs from the street. Their backs are printed now: the night sky in panels, a little different on each */
+    const skyBack = HAS_DOM ? [0, 1, 2].map((n) => canvas(`rc-sky${n}`, 1024, 608, (g, W, H) => { const r = X.mulberry(911 + n), a = g.createLinearGradient(0, 0, W, H); a.addColorStop(0, '#101c5c'); a.addColorStop(0.5, '#2a3a9c'); a.addColorStop(1, '#0e1650'); g.fillStyle = a; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 46; i++) { const t = r(), x = t * W, y = H * (0.25 + 0.5 * (n === 1 ? 1 - t : t)) + (r() - 0.5) * 190, R2 = 40 + r() * 130, b = g.createRadialGradient(x, y, 0, x, y, R2); b.addColorStop(0, ['rgba(120,110,210,.20)', 'rgba(210,130,150,.16)', 'rgba(110,170,230,.18)'][i % 3]); b.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = b; g.fillRect(x - R2, y - R2, R2 * 2, R2 * 2); }
+      for (let i = 0; i < 1500; i++) { const s = Math.pow(r(), 9) * 2.4 + 0.5; g.globalAlpha = 0.35 + r() * 0.65; g.fillStyle = ['#ffffff', '#cfe0ff', '#ffe6cc'][Math.floor(r() * 3)]; g.beginPath(); g.arc(r() * W, r() * H, s, 0, PI * 2); g.fill(); } g.globalAlpha = 1; })) : [];
+    const skyM = [0, 1, 2].map((n) => (skyBack[n] ? new T.MeshBasicMaterial({ map: skyBack[n]!, color: new T.Color(1.35, 1.35, 1.5) }) : k.flat(0x10163a, 0, 0.6))), frameA = k.flat(0xc9ced2, 0.7, 0.35);
+    const backing = (x: number, y: number, z: number, w: number, h: number, r: number, n: number) => { const g = new T.Group(); g.position.set(x, y, z); g.rotation.y = r; const p = new T.Mesh(new T.PlaneGeometry(w, h), skyM[n % 3]); p.position.z = 0.032; g.add(p, new T.Mesh(new T.BoxGeometry(w, h, 0.05), frameA)); for (const s of [-1, 1]) { const a = new T.Mesh(new T.BoxGeometry(0.05, h + 0.1, 0.08), frameA); a.position.set(s * (w / 2 + 0.02), 0, 0.01); const b = new T.Mesh(new T.BoxGeometry(w + 0.1, 0.05, 0.08), frameA); b.position.set(0, s * (h / 2 + 0.02), 0.01); g.add(a, b); } k.add(g); };
+    for (let i = 0; i < 4; i++) { backing(-15 + i * 10, 5.4, CZ + CW / 2 - 0.24, 4.9, 3.1, 0, i); backing(-CW / 2 + 0.24, 5.4, CZ - 15 + i * 10, 4.9, 3.1, -PI / 2, i + 1); }
     // the sphere in its cradle, the spiral walkway round it, the planets
     const SY = 16, SR = 11;
     k.sphere(SR, 0, SY, CZ, sphereM, 48);
@@ -756,7 +769,7 @@ export const rosecenter: RoomDef = {
     k.censusWall({ x: CW / 2 - 0.42, y: 7, z: CZ, rotY: -PI / 2, cols: 30, rows: 5, tile: 0.55, gap: 0.05, start: ctx.wallStart(4800, 150), pieces: ctx.all, backing: dark });
     // the works: glass screens along the spiral's outer rail at intervals, the ground floor perimeter, the entrance wall
     const mounts: Mount[] = [];
-    for (let i = 0; i < 12; i++) { const p = pts[30 + i * 30]; const a = Math.atan2(p.z - CZ, p.x); const px = Math.cos(a) * 19.2, pz = CZ + Math.sin(a) * 19.2; const sc = k.box(0.14, 2.4, 3.2, 0, 0, 0, dark); sc.position.set(px, p.y + 1.2, pz); sc.rotation.y = -a; mounts.push({ position: v(px - Math.cos(a) * 0.1, p.y + 1.3, pz - Math.sin(a) * 0.1), rotation: -a + PI / 2 + PI, target: v(Math.cos(a) * 17, p.y + 1.3, CZ + Math.sin(a) * 17), width: 2.8, height: 1.7, style: 'steel', wash: false }); }
+    for (let i = 0; i < 12; i++) { const p = pts[30 + i * 30]; const a = Math.atan2(p.z - CZ, p.x); const px = Math.cos(a) * 19.2, pz = CZ + Math.sin(a) * 19.2; const sc = k.box(0.14, 2.4, 3.2, 0, 0, 0, dark); sc.position.set(px, p.y + 1.2, pz); sc.rotation.y = -a; backing(px + Math.cos(a) * 0.09, p.y + 1.2, pz + Math.sin(a) * 0.09, 3.1, 2.3, PI / 2 - a, i); mounts.push({ position: v(px - Math.cos(a) * 0.1, p.y + 1.3, pz - Math.sin(a) * 0.1), rotation: -a + PI / 2 + PI, target: v(Math.cos(a) * 17, p.y + 1.3, CZ + Math.sin(a) * 17), width: 2.8, height: 1.7, style: 'steel', wash: false }); }
     for (let i = 0; i < 4; i++) { const x = -15 + i * 10; mounts.push({ position: v(x, 5.4, CZ + CW / 2 - 0.42), rotation: PI, target: v(x, 4, CZ + 8), width: 4.4, height: 2.6, style: 'steel', wash: true }); }
     for (let i = 0; i < 4; i++) { const z = CZ - 15 + i * 10; mounts.push({ position: v(-CW / 2 + 0.42, 5.4, z), rotation: PI / 2, target: v(-CW / 2 + 10, 4, z), width: 4.4, height: 2.6, style: 'steel', wash: true }); }
     const path = helix.map((p) => p.clone().add(v(0, 1.4, 0)));

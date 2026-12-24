@@ -699,7 +699,7 @@ export const chelseamarket: RoomDef = {
       }
       many(k, 'chelseamarket/register', { width: 0.42 }, till);
       many(k, 'chelseamarket/crate', { width: 0.6 }, crate);
-      many(k, 'chelseamarket/barrel', { height: 1.0 }, barrel);
+      many(k, 'indoor10/barrel', { height: 1.0 }, barrel);
       many(k, 'chelseamarket/cheese', { width: 0.36 }, cheese);
       many(k, 'chelseamarket/croissant', { length: 0.16 }, bun);
       many(k, 'chelseamarket/apples', { width: 0.3 }, fruit);

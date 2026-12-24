@@ -47,7 +47,29 @@ const COACH: Partial<Record<Kind | Big, 1>> = { suv: 1, sedan: 1, cross: 1, van:
 const NEAR = 24, FAR = 85;
 
 /* ---------- models ---------- */
-type Model = { key: string; near: T.BufferGeometry; far: T.BufferGeometry; tiny: T.BufferGeometry; map: T.Texture; orm: T.Texture; roof: { y: number; z: number; len: number } };
+type Model = { key: string; near: T.BufferGeometry; far: T.BufferGeometry; tiny: T.BufferGeometry; map: T.Texture; orm: T.Texture; panes: T.Matrix4[] | null; roof: { y: number; z: number; len: number } };
+/* round 10: near to, the reflections in a car's windows still rippled, because each corner of the skin leans its own way. A pane is one gentle curve: the
+   windscreen, the back window and the side glass each get the smooth curve that fits their corners best, and the shader reads that instead. */
+function fitPanes(g: T.BufferGeometry, orm: T.Texture): T.Matrix4[] | null {
+  const im = orm.image as CanvasImageSource & { width: number; height: number } | undefined; if (!im || typeof document === 'undefined') return null;
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x2 = c.getContext('2d', { willReadFrequently: true }); if (!x2) return null; x2.drawImage(im, 0, 0, 256, 256);
+  const px = x2.getImageData(0, 0, 256, 256).data, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, out: T.Matrix4[] = [];
+  for (const side of [0, 1, 2]) {
+    const A = Array.from({ length: 4 }, () => new Float64Array(7)); let n = 0;
+    for (let i = 0; i < P.count; i++) {
+      const u = Math.min(255, Math.floor(U.getX(i) * 256)), v = Math.min(255, Math.floor(U.getY(i) * 256)), q = (v * 256 + u) * 4; if (px[q] < 112 || px[q] > 170 || px[q + 1] > 26 || px[q + 2] > 30) continue;
+      const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i), sx = P.getX(i) < 0 ? -1 : 1, s = Math.abs(nx) > Math.abs(nz) ? 0 : nz > 0 ? 1 : 2; if (s !== side || ny > 0.95) continue;
+      const b = side ? [1, P.getX(i), P.getY(i), P.getZ(i)] : [1, P.getX(i) * sx, P.getY(i), P.getZ(i)], r = side ? [nx, ny, nz] : [nx * sx, ny, nz]; n++;
+      for (let a = 0; a < 4; a++) { for (let k = 0; k < 4; k++) A[a][k] += b[a] * b[k]; for (let k = 0; k < 3; k++) A[a][4 + k] += b[a] * r[k]; }
+    }
+    if (n < 24) return null;
+    for (let a = 0; a < 4; a++) A[a][a] += a ? n * 0.02 : 1e-6;   // lean toward a flat pane where the corners say little
+    for (let a = 0; a < 4; a++) { let p = a; for (let r = a + 1; r < 4; r++) if (Math.abs(A[r][a]) > Math.abs(A[p][a])) p = r; [A[a], A[p]] = [A[p], A[a]]; for (let r = 0; r < 4; r++) if (r !== a) { const f = A[r][a] / A[a][a]; for (let k = a; k < 7; k++) A[r][k] -= f * A[a][k]; } }
+    const w = (r: number, k: number) => A[r][4 + k] / A[r][r];
+    out.push(new T.Matrix4().set(w(1, 0), w(2, 0), w(3, 0), w(0, 0), w(1, 1), w(2, 1), w(3, 1), w(0, 1), w(1, 2), w(2, 2), w(3, 2), w(0, 2), 0, 0, 0, 1));
+  }
+  return out;
+}
 const loader = new GLTFLoader(), models = new Map<string, Promise<Model | null>>();
 function model(key: string): Promise<Model | null> {
   let p = models.get(key);
@@ -63,7 +85,7 @@ function model(key: string): Promise<Model | null> {
       ys.sort((p1, p2) => p1[0] - p2[0]);
       const y = ys[Math.floor(ys.length * 0.9)][0], on = ys.filter((q) => q[0] > y - 0.1).map((q) => q[1]).sort((p1, p2) => p1 - p2);
       const z0 = on[Math.floor(on.length * 0.05)], z1 = on[Math.floor(on.length * 0.95)];
-      res({ key, near: near.geometry, far: at('far').geometry, tiny: at('tiny').geometry, map: m.map!, orm: m.roughnessMap!, roof: { y, z: (z0 + z1) / 2, len: z1 - z0 } });
+      res({ key, near: near.geometry, far: at('far').geometry, tiny: at('tiny').geometry, map: m.map!, orm: m.roughnessMap!, panes: COACH[key.split('_')[1] as Kind] ? fitPanes(near.geometry, m.roughnessMap!) : null, roof: { y, z: (z0 + z1) / 2, len: z1 - z0 } });
     }, undefined, () => res(null)));
     models.set(key, p);
   }
@@ -76,7 +98,7 @@ function finishOf(m: Model, tinted: boolean, high: boolean) {
   const mat = high ? new T.MeshPhysicalMaterial({ ...p, clearcoat: 1, clearcoatRoughness: 0.05, clearcoatMap: m.orm }) : new T.MeshStandardMaterial(p);
   mat.envMapIntensity = 1.15;
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uNightV = uNight;
+    sh.uniforms.uNightV = uNight; const flat = high && !!m.panes; if (flat) sh.uniforms.uPane = { value: m.panes };
     sh.vertexShader = 'attribute float aLit;\nvarying float vLit;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLit = aLit;');
     sh.fragmentShader = 'uniform float uNightV;\nvarying float vLit;\n' + sh.fragmentShader
       .replace('#include <color_fragment>', tinted ? `
@@ -87,8 +109,20 @@ function finishOf(m: Model, tinted: boolean, high: boolean) {
     float lens = step( .42, fo.r ) * step( fo.r, .66 ) * step( .06, fo.g ) * step( fo.g, .2 );
     float red = lens * smoothstep( .12, .3, tx.r - tx.g * 2. ), wht = lens * smoothstep( .05, .2, tx.b ) * ( 1. - red );
     totalEmissiveRadiance += ( vec3( 1.9, .06, .03 ) * red + vec3( 3.4, 3.2, 2.8 ) * wht ) * vLit * ( .06 + uNightV ); }`);
+    if (flat) {
+      sh.vertexShader = 'varying vec3 vCarP; flat varying mat3 vCarN;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+  vCarP = position; { mat3 cr = mat3( modelViewMatrix );
+#ifdef USE_INSTANCING
+  cr = cr * mat3( instanceMatrix );
+#endif
+  vCarN = cr; }`);
+      sh.fragmentShader = 'varying vec3 vCarP; flat varying mat3 vCarN; uniform mat4 uPane[ 3 ];\n' + sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+  { vec3 go = texture2D( roughnessMap, vRoughnessMapUv ).rgb; float pane = smoothstep( .44, .5, go.r ) * ( 1. - smoothstep( .62, .68, go.r ) ) * ( 1. - smoothstep( .08, .12, go.g ) );
+    vec3 on = transpose( vCarN ) * normal; float sx = vCarP.x < 0. ? -1. : 1.; vec3 pn = abs( on.x ) > abs( on.z ) ? ( uPane[ 0 ] * vec4( vCarP.x * sx, vCarP.yz, 1. ) ).xyz * vec3( sx, 1., 1. ) : ( uPane[ on.z > 0. ? 1 : 2 ] * vec4( vCarP, 1. ) ).xyz;
+    normal = normalize( mix( normal, normalize( vCarN * pn ), pane ) ); nonPerturbedNormal = normal; }`);
+    }
   };
-  mat.customProgramCacheKey = () => 'vehicle9' + (tinted ? 'T' : 'C') + (high ? 'H' : 'L');
+  mat.customProgramCacheKey = () => 'vehicle10' + (tinted ? 'T' : 'C') + (high ? 'H' : 'L') + (high && m.panes ? 'P' : '');
   return mat;
 }
 

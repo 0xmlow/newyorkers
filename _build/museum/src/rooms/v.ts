@@ -223,7 +223,7 @@ export const diachelsea: RoomDef = {
     k.sun(0xf4f0e8, 1.0, 20, 60, 30, false, 60);
     /* 2026-11-24 (wave 6a): scanned CC0 surfaces (Poly Haven, 1k): red brick, whitewashed brick, polished concrete, corrugated roof, rough basalt */
     const brick = sc(k, 'diachelsea', 'brick', 2.4, () => X.brick(0x8a5a48, 314), { roughness: 0.85, color: 0xd8b0a0 }, 0x8a5a48), brickW = sc(k, 'diachelsea', 'brickw', 2.4, () => X.brick(0xe8e4dc, 315), { roughness: 0.9, color: 0xf4f2ec }, 0xe0dcd4),
-      floorC = sc(k, 'diachelsea', 'floor', 3.0, () => X.concrete(0xb8b4ac, 179), { roughness: 0.7, color: 0xf0ece4 }, 0xb8b4ac), glass = k.glass(0xe8f4f8, 0.1, 0.03), steel = k.flat(0x3a3a3c, 0.6, 0.55), dark = k.flat(0x1a1c20, 0.5, 0.6), scrim = k.glow(0xf8f8f4, 0.9);
+      floorC = sc(k, 'diachelsea', 'floor', 3.0, () => X.concrete(0xb8b4ac, 179), { roughness: 0.7, color: 0xf0ece4 }, 0xb8b4ac), glass = k.glass(0xe8f4f8, 0.1, 0.03), steel = k.flat(0x3a3a3c, 0.6, 0.55), dark = k.flat(0x1a1c20, 0.5, 0.6), scrim = k.flat(0xdfe0dc, 0, 0.95, { side: T.DoubleSide, emissive: 0xe6eaec, emissiveIntensity: k.night > 0.5 ? 0.06 : 0.42 });
     street(k, { w: 16, len: 160, z: 20, x: 0 });
     blockFront(k, { x: 12, z0: 100, count: 12, face: -1, seed: 316, h: [10, 18] });
     for (let z = 90; z > -70; z -= 12) for (const x of [-30, -24]) k.box(0.9, 8, 0.9, x, 4, z, steel);
@@ -247,9 +247,9 @@ export const diachelsea: RoomDef = {
     const IW = GW - 1.2, ID = GD - 1.2;
     k.box(IW, 0.3, ID, GX, 0.15, GZ, floorC);
     k.block(GX - IW / 2 - 0.6, GX - IW / 2 + 0.2, GZ - ID / 2, GZ + ID / 2); k.block(GX + IW / 2 - 0.2, GX + IW / 2 + 0.6, GZ - ID / 2, GZ + ID / 2); k.block(GX - IW / 2, GX + IW / 2, GZ - ID / 2 - 0.6, GZ - ID / 2 + 0.2);
-    for (let i = 0; i < 6; i++) { const z = GZ + ID / 2 - 5 - i * 10; k.mesh(new T.PlaneGeometry(IW - 2, 8), scrim, GX, 9.2, z).rotation.x = PI / 2; k.point(GX, 8, z, 0xf8f8f4, 30, 20); }
+    for (let i = 0; i < 6; i++) { const z = GZ + ID / 2 - 5 - i * 10; k.mesh(new T.PlaneGeometry(IW + 0.6, 10), scrim, GX, 8.94, z).rotation.x = PI / 2; k.point(GX, 8, z, 0xf8f8f4, 30, 20); }
     for (const z of [GZ + 10, GZ - 10]) { k.box(IW - 6, 5, 0.4, GX, 2.5, z, brickW); k.block(GX - IW / 2 + 3, GX + IW / 2 - 3, z - 0.4, z + 0.4); }
-    for (const [x, z, p] of [[GX - 5.5, GZ + 14.5, 'noguchi_stone_2' /* entrance pass: moved out of the torqued ellipse's bay */], [GX + 5, GZ, 'noguchi_stone_3'], [GX, GZ - 22, 'noguchi_stone_1']] as const) k.prop(p, x, 0.15, z, { height: 2.6, keepOut: 1.6 });
+    for (const [x, z, p] of [[GX - 5.5, GZ + 14.5, 'indoor10/basalt_stone_2' /* entrance pass: moved out of the torqued ellipse's bay */], [GX + 5, GZ, 'indoor10/basalt_stone_3'], [GX, GZ - 22, 'indoor10/basalt_stone_1']] as const) k.prop(p, x, 0.15, z, { height: 2.6, keepOut: 1.6 });
     eyeMedallion(k, GX, 0.16, GZ + 13, 1.8); /* wave 6a: moved back to clear the floor type at the door */
     k.egg(v(-10.3, 1.9, 22.6), { id: 'diachelsea-7000-oaks', title: 'A stone for every tree', year: '1988', text: 'In 1988 Dia installed five basalt columns, each paired with a tree, outside its first Chelsea building, an extension of Joseph Beuys\'s 7000 Oaks. A 1996 expansion brought the block to 37 pairs, and one more pair was added in the 2021 renovation, making 38. The trees are not all oaks: Callery pear, hackberry, ginkgo, pagoda tree, zelkova, linden, pin oak, sycamore and honeylocust.', clue: 'Look at the dark stone standing beside each street tree.', source: { name: 'Dia Chelsea, Wikipedia', url: 'https://en.wikipedia.org/wiki/Dia_Chelsea' } }, { r: 1.4 });
     k.egg(v(GX, 6.4, GZ + GD / 2 + 1.0), { id: 'diachelsea-alcamo', title: 'The marble works in the middle', year: '2011', text: 'The middle of the three buildings was the Alcamo Marble Works, which Dia bought in June 2011 for $11.5 million and called a strategic purchase. It opened as a gallery in 2012 with Thomas Hirschhorn\'s Timeline: Work in Public Space. It sits between the buildings at 535 and 545 West 22nd Street.', clue: 'Find the middle of the three brick fronts.', source: { name: 'Dia Chelsea, Wikipedia', url: 'https://en.wikipedia.org/wiki/Dia_Chelsea' } }, { r: 1.6 });
@@ -278,8 +278,11 @@ export const diachelsea: RoomDef = {
       // inside: whitewashed lining, trusses, joints, the boulder
       for (const sx of [-1, 1]) k.box(0.1, 8.7, ID - 0.4, GX + sx * (IW / 2 + 0.15), 4.5, GZ, brickW);
       k.box(IW, 8.7, 0.1, GX, 4.5, GZ - ID / 2 - 0.15, brickW);
-      { const chords: number[][] = [], posts: number[][] = []; for (let i = 0; i < 6; i++) { const z = GZ + GD / 2 - 5 - i * 10 + 4.6; chords.push([GX, 9.0, z], [GX, 10.4, z]); for (let x = -9; x <= 9; x += 1.5) posts.push([GX + x, 9.7, z]); }
-        boxes(k, IW, 0.16, 0.2, steel, chords); boxes(k, 0.08, 1.4, 0.12, steel, posts); }
+      { const chords: number[][] = [], posts: number[][] = []; for (let i = 0; i < 6; i++) { const z = GZ + GD / 2 - 5 - i * 10 + 4.6; chords.push([GX, 8.82, z]); for (let x = -9; x <= 9; x += 1.5) posts.push([GX + x, 9.7, z]); }
+        boxes(k, IW, 0.3, 0.2, steel, chords); void posts;
+        /* round 10: the ceiling was one white glare with the sky showing at its sides. A diffusing cloth wall to wall, held in a light grid, with the track lamps below it */
+        const bar = k.flat(0x9a9d9c, 0.3, 0.5), bx: number[][] = [], bz: number[][] = [], heads: T.Matrix4[] = []; for (let z = GZ + ID / 2 - 1.25; z > GZ - ID / 2; z -= 1.25) bx.push([GX, 8.915, z]); for (let x = -8; x <= 8; x += 2) bz.push([GX + x, 8.915, GZ]); boxes(k, IW, 0.04, 0.03, bar, bx); boxes(k, 0.03, 0.04, ID, bar, bz);
+        for (const s of [-1, 1]) { k.box(0.05, 0.05, ID - 2, GX + s * 6.6, 8.5, GZ, dark); for (let z = GZ + ID / 2 - 2; z > GZ - ID / 2 + 1; z -= 1.75) heads.push(new T.Matrix4().compose(new T.Vector3(GX + s * 6.6, 8.36, z), new T.Quaternion().setFromEuler(new T.Euler(0, 0, s * 0.7)), new T.Vector3(1, 1, 1))); } k.instances(new T.CylinderGeometry(0.05, 0.06, 0.2, 12), dark, heads).castShadow = false; }
       { const j: number[][] = []; for (let z = GZ - ID / 2 + 4; z < GZ + ID / 2; z += 4) j.push([GX, 0.305, z]); boxes(k, IW - 0.2, 0.01, 0.025, k.flat(0x6a6660, 0, 0.9), j); k.box(0.025, 0.01, ID - 0.4, GX, 0.305, GZ, k.flat(0x6a6660, 0, 0.9)); }
       many(k, 'diachelsea/ph_boulder_01', { length: 3.6 }, [[GX - 5.2, 0.28, GZ - 1, 0.3]]); k.keepOut.push({ x: GX - 5.2, z: GZ - 1, r: 2.0 });
       k.spot(GX - 5.2, 8.6, GZ + 3, GX - 5.2, 0.8, GZ - 1, 0xfff6ea, 60, 0.45, 0.6, 14);
@@ -533,7 +536,7 @@ export const fotografiska: RoomDef = {
       const BY = 10.3, bz = BZ - ID / 2 + 3;
       many(k, 'fotografiska/ph_Chandelier_03', { height: 1.3 }, [[BX - 6, 13.0, BZ - 6, 0], [BX, 13.0, BZ - 6, 0], [BX + 6, 13.0, BZ - 6, 0]], (o) => tint(o, 0xc8a050, 0.35, 0.85));
       for (const x of [-6, 0, 6]) { k.cyl(0.02, 0.4, BX + x, 14.25, BZ - 6, dark, 0.02, 5); k.point(BX + x, 13.2, BZ - 6, 0xffcf90, 10, 10); }
-      { const at: number[][] = []; for (let i = 0; i < 7; i++) at.push([BX - 7.2 + i * 1.1, BY, bz + 1.05, PI]); many(k, 'fotografiska/ph_bar_chair_round_01', { height: 0.95 }, at, (o) => tint(o, 0x6a4a30, 0.5, 0.3)); }
+      { const at: number[][] = []; for (let i = 0; i < 7; i++) at.push([BX - 7.2 + i * 1.1, BY, bz + 1.05, PI]); many(k, 'indoor10/bar_stool', { height: 0.95 }, at, (o) => tint(o, 0x6a4a30, 0.5, 0.3)); }
       k.box(8, 0.06, 0.4, BX - 4, 11.5, BZ - ID / 2 + 0.6, gilt); k.box(8, 0.06, 0.4, BX - 4, 12.2, BZ - ID / 2 + 0.6, gilt);
       many(k, 'fotografiska/ph_wine_bottles_01', { width: 0.68 }, [[BX - 7, 11.53, BZ - ID / 2 + 0.6, 0], [BX - 5, 11.53, BZ - ID / 2 + 0.6, 0], [BX - 3, 12.23, BZ - ID / 2 + 0.6, 0], [BX - 1, 12.23, BZ - ID / 2 + 0.6, 0]]);
       many(k, 'fotografiska/ph_ornate_mirror_01', { height: 1.1 }, [[BX - 6.4, 12.4, BZ - ID / 2 + 0.38, 0], [BX - 4, 12.4, BZ - ID / 2 + 0.38, 0], [BX - 1.6, 12.4, BZ - ID / 2 + 0.38, 0]]);

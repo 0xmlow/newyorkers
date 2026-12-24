@@ -11,7 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import * as X from '../textures';
 import { v, type Mount } from '../kit';
 import type { RoomDef } from './types';
-import { KIND, windowCard } from '../facades';
+import { KIND, WALL, front } from '../facades';
 import { hero, heroInstances, standIn, hide } from './heroes';
 import { scan, fireflyPlate } from './a';
 import { paintTex, hsign, anamorphTex, fit } from './f';
@@ -160,12 +160,12 @@ export const dumbo: RoomDef = {
     loft(30, 80, -100, -66, 18, loftA);
     /* the ground floors, painted dark the way the galleries and shops on this street paint them, with a shop window here and there */
     {
-      const band = k.pbr('dBand', X.brick(0x2a2c2e, 157), 0.9, { roughness: 0.7 }), shop = windowCard(k, { kind: KIND.shop, lit: 0.2, reveal: 0x2a2c2e });
       for (const sx of [-1, 1]) {
-        for (const [z0, z1] of [[-55, -8], [8, 60]]) k.box(0.1, 4.5, z1 - z0, sx * 8.96, 2.25, (z0 + z1) / 2, band);
-        for (const zf of [-7.94, 7.94, -55.06]) k.box(71, 4.5, 0.1, sx * 44.5, 2.25, zf, band);
-        for (const z of [-30, -52, 20, 34, 48]) k.box(0.06, 3.0, 3.2, sx * 8.9, 1.9, z, shop);
-        for (const x of [36, 50, 64]) k.box(3.2, 3.0, 0.06, sx * x, 1.9, -7.9, shop);
+        /* round 10: the painted black wall from end to end read as a hole by day. Each loft keeps its own brick to the ground
+           now, with a granite foot, an iron lintel band and a tall shop window or loading door in every bay */
+        const G = { h: 4.5, floors: 1, g0: 0.35, tb: 0.55, wh: 3.2, kind: KIND.shop, trim: 0x46504a, tw: WALL.metal, plinth: 0.3, ground: true, lit: 0.3 } as const;
+        for (const [z0, z1, c, sd] of (sx < 0 ? [[-31, -8, 0x74493c, 40], [-55, -31, 0x8a6552, 56], [8, 60, 0x624339, 71]] : [[-30, -8, 0x7a5a4a, 65], [-55, -30, 0x624339, 25], [8, 60, 0x74493c, 113]])) front(k, { ...G, x: sx * 8.95, z: (z0 + z1) / 2, nx: -sx, nz: 0, w: z1 - z0, bays: Math.round((z1 - z0) / 4.6), ww: 3.1, color: c, seed: sd });
+        for (const [zf, nz, c, sd] of [[-7.95, 1, sx < 0 ? 0x74493c : 0x7a5a4a, 41], [7.95, -1, sx < 0 ? 0x624339 : 0x74493c, 30], [-55.05, -1, 0x624339, 26]]) front(k, { ...G, x: sx * 44.5, z: zf, nx: 0, nz, w: 71, bays: 15, ww: 3.2, color: c, seed: sd });
       }
       if (k.night > 0.3) for (const [x, z] of [[-8.4, -30], [8.4, -52], [-8.4, 34], [8.4, 20]]) k.point(x, 2.4, z, 0xffd6a0, 30, 7);
     }
@@ -414,7 +414,7 @@ export const dumbo: RoomDef = {
       for (const [name, x, z, r] of [[0x1a1c20, -5.0, -29.8, 0], [CAB, 5.0, -29.8, PI], [0x2a3a5a, 5.0, 30, PI], [0xe8e8e8, -5.0, 44, 0]] as [number, number, number, number][]) { parkCars(k, [[x, 0.02, z, r, name]]); k.block(x - 1.0, x + 1.0, z - 2.4, z + 2.4); }
       /* crates and barrels on the loading docks, trash cans on the corners (Poly Haven, CC0) */
       place(k, 'dumbo/crate', { width: 1.0 }, [[-8.2, 0.14, -17.4, 0.2], [-8.25, 0.56, -17.6, 1.4], [8.2, 0.14, -42.3, -0.3], [8.3, 0.14, -41.1, 0.9]]);
-      place(k, 'dumbo/barrel', { height: 0.95 }, [[-8.2, 0.14, -18.6, 0], [8.3, 0.14, -43.4, 1]]);
+      place(k, 'indoor10/barrel', { height: 0.95 }, [[-8.2, 0.14, -18.6, 0], [8.3, 0.14, -43.4, 1]]);
       place(k, 'dumbo/trash', { width: 1.2 }, [[6.9, 0.14, 9.2, PI / 2], [-6.9, 0.14, -6.6, -PI / 2]]);
       for (const [x, z] of [[-8.2, -18], [8.25, -42.2], [6.9, 9.2], [-6.9, -6.6]]) k.keepOut.push({ x, z, r: 0.7 });
       /* a ghost sign high on the brick, read from the corner */
@@ -767,6 +767,7 @@ export const bowbridge: RoomDef = {
       k.keepOut.push({ x: CX, z: CZ, r: 0.8 });
       if (W8_DOM && k.o.renderer) {
         const hi = k.o.quality === 'high', rt = new T.WebGLRenderTarget(hi ? 768 : 384, hi ? 512 : 256, { type: T.HalfFloatType, colorSpace: T.LinearSRGBColorSpace });
+        k.owned.push(rt);
         const near = DIST;
         const cam = new T.PerspectiveCamera(); cam.position.copy(E); cam.rotation.set(0, Y, 0); cam.updateMatrixWorld();
         /* the near plane sits a metre behind the canvas so the easel itself never gets into its own picture */

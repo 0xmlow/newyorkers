@@ -11,6 +11,7 @@ import { v, type Mount } from '../kit';
 import type { RoomDef } from './types';
 import { hero, heroInstances } from './heroes';
 import { hsign } from './f';
+import * as J from '../joinery';
 const PI = Math.PI;
 type K = Parameters<RoomDef['build']>[0];
 
@@ -621,6 +622,14 @@ export const ohel: RoomDef = {
     k.box(2, H1 - 2.7, 0.05, 0, (H1 + 2.7) / 2, HZ1 + 0.34, brick);
     for (const [x0, x1] of [[-HX - 0.3, -2.5], [2.5, HX + 0.3]]) k.box(x1 - x0, H1, 0.05, (x0 + x1) / 2, H1 / 2, HZ0 - 0.34, brick);
     k.box(5, 0.6, 0.05, 0, 3.3, HZ0 - 0.34, brick);
+    /* round 10: the openings were raw cuts showing brick at the edge. Lined and cased in painted wood, with a skirting, and the plain things a
+       house like this has: a radiator under each side window, outlets, flush lights with a rim */
+    J.casing(k, -3.2, 3.2, 0.05, 2.9, 9, 0.36, trim, k.flat(0x7a5636, 0, 0.5)); J.casing(k, -2.5, 2.5, 0.05, 3.0, HZ0 - 0.15, 0.36, trim, k.flat(0x7a5636, 0, 0.5)); J.casing(k, -1.0, 1.0, 0.05, 2.7, HZ1 + 0.13, 0.4, trim, darkWood, 0.1);
+    J.skirting(k, [[-HX + 0.06, 9.18, -HX + 0.06, 15.4, 1], [HX - 0.06, 9.18, HX - 0.06, 15.4, -1], [-HX + 0.06, 5.0, -HX + 0.06, 8.82, 1], [HX - 0.06, 5.0, HX - 0.06, 8.82, -1], [-HX + 0.1, 9.17, -3.34, 9.17, 1], [3.34, 9.17, HX - 0.1, 9.17, 1], [-HX + 0.1, 8.83, -3.34, 8.83, -1], [3.34, 8.83, HX - 0.1, 8.83, -1], [-HX + 0.1, HZ0 + 0.03, -2.65, HZ0 + 0.03, 1], [2.65, HZ0 + 0.03, HX - 0.1, HZ0 + 0.03, 1]], 0.05, 0.17, trim);
+    k.moulding([[0, 0], [0.02, 0], [0.09, 0.07], [0.09, 0.1], [0, 0.1]], 14, -HX + 0.02, H1 - 0.3, 9, trim, 0); k.moulding([[0, 0], [0.02, 0], [0.09, 0.07], [0.09, 0.1], [0, 0.1]], 14, HX - 0.02, H1 - 0.3, 9, trim, PI);
+    J.radiators(k, [[-HX + 0.22, 0.05, 12.0, PI / 2], [HX - 0.22, 0.05, 12.0, -PI / 2]], 14, k.flat(0xd9d5c9, 0.1, 0.5));
+    J.plates(k, [[-3.9, 0.42, 9.18, 0], [3.9, 0.42, 9.18, 0], [-3.55, 1.2, 9.18, 0], [3.55, 1.2, 8.82, PI], [-6.6, 0.42, 8.82, PI], [6.6, 0.42, 8.82, PI]]);
+    J.ceilingFittings(k, { smoke: [[0.9, H1 - 0.2, 11.2], [0.9, H1 - 0.2, 5.2]] });
     /* windows in the street front and the side walls */
     for (const s of [-1, 1]) { k.box(2.2, 1.6, 0.08, s * 4.8, 1.7, HZ1 + 0.38, win); k.box(2.5, 0.14, 0.24, s * 4.8, 0.85, HZ1 + 0.4, trim); }
     for (const s of [-1, 1]) for (const z of [5, 12.5]) k.box(0.06, 1.4, 1.8, s * (HX + 0.32), 1.8, z, win);
@@ -649,7 +658,7 @@ export const ohel: RoomDef = {
       const f = k.mesh(new T.PlaneGeometry(2.2, 2.2), shelfM, s * (HX - 0.5), 1.2, 3.6); f.rotation.y = -s * PI / 2;
       k.block(s > 0 ? HX - 0.6 : -HX, s > 0 ? HX : -HX + 0.6, 2.2, 4.9);
     }
-    for (const [x, z] of [[-4, 6], [4, 6], [-3, 12.5], [3, 12.5]]) { k.box(1.0, 0.06, 0.2, x, H1 - 0.22, z, k.glow(0xfff4e0)); }
+    for (const [x, z] of [[-4, 6], [4, 6], [-3, 12.5], [3, 12.5]]) { k.box(1.26, 0.05, 0.3, x, H1 - 0.225, z, trim); k.box(1.18, 0.05, 0.22, x, H1 - 0.262, z, k.glow(0xfff0d8)); }
     k.point(0, 2.7, 5.5, 0xffe6c4, 4, 10); k.point(0, 2.7, 12.5, 0xffe6c4, 4, 10);
     /* the people inside: writing at the tables, one at the desk */
     const who: Person[] = [], rp = X.mulberry(160);

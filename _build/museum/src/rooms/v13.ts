@@ -10,7 +10,7 @@ import { personTag } from '../kit';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as X from '../textures';
 import { v, type Mount } from '../kit';
-import { KIND, WALL, Walls, skin, terrace, windowCard } from '../facades';
+import { KIND, WALL, Walls, front, skin, terrace, windowCard } from '../facades';
 import type { RoomDef } from './types';
 import { followInstances, hero, heroInstances } from './heroes';
 import { street, blockFront, hsign, paintTex, anamorphTex } from './f';
@@ -818,6 +818,8 @@ export const gramercy: RoomDef = {
     k.block(-33.5, -30.5, -NZ, -NZ + 3.6);
     /* The Players: a brownstone with its two storey porch of columns and an iron balcony */
     k.box(PL1 - PL0, 17, 18, (PL0 + PL1) / 2, 8.5, -NZ - 9, brown);
+    /* round 10: its side wall was bare; plain common brick with the back stair's windows, brownstone returning at the corner */
+    front(k, { x: -7.97, z: -NZ - 9, nx: 1, nz: 0, w: 18, h: 20, bays: 5, floors: 5, g0: 1.6, tb: 1.2, ww: 1.05, wh: 2.0, kind: KIND.sash2, color: 0x6e4a3c, trim: 0x6a4a3a, tw: WALL.brown, seed: 41, lit: 0.35, hood: 'flat', courses: [1.1], cornice: 'band', quoin: true });
     k.box(13, 0.4, 2.4, (PL0 + PL1) / 2, 7.2, -NZ + 1.2, lime);
     for (let i = 0; i < 6; i++) k.column(PL0 + 1.5 + i * 2.5, 0.15, -NZ + 2.2, 7.0, 0.2, lime, false, lime);
     for (let i = 0; i < 7; i++) k.box(0.05, 1.0, 0.05, PL0 + 0.9 + i * 2.2, 7.9, -NZ + 2.3, iron);

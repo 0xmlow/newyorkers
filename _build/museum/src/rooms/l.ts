@@ -300,17 +300,17 @@ export const highbridge: RoomDef = {
        Harlem River Drive, the Metro-North tracks, the Deegan and Sedgwick Avenue all run across it, along x. */
     const ZM = -120, ZB = 200, deckLen = ZB - ZM, ZC = (ZM + ZB) / 2;
     // the valley: the river under the steel arch, the Drive on the Manhattan shore, the cliff up to the bluff
-    k.water({ y: RIVER, color: 0x24405a, w: 600, d: 100, x: 0, z: -10, amp: 0.8 });
-    k.box(600, 0.4, 20, 0, 0.25, -70, asphalt);
+    k.water({ y: RIVER, color: 0x24405a, w: 1400, d: 100, x: 0, z: -10, amp: 0.8 });
+    k.box(1400, 0.4, 20, 0, 0.25, -70, asphalt);
     const cliff = scan(k, 'highbridge', 'rock_wall_10', 9, () => X.ashlar(0x5a5650, 126, 1), { roughness: 0.95, color: 0xa8a49c }, 0x55524c);
-    for (let i = 0; i < 9; i++) { const z0 = -80 - i * 4, z1 = -220; k.box(600, 4, z0 - z1, 0, 2 + i * 4, (z0 + z1) / 2, cliff); }
-    k.box(600, 0.4, 104, 0, DY - 0.15, -168, lawn);
+    for (let i = 0; i < 9; i++) { const z0 = -80 - i * 4, z1 = -220; k.box(1400, 4, z0 - z1, 0, 2 + i * 4, (z0 + z1) / 2, cliff); }
+    k.box(1400, 0.4, 104, 0, DY - 0.15, -168, lawn);
     // the Bronx flats: the Hudson Line tracks, the Major Deegan, Sedgwick Avenue
-    k.box(600, 0.4, 200, 0, 0.2, 140, lawn);
-    k.box(600, 0.3, 12, 0, 0.3, 50, k.flat(0x4a443e, 0, 0.95));
-    for (const z of [47, 48.5, 51.5, 53]) k.box(600, 0.15, 0.12, 0, 0.5, z, iron);
-    k.box(600, 0.4, 24, 0, 0.3, 68, asphalt);
-    k.box(600, 0.4, 10, 0, 0.3, 122, asphalt);
+    k.box(1400, 0.4, 200, 0, 0.2, 140, lawn);
+    k.box(1400, 0.3, 12, 0, 0.3, 50, k.flat(0x4a443e, 0, 0.95));
+    for (const z of [47, 48.5, 51.5, 53]) k.box(1400, 0.15, 0.12, 0, 0.5, z, iron);
+    k.box(1400, 0.4, 24, 0, 0.3, 68, asphalt);
+    k.box(1400, 0.4, 10, 0, 0.3, 122, asphalt);
     /* round 8: the Heights are six storey brick houses over a wooded bluff, not a row of needles, and the Harlem River is narrow */
     k.skyline({ z: -236, count: 40, spacing: 5.4, scale: 1.25, base: DY - 8, seed: 127, lit: 0.45, glow: 1.1, tint: 0x5a4a44, rows: 2, spires: false });
     { const wr = X.mulberry(1848); for (let i = 0; i < 84; i++) { const x = (wr() - 0.5) * 280, u = wr(); if (Math.abs(x) < 9) continue; k.tree(x, 2 + u * (DY - 4), -84 - u * 34 - wr() * 4, { h: 10 + wr() * 6, r: 6 + wr() * 2.4, kind: 'round', seed: i, leaf: [0x3a5a2e, 0x4a6430, 0x5a5a2c][i % 3] }); } }
@@ -703,8 +703,18 @@ export const gantry: RoomDef = {
       k.sign('LONG ISLAND', 16, 1.8, gx, 24, -7.2, '#0e0e10', '#f4f0e8', 120, 0, { border: true });
     }
     // the esplanade's wooden seating (Poly Haven modular_street_seating, CC0) and the cleats and life rings on the piers
-    glbs(k, 'gantry/ph_modular_street_seating', { width: 4.3 }, [-100, -84, 38, 84, 100].map((x) => [x, 0.2, -9, 0] as [number, number, number, number]));
-    for (const x of [-100, -84, 38, 84, 100]) k.block(x - 2.2, x + 2.2, -9.45, -8.55);
+    glbs(k, 'gantry/ph_modular_street_seating', { width: 4.3 }, [-100, -84, -58, -48, 38, 84, 100].map((x) => [x, 0.2, -9, 0] as [number, number, number, number]));
+    for (const x of [-100, -84, -58, -48, 38, 84, 100]) k.block(x - 2.2, x + 2.2, -9.45, -8.55);
+    /* round 10, 2026-12-23: the way in was bare paving. Granite edged beds of shrubs with honey locusts between the works, a long bed
+       behind the four lit boxes, and dark granite bands across the pavers as the real esplanade has */
+    { const curb = k.pbr('gpCurb', X.concrete(0x9a9a96, 71), 0.6, { roughness: 0.8 }), band = k.pbr('gpBand', X.concrete(0x55565a, 72), 0.6, { roughness: 0.75 }), soil = k.pbr('bark', X.bark(), 0.7, { roughness: 1 }), shrub = k.leafy(0x46643a), low = k.leafy(0x6a7a4e), R = X.mulberry(410);
+      for (let x = -105; x <= 105; x += 10) k.box(0.42, 0.02, 29.6, x, 0.205, -4, band);
+      const bed = (cx: number, cz: number, w: number, d: number, trees: number[]) => {
+        for (const s of [-1, 1]) { k.box(w, 0.42, 0.3, cx, 0.41, cz + s * (d / 2 - 0.15), curb); k.box(0.3, 0.42, d - 0.6, cx + s * (w / 2 - 0.15), 0.41, cz, curb); } k.box(w - 0.6, 0.3, d - 0.6, cx, 0.37, cz, soil); k.block(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2);
+        for (let x = -w / 2 + 0.65; x < w / 2 - 0.5; x += 0.62) for (const s of [-1, 0, 1]) { if (Math.abs(s) * 0.62 > d / 2 - 0.55 || trees.some((t) => Math.abs(t - x) < 0.45 && !s) || R() < 0.16) continue; const g = new T.IcosahedronGeometry(1, 1), h = 0.24 + R() * 0.2; g.scale(0.36 + R() * 0.12, h, 0.34 + R() * 0.1); k.mesh(g, R() < 0.35 ? low : shrub, cx + x + (R() - 0.5) * 0.2, 0.5 + h * 0.75, cz + s * 0.62); }
+        for (const t of trees) k.tree(cx + t, 0.52, cz, { h: 5.2 + R() * 1.4, r: 2.1 + R() * 0.5, species: 'locust', seed: Math.floor(R() * 900), leaf: 0x5a7a3e });
+      };
+      for (const x of [-95, -35, 25, 55, 85]) bed(x, 9.4, 13, 2.4, [-3.6, 3.6]); bed(-43, 5.6, 21, 1.9, []); }
     { const at: [number, number, number, number][] = []; for (let i = 0; i < 4; i++) { const x = -60 + i * 40, len = 50 + (i % 2) * 20; for (const s of [-1, 1]) at.push([x + s * 3.6, 0.55, -18 - len * 0.5, s > 0 ? PI / 2 : -PI / 2]); }
       glbs(k, 'gantry/cleat', { length: 0.5 }, at); }
     glbs(k, 'gantry/life_ring', { height: 0.8 }, [-60, -20, 20, 60].map((x, i) => [x + 3.95, 0.6, -24 - (i % 2) * 4, PI / 2] as [number, number, number, number]));

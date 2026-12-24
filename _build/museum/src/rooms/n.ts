@@ -10,6 +10,7 @@ import { street, blockFront, hsign, paintTex, anamorphTex } from './f';
 import type { Kit } from '../kit';
 import { hero, heroInstances } from './heroes';
 import { anamorph, fireflyPlate } from './a';
+import * as J from '../joinery';
 
 const PI = Math.PI;
 
@@ -374,7 +375,7 @@ export const vanguard: RoomDef = {
     k.hemi(0xffdcc4, 0x4a2a24, 1.0);
     /* 2026-11-24 (wave 4a): scanned red plaster on the walls (Poly Haven red_plaster_weathered, CC0), old boards on the floor,
        dark wood on the stair and the bandstand */
-    const redW = scn(k, 'vanguard', 'red_plaster_weathered', 2.2, () => X.plaster(0x8a1a1e, 82), { color: new T.Color(1.05, 0.12, 0.125) as unknown as number, roughness: 0.9 }, 0x4a1214),
+    const redW = scn(k, 'vanguard', 'red_plaster_weathered', 2.2, () => X.plaster(0x8a1a1e, 82), { color: new T.Color(0.66, 0.075, 0.08) as unknown as number, roughness: 0.9 }, 0x4a1214),
       redC = k.flat(0xb8202a, 0.1, 0.7),
       floorW = scn(k, 'vanguard', 'old_wooden_floor_02', 2.4, () => X.planks(0x3a2a1c, 5, 172, 0.4), { color: 0xc8a890 }, 0x2a1e14),
       dark = k.flat(0x111216, 0.5, 0.7),
@@ -415,13 +416,29 @@ export const vanguard: RoomDef = {
     const P0 = v(AX + 1.2, SY, AZ - 14), P1 = v(AX - 10, SY, AZ - 40), P2 = v(AX + 16, SY, AZ - 40);
     const tri = new T.Shape(); tri.moveTo(P0.x, -P0.z); tri.lineTo(P1.x, -P1.z); tri.lineTo(P2.x, -P2.z); tri.closePath();
     const fg = new T.ExtrudeGeometry(tri, { depth: 0.3, bevelEnabled: false }); fg.rotateX(-PI / 2); k.mesh(fg, floorW, 0, SY - 0.3, 0);
-    const cg = new T.ExtrudeGeometry(tri, { depth: 0.3, bevelEnabled: false }); cg.rotateX(-PI / 2); k.mesh(cg, k.flat(0x5c524e, 0, 0.95), 0, SY + 3.4, 0);
+    const cg = new T.ExtrudeGeometry(tri, { depth: 0.3, bevelEnabled: false }); cg.rotateX(-PI / 2); k.mesh(cg, k.flat(0x14110f, 0, 1), 0, SY + 3.4, 0);
     const wallAlong = (a: T.Vector3, b: T.Vector3) => { const len = a.distanceTo(b), m = a.clone().lerp(b, 0.5); const w = k.box(0.4, 3.6, len, m.x, SY + 1.8, m.z, redW); w.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); for (let t = 0.1; t < 0.95; t += 0.1) { const p = a.clone().lerp(b, t); k.keepOut.push({ x: p.x, z: p.z, r: 0.9 }); } return w; };
     wallAlong(P0, P1); wallAlong(P0, P2); wallAlong(P1, P2);
     /* a black skirting and a dark picture rail round the red, and three dark beams across the low ceiling */
     for (const [a, b] of [[P0, P1], [P0, P2], [P1, P2]] as const) { const len = a.distanceTo(b), m = a.clone().lerp(b, 0.5), ang = Math.atan2(b.x - a.x, b.z - a.z); for (const [y, h] of [[SY + 0.12, 0.24], [SY + 2.62, 0.06]]) { const o = k.box(0.48, h, len - 0.8, m.x, y, m.z, black); o.rotation.y = ang; } }
     for (let i = 1; i <= 3; i++) { const z = P0.z - i * 6.5, t = (P0.z - z) / (P0.z - P1.z); const xa = P0.x + (P1.x - P0.x) * t, xb = P0.x + (P2.x - P0.x) * t; k.box(xb - xa, 0.3, 0.36, (xa + xb) / 2, SY + 3.25, z, wood); }
     k.block(P1.x - 1, P2.x + 1, P1.z - 1, P1.z + 0.3);
+    /* round 10: the slab read as a cloudy sky. The room gets what the club has: a black board ceiling with its pipes and a duct, a heavy red
+       curtain behind the stand, padded benches down both walls, a lip on the stage */
+    {
+      const zAt = (z: number) => { const t = (P0.z - z) / (P0.z - P1.z); return [P0.x + (P1.x - P0.x) * t, P0.x + (P2.x - P0.x) * t]; };
+      const outside = (x: number, z: number) => { const [a, b] = zAt(z); return x < a + 0.3 || x > b - 0.3; };
+      J.hungCeiling(k, P1.x, P2.x, P1.z, P0.z, SY + 3.36, new T.Color(0x2b2522), k.flat(0x171412, 0.2, 0.7), 641, outside);
+      const pipe = k.flat(0x1d1a18, 0.3, 0.6), run = (x0: number, z0: number, x1: number, z1: number, y: number, r: number) => k.beam(v(x0, y, z0), v(x1, y, z1), r, pipe, r > 0.1 ? 18 : 8);
+      run(AX + 1.2, P0.z - 3, AX + 1.2, P1.z + 1, SY + 3.12, 0.17); for (let z = P0.z - 4; z > P1.z + 1; z -= 1.5) k.torus(0.174, 0.008, AX + 1.2, SY + 3.12, z, pipe, 18);
+      run(AX - 0.6, P0.z - 5, AX - 0.6, P1.z + 1, SY + 3.27, 0.022); for (const z of [P0.z - 9, P0.z - 15.5, P0.z - 22]) { const [a, b] = zAt(z); run(a + 0.6, z, b - 0.6, z, SY + 3.27, 0.018); }
+      const heads: number[][] = []; for (const z of [P0.z - 9, P0.z - 15.5, P0.z - 22]) { const [a, b] = zAt(z); for (let x = a + 1.4; x < b - 1; x += 2.9) heads.push([x, SY + 3.25, z]); }
+      J.ceilingFittings(k, { sprinklers: heads, grilles: [[AX + 4.4, SY + 3.35, P0.z - 12.2], [AX - 2.6, SY + 3.35, P0.z - 18.4], [AX + 8.2, SY + 3.35, P0.z - 20]] });
+      J.curtain(k, 8.2, 3.2, AX + 3, SY + 0.03, P1.z + 0.3, k.flat(0x5e0f14, 0, 0.88, { side: T.DoubleSide }), 0, 645); k.box(8.4, 0.2, 0.1, AX + 3, SY + 3.2, P1.z + 0.42, black);
+      const vinyl = k.flat(0x1b1413, 0, 0.42), plinth = k.flat(0x100d0c, 0, 0.8);
+      for (const [b, sgn] of [[P1, 1], [P2, -1]] as const) { const ang = Math.atan2(b.x - P0.x, b.z - P0.z), n = v(-Math.cos(ang) * sgn, 0, Math.sin(ang) * sgn); J.banquette(k, P0.clone().lerp(b, 0.24).addScaledVector(n, 0.24), P0.clone().lerp(b, 0.92).addScaledVector(n, 0.24), n, vinyl, plinth); }
+      k.box(6.06, 0.05, 0.05, AX + 3, SY + 0.49, AZ - 35.49, brass); k.box(6, 0.42, 0.02, AX + 3, SY + 0.24, AZ - 35.49, black);
+    }
     k.box(6, 0.5, 4, AX + 3, SY + 0.25, AZ - 37.5, wood);
     k.block(AX, AX + 6, AZ - 39.5, AZ - 35.5);
     /* the bandstand: a grand piano with its lid up, a drum kit, a bass on its side; code built until a CC0 model exists
@@ -468,6 +485,11 @@ export const vanguard: RoomDef = {
     const rnd = X.mulberry(64);
     const tables: number[][] = [], chairs: number[][] = [];
     for (let i = 0; i < 14; i++) { const t = 0.25 + (i % 4) * 0.2, u = 0.2 + Math.floor(i / 4) * 0.22; const p = P0.clone().lerp(P1.clone().lerp(P2, t), u); tables.push([p.x, SY, p.z, rnd() * PI]); k.cyl(0.025, 0.08, p.x, SY + 0.77, p.z, k.flat(0x2a2a2a, 0.2, 0.3), 0.04, 8); k.cyl(0.012, 0.03, p.x, SY + 0.83, p.z, warm, 0.006, 6); k.point(p.x, SY + 1.15, p.z, 0xffd0a0, 2.6, 3); k.keepOut.push({ x: p.x, z: p.z, r: 0.6 }); for (let c = 0; c < 2; c++) { const a = rnd() * PI * 2; chairs.push([p.x + Math.cos(a) * 0.68, SY, p.z + Math.sin(a) * 0.68, Math.atan2(-Math.cos(a), -Math.sin(a))]); } }
+    /* round 10: the club seats 123, elbow to elbow. Small tables along the padded benches, each with its candle, a chair across from it */
+    { const small: number[][] = []; for (const [b, sgn] of [[P1, 1], [P2, -1]] as const) { const ang = Math.atan2(b.x - P0.x, b.z - P0.z), nx = -Math.cos(ang) * sgn, nz = Math.sin(ang) * sgn; for (let i = 0; i < 8; i++) { const p = P0.clone().lerp(b, 0.28 + i * 0.085); small.push([p.x + nx * 1.18, p.z + nz * 1.18]); if (i % 3 !== 1) chairs.push([p.x + nx * 1.75, SY, p.z + nz * 1.75, Math.atan2(-nx, -nz)]); k.keepOut.push({ x: p.x + nx * 1.18, z: p.z + nz * 1.18, r: 0.5 }); } }
+      const L = (q: number[][]) => new T.LatheGeometry(q.map(([a, b]) => new T.Vector2(a, b)), 24), M = (y: number) => small.map(([x, z]) => new T.Matrix4().makeTranslation(x, SY + y, z));
+      k.instances(L([[0, 0.7], [0.27, 0.7], [0.283, 0.707], [0.285, 0.72], [0.278, 0.73], [0, 0.73]]), k.flat(0x24130d, 0, 0.3), M(0)); k.instances(L([[0, 0], [0.2, 0], [0.2, 0.012], [0.06, 0.03], [0.026, 0.06], [0.026, 0.69], [0.09, 0.7]]), k.flat(0x141312, 0.5, 0.45), M(0));
+      k.instances(L([[0, 0], [0.028, 0], [0.036, 0.03], [0.032, 0.075], [0.03, 0.075], [0.03, 0.01], [0, 0.01]]), k.flat(0x7a1c14, 0, 0.2, { emissive: 0xc8401a, emissiveIntensity: 0.9 }), M(0.73)).castShadow = false; }
     many(k, 'vanguard/ph_round_wooden_table_01', { height: 0.74 }, tables, (h) => h.scale.multiplyScalar(1));
     many(k, 'vanguard/ph_gallinera_chair', { height: 0.88 }, chairs);
     /* a caged lamp over each table row, hung from the beams */
@@ -516,7 +538,7 @@ export const vanguard: RoomDef = {
     for (const x of [-19, -15.2, -4.4, -0.6]) mounts.push({ position: v(x, SY + 2.0, P1.z + 0.24), rotation: 0, target: v(x, SY + 1.5, P1.z + 6), width: 1.8, height: 1.2, style: 'black', wash: false });
     for (let i = 0; i < 4; i++) { const z = AZ - 4 - i * 2.6; const y = -0.17 - ((AZ - 1 - z) / 0.7) * (5.2 / STEPS) + 1.6; mounts.push({ position: v(AX + 0.42, y, z), rotation: PI / 2, target: v(AX + 1.2, y, z), width: 0.9, height: 0.7, style: 'black', wash: false }); }
     const stairY = (z: number) => { const i = (AZ - 1 - z) / 0.7; return -Math.min(STEPS, Math.max(0, i)) * (5.2 / STEPS); };
-    return { mounts, spawn: v(AX + 1.4, SY + 3, AZ - 17), look: v(AX + 1, SY + 2.6, AZ - 38), eye: 3, bounds: [AX - 11, AX + 17, AZ - 41, AZ + 30], style: 'black', floorY: (x, z) => { if (x > AX - 0.2 && x < AX + 2.6 && z < AZ + 0.5 && z > AZ - 14) return stairY(z); if (z <= AZ - 14 && z > P1.z) return SY; return 0; } };
+    return { mounts, spawn: v(AX + 1.4, SY + 2.1, AZ - 17), look: v(AX + 1, SY + 1.75, AZ - 38), eye: 2.1, bounds: [AX - 11, AX + 17, AZ - 41, AZ + 30], style: 'black', floorY: (x, z) => { if (x > AX - 0.2 && x < AX + 2.6 && z < AZ + 0.5 && z > AZ - 14) return stairY(z); if (z <= AZ - 14 && z > P1.z) return SY; return 0; } };
   },
 };
 

@@ -33,6 +33,8 @@ function loadForms(sp: string) {
       const bark = new T.BufferGeometry(), at = (a: ArrayLike<number> & ArrayBufferView, n: number, norm = false) => new T.BufferAttribute(a as unknown as T.TypedArray, n, norm);
       bark.setAttribute('position', at(new Float32Array(buf, o + t.pos, t.nv * 3), 3)); bark.setAttribute('normal', at(new Int8Array(buf, o + t.nor, t.nv * 4), 4, true)); bark.setAttribute('uv', at(new Float32Array(buf, o + t.uv, t.nv * 2), 2));
       bark.setIndex(at(t.wide ? new Uint32Array(buf, o + t.idx, t.ni) : new Uint16Array(buf, o + t.idx, t.ni), 1));
+      /* round 10: the trunk opens into its roots, in ridges, over the last half metre */
+      if (sp !== 'palm') { const P = bark.attributes.position.array as Float32Array, Q = bark.attributes.normal.array as Int8Array, ph = t.H * 7; for (let i = 0; i < t.nv; i++) { const y = P[i * 3 + 1], x = P[i * 3], z = P[i * 3 + 2], l = Math.hypot(x, z); if (y > 0.9 || l > t.r * 2.6) continue; const an = Math.atan2(z, x), ridge = 0.5 + 0.5 * Math.sin(an * 5 + ph) * Math.cos(an * 2 - ph), f = Math.exp(-Math.max(0, y) / 0.16) * (0.22 + 0.85 * ridge * ridge); P[i * 3] = x * (1 + f); P[i * 3 + 2] = z * (1 + f); Q[i * 4 + 1] = Math.min(127, Q[i * 4 + 1] + f * 90); } }
       const n = t.n, foot = new Float32Array(buf, o + t.foot, n * 4), al = new Int8Array(buf, o + t.al, n * 4), ac = new Int8Array(buf, o + t.ac, n * 4), tn = new Int8Array(buf, o + t.tn, n * 4), tag = new Uint8Array(buf, o + t.tag, n * 4);
       /* each card is trimmed to the leaves on it: the empty part of a card costs as much to draw as the leaves do */
       const build = (crop?: number[][]) => {
@@ -105,8 +107,8 @@ vec3 twig(vec3 p) {
 #else
   float kd = max(pow(min(1., 18. / max(dist, 1.)), 1.15), .06);
 #endif
-  float ks = clamp(pow(sc, 1.5), .2, 1.), keep = kd * ks * .8, on = clamp((keep * 1.16 - aE.z) / (.16 * keep), 0., 1.);
-  float size = aE.w * clamp(sc / sqrt(ks), .6, mix(1.12, 1.5, smoothstep(9., 26., dist))) * pow(kd, -.43) * on / sc;
+  float ks = clamp(pow(sc, .4), .3, 1.), keep = kd * ks * .8, on = clamp((keep * 1.16 - aE.z) / (.16 * keep), 0., 1.);
+  float size = aE.w * clamp(sc / sqrt(ks), .32, mix(1.12, 1.5, smoothstep(9., 26., dist))) * pow(kd, -.43) * on / sc;
   vec3 al = aAl.xyz, ac = aAc.xyz; float w = 1.;
 #ifndef TWIG_CAST
   vec3 wn = normalize(mat3(im) * cross(ac, al)), to = normalize(uEye - (im * vec4(foot + al * size * .5, 1.)).xyz); float f = dot(wn, to);
@@ -218,7 +220,7 @@ export async function plantTrees(k: Planting, sp: string, jobs: Tree9[], alive: 
     const leafG = bare ? f.twig() : f.leaf, mat = bare ? twigM! : leafM!, n = mine.length;
     const put = (geo: T.BufferGeometry, m: T.Material, leafy: boolean) => { const im = new T.InstancedMesh(geo, m, n); im.frustumCulled = false; im.receiveShadow = k.high; im.castShadow = false; im.userData.leaf = leafy; im.userData.noVel = true; if (leafy && !own && !bare) im.setColorAt(0, c.set(0xffffff)); k.scene.add(im); k.dynamic.add(im); return im; };
     /* a small tree keeps its leaves the size of leaves, so it needs fewer twigs: what the largest here can use */
-    const sc = Math.max(...g.at.map((m) => Math.hypot(m.elements[4], m.elements[5], m.elements[6]))), ks = Math.min(1, Math.max(0.2, Math.pow(sc, 1.5)));
+    const sc = Math.max(...g.at.map((m) => Math.hypot(m.elements[4], m.elements[5], m.elements[6]))), ks = Math.min(1, Math.max(0.3, Math.pow(sc, 0.4)));
     const twigs = (d: number) => Math.min(max[v], Math.ceil(max[v] * keepAt(d) * ks * 0.93)) * 6, span = EXPORT ? [0] : k.high ? NEAR : [16, 46];
     span.forEach((d, i) => g.lod.push([put(part(f.bark, i === 0 && k.high ? f.ni : Math.min(...f.thin.filter((t) => t[0] === (i > 1 || !k.high ? 0.06 : 0.03)).map((t) => t[1]))), bark, false), put(part(leafG, EXPORT ? max[v] * 6 : twigs(Math.max(0, d - 4))), mat, true)]));
     if (k.high) for (const [, im] of g.lod.slice(1)) im.userData.noAO = true;   // past 24 metres the soft shading between leaves is already in the leaves
@@ -241,9 +243,9 @@ export async function plantTrees(k: Planting, sp: string, jobs: Tree9[], alive: 
     for (const g of groups) {
       const sets: number[][] = g.lod.map(() => []);
       for (let i = 0; i < g.at.length; i++) {
-        const p = g.pos[i], dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz);
+        const p = g.pos[i], dx = p.x - eye.x, dz = p.z - eye.z, d = Math.hypot(dx, dz), seen = d * (k.scene.userData.treesFar ?? 1);
         if (half < 1.5 && d > g.rad[i] * 1.5) { const an = Math.acos(Math.min(1, Math.max(-1, (dx * dir.x + dz * dir.z) / d))); if (an > half + Math.asin(Math.min(1, (g.rad[i] * 1.3) / d))) continue; }
-        sets[g.lod.length === 3 ? (d < NEAR[1] ? 0 : d < NEAR[2] ? 1 : 2) : g.lod.length === 2 && d > 46 ? 1 : 0].push(i);
+        sets[g.lod.length === 3 ? (seen < NEAR[1] ? 0 : seen < NEAR[2] ? 1 : 2) : g.lod.length === 2 && seen > 46 ? 1 : 0].push(i);
       }
       const now = sets.map((s) => s.join()).join('|'); if (now === g.was) continue; g.was = now;
       sets.forEach((s, l) => { for (const im of g.lod[l]) { s.forEach((i, n) => { im.setMatrixAt(n, g.at[i]); if (im.instanceColor) im.setColorAt(n, g.tint[i]); }); im.count = s.length; im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } });

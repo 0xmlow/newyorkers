@@ -107,25 +107,32 @@ export class Probe {
     });
     ROOM.uBox.value = 0;   // the photograph itself is taken without the correction it feeds
     const bg = s.background, env = s.environment, ei = s.environmentIntensity, fog = s.fog;
-    if (sky) { s.background = sky; s.backgroundIntensity = 1; }
-    s.fog = null;
-    /* the room as it is now lit by the old environment: what the probe should match */
-    s.environment = refEnv; s.environmentIntensity = refIntensity;
-    const target = refEnv ? Math.max(1e-4, this.avgEnv(refEnv) * refIntensity) : 0;
-    /* one photograph does both jobs: its mips give the average, so the room is not drawn six more times to be measured,
-       and the shadows it needs are the ones already there */
-    const crt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
-    const sm = this.renderer.shadowMap, au = sm.autoUpdate; sm.autoUpdate = false;
-    const cam = new T.CubeCamera(0.1, 1200, crt);
-    cam.position.copy(at);
-    cam.update(this.renderer, s);
-    sm.autoUpdate = au;
-    if (WEAR_ON) { if (!this.looked) { this.looked = true; this.shut = findWalls(this.renderer, s, at); } ROOM.uPpos.value.copy(at); ROOM.uBox.value = this.shut ? 1 : 0; }
-    const seen = this.avgCube(crt.texture);
-    const pm = this.pmrem.fromCubemap(crt.texture);
-    crt.dispose();
-    s.background = bg; s.fog = fog;
-    for (const o of hidden) o.visible = true;
+    const sm = this.renderer.shadowMap, au = sm.autoUpdate;
+    let target = 0, seen = 0, pm: T.WebGLRenderTarget, crt: T.WebGLCubeRenderTarget | null = null, done = false;
+    /* a photograph that fails must not leave the room without its fog, its glints or its light */
+    try {
+      if (sky) { s.background = sky; s.backgroundIntensity = 1; }
+      s.fog = null;
+      /* the room as it is now lit by the old environment: what the probe should match */
+      s.environment = refEnv; s.environmentIntensity = refIntensity;
+      target = refEnv ? Math.max(1e-4, this.avgEnv(refEnv) * refIntensity) : 0;
+      /* one photograph does both jobs: its mips give the average, so the room is not drawn six more times to be measured,
+         and the shadows it needs are the ones already there */
+      crt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
+      sm.autoUpdate = false;
+      const cam = new T.CubeCamera(0.1, 1200, crt);
+      cam.position.copy(at);
+      cam.update(this.renderer, s);
+      sm.autoUpdate = au;
+      if (WEAR_ON) { if (!this.looked) { this.looked = true; this.shut = findWalls(this.renderer, s, at); } ROOM.uPpos.value.copy(at); ROOM.uBox.value = this.shut ? 1 : 0; }
+      seen = this.avgCube(crt.texture);
+      pm = this.pmrem.fromCubemap(crt.texture);
+      done = true;
+    } finally {
+      crt?.dispose(); sm.autoUpdate = au; s.background = bg; s.fog = fog;
+      for (const o of hidden) o.visible = true;
+      if (!done) { s.environment = env; s.environmentIntensity = ei; }
+    }
     this.rt?.dispose();
     this.rt = pm;
     s.environment = pm.texture;

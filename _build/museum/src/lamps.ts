@@ -39,8 +39,9 @@ export class LampBudget {
       for (const x of q.slots) {
         if (x.next === x.l) x.next = null;
         if (x.next) {
+          if (x.f === 1) x.full = x.l.intensity;   // what the clock set, not what it was at the door
           x.f = Math.max(0, x.f - dt * 3); x.l.intensity = x.full * x.f;
-          if (x.f === 0) { x.l.visible = false; x.l.intensity = x.full; x.l = x.next; x.full = q.full.get(x.l)!; x.next = null; x.l.visible = true; x.l.intensity = 0; }
+          if (x.f === 0) { x.l.visible = false; x.l.intensity = x.full; x.l = x.next; x.full = x.l.intensity; x.next = null; x.l.visible = true; x.l.intensity = 0; }
         } else if (x.f < 1) { x.f = Math.min(1, x.f + dt * 3); x.l.intensity = x.full * x.f; }
       }
     }

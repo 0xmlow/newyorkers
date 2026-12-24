@@ -8,7 +8,7 @@ import type { Kit, Mount } from '../kit';
 import type { RoomDef, RoomCtx } from './types';
 import { billboard, scan, glbs, carBox, fireflyPlate } from './a';
 import { hero, heroInstances, standIn, hide } from './heroes';
-import { KIND, terrace, windowCard } from '../facades';
+import { KIND, WALL, front, terrace, windowCard } from '../facades';
 
 const PI = Math.PI;
 
@@ -569,13 +569,19 @@ export const flatiron: RoomDef = {
        Table Chair Set 01 (James Ray Cock, CC0), its wood painted the plaza's green, one instanced draw for all 26; same
        places, same random turns. (Green Chair 01, the audit's pick, is a gothic upholstered armchair: wrong for a
        plaza, and it read black.) A failed load keeps the boxes. */
+    /* round 10: the chairs stood scattered on bare paving. On the real plaza they gather at small steel tables, some under market umbrellas */
+    const TAB: [number, number, number, number][] = [[-12, 5.5, 3, 1], [-7.2, 8.4, 2, 0], [-10.6, 12, 3, 1], [-6.4, 14.6, 3, 1], [-11, 20.6, 3, 0], [7, 6.6, 3, 1], [12, 5.2, 2, 0], [11, 10.4, 3, 1], [6.6, 14.4, 2, 0], [8.8, 18.4, 2, 1]], seats: number[][] = [];
+    const canvasU = k.flat(0x2f5a44, 0, 0.88, { side: T.DoubleSide }), topM = k.flat(0x3f6b4e, 0.35, 0.5);
+    TAB.forEach(([x, z, n, u], t) => { k.cyl(0.38, 0.025, x, 0.86, z, topM, 0.38, 24); k.cyl(0.028, 0.72, x, 0.5, z, iron, 0.028, 8); k.cyl(0.24, 0.03, x, 0.155, z, iron, 0.26, 18); k.keepOut.push({ x, z, r: 0.6 });
+      for (let i = 0; i < n; i++) { const a = t * 1.3 + (i / n) * PI * 2 + (rnd() - 0.5) * 0.5, r = 0.74 + 0.3 * rnd(); seats.push([x + Math.sin(a) * r, z + Math.cos(a) * r, a + PI + (rnd() - 0.5) * 0.7]); }
+      if (u) { k.cyl(0.024, 2.5, x, 1.4, z, iron, 0.024, 8); const g = new T.ConeGeometry(1.45, 0.52, 8, 1, true); k.mesh(g, canvasU, x, 2.5, z).rotation.y = t; const v8 = k.mesh(new T.CylinderGeometry(1.45, 1.45, 0.16, 8, 1, true), canvasU, x, 2.16, z); v8.rotation.y = t; k.sphere(0.045, x, 2.78, z, iron, 8); } });
     const chairMark = k.objects.length, chairAt: [number, number, number][] = [];
-    for (let i = 0; i < 26; i++) {
-      const x = (rnd() - 0.5) * 30, z = 4 + rnd() * 18;
+    for (let i = 0; i < seats.length; i++) {
+      const [x, z, turn] = seats[i];
       const seat = k.box(0.5, 0.05, 0.5, x, 0.55, z, green);
       k.box(0.5, 0.6, 0.05, x, 0.85, z - 0.25, green);
       for (const dx of [-0.2, 0.2]) for (const dz of [-0.2, 0.2]) k.box(0.04, 0.55, 0.04, x + dx, 0.27, z + dz, iron);
-      seat.rotation.y = rnd() * PI;
+      seat.rotation.y = turn;
       chairAt.push([x, z, seat.rotation.y]);
       k.keepOut.push({ x, z, r: 0.5 });
     }
@@ -586,7 +592,7 @@ export const flatiron: RoomDef = {
         hide(old);
         h.traverse((c) => { if (c instanceof T.Mesh) for (const m of [c.material].flat() as T.MeshStandardMaterial[]) { m.color.setHex(0x8cc27a); m.metalness = 0; m.metalnessMap = null; m.needsUpdate = true; } });
         const ins = heroInstances(k, h, chairAt.length), m = new T.Matrix4(), q = new T.Quaternion(), up = new T.Vector3(0, 1, 0), one = new T.Vector3(1, 1, 1);
-        chairAt.forEach(([x, z, r], i) => ins.setAt(i, m.compose(new T.Vector3(x, 0, z), q.setFromAxisAngle(up, r), one)));
+        chairAt.forEach(([x, z, r], i) => ins.setAt(i, m.compose(new T.Vector3(x, 0.14, z), q.setFromAxisAngle(up, r), one)));
         ins.commit();
       });
     }
@@ -905,7 +911,7 @@ export const deli: RoomDef = {
     scanStreet(k, 'deli', { w: 18, len: 110, z: -20 });
     const s2 = k.mesh(new T.BoxGeometry(110, 0.3, 14), k.pbr('asphaltS', X.asphalt(0x24282d), 0.11), 0, -0.15, 22);
     void s2;
-    blockFront(k, { x: -14, z0: -2, count: 6, face: 1, seed: 51, h: [14, 20] });
+    blockFront(k, { x: -14, z0: 6, count: 7, face: 1, seed: 51, h: [14, 20] });
     /* 2026-11-23: this block started at z -2 and so stood inside the store, a brick wall across the counter and the
        photo wall; it starts behind the store now */
     blockFront(k, { x: 14, z0: SZ_BACK - 6, count: 4, face: -1, seed: 52, h: [14, 20] });
@@ -917,9 +923,15 @@ export const deli: RoomDef = {
     const SX = 14, SZ = 12, W = 22, D = 26;
     k.box(W, 14, D, SX + W / 2 - 0.5, 7 + 5.6, SZ - D / 2, brick);
     k.moulding([[0, 0], [0.7, 0], [0.8, 0.2], [0.5, 0.35], [0.6, 0.55], [0.25, 0.75], [0, 0.85]], D, SX - 0.05, 5.5, SZ - D / 2, k.pbr('nbCornice', X.plaster(0xb8ad9a, 3), 0.6), 0);
-    for (let y = 8.6; y < 18; y += 2.7) for (let dz = -22; dz <= -3; dz += 3.2) { k.box(0.2, 1.9, 1.35, SX - 0.06, y, SZ + dz, k.flat(0xd6d1c3, 0, 0.8)); k.box(0.05, 1.65, 1.1, SX + 0.06, y, SZ + dz, y < 12 ? warm : glass); }
-    k.prop('fire_escape', SX - 1.05, 7, SZ - 10, { height: 3.2, rotY: PI / 2 });
-    k.prop('fire_escape', SX - 1.05, 9.8, SZ - 10, { height: 3.2, rotY: PI / 2 });
+    /* round 10: the windows were buried in the brick, so the house over the shop had none. Four flats a floor on Orchard, a
+       shop front of its own on the corner side, iron piers under it all, and the street goes on */
+    front(k, { x: SX - 0.53, y: 5.6, z: SZ - D / 2, nx: -1, nz: 0, w: D, h: 14.2, bays: 9, floors: 3, g0: 2.7, tb: 1.1, ww: 1.1, wh: 1.95, kind: KIND.sash1, color: 0x74493d, trim: 0xb3a78f, seed: 32, lit: 0.3, hood: 'corn', courses: [2.1], cornice: 'dentil' });
+    front(k, { x: SX + W / 2 - 0.5, z: SZ + 0.18, nx: 0, nz: 1, w: W + 0.1, h: 5.6, bays: 5, floors: 1, g0: 0.5, tb: 1.7, ww: 3.4, wh: 2.7, kind: KIND.shop, color: 0x74493d, trim: 0x2a4035, tw: WALL.metal, seed: 32, lit: 0.4, cornice: 'band' });
+    { const green = k.flat(0x1c3a2c, 0.1, 0.5), x = SX - 0.2; for (const z of [-13.6, -9.1, -3, 3, 8.7, 11.7]) { k.box(0.36, 4.5, 0.42, x, 2.25, z, green); k.box(0.46, 0.5, 0.54, x, 0.25, z, green); k.box(0.46, 0.3, 0.54, x, 4.3, z, green); } k.box(0.24, 0.12, 22.6, x + 0.05, 0.98, -2.5, green); k.box(0.2, 0.1, 22.6, x + 0.05, 3.4, -2.5, green); k.box(0.2, 0.42, D, x, 4.75, SZ - D / 2, green); for (let z = -11.4; z < 8.6; z += 2.25) if (Math.abs(((z + 9.1) % 6) - 0) > 0.6) k.box(0.1, 0.9, 0.07, x + 0.06, 3.85, z, green); for (let z = -12.4; z < 8.4; z += 1.5) k.box(0.05, 0.6, 1.2, x - 0.02, 0.5, z, k.flat(0x254a39, 0.1, 0.45)); k.box(0.03, 0.2, 22, x - 0.12, 0.14, -2.5, steel); }
+    terrace(k, { u0: SX + W + 0.3, u1: 92, line: SZ, face: 1, along: 'x', h: [15, 21], seed: 61, shops: 0.8 }); terrace(k, { u0: -70, u1: 92, line: 33, face: -1, along: 'x', h: [15, 23], seed: 62, shops: 0.75 }); terrace(k, { u0: -70, u1: -23.2, line: 10, face: 1, along: 'x', h: [15, 20], seed: 63, shops: 0.7 });
+    { const pv = k.pbr('sidewalkS', X.pavers(0x8e8b84, 5), 0.42); k.box(80, 0.28, 3, 54, 0, 13.6, pv); k.box(170, 0.28, 4, 10, 0, 31, pv); k.box(48, 0.28, 5, -38, 0, 12.6, pv); }
+    k.prop('fire_escape', SX - 1.6, 8.0, SZ - 10, { height: 3.2, rotY: PI / 2 });
+    k.prop('fire_escape', SX - 1.6, 11.45, SZ - 10, { height: 3.2, rotY: PI / 2 });
     // storefront: awning, big windows, the corner door, the neon
     const aw = k.box(0.1, 0.1, 0.1, 0, 0, 0, awning);
     aw.visible = false;
@@ -929,8 +941,7 @@ export const deli: RoomDef = {
     k.box(0.12, 3.2, D - 5, SX, 2.4, SZ - D / 2 - 1.5, glass);
     k.box(0.4, 0.9, D, SX, 0.45, SZ - D / 2, wood);
     k.block(SX - 0.3, SX + 0.3, SZ - D, SZ - 3.2);
-    k.box(0.3, 3.4, 1.8, SX, 1.7, SZ - 1.6, wood);
-    k.box(0.1, 2.6, 1.2, SX, 1.8, SZ - 1.6, glass);
+    { const dr = windowCard(k, { kind: KIND.door, lit: 0.7, reveal: 0x1c3a2c, seed: 52 }); k.box(0.1, 3.3, 2.0, SX - 0.05, 1.7, SZ - 1.75, dr); k.box(0.7, 0.16, 2.3, SX - 0.3, 0.1, SZ - 1.75, marble); for (const s of [-1, 1]) k.box(0.2, 3.4, 0.12, SX - 0.1, 1.7, SZ - 1.75 + s * 1.05, k.flat(0x1c3a2c, 0.1, 0.5)); }
     k.box(W, 3.4, 0.3, SX + W / 2, 1.7, SZ, brick);
     k.block(SX, SX + W, SZ - 0.3, SZ + 0.3);
     k.block(SX + W - 0.3, SX + W + 0.3, SZ - D, SZ);
@@ -939,10 +950,9 @@ export const deli: RoomDef = {
     k.box(W, 0.3, D, SX + W / 2, -0.1, SZ - D / 2, floorT);
     k.box(0.3, 5.6, D, SX + W - 0.15, 2.8, SZ - D / 2, tile);
     k.box(W, 5.6, 0.3, SX + W / 2, 2.8, SZ - D + 0.15, tile);
-    const sign = (txt: string, w: number, y: number, m: T.Material) => { for (let i = 0; i < txt.length; i++) { const cw = w / txt.length; k.box(0.06, 0.9, cw * 0.7, SX - 0.4, y, SZ - D / 2 + (i - txt.length / 2) * cw + cw / 2, m); } };
-    sign('APPETIZING', 12, 7.2, neon);
-    k.sign('APPETIZING  ·  SMOKED FISH  ·  SINCE 1914', 12, 1.0, SX - 0.45, 7.2, SZ - D / 2, 'transparent', '#ff5a4a', 110, PI / 2);
-    k.box(0.06, 0.25, 8, SX - 0.4, 6.3, SZ - D / 2, neonB);
+    void neon;
+    k.sign('APPETIZING  ·  SMOKED FISH  ·  SINCE 1914', 12, 1.0, SX - 0.76, 6.95, SZ - D / 2, 'transparent', '#ff5a4a', 110, -PI / 2);
+    k.box(0.05, 0.05, 11, SX - 0.74, 6.35, SZ - D / 2, neonB);
     k.point(SX - 2.6, 5.9, SZ - D / 2, 0xff6a5a, k.night > 0.5 ? 14 : 2.5, 12);   // round 9: neon, not a floodlight; by day it hardly shows
     // inside: the long counter, cases lit from within, smoked fish on a rail, the ticket machine, fans
     const CX = SX + 6.5;

@@ -1,0 +1,7 @@
+Round 10, 2026-12-23. Built by _build/museum/blender/build_props_r10.py, used through _build/museum/src/swaps10.ts.
+All but one start from Poly Haven models (polyhaven.com), licence CC0, from copies already in the project:
+boulder_01 (from namaqualand_boulder_04, toned grey), coast_rocks_01, coast_rocks_02, fire_hydrant, flood_lights, hand_truck, metal_trash_can, modular_fire_escape,
+modular_street_seating, outdoor_table_chair_set_01, planter_box_01, plastic_monobloc_chair_01, street_lamp_01, utility_box_01,
+wicker_basket_01, wooden_barrels_01, wooden_crate_01.
+Welded, thinned, laid out again, and colour, normal, roughness and metal painted across from the whole model.
+plastic_crate_01 is drawn in the script by MLow's studio: the scan it replaces carried a brand name.

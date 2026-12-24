@@ -12,6 +12,7 @@ import { hero, heroInstances } from './heroes';
 import { fireflyPlate } from './a';
 import type { Kit } from '../kit';
 import { vehicle } from '../vehicles';
+import * as J from '../joinery';
 const PI = Math.PI;
 const UP = new T.Vector3(0, 1, 0);
 type K = Parameters<RoomDef['build']>[0];
@@ -628,8 +629,10 @@ export const enginecompany: RoomDef = {
     k.sun(0xffb878, 1.5, -40, 16, 30, true, 60);
     const EC = 'enginecompany';
     /* 2026-11-24 wave 7d: scanned glazed tile, painted deck, brick, limestone and weathered copper (Poly Haven CC0) */
-    const tile = sc(k, EC, 'tile', 1.6, () => X.subwayTile(0xe8e2d2, 0x4a4238), { color: 0xfff6e6, roughness: 0.25 }, 0xe8e2d2),
-      deck = sc(k, EC, 'deck', 3, () => X.terrazzo(0x9aa0a4, 22), { color: 0xd8a8a0, roughness: 0.4, metalness: 0.1 }, 0x8a4a44),
+    /* round 10: the tile was a floor tile laid diagonally, forty centimetres across. Glazed white wall tile at its own size now, painted plaster above it, and a poured floor */
+    const tile = sc(k, 'laundry', 'long_white_tiles', 1.1, () => X.subwayTile(0xe8e2d2, 0x4a4238), { color: 0xf4f0e6, roughness: 0.24 }, 0xe0dccf),
+      plas = k.pbr('ecPlaster', X.plaster(0xd8d2c0, 611), 0.4, { roughness: 0.9 }),
+      deck = k.pbr('ecFloor', X.concrete(0x85847f, 612), 0.24, { roughness: 0.72 }),
       lime = sc(k, EC, 'lime', 2.4, () => X.ashlar(0xcfc6b2, 31, 5), { color: 0xfffaf0 }, 0xcfc6b2),
       brick = sc(k, EC, 'brick', 2.2, () => X.brick(0x7d4236, 32), { color: 0xffe4d8 }, 0x7d4236),
       copper = sc(k, EC, 'copper', 2, () => X.patina(0x4f8f7a), { color: 0xa8e0c8, metalness: 0.5, roughness: 0.5 }, 0x4f8f7a),
@@ -658,8 +661,10 @@ export const enginecompany: RoomDef = {
     /* the house: 14 metres of frontage, arched bay, carved banner, mansard */
     const W = 27, D = 22, H = 6.8;
     k.box(W, 13, D, FX - W / 2, H + 6.5, 0, brick);
-    k.box(0.6, H + 3.2, D, FX - 0.3, (H + 3.2) / 2, 0, lime);
-    k.arch(6.4, 5.4, 0.8, FX - 0.15, 0, 0, lime, false, 0.9);
+    /* round 10: the front was solid stone with the arch standing sideways in it, so the roller door opened on a wall. The bay is open now */
+    for (const s of [-1, 1]) { k.box(0.6, H + 3.2, D / 2 - 5.7, FX - 0.3, (H + 3.2) / 2, s * (D / 2 + 5.7) / 2, lime); k.box(0.04, 2.1, D / 2 - 5.8, FX - 0.62, 1.05, s * (D / 2 + 5.7) / 2, tile); k.box(0.06, 0.09, D / 2 - 5.8, FX - 0.63, 2.145, s * (D / 2 + 5.7) / 2, k.flat(0x8e1c1a, 0.05, 0.4)); }
+    k.box(0.6, H + 3.2 - 6.05, 11.5, FX - 0.3, (H + 3.2 + 6.05) / 2, 0, lime);
+    k.arch(6.4, 5.4, 0.8, FX - 0.15, 0, 0, lime, false, 0.9).rotation.y = PI / 2;
     k.box(W, 0.9, D + 0.6, FX - W / 2, H + 3.4, 0, lime);
     k.sign('ENGINE COMPANY 55', 7.6, 0.8, FX + 0.34, H + 3.4, 0, 'transparent', '#e6dcc4', 96, PI / 2);
     k.sign('363', 1.0, 0.7, FX + 0.34, 6.2, 4.6, 'transparent', '#e6dcc4', 130, PI / 2);
@@ -682,10 +687,23 @@ export const enginecompany: RoomDef = {
     /* the bay: tile to the springing, terrazzo deck, the arch overhead */
     const LX = FX - W + 1;
     k.box(W - 1, 0.3, D, FX - (W - 1) / 2, -0.15, 0, deck);
-    k.box(W - 1, 0.4, D, FX - (W - 1) / 2, H + 0.2, 0, tile);
-    k.box(0.4, H, D, LX, H / 2, 0, tile);
-    k.box(W, H, 0.4, FX - W / 2, H / 2, -D / 2, tile);
-    k.box(W, H, 0.4, FX - W / 2, H / 2, D / 2, tile);
+    k.box(W - 1, 0.4, D, FX - (W - 1) / 2, H + 0.2, 0, plas);
+    k.box(0.4, H, D, LX, H / 2, 0, plas);
+    k.box(W, H, 0.4, FX - W / 2, H / 2, -D / 2, plas);
+    k.box(W, H, 0.4, FX - W / 2, H / 2, D / 2, plas);
+    { const th = 2.1, trim = k.flat(0x8e1c1a, 0.05, 0.4), cove = k.flat(0x1d1f22, 0.1, 0.5), cx = FX - W / 2 + 0.2;
+      k.box(0.04, th, D - 0.4, LX + 0.22, th / 2, 0, tile); k.box(0.06, 0.09, D - 0.4, LX + 0.23, th + 0.045, 0, trim); k.box(0.055, 0.15, D - 0.4, LX + 0.2275, 0.075, 0, cove);
+      for (const s of [-1, 1]) { k.box(W - 1, th, 0.04, cx, th / 2, s * (D / 2 - 0.22), tile); k.box(W - 1, 0.09, 0.06, cx, th + 0.045, s * (D / 2 - 0.23), trim); k.box(W - 1, 0.15, 0.055, cx, 0.075, s * (D / 2 - 0.2275), cove); }
+      /* the bay is marked out in red paint, the paint worn through where the wheels cross; two trench drains; expansion joints */
+      for (const s of [-1, 1]) for (let i = 0; i < 9; i++) k.box(1.12, 0.004, 0.1, FX - 2.2 - i * 1.17, 0.003, s * 2.35, i === 2 || i === 6 ? k.flat(0x6e4d49, 0, 0.8) : trim);
+      const slot = k.flat(0x141516, 0.4, 0.6), iron2 = k.flat(0x4a4d50, 0.6, 0.55), gr: number[][] = []; for (const s of [-1, 1]) { k.box(10, 0.006, 0.2, FX - 7, 0.003, s * 1.05, slot); for (let x = FX - 11.95; x < FX - 2; x += 0.09) gr.push([x, 0.006, s * 1.05]); } k.instances(new T.BoxGeometry(0.03, 0.014, 0.2), iron2, gr.map(([x, y, z]) => new T.Matrix4().makeTranslation(x, y, z))).castShadow = false;
+      for (let x = FX - 4; x > LX + 1; x -= 4.5) k.box(0.014, 0.003, D - 0.6, x, 0.002, 0, slot);
+      /* spare hose, rolled and shelved the way it waits */
+      const roll: T.BufferGeometry[] = []; for (let j = 0; j < 7; j++) roll.push(new T.TorusGeometry(0.06 + j * 0.032, 0.015, 6, 26).scale(1, 1, 2.6)); const hose = k.flat(0xcfc7b2, 0, 0.92), lug = k.flat(0xb9bcbe, 0.85, 0.3), at: T.Matrix4[] = [], q = new T.Quaternion();
+      for (const [hx, hz] of [[FX - 23.6, D / 2 - 0.5], [FX - 23.6, -D / 2 + 0.5]]) { for (const y of [0.62, 1.22, 1.82]) k.box(2.3, 0.04, 0.5, hx, y - 0.31, hz, iron2); for (const dx of [-1.13, 1.13]) for (const dz of [-0.22, 0.22]) k.box(0.045, 2.0, 0.045, hx + dx, 1.0, hz + dz, iron2); for (const y of [0.62, 1.22, 1.82]) for (let i = 0; i < 4; i++) at.push(new T.Matrix4().compose(v(hx - 0.81 + i * 0.54, y - 0.022, hz), q, v(1, 1, 1))); k.block(hx - 1.2, hx + 1.2, hz - 0.4, hz + 0.4); }
+      for (const g of roll) k.instances(g, hose, at).castShadow = false; k.instances(new T.CylinderGeometry(0.035, 0.035, 0.12, 12).rotateZ(PI / 2).translate(0.27, 0.06, 0), lug, at);
+      J.radiators(k, [[FX - 19.4, 0, D / 2 - 0.42, PI], [FX - 19.4, 0, -D / 2 + 0.42, 0]], 16, k.flat(0xa9a698, 0.2, 0.5)); J.plates(k, [[FX - 21.9, 1.15, D / 2 - 0.26, PI], [FX - 21.9, 1.15, -D / 2 + 0.26, 0]]);
+    }
     k.block(LX - 0.4, LX + 0.4, -D / 2, D / 2);
     k.block(LX, FX, -D / 2 - 0.4, -D / 2 + 0.4);
     k.block(LX, FX, D / 2 - 0.4, D / 2 + 0.4);
@@ -694,19 +712,22 @@ export const enginecompany: RoomDef = {
     /* 2026-11-24 wave 7d: the Guastavino ceiling built, not painted: six shallow tile vaults springing from steel beams
        across the bay, and caged pendant lamps (Poly Haven CC0) hanging from the crowns where flat light boxes sat */
     const NV = 6, span = (W - 1) / NV, rise = 0.4, R = (span * span / 4 + rise * rise) / (2 * rise), al = Math.asin(span / 2 / R), crown = H - 0.02;
-    const vaultM = sc(k, EC, 'tile', 1.6, () => X.subwayTile(0xe8e2d2, 0x4a4238), { color: 0xfff6e6, roughness: 0.22, side: T.DoubleSide }, 0xe8e2d2);
+    const vaultM = sc(k, 'laundry', 'long_white_tiles', 1.1, () => X.subwayTile(0xe8e2d2, 0x4a4238), { color: 0xf0eadb, roughness: 0.26, side: T.DoubleSide }, 0xe0dccf);
     const lampAt: number[][] = [];
     for (let i = 0; i < NV; i++) {
       const xc = LX + span * (i + 0.5);
-      const g = new T.CylinderGeometry(R, R, D - 1.4, 28, 1, true, PI - al, 2 * al); g.rotateX(PI / 2);
+      const g = new T.CylinderGeometry(R, R, D - 0.5, 28, 1, true, PI - al, 2 * al); g.rotateX(PI / 2);
       k.mesh(g, vaultM, xc, crown - R, 0);
-      k.box(0.32, 0.42, D - 3.6, LX + span * i, crown - rise - 0.1, 0, dark);
+      k.box(0.3, 0.4, D - 0.5, LX + span * i, crown - rise - 0.1, 0, dark);
       for (const dz of [-6.5, 0, 6.5]) { lampAt.push([xc, crown - 1.25, dz, 0]); k.point(xc, crown - 1.4, dz, 0xffeedc, i % 2 ? 16 : 18, 13); }
     }
-    many(k, EC, 'ph_caged_hanging_light', { height: 1.0 }, lampAt);
+    { /* round 10: the caged lamps were torn models. A white enamel shade on a conduit drop, its bulb in a glass, one draw for each part */
+      const L = (q: number[][], n = 28) => new T.LatheGeometry(q.map(([a, b]) => new T.Vector2(a, b)), n), M = lampAt.map(([x, y, z]) => new T.Matrix4().makeTranslation(x, y + 0.3, z));
+      k.instances(L([[0.03, 0.3], [0.075, 0.28], [0.09, 0.2], [0.13, 0.17], [0.3, 0.06], [0.315, 0.0], [0.31, -0.004], [0.3, 0.0]]), k.flat(0x24473a, 0.15, 0.28), M); k.instances(L([[0.3, 0.001], [0.29, 0.055], [0.12, 0.16], [0, 0.17]]), k.flat(0xf4f1e6, 0, 0.35, { side: T.DoubleSide, emissive: 0xffeed0, emissiveIntensity: 0.5 }), M).castShadow = false;
+      k.instances(L([[0, -0.03], [0.05, -0.02], [0.07, 0.03], [0.05, 0.1], [0.03, 0.14]], 14), warm, M).castShadow = false; k.instances(L([[0.012, 0.28], [0.012, 0.93], [0.05, 0.935], [0.05, 0.95], [0, 0.95]], 10), dark, M); }
     void warm;
     /* the brass pole, its hole in the ceiling, the rail around it */
-    k.cyl(0.09, H + 2.4, LX + 4.2, (H + 2.4) / 2, -7.4, brass, 0.09, 14);
+    k.cyl(0.042, H + 2.4, LX + 4.2, (H + 2.4) / 2, -7.4, brass, 0.042, 20); k.lathe([[0.16, 0], [0.16, 0.02], [0.07, 0.05], [0.045, 0.08]], LX + 4.2, 0, -7.4, brass, 20); k.mesh(new T.CylinderGeometry(0.62, 0.62, 0.05, 30), k.flat(0x1b1c1e, 0, 0.95), LX + 4.2, 0.025, -7.4);
     k.torus(0.75, 0.08, LX + 4.2, H + 0.05, -7.4, brass, 24);
     k.mesh(new T.CylinderGeometry(0.74, 0.74, 0.5, 20, 1, true), dark, LX + 4.2, H + 0.3, -7.4, false);
     k.keepOut.push({ x: LX + 4.2, z: -7.4, r: 0.9 });

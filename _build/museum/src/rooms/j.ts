@@ -806,7 +806,7 @@ export const oysterbar: RoomDef = {
     }
     /* 2026-10-28: the two cylinder stools become Poly Haven's Bar Chair Round 01 (Dairon Sanchez, CC0), instanced,
        seat at the old 0.8 m. A failed load keeps the cylinders. */
-    void hero(k, 'ph_bar_chair_round_01', { height: 0.8 }).then((h) => {
+    void hero(k, 'indoor10/bar_stool', { height: 0.8 }).then((h) => {
       if (!h) return;
       hide(stoolBoxes);
       const ins = heroInstances(k, h, stools.length), m = new T.Matrix4();

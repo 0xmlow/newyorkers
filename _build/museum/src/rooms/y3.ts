@@ -108,14 +108,15 @@ function blade(k: Kit, text: string, x: number, y: number, z: number, w: number,
   for (const s of [-1, 1]) { const o = k.mesh(new T.PlaneGeometry(w, h), m, x + Math.cos(rotY) * 0.1 * s, y, z - Math.sin(rotY) * 0.1 * s, false); o.rotation.y = rotY + (s > 0 ? PI / 2 : -PI / 2); }
 }
 /* A street with scanned asphalt and pavement (the shared street() keeps its painted ones). */
-function sstreet(k: Kit, room: string, p: { w: number; len: number; z: number; x?: number; walk?: number }, walkTex = 'walk') {
-  const { w, len, z, x = 0, walk = 5 } = p;
+function sstreet(k: Kit, room: string, p: { w: number; len: number; z: number; x?: number; walk?: number; cross?: [number, number] }, walkTex = 'walk') {
+  const { w, len, z, x = 0, walk = 5 } = p, runs = p.cross ? [[z - len / 2, p.cross[0]], [p.cross[1], z + len / 2]] : [[z - len / 2, z + len / 2]];   // cross: where another street runs through
   const asphalt = sc(k, room, 'asph', 3, () => X.asphalt(0x24282d), { color: 0xa8a8a8, roughness: 0.85 }, 0x2a2d31),
     pav = sc(k, room, walkTex, 2.4, () => X.pavers(0x8e8b84, 5), { color: 0xd8d4cc }, 0x8e8b84),
     granite = k.pbr('curbS', X.ashlar(0x8a8a86, 4, 2), 0.35), white = k.flat(0xdedbd2, 0, 0.7), yellow = k.flat(0xe6a626, 0, 0.6);
-  k.box(w, 0.3, len, x, -0.15, z, asphalt);
-  for (const s of [-1, 1]) { k.box(walk, 0.28, len, x + s * (w / 2 + walk / 2), 0.0, z, pav); k.box(0.3, 0.32, len, x + s * (w / 2 + 0.1), 0.02, z, granite); }
-  for (const dx of [-0.14, 0.14]) k.box(0.09, 0.012, len - 6, x + dx, 0.01, z, yellow);
+  for (const [za, zb] of runs) { const L = zb - za, m = (za + zb) / 2;
+    k.box(w, 0.3, L, x, -0.15, m, asphalt);
+    for (const s of [-1, 1]) { k.box(walk, 0.28, L, x + s * (w / 2 + walk / 2), 0.0, m, pav); k.box(0.3, 0.32, L, x + s * (w / 2 + 0.1), 0.02, m, granite); }
+    for (const dx of [-0.14, 0.14]) k.box(0.09, 0.012, L - (p.cross ? 8 : 6), x + dx, 0.01, m, yellow); }
   for (let cz = z + len / 2 - 6; cz > z - len / 2; cz -= 28) for (let cx = -w / 2 + 1.2; cx <= w / 2 - 1; cx += 1.2) k.box(0.62, 0.014, 2.8, x + cx, 0.012, cz, white);
 }
 const mat4 = (x: number, y: number, z: number, ry = 0, sx = 1, sy = 1, sz = 1) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(UP, ry), new T.Vector3(sx, sy, sz));
@@ -257,8 +258,8 @@ export const essex: RoomDef = {
       bloom = [k.flat(0xd83a6a, 0, 0.8), k.flat(0xf1c531, 0, 0.8), k.flat(0xe8e2f0, 0, 0.8), k.flat(0x8a3ad8, 0, 0.8)];
     const rnd = X.mulberry(147);
     // Essex Street: the block, Delancey crossing on the corner, the subway stair, lamps, trees, the crowd
-    sstreet(k, EM, { w: 18, len: 130, z: 0 });
-    k.box(120, 0.03, 22, 0, 0.15, 40, sc(k, EM, 'asph', 3, () => X.asphalt(0x24282d), { color: 0xa8a8a8, roughness: 0.85 }, 0x2a2d31));
+    sstreet(k, EM, { w: 18, len: 130, z: 0, cross: [29, 51] });   // round 10: Delancey lay as a slab a hand above Essex Street, over its pavements
+    k.box(120, 0.3, 22, 0, -0.15, 40, sc(k, EM, 'asph', 3, () => X.asphalt(0x24282d), { color: 0xa8a8a8, roughness: 0.85 }, 0x2a2d31));
     blockFront(k, { x: -14, z0: 26, count: 6, face: 1, seed: 148, h: [14, 22] });
     blockFront(k, { x: -14, z0: 100, count: 6, face: 1, seed: 149, h: [14, 22] });
     blockFront(k, { x: 14, z0: -30, count: 5, face: -1, seed: 150, h: [12, 18] });
@@ -413,7 +414,7 @@ export const essex: RoomDef = {
     for (const z of [-14, -7, 0, 7, 14]) k.box(1.2, 0.75, 0.12, BX - 3.5, 5.52, z, steelD);
     const stoolAt: number[][] = [];
     for (let z = -14; z <= 14; z += 1.6) for (const dx of [-1.25, 1.25]) stoolAt.push([BX - 3.5 + dx, 5.15, z, rnd() * 6]);
-    many(k, EM, 'ph_bar_chair_round_01', { height: 0.72 }, stoolAt);
+    many(k, 'indoor10', 'bar_stool', { height: 0.72 }, stoolAt);
     k.block(BX - 5.4, BX - 1.6, -15.5, 15.5);
     pendants(k, [-12, -6, 0, 6, 12].map((z) => v(BX - 3.5, 9.5, z)), 1.1, k.flat(0x1e2226, 0.4, 0.5, { side: T.DoubleSide }), steelD, warm, an, 0.03);
     for (const z of [-10, 0, 10]) k.point(BX - 4, 8.6, z, 0xffe6c0, 16, 10);
@@ -1039,7 +1040,7 @@ export const grange: RoomDef = {
     for (const z of [-9.2, -5.8, 5.8, 9.2]) { hgSeats.push(mat4(-12.1, FL + 0.46, z, PI / 2)); hgBacks.push(mat4(-12.35, FL + 0.9, z, PI / 2)); k.keepOut.push({ x: -12.1, z, r: 0.45 }); }
     /* 2026-11-24 wave 7d: real rocking chairs (Poly Haven CC0) where box chairs stood */
     void hgSeats; void hgBacks;
-    many(k, HG, 'ph_Rockingchair_01', { height: 1.0 }, [-9.2, -5.8, 5.8, 9.2].map((z) => [-12.1, FL, z, PI / 2 + (z > 0 ? -0.25 : 0.25)]));
+    many(k, 'indoor10', 'rocking_chair', { height: 1.0 }, [-9.2, -5.8, 5.8, 9.2].map((z) => [-12.1, FL, z, PI / 2 + (z > 0 ? -0.25 : 0.25)]));
     // landmark eggs
     /* one trick (rule 9): 1802 painted along the hall runner, so long that it only stands up from inside the front door */
     standUp(k, '1802', '#2a1e14', -15.2, 0, FL + 3, FL + 0.03, PI / 2, 3.6, 2.2, 1.2);
